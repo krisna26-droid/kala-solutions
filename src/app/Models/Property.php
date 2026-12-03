@@ -12,6 +12,12 @@ class Property extends Model
 {
     use BelongsToTenant;
 
+    protected $attributes = [
+        'timezone' => 'Asia/Makassar',
+        'currency_code' => 'IDR',
+        'night_audit_hour' => 2,
+    ];
+
     protected $fillable = [
         'tenant_id',
         'uuid',

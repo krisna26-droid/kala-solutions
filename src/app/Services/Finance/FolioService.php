@@ -1,0 +1,184 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Finance;
+
+use App\Models\AuditLog;
+use App\Models\CashShift;
+use App\Models\Folio;
+use App\Models\FolioEntry;
+use App\Models\Reservation;
+use App\Models\ReservationRoom;
+use App\Models\TaxRule;
+
+final class FolioService
+{
+    public function __construct(private readonly TaxCalculatorService $taxCalculator) {}
+
+    public function getOrCreatePrimaryFolio(Reservation $reservation): Folio
+    {
+        return Folio::query()->firstOrCreate(
+            [
+                'property_id' => $reservation->property_id,
+                'reservation_id' => $reservation->id,
+            ],
+            [
+                'tenant_id' => $reservation->tenant_id,
+                'folio_number' => 'FOL-' . $reservation->confirmation_code,
+                'currency_code' => $reservation->currency_code,
+                'status' => 'open',
+            ]
+        );
+    }
+
+    /**
+     * Post a single night room charge + configured property taxes idempotently.
+     *
+     * @return list<FolioEntry>
+     */
+    public function postRoomNightWithTaxes(
+        Folio $folio,
+        ReservationRoom $resRoom,
+        string $businessDate,
+        int $rateMinor,
+        ?int $userId = null
+    ): array {
+        $baseKey = "night:{$resRoom->id}:{$businessDate}:room";
+
+        if (FolioEntry::query()->where('folio_id', $folio->id)->where('idempotency_key', $baseKey)->exists()) {
+            return [];
+        }
+
+        $rules = TaxRule::query()
+            ->where('property_id', $folio->property_id)
+            ->where('is_active', true)
+            ->orderBy('calculation_order', 'asc')
+            ->get();
+
+        $calc = $this->taxCalculator->calculate($rateMinor, $rules);
+        $entries = [];
+
+        $entries[] = FolioEntry::create([
+            'tenant_id' => $folio->tenant_id,
+            'property_id' => $folio->property_id,
+            'folio_id' => $folio->id,
+            'reservation_room_id' => $resRoom->id,
+            'business_date' => $businessDate,
+            'entry_type' => 'room_charge',
+            'description' => "Room Charge ({$businessDate})",
+            'amount_minor' => $calc['net_minor'],
+            'currency_code' => $folio->currency_code,
+            'idempotency_key' => $baseKey,
+            'posted_by_user_id' => $userId,
+        ]);
+
+        foreach ($calc['lines'] as $line) {
+            if ($line['amount_minor'] === 0) {
+                continue;
+            }
+            $entries[] = FolioEntry::create([
+                'tenant_id' => $folio->tenant_id,
+                'property_id' => $folio->property_id,
+                'folio_id' => $folio->id,
+                'reservation_room_id' => $resRoom->id,
+                'business_date' => $businessDate,
+                'entry_type' => $line['entry_type'],
+                'description' => "{$line['name']} ({$businessDate})",
+                'amount_minor' => $line['amount_minor'],
+                'currency_code' => $folio->currency_code,
+                'idempotency_key' => "night:{$resRoom->id}:{$businessDate}:tax:{$line['code']}",
+                'posted_by_user_id' => $userId,
+            ]);
+        }
+
+        return $entries;
+    }
+
+    public function recordPayment(
+        Folio $folio,
+        string $method,
+        int $amountMinor,
+        string $businessDate,
+        ?CashShift $cashShift = null,
+        ?int $userId = null,
+        ?string $note = null
+    ): FolioEntry {
+        if ($amountMinor <= 0) {
+            throw new \InvalidArgumentException('Payment amount must be positive.');
+        }
+
+        if (! in_array($method, ['cash', 'edc'], true)) {
+            throw new \InvalidArgumentException("Unsupported Phase 1 payment method: {$method}");
+        }
+
+        if ($method === 'cash' && ($cashShift === null || $cashShift->status !== 'open')) {
+            throw new \RuntimeException('Cash payment requires an open CashShift.');
+        }
+
+        $entry = FolioEntry::create([
+            'tenant_id' => $folio->tenant_id,
+            'property_id' => $folio->property_id,
+            'folio_id' => $folio->id,
+            'business_date' => $businessDate,
+            'entry_type' => $method === 'cash' ? 'payment_cash' : 'payment_edc',
+            'description' => $note ?: ('Payment via ' . strtoupper($method)),
+            'amount_minor' => -$amountMinor,
+            'currency_code' => $folio->currency_code,
+            'cash_shift_id' => $method === 'cash' ? $cashShift?->id : null,
+            'posted_by_user_id' => $userId,
+        ]);
+
+        if ($folio->balanceMinor() <= 0) {
+            $folio->status = 'settled';
+            $folio->save();
+        }
+
+        return $entry;
+    }
+
+    public function reverseEntry(FolioEntry $entry, string $reason, int $actorId): FolioEntry
+    {
+        if (trim($reason) === '') {
+            throw new \InvalidArgumentException('Reversal reason is mandatory.');
+        }
+
+        if ($entry->entry_type === 'reversal') {
+            throw new \RuntimeException('Cannot reverse a reversal entry.');
+        }
+
+        if (FolioEntry::query()->where('reversed_entry_id', $entry->id)->exists()) {
+            throw new \RuntimeException('Entry has already been reversed.');
+        }
+
+        $reversal = FolioEntry::create([
+            'tenant_id' => $entry->tenant_id,
+            'property_id' => $entry->property_id,
+            'folio_id' => $entry->folio_id,
+            'reservation_room_id' => $entry->reservation_room_id,
+            'business_date' => $entry->business_date->toDateString(),
+            'entry_type' => 'reversal',
+            'description' => 'Reversal: ' . $entry->description,
+            'amount_minor' => -$entry->amount_minor,
+            'currency_code' => $entry->currency_code,
+            'reversed_entry_id' => $entry->id,
+            'posted_by_user_id' => $actorId,
+            'reason' => $reason,
+        ]);
+
+        AuditLog::create([
+            'tenant_id' => $entry->tenant_id,
+            'actor_id' => $actorId,
+            'action' => 'folio.entry_reversed',
+            'auditable_type' => FolioEntry::class,
+            'auditable_id' => $entry->id,
+            'metadata' => [
+                'reversal_entry_id' => $reversal->id,
+                'amount_minor' => $reversal->amount_minor,
+                'reason' => $reason,
+            ],
+        ]);
+
+        return $reversal;
+    }
+}

@@ -1,0 +1,142 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Finance;
+
+use App\Models\AuditLog;
+use App\Models\DailyRate;
+use App\Models\NightAuditRun;
+use App\Models\Property;
+use App\Models\Reservation;
+use App\Models\RoomNight;
+use App\Models\RoomTypeDailyInventory;
+use App\Services\Booking\ReadCommittedTransaction;
+use Carbon\CarbonImmutable;
+
+final class ManualNightAuditService
+{
+    public function __construct(private readonly FolioService $folioService) {}
+
+    /**
+     * Execute manual Night Audit for property.current_business_date:
+     * 1) Post room charges + taxes for all checked_in reservations covering current_business_date
+     * 2) Mark unarrived confirmed reservations (check_in_date <= current_business_date) as no_show and release future inventory
+     * 3) Advance property.current_business_date by +1 day
+     */
+    public function run(Property $property, ?int $userId = null): NightAuditRun
+    {
+        return ReadCommittedTransaction::run(function () use ($property, $userId): NightAuditRun {
+            $lockedProp = Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
+            $bizDate = $lockedProp->current_business_date->toDateString();
+
+            if (NightAuditRun::query()->where('property_id', $lockedProp->id)->where('business_date', $bizDate)->exists()) {
+                throw new \RuntimeException("Night Audit already completed for {$bizDate}.");
+            }
+
+            $postedNights = 0;
+
+            // 1. Post nightly room charges for checked-in stays covering $bizDate
+            $inHouse = Reservation::query()
+                ->with('reservationRooms')
+                ->where('property_id', $lockedProp->id)
+                ->where('status', 'checked_in')
+                ->where('check_in_date', '<=', $bizDate)
+                ->where('check_out_date', '>', $bizDate)
+                ->get();
+
+            foreach ($inHouse as $reservation) {
+                $folio = $this->folioService->getOrCreatePrimaryFolio($reservation);
+
+                foreach ($reservation->reservationRooms as $resRoom) {
+                    if ($resRoom->status !== 'active') {
+                        continue;
+                    }
+                    $rate = DailyRate::query()
+                        ->where('property_id', $lockedProp->id)
+                        ->where('room_type_id', $resRoom->room_type_id)
+                        ->where('stay_date', $bizDate)
+                        ->value('rate_minor');
+
+                    $rateMinor = $rate !== null ? (int) $rate : (int) $resRoom->roomType->base_rate_minor;
+                    $created = $this->folioService->postRoomNightWithTaxes($folio, $resRoom, $bizDate, $rateMinor, $userId);
+                    if (! empty($created)) {
+                        $postedNights++;
+                    }
+                }
+            }
+
+            // 2. Mark unarrived confirmed bookings as no_show and release inventory + room_nights
+            $noShows = Reservation::query()
+                ->with('reservationRooms')
+                ->where('property_id', $lockedProp->id)
+                ->where('status', 'confirmed')
+                ->where('check_in_date', '<=', $bizDate)
+                ->get();
+
+            $noShowCount = 0;
+            foreach ($noShows as $res) {
+                $res->status = 'no_show';
+                $res->save();
+                $noShowCount++;
+
+                foreach ($res->reservationRooms as $rr) {
+                    if ($rr->status !== 'active') {
+                        continue;
+                    }
+                    $rr->status = 'cancelled';
+                    $rr->save();
+
+                    RoomNight::query()->where('reservation_room_id', $rr->id)->delete();
+
+                    // Decrement booked_count across stay dates in ascending order
+                    $invRows = RoomTypeDailyInventory::query()
+                        ->where('property_id', $lockedProp->id)
+                        ->where('room_type_id', $rr->room_type_id)
+                        ->where('stay_date', '>=', $rr->check_in_date->toDateString())
+                        ->where('stay_date', '<', $rr->check_out_date->toDateString())
+                        ->orderBy('stay_date', 'asc')
+                        ->lockForUpdate()
+                        ->get();
+
+                    foreach ($invRows as $inv) {
+                        $inv->booked_count = max(0, $inv->booked_count - 1);
+                        $inv->save();
+                    }
+                }
+            }
+
+            // 3. Record run & advance business date
+            $run = NightAuditRun::create([
+                'tenant_id' => $lockedProp->tenant_id,
+                'property_id' => $lockedProp->id,
+                'business_date' => $bizDate,
+                'run_by_user_id' => $userId,
+                'mode' => 'manual',
+                'room_nights_posted' => $postedNights,
+                'no_shows_marked' => $noShowCount,
+                'completed_at' => now(),
+            ]);
+
+            $nextDate = CarbonImmutable::parse($bizDate)->addDay()->toDateString();
+            $lockedProp->current_business_date = $nextDate;
+            $lockedProp->save();
+
+            AuditLog::create([
+                'tenant_id' => $lockedProp->tenant_id,
+                'actor_id' => $userId,
+                'action' => 'night_audit.completed',
+                'auditable_type' => NightAuditRun::class,
+                'auditable_id' => $run->id,
+                'metadata' => [
+                    'business_date' => $bizDate,
+                    'next_business_date' => $nextDate,
+                    'room_nights_posted' => $postedNights,
+                    'no_shows_marked' => $noShowCount,
+                ],
+            ]);
+
+            return $run;
+        });
+    }
+}

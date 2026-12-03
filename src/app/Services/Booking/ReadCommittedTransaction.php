@@ -25,7 +25,9 @@ final class ReadCommittedTransaction
         while (true) {
             $attempt++;
             try {
-                DB::statement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+                if (DB::transactionLevel() === 0) {
+                    DB::statement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+                }
 
                 return DB::transaction($callback);
             } catch (QueryException $e) {

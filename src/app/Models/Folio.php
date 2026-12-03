@@ -9,24 +9,21 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class ReservationRoom extends Model
+class Folio extends Model
 {
     use BelongsToTenant;
+
+    protected $attributes = [
+        'status' => 'open',
+    ];
 
     protected $fillable = [
         'tenant_id',
         'property_id',
         'reservation_id',
-        'room_type_id',
-        'room_id',
-        'check_in_date',
-        'check_out_date',
+        'folio_number',
+        'currency_code',
         'status',
-    ];
-
-    protected $casts = [
-        'check_in_date' => 'date',
-        'check_out_date' => 'date',
     ];
 
     public function reservation(): BelongsTo
@@ -34,18 +31,13 @@ class ReservationRoom extends Model
         return $this->belongsTo(Reservation::class);
     }
 
-    public function roomType(): BelongsTo
+    public function entries(): HasMany
     {
-        return $this->belongsTo(RoomType::class);
+        return $this->hasMany(FolioEntry::class);
     }
 
-    public function room(): BelongsTo
+    public function balanceMinor(): int
     {
-        return $this->belongsTo(Room::class);
-    }
-
-    public function roomNights(): HasMany
-    {
-        return $this->hasMany(RoomNight::class);
+        return (int) $this->entries()->sum('amount_minor');
     }
 }
