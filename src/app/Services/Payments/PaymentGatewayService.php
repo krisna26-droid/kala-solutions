@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Services\Payments;
+
+use App\Models\PaymentTransaction;
+use App\Models\PaymentWebhookEvent;
+use App\Models\Property;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class PaymentGatewayService
+{
+    /**
+     * @var array<string, PaymentGatewayInterface>
+     */
+    private array $adapters;
+
+    public function __construct(
+        XenditGatewayAdapter $xendit,
+        FlywireGatewayAdapter $flywire,
+    ) {
+        $this->adapters = [
+            'xendit' => $xendit,
+            'flywire' => $flywire,
+        ];
+    }
+
+    public function adapter(string $provider): PaymentGatewayInterface
+    {
+        $key = strtolower($provider);
+        if (! isset($this->adapters[$key])) {
+            throw new DomainException("Unsupported payment provider: {$provider}");
+        }
+
+        return $this->adapters[$key];
+    }
+
+    /**
+     * Create a payment link (Xendit / Flywire) and persist a pending transaction.
+     *
+     * @param  array<string, mixed>  $customer
+     */
+    public function createInvoice(
+        Property $property,
+        string $provider,
+        int $amountMinor,
+        string $currency = 'IDR',
+        ?int $folioId = null,
+        array $customer = []
+    ): PaymentTransaction {
+        if ($amountMinor <= 0) {
+            throw new DomainException('Payment amount must be greater than zero.');
+        }
+
+        $adapter = $this->adapter($provider);
+        $externalRef = strtoupper($property->code) . '-' . now()->format('YmdHis') . '-' . Str::upper(Str::random(6));
+
+        $tx = PaymentTransaction::create([
+            'tenant_id' => $property->tenant_id,
+            'property_id' => $property->id,
+            'folio_id' => $folioId,
+            'provider' => $adapter->provider(),
+            'external_reference' => $externalRef,
+            'amount_minor' => $amountMinor,
+            'currency' => strtoupper($currency),
+            'status' => 'pending',
+            'metadata' => [
+                'customer' => $customer,
+            ],
+        ]);
+
+        $link = $adapter->createPaymentLink($tx, $customer);
+
+        $tx->update([
+            'provider_payment_id' => $link['provider_payment_id'],
+            'checkout_url' => $link['checkout_url'],
+            'expires_at' => $link['expires_at'],
+        ]);
+
+        return $tx->refresh();
+    }
+
+    /**
+     * Process an incoming payment webhook with strict signature verification and idempotency.
+     *
+     * @param  array<string, string>  $headers
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function handleWebhook(
+        string $provider,
+        string $eventId,
+        string $rawPayload,
+        array $headers,
+        array $payload
+    ): array {
+        $adapter = $this->adapter($provider);
+
+        if (! $adapter->verifyWebhookSignature($rawPayload, $headers)) {
+            throw new DomainException('Invalid webhook signature.');
+        }
+
+        return DB::transaction(function () use ($adapter, $eventId, $rawPayload, $payload) {
+            $alreadyProcessed = PaymentWebhookEvent::query()
+                ->where('provider', $adapter->provider())
+                ->where('event_id', $eventId)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($alreadyProcessed) {
+                return [
+                    'idempotent_skip' => true,
+                    'status' => 'already_processed',
+                ];
+            }
+
+            $externalRef = (string) ($payload['external_reference'] ?? '');
+            $tx = PaymentTransaction::query()
+                ->where('provider', $adapter->provider())
+                ->where('external_reference', $externalRef)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $tx) {
+                throw new DomainException("Payment transaction not found for reference: {$externalRef}");
+            }
+
+            $newStatus = strtolower((string) ($payload['status'] ?? 'paid'));
+            if (! in_array($newStatus, ['paid', 'expired', 'failed', 'refunded'], true)) {
+                throw new DomainException("Unsupported webhook status: {$newStatus}");
+            }
+
+            $updates = ['status' => $newStatus];
+            if ($newStatus === 'paid' && ! $tx->paid_at) {
+                $updates['paid_at'] = now();
+            }
+
+            $meta = $tx->metadata ?? [];
+            $meta['last_webhook_event_id'] = $eventId;
+            if ($newStatus === 'paid' && $tx->folio_id) {
+                $meta['folio_settlement_ready'] = true;
+            }
+            $updates['metadata'] = $meta;
+
+            $tx->update($updates);
+
+            PaymentWebhookEvent::create([
+                'provider' => $adapter->provider(),
+                'event_id' => $eventId,
+                'payload_hash' => hash('sha256', $rawPayload),
+                'status' => 'processed',
+                'processed_at' => now(),
+            ]);
+
+            return [
+                'idempotent_skip' => false,
+                'transaction_id' => $tx->id,
+                'status' => $tx->status,
+                'folio_id' => $tx->folio_id,
+            ];
+        });
+    }
+}
