@@ -42,3 +42,17 @@ Route::middleware(['auth', SetTenantContext::class])->group(function (): void {
 });
 
 Route::post('/locale', [\App\Http\Controllers\LocaleController::class, 'update'])->name('locale.update');
+
+// Sprint 3C: Operations UI (Tape Chart M07b, Maintenance/OOO, Payment Links, Channel ARI) & Public Webhooks
+Route::middleware(['auth'])->group(function () {
+    Route::get('/tape-chart', [\App\Http\Controllers\TapeChartController::class, 'index'])->name('tape-chart.index');
+    Route::post('/tape-chart/move', [\App\Http\Controllers\TapeChartController::class, 'move'])->name('tape-chart.move');
+    Route::post('/operations/maintenance', [\App\Http\Controllers\OperationsHubController::class, 'storeTicket'])->name('operations.maintenance.store');
+    Route::post('/operations/maintenance/{ticket}/resolve', [\App\Http\Controllers\OperationsHubController::class, 'resolveTicket'])->name('operations.maintenance.resolve');
+    Route::post('/operations/payments', [\App\Http\Controllers\OperationsHubController::class, 'createPaymentLink'])->name('operations.payments.store');
+    Route::post('/operations/channels/{connection}/push-ari', [\App\Http\Controllers\OperationsHubController::class, 'pushChannelAri'])->name('operations.channels.push-ari');
+});
+
+Route::post('/webhooks/payments/{provider}', \App\Http\Controllers\PaymentWebhookController::class)
+    ->withoutMiddleware(['web'])
+    ->name('webhooks.payments');
