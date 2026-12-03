@@ -61,6 +61,7 @@ class TapeChartController extends Controller
         return Inertia::render('Operations/TapeChart', [
             'property' => [
                 'id' => $property->id,
+                'tenant_id' => $property->tenant_id,
                 'name' => $property->name,
                 'code' => $property->code,
             ],

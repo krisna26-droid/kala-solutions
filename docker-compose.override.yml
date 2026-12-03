@@ -1,0 +1,15 @@
+﻿services:
+  app:
+    volumes:
+      - kala_vendor:/var/www/html/vendor
+      - kala_node_modules:/var/www/html/node_modules
+      - ./docker/php/99-fast-dev.ini:/usr/local/etc/php/conf.d/99-fast-dev.ini:ro
+
+  queue:
+    volumes:
+      - kala_vendor:/var/www/html/vendor
+      - ./docker/php/99-fast-dev.ini:/usr/local/etc/php/conf.d/99-fast-dev.ini:ro
+
+volumes:
+  kala_vendor:
+  kala_node_modules:

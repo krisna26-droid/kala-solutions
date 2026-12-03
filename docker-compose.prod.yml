@@ -1,0 +1,126 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile.prod
+    image: kala-solutions/pms:latest
+    container_name: kala_prod_app
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - kala_prod_internal
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: kala_prod_nginx
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health/kala || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - kala_prod_internal
+
+  queue:
+    image: kala-solutions/pms:latest
+    container_name: kala_prod_queue
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    command: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=3", "--max-time=3600"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - kala_prod_internal
+
+  scheduler:
+    image: kala-solutions/pms:latest
+    container_name: kala_prod_scheduler
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - kala_prod_internal
+
+  reverb:
+    image: kala-solutions/pms:latest
+    container_name: kala_prod_reverb
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8081"]
+    ports:
+      - "127.0.0.1:${REVERB_PORT:-8081}:8081"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - kala_prod_internal
+
+  mysql:
+    image: mysql:8.4
+    container_name: kala_prod_mysql
+    restart: unless-stopped
+    # Security: NEVER expose 3306 to host
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - kala_prod_mysql:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/kala.cnf:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - kala_prod_internal
+
+  redis:
+    image: redis:7-alpine
+    container_name: kala_prod_redis
+    restart: unless-stopped
+    # Security: NEVER expose 6379 to host
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - kala_prod_redis:/data
+      - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - kala_prod_internal
+
+networks:
+  kala_prod_internal:
+    driver: bridge
+
+volumes:
+  kala_prod_mysql:
+  kala_prod_redis:

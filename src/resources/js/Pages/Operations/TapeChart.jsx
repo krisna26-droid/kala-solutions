@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import TapeChartGrid from '../../Components/TapeChartGrid';
 import LanguageSwitcher from '../../Components/LanguageSwitcher';
+import { useTapeChartRealtime } from '../../hooks/useTapeChartRealtime';
 
 export default function TapeChart({
     property,
@@ -14,6 +15,11 @@ export default function TapeChart({
 }) {
     const [activeTab, setActiveTab] = useState('tape_chart');
     const t = (key, fallback) => translations[key] || fallback;
+
+    const { status: realtimeStatus, lastEvent } = useTapeChartRealtime(
+        property?.tenant_id,
+        property?.id
+    );
 
     const ticketForm = useForm({
         room_id: matrix?.rooms?.[0]?.room_id || '',
@@ -78,9 +84,26 @@ export default function TapeChart({
 
             <header className="bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-lg font-bold text-slate-900">
-                        {t('app.name', 'Kala Solutions PMS')} · {property?.name}
-                    </h1>
+                    <div className="flex items-center gap-2">
+                        <h1 className="text-lg font-bold text-slate-900">
+                            {t('app.name', 'Kala Solutions PMS')} · {property?.name}
+                        </h1>
+                        <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                realtimeStatus === 'connected'
+                                    ? 'bg-emerald-100 text-emerald-700'
+                                    : 'bg-slate-100 text-slate-600'
+                            }`}
+                            title={lastEvent ? `Last event: ${lastEvent.action}` : 'Reverb WebSocket status'}
+                        >
+                            <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                    realtimeStatus === 'connected' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                                }`}
+                            />
+                            {realtimeStatus === 'connected' ? 'Reverb Live' : 'Reverb Standby'}
+                        </span>
+                    </div>
                     <p className="text-xs text-slate-500">
                         {property?.code} · {matrix?.room_count || 0} rooms · {matrix?.days || 30} days
                     </p>

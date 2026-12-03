@@ -56,3 +56,7 @@ Route::middleware(['auth'])->group(function () {
 Route::post('/webhooks/payments/{provider}', \App\Http\Controllers\PaymentWebhookController::class)
     ->withoutMiddleware(['web'])
     ->name('webhooks.payments');
+
+Route::get('/health/kala', \App\Http\Controllers\HealthCheckController::class)
+    ->withoutMiddleware(['web'])
+    ->name('health.kala');
