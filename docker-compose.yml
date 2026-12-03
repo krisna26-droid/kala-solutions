@@ -1,0 +1,92 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: kala_app
+    working_dir: /var/www/html
+    volumes:
+      - ./src:/var/www/html
+    environment:
+      - APP_ENV=${APP_ENV:-local}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - kala_internal
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: kala_nginx
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    volumes:
+      - ./src:/var/www/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - kala_internal
+
+  queue:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: kala_queue
+    working_dir: /var/www/html
+    command: sh -c "if [ -f artisan ]; then php artisan queue:work redis --sleep=3 --tries=3 --timeout=90; else tail -f /dev/null; fi"
+    volumes:
+      - ./src:/var/www/html
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - kala_internal
+
+  mysql:
+    image: mysql:8.4
+    container_name: kala_mysql
+    # Security: NEVER publish port 3306 to host (Docker bypasses UFW)
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-kala_pms}
+      MYSQL_USER: ${DB_USERNAME:-kala}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-kala_secret_dev}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-kala_root_dev}
+    volumes:
+      - kala_mysql_data:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/kala.cnf:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-kala_root_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+      - kala_internal
+
+  redis:
+    image: redis:7-alpine
+    container_name: kala_redis
+    # Security: NEVER publish port 6379 to host (Docker bypasses UFW)
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - kala_redis_data:/data
+      - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - kala_internal
+
+networks:
+  kala_internal:
+    driver: bridge
+
+volumes:
+  kala_mysql_data:
+  kala_redis_data:
