@@ -84,5 +84,6 @@ jobs:
           REDIS_PORT: 6379
           CACHE_STORE: redis
           QUEUE_CONNECTION: sync
+          BLIND_INDEX_MASTER_KEY: "kala-ci-blind-index-master-key-2026-32chars"
         run: php artisan test --stop-on-failure
 
