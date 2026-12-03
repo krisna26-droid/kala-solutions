@@ -40,3 +40,5 @@ Route::middleware(['auth', SetTenantContext::class])->group(function (): void {
     Route::get('/housekeeping', [HousekeepingController::class, 'index'])->name('housekeeping.index');
     Route::post('/housekeeping/rooms/{room}/status', [HousekeepingController::class, 'updateStatus'])->name('housekeeping.status');
 });
+
+Route::post('/locale', [\App\Http\Controllers\LocaleController::class, 'update'])->name('locale.update');
