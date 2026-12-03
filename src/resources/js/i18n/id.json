@@ -1,16 +1,46 @@
 {
   "app": {
     "name": "Kala Solutions",
-    "tagline": "Platform SaaS Hotel Property Management System",
-    "sprint": "Fase 1 — Sprint 1A (Multi-Tenant Core Ready)"
+    "subtitle": "Hospitality PMS Platform"
   },
   "nav": {
-    "dashboard": "Dasbor",
     "calendar": "Kalender Kamar",
-    "reservations": "Reservasi",
-    "front_desk": "Front Desk",
+    "reservations": "Reservasi & Front Desk",
+    "cash_audit": "Shift Kasir & Night Audit",
     "housekeeping": "Housekeeping",
-    "folio": "Folio & Tagihan",
-    "settings": "Pengaturan"
+    "logout": "Keluar"
+  },
+  "auth": {
+    "title": "Masuk ke Kala Solutions",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Masuk"
+  },
+  "calendar": {
+    "title": "Kalender Kamar (Baca-Saja — 14 Hari)",
+    "room": "Kamar"
+  },
+  "reservations": {
+    "title": "Reservasi & Front Desk",
+    "new_booking": "Buat Reservasi Baru",
+    "check_in": "Check-In",
+    "check_out": "Check-Out",
+    "folio": "Buka Folio"
+  },
+  "folio": {
+    "title": "Folio Tamu (Append-Only Ledger)",
+    "balance": "Saldo Tagihan",
+    "record_payment": "Catat Pembayaran",
+    "reverse": "Reversal"
+  },
+  "cash_audit": {
+    "title": "Shift Kasir & Night Audit Manual",
+    "open_shift": "Buka Shift Kasir",
+    "close_shift": "Tutup Shift Kasir",
+    "run_audit": "Jalankan Night Audit Hari Ini"
+  },
+  "housekeeping": {
+    "title": "Papan Housekeeping",
+    "tasks": "Tugas Pembersihan Terbaru"
   }
 }

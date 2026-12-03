@@ -24,4 +24,9 @@ class RoomNight extends Model
     protected $casts = [
         'stay_date' => 'date',
     ];
+
+    public function reservationRoom(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(ReservationRoom::class);
+    }
 }
