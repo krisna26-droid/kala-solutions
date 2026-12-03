@@ -1,4 +1,4 @@
-name: Kala Solutions PMS CI
+﻿name: Kala Solutions PMS CI
 
 on:
   push:
@@ -43,7 +43,7 @@ jobs:
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: pdo_mysql, mbstring, intl, zip, bcmath, redis
           coverage: none
 
@@ -85,3 +85,4 @@ jobs:
           CACHE_STORE: redis
           QUEUE_CONNECTION: sync
         run: php artisan test --stop-on-failure
+
