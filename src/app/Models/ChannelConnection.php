@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class ChannelConnection extends Model
+{
+    protected $fillable = [
+        'tenant_id',
+        'property_id',
+        'channel_code',
+        'name',
+        'credentials_encrypted',
+        'is_active',
+        'last_synced_at',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'last_synced_at' => 'datetime',
+    ];
+
+    public function property(): BelongsTo
+    {
+        return $this->belongsTo(Property::class);
+    }
+
+    public function mappings(): HasMany
+    {
+        return $this->hasMany(ChannelRoomMapping::class);
+    }
+}
