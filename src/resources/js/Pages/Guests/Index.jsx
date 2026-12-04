@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import Modal from '../../Components/Modal';
+import { useI18n } from '../../i18n';
 
 export default function GuestsIndex({ businessDate, filters, guests, apoaReports }) {
+    const { t } = useI18n();
     const [activeTab, setActiveTab] = useState('directory');
     const [search, setSearch] = useState(filters?.search || '');
-    const [showCreateForm, setShowCreateForm] = useState(false);
+    const [showCreateModal, setShowCreateModal] = useState(false);
     const [uploadGuest, setUploadGuest] = useState(null);
+    const [confirmAction, setConfirmAction] = useState(null);
 
     const createForm = useForm({
         first_name: '',
@@ -14,7 +18,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
         email: '',
         phone: '',
         doc_type: 'PASSPORT',
-        issuing_country: 'AU',
+        issuing_country: 'ID',
         id_number: '',
     });
 
@@ -39,7 +43,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
         createForm.post('/guests', {
             onSuccess: () => {
                 createForm.reset();
-                setShowCreateForm(false);
+                setShowCreateModal(false);
             },
         });
     };
@@ -56,16 +60,12 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
         });
     };
 
-    const handleAnonymize = (guest) => {
-        if (!window.confirm(`Anonymize PII and purge all documents for ${guest.first_name} ${guest.last_name}? This cannot be undone.`)) {
-            return;
-        }
-        router.post(`/guests/${guest.id}/anonymize`);
-    };
-
-    const handlePurgeDoc = (docId) => {
-        if (!window.confirm('Permanently purge this encrypted identity document?')) return;
-        router.post(`/guest-documents/${docId}/purge`);
+    const executeConfirmedAction = () => {
+        if (!confirmAction) return;
+        router.post(confirmAction.url, {}, {
+            preserveScroll: true,
+            onFinish: () => setConfirmAction(null),
+        });
     };
 
     const handleGenerateApoa = (e) => {
@@ -73,275 +73,131 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
         apoaForm.post('/compliance/apoa/generate');
     };
 
+    const inputCls =
+        'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+
     return (
-        <AppLayout title="Guests & Compliance (UU PDP / APOA)">
+        <AppLayout title={t('guests.title')}>
             <div className="space-y-5">
-                {/* Tabs */}
-                <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                    <div className="flex gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] pb-3">
+                    <div className="flex gap-1.5">
                         <button
                             type="button"
                             onClick={() => setActiveTab('directory')}
-                            className={`px-4 py-2 rounded-lg text-xs font-semibold ${
+                            className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
                                 activeTab === 'directory'
-                                    ? 'bg-[#0f2942] text-white'
-                                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                                    ? 'bg-zinc-900 text-white'
+                                    : 'bg-white border border-[#E7E5E0] text-zinc-600 hover:bg-zinc-50'
                             }`}
                         >
-                            Guest Directory & PII Vault ({guests.length})
+                            {t('guests.directory')}{' '}
+                            <span className="ml-1 font-mono text-[11px] opacity-75 tabular-nums">({guests.length})</span>
                         </button>
                         <button
                             type="button"
                             onClick={() => setActiveTab('apoa')}
-                            className={`px-4 py-2 rounded-lg text-xs font-semibold ${
+                            className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
                                 activeTab === 'apoa'
-                                    ? 'bg-[#0f2942] text-white'
-                                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                                    ? 'bg-zinc-900 text-white'
+                                    : 'bg-white border border-[#E7E5E0] text-zinc-600 hover:bg-zinc-50'
                             }`}
                         >
-                            APOA / CAKRAWASI Reports ({apoaReports.length})
+                            {t('guests.apoa')}{' '}
+                            <span className="ml-1 font-mono text-[11px] opacity-75 tabular-nums">({apoaReports.length})</span>
                         </button>
                     </div>
 
                     {activeTab === 'directory' && (
                         <button
                             type="button"
-                            onClick={() => setShowCreateForm((v) => !v)}
-                            className="px-3.5 py-2 rounded-lg bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700"
+                            onClick={() => setShowCreateModal(true)}
+                            className="px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors"
                         >
-                            {showCreateForm ? 'Close Form' : '+ Add Guest'}
+                            {t('guests.add_guest')}
                         </button>
                     )}
                 </div>
 
-                {/* Tab 1: Guest Directory */}
                 {activeTab === 'directory' && (
                     <div className="space-y-4">
-                        {showCreateForm && (
-                            <form onSubmit={handleCreateGuest} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-                                <h2 className="text-sm font-semibold text-slate-800 mb-3">Register New Guest</h2>
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                                    <div>
-                                        <label className="block font-medium text-slate-600 mb-1">First Name *</label>
-                                        <input
-                                            type="text"
-                                            required
-                                            value={createForm.data.first_name}
-                                            onChange={(e) => createForm.setData('first_name', e.target.value)}
-                                            className="w-full rounded-md border border-slate-300 px-3 py-2"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block font-medium text-slate-600 mb-1">Last Name *</label>
-                                        <input
-                                            type="text"
-                                            required
-                                            value={createForm.data.last_name}
-                                            onChange={(e) => createForm.setData('last_name', e.target.value)}
-                                            className="w-full rounded-md border border-slate-300 px-3 py-2"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block font-medium text-slate-600 mb-1">Email</label>
-                                        <input
-                                            type="email"
-                                            value={createForm.data.email}
-                                            onChange={(e) => createForm.setData('email', e.target.value)}
-                                            className="w-full rounded-md border border-slate-300 px-3 py-2"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block font-medium text-slate-600 mb-1">Phone</label>
-                                        <input
-                                            type="text"
-                                            value={createForm.data.phone}
-                                            onChange={(e) => createForm.setData('phone', e.target.value)}
-                                            className="w-full rounded-md border border-slate-300 px-3 py-2"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block font-medium text-slate-600 mb-1">Document Type</label>
-                                        <select
-                                            value={createForm.data.doc_type}
-                                            onChange={(e) => createForm.setData('doc_type', e.target.value)}
-                                            className="w-full rounded-md border border-slate-300 px-3 py-2"
-                                        >
-                                            <option value="PASSPORT">PASSPORT</option>
-                                            <option value="KTP">KTP</option>
-                                            <option value="KITAS">KITAS</option>
-                                        </select>
-                                    </div>
-                                    <div className="grid grid-cols-3 gap-2">
-                                        <div>
-                                            <label className="block font-medium text-slate-600 mb-1">Country</label>
-                                            <input
-                                                type="text"
-                                                maxLength={2}
-                                                placeholder="AU"
-                                                value={createForm.data.issuing_country}
-                                                onChange={(e) => createForm.setData('issuing_country', e.target.value.toUpperCase())}
-                                                className="w-full rounded-md border border-slate-300 px-2.5 py-2 uppercase"
-                                            />
-                                        </div>
-                                        <div className="col-span-2">
-                                            <label className="block font-medium text-slate-600 mb-1">ID / Passport Number</label>
-                                            <input
-                                                type="text"
-                                                value={createForm.data.id_number}
-                                                onChange={(e) => createForm.setData('id_number', e.target.value)}
-                                                className="w-full rounded-md border border-slate-300 px-3 py-2"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="mt-4 flex justify-end">
-                                    <button
-                                        type="submit"
-                                        disabled={createForm.processing}
-                                        className="px-4 py-2 rounded-lg bg-[#0f2942] text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-50"
-                                    >
-                                        Save Guest
-                                    </button>
-                                </div>
-                            </form>
-                        )}
-
-                        {/* Search Bar */}
                         <form onSubmit={handleSearch} className="flex gap-2">
                             <input
-                                type="text"
-                                placeholder="Search guest name, email, or phone..."
+                                type="search"
+                                placeholder={t('guests.search_placeholder')}
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                className="w-full max-w-md rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs"
+                                className="w-full max-w-md rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
                             />
-                            <button
-                                type="submit"
-                                className="px-4 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700"
-                            >
-                                Search
+                            <button type="submit" className="px-3.5 py-1.5 rounded-md bg-white border border-[#DCD9D0] text-zinc-800 text-xs font-medium hover:bg-zinc-50">
+                                {t('guests.search')}
                             </button>
                         </form>
 
-                        {/* Upload Modal */}
-                        {uploadGuest && (
-                            <form onSubmit={handleUploadDocument} className="bg-teal-50/60 rounded-xl border border-teal-200 p-4 space-y-3 text-xs">
-                                <div className="flex items-center justify-between">
-                                    <div className="font-semibold text-teal-900">
-                                        Upload Encrypted Document ? {uploadGuest.first_name} {uploadGuest.last_name}
-                                    </div>
-                                    <button type="button" onClick={() => setUploadGuest(null)} className="text-slate-500 hover:text-slate-800">
-                                        Cancel
-                                    </button>
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                    <select
-                                        value={uploadForm.data.document_type}
-                                        onChange={(e) => uploadForm.setData('document_type', e.target.value)}
-                                        className="rounded-md border border-slate-300 bg-white px-3 py-2"
-                                    >
-                                        <option value="PASSPORT">PASSPORT</option>
-                                        <option value="KTP">KTP</option>
-                                        <option value="KITAS">KITAS</option>
-                                    </select>
-                                    <input
-                                        type="number"
-                                        min={1}
-                                        max={365}
-                                        value={uploadForm.data.retention_days}
-                                        onChange={(e) => uploadForm.setData('retention_days', e.target.value)}
-                                        className="rounded-md border border-slate-300 bg-white px-3 py-2"
-                                        placeholder="Retention days (30)"
-                                    />
-                                    <input
-                                        type="file"
-                                        required
-                                        accept=".jpg,.jpeg,.png,.pdf"
-                                        onChange={(e) => uploadForm.setData('file', e.target.files[0])}
-                                        className="rounded-md border border-slate-300 bg-white px-2 py-1.5"
-                                    />
-                                </div>
-                                <button
-                                    type="submit"
-                                    disabled={uploadForm.processing}
-                                    className="px-4 py-2 rounded-lg bg-teal-600 text-white font-semibold hover:bg-teal-700"
-                                >
-                                    Encrypt & Store
-                                </button>
-                            </form>
-                        )}
-
-                        {/* Guest Table */}
-                        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
                             <div className="overflow-x-auto">
                                 <table className="w-full text-xs text-left">
-                                    <thead className="bg-slate-50 text-slate-500 uppercase">
+                                    <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
                                         <tr>
-                                            <th className="px-4 py-3">Guest</th>
-                                            <th className="px-4 py-3">Contact</th>
-                                            <th className="px-4 py-3">ID / Country</th>
-                                            <th className="px-4 py-3">Encrypted Documents (UU PDP)</th>
-                                            <th className="px-4 py-3 text-right">Compliance Actions</th>
+                                            <th className="px-4 py-2.5">Guest</th>
+                                            <th className="px-4 py-2.5">Contact</th>
+                                            <th className="px-4 py-2.5">ID / Country</th>
+                                            <th className="px-4 py-2.5">Encrypted Vault (UU PDP)</th>
+                                            <th className="px-4 py-2.5 text-right">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-100">
+                                    <tbody className="divide-y divide-[#F1EFEA]">
                                         {guests.length === 0 ? (
                                             <tr>
-                                                <td colSpan="5" className="px-4 py-8 text-center text-slate-400">
-                                                    No guests found.
-                                                </td>
+                                                <td colSpan="5" className="px-4 py-8 text-center text-zinc-400">No guests found.</td>
                                             </tr>
                                         ) : (
                                             guests.map((guest) => (
-                                                <tr key={guest.id} className="hover:bg-slate-50 align-top">
-                                                    <td className="px-4 py-3">
-                                                        <div className="font-semibold text-slate-800">
+                                                <tr key={guest.id} className="hover:bg-[#FAFAF8] align-top">
+                                                    <td className="px-4 py-2.5">
+                                                        <div className="font-medium text-zinc-900">
                                                             {guest.first_name} {guest.last_name}
                                                         </div>
                                                         {guest.is_anonymized && (
-                                                            <span className="inline-block mt-1 px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-semibold">
+                                                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-700 font-mono text-[10px] font-medium">
                                                                 ANONYMIZED (UU PDP)
                                                             </span>
                                                         )}
                                                     </td>
-                                                    <td className="px-4 py-3 text-slate-600">
-                                                        <div>{guest.email || '?'}</div>
-                                                        <div className="text-slate-400">{guest.phone || '?'}</div>
+                                                    <td className="px-4 py-2.5 text-zinc-600">
+                                                        <div>{guest.email || '-'}</div>
+                                                        <div className="font-mono text-[11px] text-zinc-400">{guest.phone || '-'}</div>
                                                     </td>
-                                                    <td className="px-4 py-3 text-slate-600">
-                                                        <span className="font-medium">{guest.doc_type || '?'}</span>
+                                                    <td className="px-4 py-2.5">
+                                                        <span className="font-mono text-[11px] text-zinc-700">{guest.doc_type || '-'}</span>
                                                         {guest.issuing_country && (
-                                                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">
+                                                            <span className="ml-1.5 px-1.5 py-0.5 rounded border border-[#E7E5E0] bg-[#FAFAF8] text-zinc-700 font-mono text-[10px]">
                                                                 {guest.issuing_country}
                                                             </span>
                                                         )}
                                                     </td>
-                                                    <td className="px-4 py-3 space-y-1.5">
+                                                    <td className="px-4 py-2.5 space-y-1">
                                                         {guest.documents.length === 0 ? (
-                                                            <span className="text-slate-400">No documents</span>
+                                                            <span className="text-zinc-400">No documents</span>
                                                         ) : (
                                                             guest.documents.map((doc) => (
-                                                                <div key={doc.id} className="flex items-center gap-2">
-                                                                    <span className="font-semibold text-slate-700">{doc.document_type}</span>
+                                                                <div key={doc.id} className="flex items-center gap-2 text-[11px]">
+                                                                    <span className="font-mono font-medium text-zinc-700">{doc.document_type}</span>
                                                                     {doc.is_purged ? (
-                                                                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px]">
-                                                                            Purged
-                                                                        </span>
+                                                                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px]">Purged</span>
                                                                     ) : (
                                                                         <>
-                                                                            <span className="text-slate-400">exp {doc.expires_at}</span>
-                                                                            <a
-                                                                                href={`/guest-documents/${doc.id}/download`}
-                                                                                target="_blank"
-                                                                                rel="noreferrer"
-                                                                                className="text-teal-700 hover:underline font-medium"
-                                                                            >
+                                                                            <span className="font-mono text-zinc-400">exp {doc.expires_at}</span>
+                                                                            <a href={`/guest-documents/${doc.id}/download`} target="_blank" rel="noreferrer" className="text-zinc-800 underline">
                                                                                 View
                                                                             </a>
                                                                             <button
                                                                                 type="button"
-                                                                                onClick={() => handlePurgeDoc(doc.id)}
-                                                                                className="text-rose-600 hover:underline font-medium"
+                                                                                onClick={() => setConfirmAction({
+                                                                                    title: 'Purge Identity Document',
+                                                                                    message: `Permanently purge encrypted ${doc.document_type} document for ${guest.first_name} ${guest.last_name}?`,
+                                                                                    url: `/guest-documents/${doc.id}/purge`,
+                                                                                })}
+                                                                                className="text-rose-700 hover:underline"
                                                                             >
                                                                                 Purge
                                                                             </button>
@@ -351,20 +207,24 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                                             ))
                                                         )}
                                                     </td>
-                                                    <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                                                    <td className="px-4 py-2.5 text-right space-x-1.5 whitespace-nowrap">
                                                         {!guest.is_anonymized && (
                                                             <>
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setUploadGuest(guest)}
-                                                                    className="px-2.5 py-1 rounded bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 font-medium"
+                                                                    className="px-2.5 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
                                                                 >
                                                                     Upload ID
                                                                 </button>
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => handleAnonymize(guest)}
-                                                                    className="px-2.5 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-medium"
+                                                                    onClick={() => setConfirmAction({
+                                                                        title: 'Erase Guest PII (UU PDP)',
+                                                                        message: `Anonymize personal data and purge all identity documents for ${guest.first_name} ${guest.last_name}? This action cannot be undone.`,
+                                                                        url: `/guests/${guest.id}/anonymize`,
+                                                                    })}
+                                                                    className="px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-[11px] font-medium"
                                                                 >
                                                                     Erase PII
                                                                 </button>
@@ -381,72 +241,54 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                     </div>
                 )}
 
-                {/* Tab 2: APOA / CAKRAWASI */}
                 {activeTab === 'apoa' && (
                     <div className="space-y-4">
-                        <form onSubmit={handleGenerateApoa} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-end gap-3 text-xs">
+                        <form onSubmit={handleGenerateApoa} className="bg-white rounded-lg border border-[#E7E5E0] p-4 flex flex-wrap items-end gap-3 text-xs">
                             <div>
-                                <label className="block font-medium text-slate-600 mb-1">Report Date</label>
-                                <input
-                                    type="date"
-                                    required
-                                    value={apoaForm.data.report_date}
-                                    onChange={(e) => apoaForm.setData('report_date', e.target.value)}
-                                    className="rounded-md border border-slate-300 px-3 py-2"
-                                />
+                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">Report Date</label>
+                                <input type="date" required value={apoaForm.data.report_date} onChange={(e) => apoaForm.setData('report_date', e.target.value)} className={`${inputCls} font-mono w-auto`} />
                             </div>
                             <div>
-                                <label className="block font-medium text-slate-600 mb-1">Report Type</label>
-                                <select
-                                    value={apoaForm.data.report_type}
-                                    onChange={(e) => apoaForm.setData('report_type', e.target.value)}
-                                    className="rounded-md border border-slate-300 px-3 py-2"
-                                >
+                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">Report Type</label>
+                                <select value={apoaForm.data.report_type} onChange={(e) => apoaForm.setData('report_type', e.target.value)} className={`${inputCls} w-auto`}>
                                     <option value="APOA">APOA (Imigrasi)</option>
                                     <option value="CAKRAWASI">CAKRAWASI (Polri)</option>
                                 </select>
                             </div>
-                            <button
-                                type="submit"
-                                disabled={apoaForm.processing}
-                                className="px-4 py-2 rounded-lg bg-[#0f2942] text-white font-semibold hover:bg-slate-800"
-                            >
+                            <button type="submit" disabled={apoaForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800">
                                 Generate Foreign Guest Report
                             </button>
                         </form>
 
-                        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-slate-50 text-slate-500 uppercase">
+                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
                                     <tr>
-                                        <th className="px-4 py-3">Date</th>
-                                        <th className="px-4 py-3">Type</th>
-                                        <th className="px-4 py-3">Foreign Guests (WNA)</th>
-                                        <th className="px-4 py-3 text-right">Export</th>
+                                        <th className="px-4 py-2.5">Date</th>
+                                        <th className="px-4 py-2.5">Type</th>
+                                        <th className="px-4 py-2.5">Foreign Guests (WNA)</th>
+                                        <th className="px-4 py-2.5 text-right">Export</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-100">
+                                <tbody className="divide-y divide-[#F1EFEA]">
                                     {apoaReports.length === 0 ? (
                                         <tr>
-                                            <td colSpan="4" className="px-4 py-8 text-center text-slate-400">
+                                            <td colSpan="4" className="px-4 py-8 text-center text-zinc-400">
                                                 No APOA/CAKRAWASI reports generated yet.
                                             </td>
                                         </tr>
                                     ) : (
                                         apoaReports.map((rep) => (
-                                            <tr key={rep.id} className="hover:bg-slate-50">
-                                                <td className="px-4 py-3 font-mono font-semibold text-slate-700">{rep.report_date}</td>
-                                                <td className="px-4 py-3">
-                                                    <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-800 font-semibold">
+                                            <tr key={rep.id} className="hover:bg-[#FAFAF8]">
+                                                <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700">{rep.report_date}</td>
+                                                <td className="px-4 py-2.5">
+                                                    <span className="px-2 py-0.5 rounded-md border border-sky-200 bg-sky-50 text-sky-800 font-mono text-[10px] font-medium">
                                                         {rep.report_type}
                                                     </span>
                                                 </td>
-                                                <td className="px-4 py-3 font-semibold text-slate-800">{rep.foreign_guest_count}</td>
-                                                <td className="px-4 py-3 text-right">
-                                                    <a
-                                                        href={`/compliance/apoa/${rep.id}/download`}
-                                                        className="px-3 py-1 rounded bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 font-medium"
-                                                    >
+                                                <td className="px-4 py-2.5 font-mono font-medium text-zinc-900 tabular-nums">{rep.foreign_guest_count}</td>
+                                                <td className="px-4 py-2.5 text-right">
+                                                    <a href={`/compliance/apoa/${rep.id}/download`} className="px-2.5 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-800 text-[11px] font-medium">
                                                         Download JSON
                                                     </a>
                                                 </td>
@@ -459,6 +301,119 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                     </div>
                 )}
             </div>
+
+            {/* Modal: Register New Guest */}
+            <Modal
+                open={showCreateModal}
+                onClose={() => setShowCreateModal(false)}
+                title="Register New Guest"
+                subtitle="Identity numbers are encrypted at rest with blind-index lookup."
+                maxWidth="max-w-lg"
+            >
+                <form onSubmit={handleCreateGuest} className="space-y-3 text-xs">
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">First Name *</label>
+                            <input type="text" required value={createForm.data.first_name} onChange={(e) => createForm.setData('first_name', e.target.value)} className={inputCls} />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Last Name *</label>
+                            <input type="text" required value={createForm.data.last_name} onChange={(e) => createForm.setData('last_name', e.target.value)} className={inputCls} />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Email</label>
+                            <input type="email" value={createForm.data.email} onChange={(e) => createForm.setData('email', e.target.value)} className={inputCls} />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Phone</label>
+                            <input type="text" value={createForm.data.phone} onChange={(e) => createForm.setData('phone', e.target.value)} className={inputCls} />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Document Type</label>
+                            <select value={createForm.data.doc_type} onChange={(e) => createForm.setData('doc_type', e.target.value)} className={inputCls}>
+                                <option value="PASSPORT">PASSPORT</option>
+                                <option value="KTP">KTP</option>
+                                <option value="KITAS">KITAS</option>
+                            </select>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                            <div>
+                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">ISO2</label>
+                                <input type="text" maxLength={2} placeholder="ID" value={createForm.data.issuing_country} onChange={(e) => createForm.setData('issuing_country', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
+                            </div>
+                            <div className="col-span-2">
+                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">ID / Passport #</label>
+                                <input type="text" value={createForm.data.id_number} onChange={(e) => createForm.setData('id_number', e.target.value)} className={`${inputCls} font-mono`} />
+                            </div>
+                        </div>
+                    </div>
+                    <div className="pt-2 flex justify-end gap-2">
+                        <button type="button" onClick={() => setShowCreateModal(false)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                            {t('common.cancel')}
+                        </button>
+                        <button type="submit" disabled={createForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                            Save Guest
+                        </button>
+                    </div>
+                </form>
+            </Modal>
+
+            {/* Modal: Upload Encrypted Document */}
+            <Modal
+                open={Boolean(uploadGuest)}
+                onClose={() => setUploadGuest(null)}
+                title="Upload Encrypted Identity Document"
+                subtitle={uploadGuest ? `${uploadGuest.first_name} ${uploadGuest.last_name}` : ''}
+            >
+                <form onSubmit={handleUploadDocument} className="space-y-3 text-xs">
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Document Type</label>
+                            <select value={uploadForm.data.document_type} onChange={(e) => uploadForm.setData('document_type', e.target.value)} className={inputCls}>
+                                <option value="PASSPORT">PASSPORT</option>
+                                <option value="KTP">KTP</option>
+                                <option value="KITAS">KITAS</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Auto-Purge Retention (Days)</label>
+                            <input type="number" min={1} max={365} value={uploadForm.data.retention_days} onChange={(e) => uploadForm.setData('retention_days', e.target.value)} className={`${inputCls} font-mono`} />
+                        </div>
+                    </div>
+                    <div>
+                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Identity Scan (JPG / PNG / PDF)</label>
+                        <input type="file" required accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => uploadForm.setData('file', e.target.files[0])} className={inputCls} />
+                    </div>
+                    <div className="pt-2 flex justify-end gap-2">
+                        <button type="button" onClick={() => setUploadGuest(null)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                            {t('common.cancel')}
+                        </button>
+                        <button type="submit" disabled={uploadForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                            Encrypt &amp; Store
+                        </button>
+                    </div>
+                </form>
+            </Modal>
+
+            {/* Modal: Destructive Compliance Confirmation */}
+            <Modal
+                open={Boolean(confirmAction)}
+                onClose={() => setConfirmAction(null)}
+                title={confirmAction?.title}
+                maxWidth="max-w-sm"
+            >
+                <div className="space-y-4 text-xs">
+                    <p className="text-zinc-600 leading-relaxed">{confirmAction?.message}</p>
+                    <div className="flex justify-end gap-2">
+                        <button type="button" onClick={() => setConfirmAction(null)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                            {t('common.cancel')}
+                        </button>
+                        <button type="button" onClick={executeConfirmedAction} className="px-4 py-1.5 rounded-md bg-rose-600 text-white font-medium hover:bg-rose-700">
+                            {t('common.confirm')}
+                        </button>
+                    </div>
+                </div>
+            </Modal>
         </AppLayout>
     );
 }

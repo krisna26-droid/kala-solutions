@@ -1,0 +1,155 @@
+{
+    "app": {
+        "name": "Kala Solutions",
+        "subtitle": "Hospitality PMS"
+    },
+    "nav": {
+        "group_operations": "Operations",
+        "group_finance": "Finance & Distribution",
+        "group_config": "Configuration",
+        "dashboard": "Dashboard",
+        "tape_chart": "Tape Chart",
+        "calendar": "Room Calendar",
+        "reservations": "Reservations",
+        "guests": "Guests & APOA",
+        "housekeeping": "Housekeeping",
+        "cash_audit": "Cash Shift & Audit",
+        "rates": "Rates & Inventory",
+        "channels": "Channel Manager",
+        "analytics": "Analytics",
+        "settings": "Property Settings",
+        "admin": "Platform Admin",
+        "logout": "Sign Out"
+    },
+    "auth": {
+        "badge": "Hospitality Operating System",
+        "headline": "Front desk, append-only ledger, housekeeping, and channel distribution in one calm workspace.",
+        "description": "Multi-tenant property management engineered for villas and boutique hotels with UU PDP / APOA compliance and automated payment settlement.",
+        "title": "Sign in to workspace",
+        "subtitle": "Use your registered staff credentials to continue.",
+        "email": "Email Address",
+        "email_placeholder": "name@property.com",
+        "password": "Password",
+        "password_placeholder": "Enter your password",
+        "submit": "Sign In",
+        "submitting": "Signing in..."
+    },
+    "dashboard": {
+        "title": "Operations Overview",
+        "snapshot": "Daily operational snapshot for business date",
+        "open_tape_chart": "Open Tape Chart",
+        "new_reservation": "New Reservation",
+        "cash_audit": "Cash Shift & Audit",
+        "occupancy": "Occupancy",
+        "active_rooms": "active rooms",
+        "in_house": "In-House",
+        "checked_in_guests": "Checked-in guests",
+        "arrivals_today": "Arrivals Today",
+        "departures_today": "Departures Today",
+        "expected_checkouts": "Expected check-outs",
+        "out_of_order": "Out of Order",
+        "maintenance_hold": "Maintenance hold",
+        "hk_readiness": "Housekeeping Readiness",
+        "open_board": "Open Board",
+        "todays_arrivals": "Today's Arrivals",
+        "todays_departures": "Today's Departures",
+        "no_arrivals": "No arrivals scheduled for",
+        "no_departures": "No departures scheduled for"
+    },
+    "reservations": {
+        "title": "Reservations & Front Desk",
+        "new_booking": "New Reservation",
+        "create": "Create Reservation",
+        "check_in": "Check-In",
+        "check_out": "Check-Out",
+        "folio": "Folio",
+        "search": "Search code, guest, room...",
+        "all": "All",
+        "in_house": "In-House",
+        "confirmed": "Confirmed",
+        "checked_out": "Checked Out",
+        "cancelled": "Cancelled",
+        "col_code": "Code",
+        "col_guest": "Guest & Unit",
+        "col_dates": "Stay Dates",
+        "col_status": "Status",
+        "col_balance": "Folio Balance",
+        "col_actions": "Actions"
+    },
+    "housekeeping": {
+        "title": "Housekeeping",
+        "tasks": "Housekeeping Tasks",
+        "all_rooms": "All Rooms"
+    },
+    "cash_audit": {
+        "title": "Cash Shift & Night Audit",
+        "active_shift": "Active Cash Shift",
+        "open_shift": "Open Cash Shift",
+        "close_shift": "Close Cash Shift",
+        "night_audit": "Manual Night Audit",
+        "run_audit": "Run Night Audit",
+        "shift_history": "Cash Shift History",
+        "audit_history": "Night Audit History"
+    },
+    "calendar": {
+        "title": "Room Calendar",
+        "room": "Room"
+    },
+    "guests": {
+        "title": "Guests & Compliance (UU PDP / APOA)",
+        "add_guest": "+ Add Guest",
+        "directory": "Guest Directory & PII Vault",
+        "apoa": "APOA / CAKRAWASI Reports",
+        "search_placeholder": "Search guest name, email, or phone...",
+        "search": "Search"
+    },
+    "rates": {
+        "title": "Rates & Inventory"
+    },
+    "channels": {
+        "title": "Channel Manager (OTA ARI Sync)",
+        "connected": "Connected OTA Channels",
+        "logs": "Recent Sync Logs"
+    },
+    "analytics": {
+        "title": "Analytics & Revenue Report",
+        "filter": "Filter",
+        "export_csv": "Export CSV",
+        "daily_breakdown": "Daily Performance Breakdown",
+        "occupancy_rate": "Occupancy Rate",
+        "total_revenue": "Total Revenue"
+    },
+    "settings": {
+        "title": "Property Settings & Staff RBAC",
+        "profile": "Property Profile",
+        "save_property": "Save Property Settings",
+        "add_staff": "Add Staff Account",
+        "create_staff": "Create Staff Account",
+        "team": "Property Team"
+    },
+    "common": {
+        "close": "Close",
+        "cancel": "Cancel",
+        "confirm": "Confirm"
+    },
+    "folios": {
+        "back_reservations": "Reservations",
+        "split_folio": "+ Split Folio",
+        "print_invoice": "Print / PDF Invoice",
+        "balance_due": "Current Balance Due",
+        "append_only_note": "Append-only accounting ledger. Corrections require a reversal or split-folio transfer.",
+        "post_addon": "Post Add-on / Extra Charge",
+        "post_charge": "Post Charge",
+        "offline_payment": "Record Offline Payment",
+        "record_payment": "Record Payment",
+        "online_link": "Online Payment Link",
+        "generate_link": "Generate Payment Link",
+        "ledger_entries": "Ledger Entries"
+    },
+    "admin": {
+        "title": "Platform Control Plane",
+        "tenants_heading": "Registered Hospitality Tenants",
+        "onboard_btn": "+ Onboard New Property",
+        "logout": "Sign Out"
+    }
+}

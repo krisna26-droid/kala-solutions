@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SetAppLocale;
 use App\Http\Middleware\SetTenantContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'webhooks/payments/*',
         ]);
         $middleware->web(append: [
+            SetAppLocale::class,
             SetTenantContext::class,
             HandleInertiaRequests::class,
         ]);

@@ -1,75 +1,199 @@
 import React from 'react';
 import { router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
-import { formatMoney, t } from '../../i18n';
+import { formatMoney, useI18n } from '../../i18n';
 
 export default function CashAndAudit({ openShift, recentShifts, auditRuns }) {
+    const { t } = useI18n();
     const openForm = useForm({ opening_cash_minor: 500000 });
-    const closeForm = useForm({ actual_cash_minor: 500000, notes: '' });
+    const closeForm = useForm({
+        actual_cash_minor: openShift?.expected_cash_minor ?? openShift?.opening_cash_minor ?? 500000,
+        notes: '',
+    });
+
+    const inputCls =
+        'w-full px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
     return (
         <AppLayout title={t('cash_audit.title')}>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                <div className="bg-white rounded-lg border border-slate-200 p-5">
-                    <h2 className="text-sm font-bold text-slate-800 mb-3">Shift Kasir Aktif</h2>
-                    {!openShift ? (
-                        <form onSubmit={(e) => { e.preventDefault(); openForm.post('/cash-shifts/open'); }} className="space-y-3 text-xs">
-                            <input type="number" min="0" value={openForm.data.opening_cash_minor} onChange={(e) => openForm.setData('opening_cash_minor', e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded" placeholder="Saldo Kas Awal (IDR)" required />
-                            <button type="submit" className="px-4 py-2 rounded bg-teal-700 text-white font-semibold">{t('cash_audit.open_shift')}</button>
-                        </form>
-                    ) : (
-                        <form onSubmit={(e) => { e.preventDefault(); closeForm.post(`/cash-shifts/${openShift.id}/close`); }} className="space-y-3 text-xs">
-                            <div className="text-slate-600">Kas Awal: <strong>{formatMoney(openShift.opening_cash_minor)}</strong></div>
-                            <input type="number" min="0" value={closeForm.data.actual_cash_minor} onChange={(e) => closeForm.setData('actual_cash_minor', e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded" placeholder="Kas Fisik Aktual Saat Tutup (IDR)" required />
-                            <input type="text" value={closeForm.data.notes} onChange={(e) => closeForm.setData('notes', e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded" placeholder="Catatan selisih (opsional)" />
-                            <button type="submit" className="px-4 py-2 rounded bg-amber-600 text-white font-semibold">{t('cash_audit.close_shift')}</button>
-                        </form>
-                    )}
+            <div className="space-y-5">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {/* {t('cash_audit.active_shift')} */}
+                    <div className="bg-white rounded-lg border border-[#E7E5E0] p-5">
+                        <div className="flex items-center justify-between mb-3">
+                            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
+                                {t('cash_audit.active_shift')}
+                            </h2>
+                            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium ${
+                                openShift
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                    : 'bg-zinc-100 text-zinc-600 border-zinc-200'
+                            }`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${openShift ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
+                                {openShift ? 'Open' : 'Closed'}
+                            </span>
+                        </div>
+
+                        {!openShift ? (
+                            <form onSubmit={(e) => { e.preventDefault(); openForm.post('/cash-shifts/open'); }} className="space-y-3 text-xs">
+                                <div>
+                                    <label className="block text-[11px] text-zinc-500 mb-1">Opening Cash Drawer (IDR)</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        value={openForm.data.opening_cash_minor}
+                                        onChange={(e) => openForm.setData('opening_cash_minor', e.target.value)}
+                                        className={`${inputCls} font-mono`}
+                                        required
+                                    />
+                                </div>
+                                <button type="submit" disabled={openForm.processing} className="px-4 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white font-medium">
+                                    {t('cash_audit.open_shift')}
+                                </button>
+                            </form>
+                        ) : (
+                            <form onSubmit={(e) => { e.preventDefault(); closeForm.post(`/cash-shifts/${openShift.id}/close`); }} className="space-y-3 text-xs">
+                                <div className="grid grid-cols-2 gap-3 p-3 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
+                                    <div>
+                                        <div className="text-[11px] text-zinc-500">Opening Cash</div>
+                                        <div className="font-mono font-semibold text-zinc-900 mt-0.5 tabular-nums">
+                                            {formatMoney(openShift.opening_cash_minor)}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className="text-[11px] text-zinc-500">Expected Drawer</div>
+                                        <div className="font-mono font-semibold text-emerald-700 mt-0.5 tabular-nums">
+                                            {formatMoney(openShift.expected_cash_minor ?? openShift.opening_cash_minor)}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] text-zinc-500 mb-1">Actual Physical Cash Count (IDR)</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        value={closeForm.data.actual_cash_minor}
+                                        onChange={(e) => closeForm.setData('actual_cash_minor', e.target.value)}
+                                        className={`${inputCls} font-mono`}
+                                        required
+                                    />
+                                </div>
+                                <input
+                                    type="text"
+                                    value={closeForm.data.notes}
+                                    onChange={(e) => closeForm.setData('notes', e.target.value)}
+                                    className={inputCls}
+                                    placeholder="Handover / variance notes (optional)"
+                                />
+                                <button type="submit" disabled={closeForm.processing} className="px-4 py-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-medium">
+                                    {t('cash_audit.close_shift')}
+                                </button>
+                            </form>
+                        )}
+                    </div>
+
+                    {/* Night Audit Control */}
+                    <div className="bg-white rounded-lg border border-[#E7E5E0] p-5 flex flex-col justify-between">
+                        <div>
+                            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-2">
+                                {t('cash_audit.night_audit')}
+                            </h2>
+                            <p className="text-xs text-zinc-600 leading-relaxed">
+                                Posts nightly room charges plus compound Service Charge &amp; PB1 tax for all In-House reservations, marks unarrived bookings as No-Show, and rolls the property Business Date forward by one day.
+                            </p>
+                        </div>
+                        <div className="mt-5 pt-4 border-t border-[#ECEAE4] flex items-center justify-between gap-3">
+                            <span className="text-[11px] text-zinc-400">Idempotent per business date</span>
+                            <button
+                                type="button"
+                                onClick={() => router.post('/night-audit/run')}
+                                className="px-4 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium"
+                            >
+                                {t('cash_audit.run_audit')}
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
-                <div className="bg-white rounded-lg border border-slate-200 p-5">
-                    <h2 className="text-sm font-bold text-slate-800 mb-2">Night Audit Manual</h2>
-                    <p className="text-xs text-slate-600 mb-4">
-                        Memposting biaya kamar + pajak Bali untuk seluruh tamu In-House hari ini, menandai booking belum tiba sebagai No-Show, dan menggeser Business Date properti ke hari berikutnya.
-                    </p>
-                    <button type="button" onClick={() => router.post('/night-audit/run')} className="px-4 py-2.5 rounded bg-[#0f2942] hover:bg-slate-800 text-white text-xs font-semibold">
-                        {t('cash_audit.run_audit')}
-                    </button>
-                </div>
-            </div>
+                {/* History Tables */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
+                        <div className="px-4 py-3 border-b border-[#ECEAE4] flex items-center justify-between">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('cash_audit.shift_history')}</h3>
+                            <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{recentShifts.length} shifts</span>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-xs text-left">
+                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                                    <tr>
+                                        <th className="px-4 py-2">Date</th>
+                                        <th className="px-4 py-2">Status</th>
+                                        <th className="px-4 py-2 text-right">Expected</th>
+                                        <th className="px-4 py-2 text-right">Variance</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#F1EFEA]">
+                                    {recentShifts.map((s) => (
+                                        <tr key={s.id} className="hover:bg-[#FAFAF8]">
+                                            <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700 tabular-nums">{String(s.business_date).slice(0, 10)}</td>
+                                            <td className="px-4 py-2.5">
+                                                <span className={`px-2 py-0.5 rounded-md border text-[10px] font-medium uppercase ${
+                                                    s.status === 'open'
+                                                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                                        : 'bg-zinc-100 text-zinc-600 border-zinc-200'
+                                                }`}>
+                                                    {s.status}
+                                                </span>
+                                            </td>
+                                            <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-800">
+                                                {s.expected_cash_minor !== null ? formatMoney(s.expected_cash_minor) : '-'}
+                                            </td>
+                                            <td className={`px-4 py-2.5 text-right font-mono tabular-nums font-medium ${
+                                                Number(s.variance_minor || 0) < 0 ? 'text-rose-700' : 'text-emerald-700'
+                                            }`}>
+                                                {s.variance_minor !== null ? formatMoney(s.variance_minor) : '-'}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white rounded-lg border border-slate-200 p-4">
-                    <h3 className="text-xs font-bold uppercase text-slate-500 mb-3">Riwayat Shift Kasir</h3>
-                    <table className="w-full text-xs">
-                        <thead><tr className="border-b"><th className="py-1.5 text-left">Tanggal</th><th className="py-1.5 text-left">Status</th><th className="py-1.5 text-right">Expected</th><th className="py-1.5 text-right">Selisih</th></tr></thead>
-                        <tbody>
-                            {recentShifts.map((s) => (
-                                <tr key={s.id} className="border-b border-slate-100">
-                                    <td className="py-2">{String(s.business_date).slice(0, 10)}</td>
-                                    <td className="py-2 uppercase font-semibold">{s.status}</td>
-                                    <td className="py-2 text-right">{s.expected_cash_minor !== null ? formatMoney(s.expected_cash_minor) : '-'}</td>
-                                    <td className="py-2 text-right">{s.variance_minor !== null ? formatMoney(s.variance_minor) : '-'}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-
-                <div className="bg-white rounded-lg border border-slate-200 p-4">
-                    <h3 className="text-xs font-bold uppercase text-slate-500 mb-3">Riwayat Night Audit</h3>
-                    <table className="w-full text-xs">
-                        <thead><tr className="border-b"><th className="py-1.5 text-left">Business Date</th><th className="py-1.5 text-right">Malam Diposting</th><th className="py-1.5 text-right">No-Show</th></tr></thead>
-                        <tbody>
-                            {auditRuns.map((a) => (
-                                <tr key={a.id} className="border-b border-slate-100">
-                                    <td className="py-2">{String(a.business_date).slice(0, 10)}</td>
-                                    <td className="py-2 text-right">{a.room_nights_posted}</td>
-                                    <td className="py-2 text-right">{a.no_shows_marked}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                    <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
+                        <div className="px-4 py-3 border-b border-[#ECEAE4] flex items-center justify-between">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('cash_audit.audit_history')}</h3>
+                            <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{auditRuns.length} runs</span>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-xs text-left">
+                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                                    <tr>
+                                        <th className="px-4 py-2">Business Date</th>
+                                        <th className="px-4 py-2 text-right">Room Nights Posted</th>
+                                        <th className="px-4 py-2 text-right">No-Shows</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#F1EFEA]">
+                                    {auditRuns.length === 0 ? (
+                                        <tr>
+                                            <td colSpan="3" className="px-4 py-8 text-center text-zinc-400">
+                                                No night audits executed yet.
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        auditRuns.map((a) => (
+                                            <tr key={a.id} className="hover:bg-[#FAFAF8]">
+                                                <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700 tabular-nums">{String(a.business_date).slice(0, 10)}</td>
+                                                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">{a.room_nights_posted}</td>
+                                                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-700">{a.no_shows_marked}</td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
         </AppLayout>

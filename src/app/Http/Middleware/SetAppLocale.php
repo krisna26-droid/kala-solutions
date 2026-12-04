@@ -14,6 +14,7 @@ class SetAppLocale
     public function handle(Request $request, Closure $next): Response
     {
         $locale = $request->session()->get('locale')
+            ?? $request->cookie('kala_locale')
             ?? $request->header('X-Kala-Locale')
             ?? config('app.locale', 'id');
 

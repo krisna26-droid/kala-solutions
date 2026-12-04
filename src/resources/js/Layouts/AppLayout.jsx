@@ -1,58 +1,165 @@
 import React from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
-import { t } from '../i18n';
+import { useI18n } from '../i18n';
 import LanguageSwitcher from '../Components/LanguageSwitcher';
+import FlashBanner from '../Components/FlashBanner';
+
+function NavIcon({ name }) {
+    const props = {
+        className: 'w-4 h-4 shrink-0 opacity-80',
+        fill: 'none',
+        viewBox: '0 0 24 24',
+        stroke: 'currentColor',
+        strokeWidth: 1.75,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+    };
+
+    switch (name) {
+        case 'dashboard':
+            return <svg {...props}><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>;
+        case 'tape':
+            return <svg {...props}><path d="M3 6h18M3 12h18M3 18h18" /><rect x="6" y="4" width="6" height="4" rx="1" fill="currentColor" fillOpacity="0.25" /><rect x="11" y="10" width="8" height="4" rx="1" fill="currentColor" fillOpacity="0.25" /></svg>;
+        case 'calendar':
+            return <svg {...props}><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>;
+        case 'reservations':
+            return <svg {...props}><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="1" /><path d="M9 12h6M9 16h4" /></svg>;
+        case 'guests':
+            return <svg {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>;
+        case 'housekeeping':
+            return <svg {...props}><path d="M3 21h18M5 21V7l7-4 7 4v14" /><path d="M9 21v-6h6v6" /></svg>;
+        case 'cash':
+            return <svg {...props}><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></svg>;
+        case 'rates':
+            return <svg {...props}><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>;
+        case 'channels':
+            return <svg {...props}><circle cx="12" cy="12" r="9" /><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18" /></svg>;
+        case 'analytics':
+            return <svg {...props}><path d="M3 3v18h18" /><path d="M7 15l4-4 4 3 5-6" /></svg>;
+        case 'admin':
+            return <svg {...props}><path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z" /></svg>;
+        default:
+            return <svg {...props}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>;
+    }
+}
 
 export default function AppLayout({ title, children }) {
     const { url, props } = usePage();
+    const { t } = useI18n();
     const { auth, activeProperty, flash, impersonation } = props;
+    const user = auth?.user;
+    const perms = Array.isArray(user?.permissions) ? user.permissions : null;
+    const can = (perm) => !perm || !perms || perms.includes(perm);
 
-    const nav = [
-        { href: '/dashboard', label: 'Dashboard' },
-        { href: '/tape-chart', label: 'Tape Chart (Live)' },
-        { href: '/calendar', label: t('nav.calendar') },
-        { href: '/reservations', label: t('nav.reservations') },
-        { href: '/guests', label: 'Guests & Compliance' },
-        { href: '/housekeeping', label: t('nav.housekeeping') },
-        { href: '/cash-audit', label: t('nav.cash_audit') },
-        { href: '/rates', label: 'Rates & Inventory' },
-        { href: '/channels', label: 'Channel Manager' },
-        { href: '/reports/analytics', label: 'Analytics & Reports' },
-        { href: '/settings', label: 'Property Settings' },
+    const rawGroups = [
+        {
+            heading: t('nav.group_operations'),
+            items: [
+                { href: '/dashboard', label: t('nav.dashboard'), icon: 'dashboard', perm: 'view_dashboard' },
+                { href: '/tape-chart', label: t('nav.tape_chart'), icon: 'tape', perm: 'manage_operations' },
+                { href: '/calendar', label: t('nav.calendar'), icon: 'calendar', perm: 'manage_operations' },
+                { href: '/reservations', label: t('nav.reservations'), icon: 'reservations', perm: 'manage_operations' },
+                { href: '/guests', label: t('nav.guests'), icon: 'guests', perm: 'manage_guests' },
+                { href: '/housekeeping', label: t('nav.housekeeping'), icon: 'housekeeping', perm: 'manage_housekeeping' },
+            ],
+        },
+        {
+            heading: t('nav.group_finance'),
+            items: [
+                { href: '/cash-audit', label: t('nav.cash_audit'), icon: 'cash', perm: 'manage_finance' },
+                { href: '/rates', label: t('nav.rates'), icon: 'rates', perm: 'manage_rates' },
+                { href: '/channels', label: t('nav.channels'), icon: 'channels', perm: 'manage_rates' },
+                { href: '/reports/analytics', label: t('nav.analytics'), icon: 'analytics', perm: 'manage_finance' },
+            ],
+        },
+        {
+            heading: t('nav.group_config'),
+            items: [
+                { href: '/settings', label: t('nav.settings'), icon: 'settings', perm: 'manage_settings' },
+                ...(user?.is_platform_admin
+                    ? [{ href: '/admin', label: t('nav.admin'), icon: 'admin', perm: null }]
+                    : []),
+            ],
+        },
     ];
 
+    const navGroups = rawGroups
+        .map((g) => ({ ...g, items: g.items.filter((i) => can(i.perm)) }))
+        .filter((g) => g.items.length > 0);
+
+    const roleLabel = user?.is_platform_admin
+        ? 'Platform Admin'
+        : (user?.roles && user.roles.length > 0 ? user.roles[0].replace(/_/g, ' ') : 'Property Owner');
+
+    const initials = (user?.name || 'KS')
+        .split(' ')
+        .map((w) => w[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+
     return (
-        <div className="min-h-screen flex bg-slate-50 text-slate-900">
-            <aside className="w-60 bg-[#0f2942] text-slate-100 flex flex-col shrink-0">
-                <div className="px-5 py-5 border-b border-slate-700/60">
-                    <div className="text-base font-bold tracking-tight text-white">{t('app.name')}</div>
-                    <div className="text-xs text-teal-300 mt-0.5">{t('app.subtitle')}</div>
+        <div className="min-h-screen flex bg-[#F7F6F3] text-zinc-900">
+            <aside className="w-60 bg-[#14171A] text-zinc-300 flex flex-col shrink-0 border-r border-zinc-800/80">
+                <div className="h-14 px-5 flex items-center gap-2.5 border-b border-white/[0.07]">
+                    <div className="w-7 h-7 rounded-md bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-xs font-bold text-emerald-300 tracking-tight">
+                        K
+                    </div>
+                    <div className="min-w-0">
+                        <div className="text-[13px] font-semibold tracking-tight text-white leading-tight truncate">
+                            {t('app.name')}
+                        </div>
+                        <div className="text-[11px] text-zinc-400 leading-tight truncate">
+                            {t('app.subtitle')}
+                        </div>
+                    </div>
                 </div>
-                <nav className="flex-1 p-3 space-y-1">
-                    {nav.map((item) => {
-                        const isActive = url === item.href || url.startsWith(item.href + '/');
-                        return (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                className={`block px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                                    isActive
-                                        ? 'bg-teal-600 text-white shadow-sm'
-                                        : 'text-slate-200 hover:bg-slate-800 hover:text-white'
-                                }`}
-                            >
-                                {item.label}
-                            </Link>
-                        );
-                    })}
+
+                <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+                    {navGroups.map((group) => (
+                        <div key={group.heading}>
+                            <div className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
+                                {group.heading}
+                            </div>
+                            <div className="space-y-0.5">
+                                {group.items.map((item) => {
+                                    const isActive = url === item.href || url.startsWith(item.href + '/');
+                                    return (
+                                        <Link
+                                            key={item.href}
+                                            href={item.href}
+                                            className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] transition-colors ${
+                                                isActive
+                                                    ? 'bg-white/10 text-white font-medium'
+                                                    : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100'
+                                            }`}
+                                        >
+                                            <NavIcon name={item.icon} />
+                                            <span className="truncate">{item.label}</span>
+                                        </Link>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    ))}
                 </nav>
-                <div className="p-4 border-t border-slate-700/60 text-xs text-slate-300">
-                    <div className="font-semibold text-white">{auth?.user?.name}</div>
-                    <div className="truncate text-slate-400">{auth?.user?.email}</div>
+
+                <div className="p-3 border-t border-white/[0.07]">
+                    <div className="flex items-center gap-2.5 px-2 py-1.5">
+                        <div className="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200 flex items-center justify-center shrink-0">
+                            {initials}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <div className="text-xs font-medium text-zinc-100 truncate">{user?.name}</div>
+                            <div className="text-[10px] uppercase tracking-wider text-emerald-400/90 font-medium truncate">
+                                {roleLabel}
+                            </div>
+                        </div>
+                    </div>
                     <button
                         type="button"
                         onClick={() => router.post('/logout')}
-                        className="mt-3 w-full text-left px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium"
+                        className="mt-2 w-full text-left px-2.5 py-1.5 rounded-md text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors"
                     >
                         {t('nav.logout')}
                     </button>
@@ -60,30 +167,35 @@ export default function AppLayout({ title, children }) {
             </aside>
 
             <div className="flex-1 flex flex-col min-w-0">
-                                {impersonation?.active && (
-                    <div className="bg-indigo-700 text-white px-6 py-2 text-xs flex items-center justify-between">
+                {impersonation?.active && (
+                    <div className="bg-zinc-900 text-amber-200 px-6 py-2 text-xs flex items-center justify-between border-b border-zinc-800">
                         <span>
-                            <strong>Platform Super Admin Mode:</strong> Viewing PMS as <strong>{impersonation.tenant_name}</strong>
+                            <strong>Platform Super Admin:</strong> Viewing as <strong className="text-white">{impersonation.tenant_name}</strong>
                         </span>
                         <button
                             type="button"
                             onClick={() => router.post('/admin/stop-impersonating')}
-                            className="px-3 py-1 rounded bg-white text-indigo-800 font-bold hover:bg-indigo-50"
+                            className="px-2.5 py-1 rounded bg-white text-zinc-900 font-semibold hover:bg-zinc-100"
                         >
-                            Return to Super Admin
+                            Exit Impersonation
                         </button>
                     </div>
                 )}
-                <header className="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-4">
-                    <h1 className="text-base font-semibold text-slate-800">{title}</h1>
-                    <div className="flex items-center gap-4">
+
+                <header className="h-14 bg-white/90 backdrop-blur border-b border-[#E7E5E0] px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <h1 className="text-[15px] font-semibold tracking-tight text-zinc-900 truncate">{title}</h1>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
                         {activeProperty && (
-                            <div className="flex items-center gap-3 text-xs text-slate-600">
-                                <span className="font-semibold text-slate-800">
-                                    {activeProperty.name} ({activeProperty.code})
+                            <div className="hidden sm:flex items-center gap-2 text-xs">
+                                <span className="font-medium text-zinc-700">{activeProperty.name}</span>
+                                <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200">
+                                    {activeProperty.code}
                                 </span>
-                                <span className="px-2.5 py-1 rounded bg-teal-50 text-teal-800 font-semibold border border-teal-200">
-                                    Business Date: {activeProperty.current_business_date}
+                                <span className="text-zinc-300">|</span>
+                                <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 tabular-nums">
+                                    BD {activeProperty.current_business_date}
                                 </span>
                             </div>
                         )}
@@ -91,17 +203,8 @@ export default function AppLayout({ title, children }) {
                     </div>
                 </header>
 
-                <main className="p-6 flex-1 overflow-x-auto">
-                    {flash?.success && (
-                        <div className="mb-4 px-4 py-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-                            {flash.success}
-                        </div>
-                    )}
-                    {flash?.error && (
-                        <div className="mb-4 px-4 py-3 rounded-md bg-rose-50 border border-rose-200 text-rose-800 text-sm">
-                            {flash.error}
-                        </div>
-                    )}
+                <main className="p-6 flex-1 overflow-x-auto max-w-[1600px] w-full mx-auto">
+                    <FlashBanner flash={flash} />
                     {children}
                 </main>
             </div>

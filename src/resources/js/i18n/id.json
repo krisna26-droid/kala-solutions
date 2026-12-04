@@ -1,46 +1,155 @@
 {
-  "app": {
-    "name": "Kala Solutions",
-    "subtitle": "Hospitality PMS Platform"
-  },
-  "nav": {
-    "calendar": "Kalender Kamar",
-    "reservations": "Reservasi & Front Desk",
-    "cash_audit": "Shift Kasir & Night Audit",
-    "housekeeping": "Housekeeping",
-    "logout": "Keluar"
-  },
-  "auth": {
-    "title": "Masuk ke Kala Solutions",
-    "email": "Email",
-    "password": "Password",
-    "submit": "Masuk"
-  },
-  "calendar": {
-    "title": "Kalender Kamar (Baca-Saja — 14 Hari)",
-    "room": "Kamar"
-  },
-  "reservations": {
-    "title": "Reservasi & Front Desk",
-    "new_booking": "Buat Reservasi Baru",
-    "check_in": "Check-In",
-    "check_out": "Check-Out",
-    "folio": "Buka Folio"
-  },
-  "folio": {
-    "title": "Folio Tamu (Append-Only Ledger)",
-    "balance": "Saldo Tagihan",
-    "record_payment": "Catat Pembayaran",
-    "reverse": "Reversal"
-  },
-  "cash_audit": {
-    "title": "Shift Kasir & Night Audit Manual",
-    "open_shift": "Buka Shift Kasir",
-    "close_shift": "Tutup Shift Kasir",
-    "run_audit": "Jalankan Night Audit Hari Ini"
-  },
-  "housekeeping": {
-    "title": "Papan Housekeeping",
-    "tasks": "Tugas Pembersihan Terbaru"
-  }
+    "app": {
+        "name": "Kala Solutions",
+        "subtitle": "Hospitality PMS"
+    },
+    "nav": {
+        "group_operations": "Operasional",
+        "group_finance": "Keuangan & Distribusi",
+        "group_config": "Konfigurasi",
+        "dashboard": "Dasbor",
+        "tape_chart": "Tape Chart",
+        "calendar": "Kalender Kamar",
+        "reservations": "Reservasi",
+        "guests": "Tamu & APOA",
+        "housekeeping": "Housekeeping",
+        "cash_audit": "Shift Kasir & Audit",
+        "rates": "Tarif & Inventori",
+        "channels": "Channel Manager",
+        "analytics": "Analitik & Laporan",
+        "settings": "Pengaturan Properti",
+        "admin": "Admin Platform",
+        "logout": "Keluar"
+    },
+    "auth": {
+        "badge": "Sistem Operasi Perhotelan",
+        "headline": "Front desk, ledger akuntansi, housekeeping, dan distribusi kanal dalam satu ruang kerja.",
+        "description": "Sistem manajemen properti multi-tenant untuk vila dan hotel butik dengan kepatuhan UU PDP / APOA serta settlement pembayaran otomatis.",
+        "title": "Masuk ke Ruang Kerja",
+        "subtitle": "Gunakan akun staf yang terdaftar untuk melanjutkan.",
+        "email": "Alamat Email",
+        "email_placeholder": "nama@properti.com",
+        "password": "Kata Sandi",
+        "password_placeholder": "Masukkan kata sandi",
+        "submit": "Masuk",
+        "submitting": "Memproses..."
+    },
+    "dashboard": {
+        "title": "Ringkasan Operasional",
+        "snapshot": "Ringkasan harian untuk tanggal bisnis",
+        "open_tape_chart": "Buka Tape Chart",
+        "new_reservation": "Reservasi Baru",
+        "cash_audit": "Shift Kasir & Audit",
+        "occupancy": "Okupansi",
+        "active_rooms": "kamar aktif",
+        "in_house": "Menginap (In-House)",
+        "checked_in_guests": "Tamu sedang menginap",
+        "arrivals_today": "Kedatangan Hari Ini",
+        "departures_today": "Keberangkatan Hari Ini",
+        "expected_checkouts": "Jadwal check-out",
+        "out_of_order": "Out of Order",
+        "maintenance_hold": "Terkunci perawatan",
+        "hk_readiness": "Kesiapan Housekeeping",
+        "open_board": "Buka Papan",
+        "todays_arrivals": "Kedatangan Hari Ini",
+        "todays_departures": "Keberangkatan Hari Ini",
+        "no_arrivals": "Tidak ada jadwal kedatangan untuk",
+        "no_departures": "Tidak ada jadwal keberangkatan untuk"
+    },
+    "reservations": {
+        "title": "Reservasi & Front Desk",
+        "new_booking": "Reservasi Baru",
+        "create": "Simpan Reservasi",
+        "check_in": "Check-In",
+        "check_out": "Check-Out",
+        "folio": "Folio",
+        "search": "Cari kode, tamu, kamar...",
+        "all": "Semua",
+        "in_house": "In-House",
+        "confirmed": "Terkonfirmasi",
+        "checked_out": "Check-Out",
+        "cancelled": "Dibatalkan",
+        "col_code": "Kode",
+        "col_guest": "Tamu & Unit",
+        "col_dates": "Tanggal Menginap",
+        "col_status": "Status",
+        "col_balance": "Saldo Folio",
+        "col_actions": "Aksi"
+    },
+    "housekeeping": {
+        "title": "Housekeeping",
+        "tasks": "Daftar Tugas Housekeeping",
+        "all_rooms": "Semua Kamar"
+    },
+    "cash_audit": {
+        "title": "Shift Kasir & Night Audit",
+        "active_shift": "Shift Kasir Aktif",
+        "open_shift": "Buka Shift Kasir",
+        "close_shift": "Tutup Shift Kasir",
+        "night_audit": "Night Audit Manual",
+        "run_audit": "Jalankan Night Audit",
+        "shift_history": "Riwayat Shift Kasir",
+        "audit_history": "Riwayat Night Audit"
+    },
+    "calendar": {
+        "title": "Kalender Kamar",
+        "room": "Kamar"
+    },
+    "guests": {
+        "title": "Tamu & Kepatuhan (UU PDP / APOA)",
+        "add_guest": "+ Tambah Tamu",
+        "directory": "Direktori Tamu & Vault PII",
+        "apoa": "Laporan APOA / CAKRAWASI",
+        "search_placeholder": "Cari nama, email, atau telepon tamu...",
+        "search": "Cari"
+    },
+    "rates": {
+        "title": "Tarif & Inventori"
+    },
+    "channels": {
+        "title": "Channel Manager (Sinkronisasi ARI OTA)",
+        "connected": "Kanal OTA Terhubung",
+        "logs": "Log Sinkronisasi Terbaru"
+    },
+    "analytics": {
+        "title": "Analitik & Laporan Pendapatan",
+        "filter": "Terapkan",
+        "export_csv": "Ekspor CSV",
+        "daily_breakdown": "Rincian Kinerja Harian",
+        "occupancy_rate": "Tingkat Okupansi",
+        "total_revenue": "Total Pendapatan"
+    },
+    "settings": {
+        "title": "Pengaturan Properti & RBAC Staf",
+        "profile": "Profil Properti",
+        "save_property": "Simpan Pengaturan Properti",
+        "add_staff": "Tambah Akun Staf",
+        "create_staff": "Buat Akun Staf",
+        "team": "Tim Properti"
+    },
+    "common": {
+        "close": "Tutup",
+        "cancel": "Batal",
+        "confirm": "Konfirmasi"
+    },
+    "folios": {
+        "back_reservations": "Reservasi",
+        "split_folio": "+ Pisah Folio",
+        "print_invoice": "Cetak / PDF Invoice",
+        "balance_due": "Saldo Tagihan Saat Ini",
+        "append_only_note": "Ledger append-only. Koreksi dilakukan lewat reversal atau transfer antar folio.",
+        "post_addon": "Tambah Biaya / Add-on",
+        "post_charge": "Catat Biaya",
+        "offline_payment": "Catat Pembayaran Offline",
+        "record_payment": "Simpan Pembayaran",
+        "online_link": "Tautan Pembayaran Online",
+        "generate_link": "Buat Payment Link",
+        "ledger_entries": "Entri Ledger"
+    },
+    "admin": {
+        "title": "Panel Kontrol Platform",
+        "tenants_heading": "Tenant Perhotelan Terdaftar",
+        "onboard_btn": "+ Daftarkan Properti Baru",
+        "logout": "Keluar"
+    }
 }

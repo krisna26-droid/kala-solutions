@@ -1,8 +1,17 @@
 import React from 'react';
 import AppLayout from '../../Layouts/AppLayout';
-import { t } from '../../i18n';
+import { useI18n } from '../../i18n';
+
+const HK_DOT = {
+    inspected: 'bg-emerald-500',
+    clean: 'bg-sky-500',
+    dirty: 'bg-amber-400',
+    out_of_order: 'bg-rose-500',
+    ooo: 'bg-rose-500',
+};
 
 export default function CalendarIndex({ days, rooms, nights }) {
+    const { t } = useI18n();
     const nightMap = {};
     nights.forEach((n) => {
         nightMap[`${n.room_id}_${n.stay_date}`] = n;
@@ -10,46 +19,76 @@ export default function CalendarIndex({ days, rooms, nights }) {
 
     const cellClass = (n) => {
         if (!n) return 'bg-white';
-        if (n.block_type === 'ooo') return 'bg-slate-700 text-white';
-        if (n.status === 'checked_in') return 'bg-teal-600 text-white';
-        return 'bg-sky-100 text-sky-900 border-sky-300';
+        if (n.block_type === 'ooo') return 'bg-rose-50 text-rose-800';
+        if (n.status === 'checked_in') return 'bg-emerald-600 text-white';
+        return 'bg-sky-50 text-sky-900';
     };
 
     return (
         <AppLayout title={t('calendar.title')}>
-            <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
-                <table className="w-full text-xs border-collapse">
-                    <thead>
-                        <tr className="bg-slate-100 border-b border-slate-200">
-                            <th className="p-2.5 text-left font-semibold text-slate-700 min-w-[150px] sticky left-0 bg-slate-100">
-                                {t('calendar.room')}
-                            </th>
-                            {days.map((d) => (
-                                <th key={d} className="p-2 text-center font-semibold text-slate-600 min-w-[84px] border-l border-slate-200">
-                                    {d.slice(5)}
+            <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-xs text-zinc-500">
+                        Room occupancy matrix across <span className="font-mono font-medium text-zinc-800">{days.length}</span> days and{' '}
+                        <span className="font-mono font-medium text-zinc-800">{rooms.length}</span> units.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-600">
+                        <span className="inline-flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600" /> In-House
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-sm bg-sky-100 border border-sky-300" /> Confirmed
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-sm bg-rose-100 border border-rose-300" /> Out of Order
+                        </span>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                    <table className="w-full text-xs border-collapse">
+                        <thead>
+                            <tr className="bg-[#FAFAF8] border-b border-[#ECEAE4]">
+                                <th className="px-3.5 py-2.5 text-left text-[11px] font-medium text-zinc-500 min-w-[170px] sticky left-0 z-10 bg-[#FAFAF8] border-r border-[#ECEAE4]">
+                                    {t('calendar.room')}
                                 </th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rooms.map((room) => (
-                            <tr key={room.id} className="border-b border-slate-200">
-                                <td className="p-2.5 font-medium text-slate-800 sticky left-0 bg-white">
-                                    <div className="font-semibold">{room.room_number}</div>
-                                    <div className="text-[11px] text-slate-500">{room.room_type} ({room.housekeeping_status})</div>
-                                </td>
-                                {days.map((d) => {
-                                    const n = nightMap[`${room.id}_${d}`];
-                                    return (
-                                        <td key={d} className={`p-1.5 text-center border-l border-slate-200 ${cellClass(n)}`}>
-                                            {n ? <span className="block truncate font-medium">{n.label}</span> : ''}
-                                        </td>
-                                    );
-                                })}
+                                {days.map((d) => (
+                                    <th
+                                        key={d}
+                                        className="px-2 py-2.5 text-center font-mono text-[11px] font-medium text-zinc-600 min-w-[84px] border-l border-[#ECEAE4] tabular-nums"
+                                    >
+                                        {d.slice(5)}
+                                    </th>
+                                ))}
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody className="divide-y divide-[#F1EFEA]">
+                            {rooms.map((room) => (
+                                <tr key={room.id} className="hover:bg-[#FAFAF8]/60">
+                                    <td className="px-3.5 py-2 sticky left-0 z-10 bg-white border-r border-[#ECEAE4]">
+                                        <div className="flex items-center gap-2">
+                                            <span className={`w-1.5 h-1.5 rounded-full ${HK_DOT[room.housekeeping_status] || 'bg-zinc-400'}`} />
+                                            <span className="font-mono font-semibold text-zinc-900">{room.room_number}</span>
+                                        </div>
+                                        <div className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                                            {room.room_type} &middot; {String(room.housekeeping_status || '').replace('_', ' ')}
+                                        </div>
+                                    </td>
+                                    {days.map((d) => {
+                                        const n = nightMap[`${room.id}_${d}`];
+                                        return (
+                                            <td key={d} className={`px-1.5 py-1.5 text-center border-l border-[#F1EFEA] ${cellClass(n)}`}>
+                                                {n ? (
+                                                    <span className="block truncate text-[11px] font-medium px-1">{n.label}</span>
+                                                ) : null}
+                                            </td>
+                                        );
+                                    })}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </AppLayout>
     );
