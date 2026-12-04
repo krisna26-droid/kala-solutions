@@ -19,8 +19,9 @@ use Inertia\Response;
 
 class FolioController extends Controller
 {
-    public function show(Folio $folio, Request $request): Response
+    public function show(int $folio, Request $request): Response
     {
+        $folio = Folio::query()->findOrFail($folio);
         $folio->load(['reservation.primaryGuest', 'entries']);
         $openShift = CashShift::query()
             ->where('property_id', $folio->property_id)
@@ -74,8 +75,9 @@ class FolioController extends Controller
         ]);
     }
 
-    public function recordPayment(Folio $folio, Request $request, FolioService $folioService): RedirectResponse
+    public function recordPayment(int $folio, Request $request, FolioService $folioService): RedirectResponse
     {
+        $folio = Folio::query()->findOrFail($folio);
         $data = $request->validate([
             'method' => ['required', 'in:cash,edc'],
             'amount_minor' => ['required', 'integer', 'min:1'],
@@ -157,8 +159,9 @@ class FolioController extends Controller
         }
     }
 
-    public function reverse(FolioEntry $entry, Request $request, FolioService $folioService): RedirectResponse
+    public function reverse(int $entry, Request $request, FolioService $folioService): RedirectResponse
     {
+        $entry = FolioEntry::query()->findOrFail($entry);
         $data = $request->validate([
             'reason' => ['required', 'string', 'min:3', 'max:200'],
         ]);

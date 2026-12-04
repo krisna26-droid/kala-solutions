@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+
+    'xendit' => [
+        'webhook_token' => env('XENDIT_WEBHOOK_TOKEN', 'kala-xendit-dev-token'),
+    ],
+
+    'flywire' => [
+        'webhook_secret' => env('FLYWIRE_WEBHOOK_SECRET', 'kala-flywire-dev-secret'),
+    ],
+
 ];

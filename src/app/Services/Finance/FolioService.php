@@ -232,7 +232,7 @@ final class FolioService
                     'folio_id' => $folio->id,
                     'business_date' => $businessDate,
                     'entry_type' => $line['entry_type'],
-                    'description' => "{$line['name']} ? {$description}",
+                    'description' => "{$line['name']} - {$description}",
                     'amount_minor' => $line['amount_minor'],
                     'currency_code' => $folio->currency_code,
                     'posted_by_user_id' => $userId,
@@ -338,5 +338,52 @@ final class FolioService
         ]);
 
         return ['out' => $out, 'in' => $in];
+    }
+
+    public function recordOnlinePayment(
+        Folio $folio,
+        string $provider,
+        string $externalReference,
+        int $amountMinor,
+        string $businessDate,
+        int $transactionId
+    ): FolioEntry {
+        $idempotencyKey = "payment_tx:{$transactionId}";
+
+        $existing = FolioEntry::withoutGlobalScopes()
+            ->where('folio_id', $folio->id)
+            ->where('idempotency_key', $idempotencyKey)
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        $entry = FolioEntry::create([
+            'tenant_id' => $folio->tenant_id,
+            'property_id' => $folio->property_id,
+            'folio_id' => $folio->id,
+            'business_date' => $businessDate,
+            'entry_type' => 'payment_online',
+            'description' => 'Online Payment (' . strtoupper($provider) . ' - ' . $externalReference . ')',
+            'amount_minor' => -$amountMinor,
+            'currency_code' => $folio->currency_code,
+            'idempotency_key' => $idempotencyKey,
+        ]);
+
+        $balance = (int) FolioEntry::withoutGlobalScopes()
+            ->where('folio_id', $folio->id)
+            ->sum('amount_minor');
+
+        if ($balance <= 0 && $folio->status !== 'settled') {
+            Folio::withoutGlobalScopes()
+                ->where('id', $folio->id)
+                ->update([
+                    'status' => 'settled',
+                    'updated_at' => now(),
+                ]);
+        }
+
+        return $entry;
     }
 }

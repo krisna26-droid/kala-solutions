@@ -81,13 +81,13 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                             </span>
                         </div>
                         <p className="mt-1 text-sm text-slate-500">
-                            Guest: <strong className="text-slate-700">{folio.guest_name}</strong> ? Res: <strong>{folio.reservation_code}</strong>
+                            Guest: <strong className="text-slate-700">{folio.guest_name}</strong> &middot; Res: <strong>{folio.reservation_code}</strong>
                         </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
                         <Link href="/tape-chart" className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100">
-                            ? Tape Chart
+                            &larr; Tape Chart
                         </Link>
                         <button onClick={createSplit} type="button" className="rounded border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100">
                             + Split Folio
@@ -261,7 +261,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                         <td className="px-4 py-2 text-right">
                                             {tx.checkout_url ? (
                                                 <a href={tx.checkout_url} target="_blank" rel="noreferrer" className="text-teal-700 underline text-xs font-medium">
-                                                    Open Checkout ?
+                                                    Open Checkout &nearr;
                                                 </a>
                                             ) : '-'}
                                         </td>

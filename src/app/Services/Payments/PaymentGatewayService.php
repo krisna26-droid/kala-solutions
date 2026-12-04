@@ -2,9 +2,11 @@
 
 namespace App\Services\Payments;
 
+use App\Models\Folio;
 use App\Models\PaymentTransaction;
 use App\Models\PaymentWebhookEvent;
 use App\Models\Property;
+use App\Services\Finance\FolioService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,6 +21,7 @@ class PaymentGatewayService
     public function __construct(
         XenditGatewayAdapter $xendit,
         FlywireGatewayAdapter $flywire,
+        private readonly ?FolioService $folioService = null,
     ) {
         $this->adapters = [
             'xendit' => $xendit,
@@ -82,7 +85,8 @@ class PaymentGatewayService
     }
 
     /**
-     * Process an incoming payment webhook with strict signature verification and idempotency.
+     * Process an incoming payment webhook with strict signature verification,
+     * idempotency, and automatic posting to the linked Folio ledger.
      *
      * @param  array<string, string>  $headers
      * @param  array<string, mixed>  $payload
@@ -116,7 +120,7 @@ class PaymentGatewayService
             }
 
             $externalRef = (string) ($payload['external_reference'] ?? '');
-            $tx = PaymentTransaction::query()
+            $tx = PaymentTransaction::withoutGlobalScopes()
                 ->where('provider', $adapter->provider())
                 ->where('external_reference', $externalRef)
                 ->lockForUpdate()
@@ -138,11 +142,32 @@ class PaymentGatewayService
 
             $meta = $tx->metadata ?? [];
             $meta['last_webhook_event_id'] = $eventId;
+            $folioEntryId = null;
+
             if ($newStatus === 'paid' && $tx->folio_id) {
                 $meta['folio_settlement_ready'] = true;
-            }
-            $updates['metadata'] = $meta;
 
+                $folio = Folio::withoutGlobalScopes()->find($tx->folio_id);
+                if ($folio) {
+                    $property = Property::withoutGlobalScopes()->find($folio->property_id);
+                    $businessDate = $property?->current_business_date?->toDateString() ?? now()->toDateString();
+                    $folioSvc = $this->folioService ?? app(FolioService::class);
+
+                    $entry = $folioSvc->recordOnlinePayment(
+                        folio: $folio,
+                        provider: $tx->provider,
+                        externalReference: $tx->external_reference,
+                        amountMinor: (int) ($payload['paid_amount'] ?? $tx->amount_minor),
+                        businessDate: $businessDate,
+                        transactionId: (int) $tx->id
+                    );
+
+                    $folioEntryId = $entry->id;
+                    $meta['folio_entry_id'] = $entry->id;
+                }
+            }
+
+            $updates['metadata'] = $meta;
             $tx->update($updates);
 
             PaymentWebhookEvent::create([
@@ -158,6 +183,7 @@ class PaymentGatewayService
                 'transaction_id' => $tx->id,
                 'status' => $tx->status,
                 'folio_id' => $tx->folio_id,
+                'folio_entry_id' => $folioEntryId,
             ];
         });
     }

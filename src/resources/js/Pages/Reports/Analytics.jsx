@@ -26,7 +26,7 @@ export default function Analytics({ report }) {
                     </div>
                     <form onSubmit={applyFilter} className="flex flex-wrap items-center gap-2">
                         <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm" />
-                        <span className="text-slate-400">?</span>
+                        <span className="text-slate-400">&rarr;</span>
                         <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm" />
                         <button type="submit" className="rounded bg-slate-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-800">Filter</button>
                         <a href={exportUrl} className="rounded border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100">Export CSV</a>

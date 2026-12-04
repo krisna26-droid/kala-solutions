@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Folio;
+use App\Models\FolioEntry;
+use App\Models\Guest;
 use App\Models\Property;
+use App\Models\Reservation;
 use App\Models\Tenant;
 use App\Services\Payments\PaymentGatewayService;
 use DomainException;
@@ -121,5 +125,80 @@ class PaymentGatewayTest extends TestCase
         $this->expectExceptionMessage('Invalid webhook signature');
 
         $service->handleWebhook('xendit', 'evt_bad_sig', $raw, ['X-Callback-Token' => 'wrong-token'], $payload);
+    }
+
+    public function test_http_xendit_webhook_auto_posts_to_folio_ledger_and_settles_folio(): void
+    {
+        $property = $this->createProperty();
+
+        $guest = Guest::create([
+            'tenant_id' => $property->tenant_id,
+            'first_name' => 'Putu',
+            'last_name' => 'Mahendra',
+            'email' => 'putu@example.com',
+        ]);
+
+        $res = Reservation::create([
+            'tenant_id' => $property->tenant_id,
+            'property_id' => $property->id,
+            'confirmation_code' => 'KSN-WEB01',
+            'primary_guest_id' => $guest->id,
+            'status' => 'checked_in',
+            'check_in_date' => '2026-12-10',
+            'check_out_date' => '2026-12-12',
+            'currency_code' => 'IDR',
+            'estimated_total_minor' => 500_000,
+            'source' => 'direct',
+        ]);
+
+        $folio = Folio::create([
+            'tenant_id' => $property->tenant_id,
+            'property_id' => $property->id,
+            'reservation_id' => $res->id,
+            'folio_number' => 'FOL-KSN-WEB01',
+            'currency_code' => 'IDR',
+            'status' => 'open',
+        ]);
+
+        FolioEntry::create([
+            'tenant_id' => $property->tenant_id,
+            'property_id' => $property->id,
+            'folio_id' => $folio->id,
+            'business_date' => '2026-12-10',
+            'entry_type' => 'addon',
+            'description' => 'Airport Pickup',
+            'amount_minor' => 500_000,
+            'currency_code' => 'IDR',
+        ]);
+
+        $tx = app(PaymentGatewayService::class)->createInvoice(
+            property: $property,
+            provider: 'xendit',
+            amountMinor: 500_000,
+            currency: 'IDR',
+            folioId: $folio->id
+        );
+
+        $response = $this->postJson('/webhooks/payments/xendit', [
+            'event_id' => 'evt_http_001',
+            'external_reference' => $tx->external_reference,
+            'status' => 'paid',
+            'paid_amount' => 500_000,
+        ], [
+            'X-Callback-Token' => 'kala-xendit-dev-token',
+        ]);
+
+        $response->assertOk()
+            ->assertJson([
+                'idempotent_skip' => false,
+                'status' => 'paid',
+                'folio_id' => $folio->id,
+            ]);
+
+        $folioFresh = Folio::withoutGlobalScopes()->findOrFail($folio->id);
+        $balance = (int) FolioEntry::withoutGlobalScopes()->where('folio_id', $folio->id)->sum('amount_minor');
+
+        $this->assertSame('settled', $folioFresh->status);
+        $this->assertSame(0, $balance);
     }
 }
