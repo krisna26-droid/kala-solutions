@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\CashAndAuditController;
 use App\Http\Controllers\FolioController;
+use App\Http\Controllers\GuestComplianceController;
 use App\Http\Controllers\HousekeepingController;
+use App\Http\Controllers\RatesAndSettingsController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Middleware\SetTenantContext;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +24,7 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware(['auth', SetTenantContext::class])->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
 
     Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
@@ -37,8 +41,28 @@ Route::middleware(['auth', SetTenantContext::class])->group(function (): void {
     Route::post('/cash-shifts/{shift}/close', [CashAndAuditController::class, 'closeShift'])->name('cash-shifts.close');
     Route::post('/night-audit/run', [CashAndAuditController::class, 'runNightAudit'])->name('night-audit.run');
 
+    Route::get('/guests', [GuestComplianceController::class, 'index'])->name('guests.index');
+    Route::post('/guests', [GuestComplianceController::class, 'store'])->name('guests.store');
+    Route::post('/guests/{guest}/documents', [GuestComplianceController::class, 'uploadDocument'])->name('guests.documents.store');
+    Route::get('/guest-documents/{document}/download', [GuestComplianceController::class, 'downloadDocument'])->name('guests.documents.download');
+    Route::post('/guest-documents/{document}/purge', [GuestComplianceController::class, 'purgeDocument'])->name('guests.documents.purge');
+    Route::post('/guests/{guest}/anonymize', [GuestComplianceController::class, 'anonymize'])->name('guests.anonymize');
+    Route::post('/compliance/apoa/generate', [GuestComplianceController::class, 'generateApoa'])->name('compliance.apoa.generate');
+    Route::get('/compliance/apoa/{report}/download', [GuestComplianceController::class, 'downloadApoaJson'])->name('compliance.apoa.download');
+
     Route::get('/housekeeping', [HousekeepingController::class, 'index'])->name('housekeeping.index');
     Route::post('/housekeeping/rooms/{room}/status', [HousekeepingController::class, 'updateStatus'])->name('housekeeping.status');
+
+    Route::get('/rates', [RatesAndSettingsController::class, 'ratesIndex'])->name('rates.index');
+    Route::post('/rates/room-types', [RatesAndSettingsController::class, 'storeRoomType'])->name('rates.room-types.store');
+    Route::post('/rates/rooms', [RatesAndSettingsController::class, 'storeRoom'])->name('rates.rooms.store');
+    Route::post('/rates/rooms/{room}/toggle', [RatesAndSettingsController::class, 'toggleRoomActive'])->name('rates.rooms.toggle');
+    Route::post('/rates/plans', [RatesAndSettingsController::class, 'storeRatePlan'])->name('rates.plans.store');
+    Route::post('/rates/restrictions', [RatesAndSettingsController::class, 'storeRestriction'])->name('rates.restrictions.store');
+
+    Route::get('/settings', [RatesAndSettingsController::class, 'settingsIndex'])->name('settings.index');
+    Route::post('/settings/property', [RatesAndSettingsController::class, 'updateProperty'])->name('settings.property.update');
+    Route::post('/settings/staff', [RatesAndSettingsController::class, 'storeStaff'])->name('settings.staff.store');
 });
 
 Route::post('/locale', [\App\Http\Controllers\LocaleController::class, 'update'])->name('locale.update');

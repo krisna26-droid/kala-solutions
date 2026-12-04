@@ -1,15 +1,22 @@
 import React from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { t } from '../i18n';
+import LanguageSwitcher from '../Components/LanguageSwitcher';
 
 export default function AppLayout({ title, children }) {
-    const { auth, activeProperty, flash } = usePage().props;
+    const { url, props } = usePage();
+    const { auth, activeProperty, flash } = props;
 
     const nav = [
+        { href: '/dashboard', label: 'Dashboard' },
+        { href: '/tape-chart', label: 'Tape Chart (Live)' },
         { href: '/calendar', label: t('nav.calendar') },
         { href: '/reservations', label: t('nav.reservations') },
-        { href: '/cash-audit', label: t('nav.cash_audit') },
+        { href: '/guests', label: 'Guests & Compliance' },
         { href: '/housekeeping', label: t('nav.housekeeping') },
+        { href: '/cash-audit', label: t('nav.cash_audit') },
+        { href: '/rates', label: 'Rates & Inventory' },
+        { href: '/settings', label: 'Property Settings' },
     ];
 
     return (
@@ -20,15 +27,22 @@ export default function AppLayout({ title, children }) {
                     <div className="text-xs text-teal-300 mt-0.5">{t('app.subtitle')}</div>
                 </div>
                 <nav className="flex-1 p-3 space-y-1">
-                    {nav.map((item) => (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            className="block px-3 py-2 rounded-md text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white"
-                        >
-                            {item.label}
-                        </Link>
-                    ))}
+                    {nav.map((item) => {
+                        const isActive = url === item.href || url.startsWith(item.href + '/');
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className={`block px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                                    isActive
+                                        ? 'bg-teal-600 text-white shadow-sm'
+                                        : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+                                }`}
+                            >
+                                {item.label}
+                            </Link>
+                        );
+                    })}
                 </nav>
                 <div className="p-4 border-t border-slate-700/60 text-xs text-slate-300">
                     <div className="font-semibold text-white">{auth?.user?.name}</div>
@@ -44,16 +58,21 @@ export default function AppLayout({ title, children }) {
             </aside>
 
             <div className="flex-1 flex flex-col min-w-0">
-                <header className="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
+                <header className="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-4">
                     <h1 className="text-base font-semibold text-slate-800">{title}</h1>
-                    {activeProperty && (
-                        <div className="flex items-center gap-4 text-xs text-slate-600">
-                            <span className="font-semibold text-slate-800">{activeProperty.name} ({activeProperty.code})</span>
-                            <span className="px-2.5 py-1 rounded bg-teal-50 text-teal-800 font-semibold border border-teal-200">
-                                Business Date: {activeProperty.current_business_date}
-                            </span>
-                        </div>
-                    )}
+                    <div className="flex items-center gap-4">
+                        {activeProperty && (
+                            <div className="flex items-center gap-3 text-xs text-slate-600">
+                                <span className="font-semibold text-slate-800">
+                                    {activeProperty.name} ({activeProperty.code})
+                                </span>
+                                <span className="px-2.5 py-1 rounded bg-teal-50 text-teal-800 font-semibold border border-teal-200">
+                                    Business Date: {activeProperty.current_business_date}
+                                </span>
+                            </div>
+                        )}
+                        <LanguageSwitcher />
+                    </div>
                 </header>
 
                 <main className="p-6 flex-1 overflow-x-auto">
