@@ -181,4 +181,162 @@ final class FolioService
 
         return $reversal;
     }
+
+    /**
+     * Post an incidental / add-on charge (e.g. Airport Pickup, Spa, Minibar) with optional property taxes.
+     *
+     * @return list<FolioEntry>
+     */
+    public function postAddonCharge(
+        Folio $folio,
+        string $description,
+        int $amountMinor,
+        string $businessDate,
+        bool $applyTaxes = true,
+        ?int $userId = null
+    ): array {
+        if ($amountMinor <= 0) {
+            throw new \InvalidArgumentException('Add-on charge amount must be positive.');
+        }
+
+        $entries = [];
+
+        if ($applyTaxes) {
+            $rules = TaxRule::query()
+                ->where('property_id', $folio->property_id)
+                ->where('is_active', true)
+                ->orderBy('calculation_order', 'asc')
+                ->get();
+
+            $calc = $this->taxCalculator->calculate($amountMinor, $rules);
+
+            $entries[] = FolioEntry::create([
+                'tenant_id' => $folio->tenant_id,
+                'property_id' => $folio->property_id,
+                'folio_id' => $folio->id,
+                'business_date' => $businessDate,
+                'entry_type' => 'addon',
+                'description' => $description,
+                'amount_minor' => $calc['net_minor'],
+                'currency_code' => $folio->currency_code,
+                'posted_by_user_id' => $userId,
+            ]);
+
+            foreach ($calc['lines'] as $line) {
+                if ($line['amount_minor'] === 0) {
+                    continue;
+                }
+                $entries[] = FolioEntry::create([
+                    'tenant_id' => $folio->tenant_id,
+                    'property_id' => $folio->property_id,
+                    'folio_id' => $folio->id,
+                    'business_date' => $businessDate,
+                    'entry_type' => $line['entry_type'],
+                    'description' => "{$line['name']} ? {$description}",
+                    'amount_minor' => $line['amount_minor'],
+                    'currency_code' => $folio->currency_code,
+                    'posted_by_user_id' => $userId,
+                ]);
+            }
+        } else {
+            $entries[] = FolioEntry::create([
+                'tenant_id' => $folio->tenant_id,
+                'property_id' => $folio->property_id,
+                'folio_id' => $folio->id,
+                'business_date' => $businessDate,
+                'entry_type' => 'addon',
+                'description' => $description,
+                'amount_minor' => $amountMinor,
+                'currency_code' => $folio->currency_code,
+                'posted_by_user_id' => $userId,
+            ]);
+        }
+
+        if ($folio->status === 'settled' && $folio->balanceMinor() > 0) {
+            $folio->status = 'open';
+            $folio->save();
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Create an additional split folio (e.g. Company / Extras) under the same reservation.
+     */
+    public function createSplitFolio(Reservation $reservation): Folio
+    {
+        $count = Folio::query()
+            ->where('property_id', $reservation->property_id)
+            ->where('reservation_id', $reservation->id)
+            ->count();
+
+        $seq = $count + 1;
+
+        return Folio::create([
+            'tenant_id' => $reservation->tenant_id,
+            'property_id' => $reservation->property_id,
+            'reservation_id' => $reservation->id,
+            'folio_number' => "FOL-{$reservation->confirmation_code}-{$seq}",
+            'currency_code' => $reservation->currency_code,
+            'status' => 'open',
+        ]);
+    }
+
+    /**
+     * Append-only transfer of a charge from one folio to another folio of the same reservation.
+     *
+     * @return array{out: FolioEntry, in: FolioEntry}
+     */
+    public function transferEntry(FolioEntry $entry, Folio $targetFolio, int $actorId): array
+    {
+        if ($entry->folio_id === $targetFolio->id) {
+            throw new \InvalidArgumentException('Target folio must be different from source folio.');
+        }
+
+        $sourceFolio = Folio::query()->findOrFail($entry->folio_id);
+        if ($sourceFolio->reservation_id !== $targetFolio->reservation_id) {
+            throw new \RuntimeException('Can only transfer entries between folios of the same reservation.');
+        }
+
+        $out = FolioEntry::create([
+            'tenant_id' => $entry->tenant_id,
+            'property_id' => $entry->property_id,
+            'folio_id' => $sourceFolio->id,
+            'reservation_room_id' => $entry->reservation_room_id,
+            'business_date' => $entry->business_date->toDateString(),
+            'entry_type' => 'transfer_out',
+            'description' => "Transfer to {$targetFolio->folio_number}: {$entry->description}",
+            'amount_minor' => -$entry->amount_minor,
+            'currency_code' => $entry->currency_code,
+            'posted_by_user_id' => $actorId,
+        ]);
+
+        $in = FolioEntry::create([
+            'tenant_id' => $entry->tenant_id,
+            'property_id' => $entry->property_id,
+            'folio_id' => $targetFolio->id,
+            'reservation_room_id' => $entry->reservation_room_id,
+            'business_date' => $entry->business_date->toDateString(),
+            'entry_type' => 'transfer_in',
+            'description' => "Transfer from {$sourceFolio->folio_number}: {$entry->description}",
+            'amount_minor' => $entry->amount_minor,
+            'currency_code' => $entry->currency_code,
+            'posted_by_user_id' => $actorId,
+        ]);
+
+        AuditLog::create([
+            'tenant_id' => $entry->tenant_id,
+            'actor_id' => $actorId,
+            'action' => 'folio.entry_transferred',
+            'auditable_type' => FolioEntry::class,
+            'auditable_id' => $entry->id,
+            'metadata' => [
+                'from_folio_id' => $sourceFolio->id,
+                'to_folio_id' => $targetFolio->id,
+                'amount_minor' => $entry->amount_minor,
+            ],
+        ]);
+
+        return ['out' => $out, 'in' => $in];
+    }
 }

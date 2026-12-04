@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\Property;
+use App\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -17,11 +18,19 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $activeProperty = null;
+        $impersonatingTenant = null;
 
         /** @var TenantContext $ctx */
         $ctx = app(TenantContext::class);
         if ($user !== null && $ctx->hasTenant()) {
             $activeProperty = Property::query()->first();
+        }
+
+        if ($user !== null && (bool) $user->is_platform_admin) {
+            $impId = $request->session()->get('impersonating_tenant_id');
+            if ($impId) {
+                $impersonatingTenant = Tenant::query()->find($impId);
+            }
         }
 
         return [
@@ -31,8 +40,18 @@ class HandleInertiaRequests extends Middleware
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
+                    'is_platform_admin' => (bool) $user->is_platform_admin,
+                    'roles' => $user->getRoleNames()->values()->all(),
+                    'permissions' => $user->is_platform_admin || ! $user->roles()->exists()
+                        ? ['view_dashboard', 'manage_operations', 'manage_guests', 'manage_housekeeping', 'manage_finance', 'manage_rates', 'manage_settings']
+                        : $user->getAllPermissions()->pluck('name')->values()->all(),
                 ] : null,
             ],
+            'impersonation' => $impersonatingTenant ? [
+                'active' => true,
+                'tenant_id' => $impersonatingTenant->id,
+                'tenant_name' => $impersonatingTenant->name,
+            ] : ['active' => false],
             'activeProperty' => $activeProperty ? [
                 'id' => $activeProperty->id,
                 'name' => $activeProperty->name,

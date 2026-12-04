@@ -10,12 +10,6 @@ use Illuminate\Support\Facades\DB;
 
 class TapeChartService
 {
-    /**
-     * Build a lightweight, flat Tape Chart matrix for up to 100+ rooms x 90 days
-     * using direct query builder reads (zero Eloquent hydration overhead).
-     *
-     * @return array<string, mixed>
-     */
     public function getMatrix(Property $property, string $startDate, int $days = 30): array
     {
         $days = max(1, min($days, 90));
@@ -37,8 +31,10 @@ class TapeChartService
                 'rooms.id',
                 'rooms.room_number',
                 'rooms.room_type_id',
+                'rooms.housekeeping_status',
                 'room_types.code as room_type_code',
                 'room_types.name as room_type_name',
+                'room_types.base_rate_minor',
             ])
             ->get();
 
@@ -56,6 +52,47 @@ class TapeChartService
                 'maintenance_ticket_id',
             ])
             ->get();
+
+        $reservationRoomIds = $nights->pluck('reservation_room_id')->filter()->unique()->values()->all();
+        $reservationMap = [];
+
+        if (! empty($reservationRoomIds) && DB::getSchemaBuilder()->hasTable('reservation_rooms')) {
+            $resRows = DB::table('reservation_rooms as rr')
+                ->join('reservations as r', 'r.id', '=', 'rr.reservation_id')
+                ->leftJoin('guests as g', 'g.id', '=', 'r.primary_guest_id')
+
+                ->whereIn('rr.id', $reservationRoomIds)
+                ->select([
+                    'rr.id as reservation_room_id',
+                    'rr.room_id',
+                    'r.id as reservation_id',
+                    'r.confirmation_code',
+                    'r.status',
+                    'r.check_in_date',
+                    'r.check_out_date',
+                    'r.estimated_total_minor',
+                    'g.first_name',
+                    'g.last_name',
+                    'g.email as guest_email',
+                    DB::raw('(SELECT MIN(id) FROM folios WHERE folios.reservation_id = r.id) as folio_id'),
+                ])
+                ->get();
+
+            foreach ($resRows as $row) {
+                $reservationMap[(int) $row->reservation_room_id] = [
+                    'reservation_room_id' => (int) $row->reservation_room_id,
+                    'reservation_id' => (int) $row->reservation_id,
+                    'confirmation_code' => $row->confirmation_code,
+                    'status' => $row->status,
+                    'guest_name' => trim(($row->first_name ?? '').' '.($row->last_name ?? '')) ?: 'Guest',
+                    'guest_email' => $row->guest_email,
+                    'check_in_date' => substr((string) $row->check_in_date, 0, 10),
+                    'check_out_date' => substr((string) $row->check_out_date, 0, 10),
+                    'estimated_total_minor' => (int) ($row->estimated_total_minor ?? 0),
+                    'folio_id' => $row->folio_id ? (int) $row->folio_id : null,
+                ];
+            }
+        }
 
         $cellsByRoom = [];
         foreach ($nights as $night) {
@@ -75,6 +112,8 @@ class TapeChartService
                 'room_type_id' => $room->room_type_id,
                 'room_type_code' => $room->room_type_code,
                 'room_type_name' => $room->room_type_name,
+                'housekeeping_status' => $room->housekeeping_status ?? 'clean',
+                'base_rate_minor' => (int) ($room->base_rate_minor ?? 0),
                 'cells' => $cellsByRoom[$room->id] ?? [],
             ];
         }
@@ -86,15 +125,10 @@ class TapeChartService
             'dates' => $dates,
             'room_count' => count($rows),
             'rooms' => $rows,
+            'reservations' => $reservationMap,
         ];
     }
 
-    /**
-     * Atomically move a reservation_room's nights to another room within the same property
-     * and broadcast a real-time TapeChartUpdated event for Laravel Reverb.
-     *
-     * @return array<string, mixed>
-     */
     public function moveReservationRoom(Property $property, int $reservationRoomId, int $targetRoomId): array
     {
         $result = DB::transaction(function () use ($property, $reservationRoomId, $targetRoomId) {
@@ -131,7 +165,6 @@ class TapeChartService
                 ];
             }
 
-            // Lock and check target room availability for all dates
             $conflict = DB::table('room_nights')
                 ->where('tenant_id', $property->tenant_id)
                 ->where('property_id', $property->id)

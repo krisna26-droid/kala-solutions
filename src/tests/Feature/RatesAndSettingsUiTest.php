@@ -95,6 +95,7 @@ class RatesAndSettingsUiTest extends TestCase
             'name' => 'Made Reception',
             'email' => 'made@purisanur.test',
             'password' => 'SecretPass123',
+            'role' => 'front_desk',
         ], $headers)->assertRedirect();
 
         $this->assertDatabaseHas('properties', ['id' => $property->id, 'name' => 'Puri Sanur Luxury Resort']);

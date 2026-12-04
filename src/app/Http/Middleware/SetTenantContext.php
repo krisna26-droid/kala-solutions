@@ -8,6 +8,7 @@ use App\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
+use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpFoundation\Response;
 
 final class SetTenantContext
@@ -17,16 +18,34 @@ final class SetTenantContext
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
+        $registrar = app(PermissionRegistrar::class);
 
-        if ($user !== null && $user->tenant_id !== null) {
-            $tenant = Tenant::query()->find($user->tenant_id);
-            $this->tenantContext->set($tenant);
+        if ($user !== null) {
+            $impersonatedTenantId = (bool) $user->is_platform_admin
+                ? $request->session()->get('impersonating_tenant_id')
+                : null;
+
+            $targetTenantId = $impersonatedTenantId ?? $user->tenant_id;
+
+            if ($targetTenantId !== null) {
+                $tenant = Tenant::query()->find($targetTenantId);
+
+                if ($tenant !== null) {
+                    if ($tenant->status !== 'active' && ! (bool) $user->is_platform_admin) {
+                        abort(403, 'This property account is currently suspended. Please contact Kala Solutions support.');
+                    }
+
+                    $this->tenantContext->set($tenant);
+                    $registrar->setPermissionsTeamId($tenant->id);
+                }
+            }
         }
 
         try {
             return $next($request);
         } finally {
             $this->tenantContext->clear();
+            $registrar->setPermissionsTeamId(null);
         }
     }
 }

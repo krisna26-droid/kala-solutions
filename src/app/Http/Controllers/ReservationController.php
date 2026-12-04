@@ -77,21 +77,26 @@ class ReservationController extends Controller
             'doc_type' => ['nullable', 'string', 'max:32'],
             'issuing_country' => ['nullable', 'string', 'size:2'],
             'id_number' => ['nullable', 'string', 'max:64'],
-            'room_id' => ['required', 'integer'],
+            'room_id' => ['nullable', 'integer', 'required_without:room_ids'],
+            'room_ids' => ['nullable', 'array', 'min:1'],
+            'room_ids.*' => ['integer'],
             'check_in_date' => ['required', 'date'],
             'check_out_date' => ['required', 'date', 'after:check_in_date'],
         ]);
 
         $property = Property::query()->firstOrFail();
-        $room = Room::query()->where('property_id', $property->id)->findOrFail($data['room_id']);
+        $targetRoomIds = ! empty($data['room_ids']) ? $data['room_ids'] : [(int) $data['room_id']];
+        $rooms = Room::query()->where('property_id', $property->id)->whereIn('id', $targetRoomIds)->get();
+        abort_if($rooms->isEmpty(), 422, 'No valid rooms selected.');
+        $roomRequests = $rooms->map(fn (Room $r): array => ['room_type_id' => $r->room_type_id, 'room_id' => $r->id])->values()->all();
 
         $guest = Guest::create([
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'],
             'email' => $data['email'] ?? null,
-            'doc_type' => $data['doc_type'] ?: null,
-            'issuing_country' => $data['issuing_country'] ?: null,
-            'id_number_encrypted' => $data['id_number'] ?: null,
+            'doc_type' => ($data['doc_type'] ?? null) ?: null,
+            'issuing_country' => ($data['issuing_country'] ?? null) ?: null,
+            'id_number_encrypted' => ($data['id_number'] ?? null) ?: null,
         ]);
 
         try {
@@ -100,7 +105,7 @@ class ReservationController extends Controller
                 $guest,
                 CarbonImmutable::parse($data['check_in_date']),
                 CarbonImmutable::parse($data['check_out_date']),
-                [['room_type_id' => $room->room_type_id, 'room_id' => $room->id]]
+                $roomRequests
             );
 
             return redirect()->route('reservations.index')->with('success', "Reservasi {$res->confirmation_code} berhasil dibuat.");
@@ -124,6 +129,28 @@ class ReservationController extends Controller
         try {
             $frontDesk->checkOut($reservation, (int) $request->user()->id);
             return back()->with('success', "Check-out {$reservation->confirmation_code} selesai. Kamar otomatis ditandai Dirty.");
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function cancel(int $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
+    {
+        $reservation = Reservation::query()->findOrFail($reservation);
+        try {
+            $frontDesk->cancel($reservation, (int) $request->user()->id, (string) $request->input('reason', 'Staff cancelled'));
+            return back()->with('success', "Reservasi {$reservation->confirmation_code} dibatalkan dan inventaris kamar dilepas.");
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function noShow(int $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
+    {
+        $reservation = Reservation::query()->findOrFail($reservation);
+        try {
+            $frontDesk->markNoShow($reservation, (int) $request->user()->id, (string) $request->input('reason', 'Guest no-show'));
+            return back()->with('success', "Reservasi {$reservation->confirmation_code} ditandai No-Show dan inventaris dilepas.");
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }

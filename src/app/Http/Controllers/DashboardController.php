@@ -7,14 +7,19 @@ namespace App\Http\Controllers;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\Room;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
+        if ($request->user()?->is_platform_admin && ! $request->session()->has('impersonating_tenant_id')) {
+            return redirect('/admin');
+        }
+
         $property = Property::query()->firstOrFail();
         $businessDate = (string) $property->current_business_date;
 
@@ -46,10 +51,10 @@ class DashboardController extends Controller
             ->get()
             ->map(fn (Reservation $r) => [
                 'id' => $r->id,
-                'code' => $r->reservation_code ?? ('#' . $r->id),
+                'code' => $r->reservation_code ?? ('#'.$r->id),
                 'guest_name' => $r->primaryGuest
-                    ? trim($r->primaryGuest->first_name . ' ' . $r->primaryGuest->last_name)
-                    : 'Guest #' . $r->id,
+                    ? trim($r->primaryGuest->first_name.' '.$r->primaryGuest->last_name)
+                    : 'Guest #'.$r->id,
                 'room_number' => $r->reservationRooms->first()?->room?->room_number ?? 'Unassigned',
                 'status' => $r->status,
                 'check_out_date' => (string) $r->check_out_date,
@@ -65,10 +70,10 @@ class DashboardController extends Controller
             ->get()
             ->map(fn (Reservation $r) => [
                 'id' => $r->id,
-                'code' => $r->reservation_code ?? ('#' . $r->id),
+                'code' => $r->reservation_code ?? ('#'.$r->id),
                 'guest_name' => $r->primaryGuest
-                    ? trim($r->primaryGuest->first_name . ' ' . $r->primaryGuest->last_name)
-                    : 'Guest #' . $r->id,
+                    ? trim($r->primaryGuest->first_name.' '.$r->primaryGuest->last_name)
+                    : 'Guest #'.$r->id,
                 'room_number' => $r->reservationRooms->first()?->room?->room_number ?? 'Unassigned',
                 'status' => $r->status,
             ]);

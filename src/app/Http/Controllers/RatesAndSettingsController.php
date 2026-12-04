@@ -10,6 +10,7 @@ use App\Models\RateRestriction;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\User;
+use App\Services\Security\RbacSetupService;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -248,11 +249,13 @@ class RatesAndSettingsController extends Controller
         $staff = User::query()
             ->where('tenant_id', $property->tenant_id)
             ->orderBy('id')
+            ->with('roles')
             ->get(['id', 'name', 'email', 'created_at'])
             ->map(fn (User $u) => [
                 'id' => $u->id,
                 'name' => $u->name,
                 'email' => $u->email,
+                'role' => $u->getRoleNames()->first() ?? 'owner',
                 'created_at' => $u->created_at?->toDateString(),
             ])->values();
 
@@ -299,9 +302,10 @@ class RatesAndSettingsController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
+            'role' => ['required', 'in:owner,manager,front_desk,housekeeping,finance'],
         ]);
 
-        $user = new User();
+        $user = new User;
         $user->forceFill([
             'tenant_id' => $property->tenant_id,
             'name' => trim($data['name']),
@@ -310,7 +314,24 @@ class RatesAndSettingsController extends Controller
             'email_verified_at' => now(),
         ]);
         $user->save();
+        RbacSetupService::sync();
+        $user->syncRoles([$data['role']]);
 
-        return back()->with('success', "Staff account {$user->email} created.");
+        return back()->with('success', "Staff account {$user->email} created with role {$data['role']}.");
+    }
+
+    public function updateStaffRole(Request $request, int $staff): RedirectResponse
+    {
+        $property = Property::query()->firstOrFail();
+        $user = User::query()->where('tenant_id', $property->tenant_id)->findOrFail($staff);
+
+        $data = $request->validate([
+            'role' => ['required', 'in:owner,manager,front_desk,housekeeping,finance'],
+        ]);
+
+        RbacSetupService::sync();
+        $user->syncRoles([$data['role']]);
+
+        return back()->with('success', "Updated role for {$user->name} to {$data['role']}.");
     }
 }

@@ -3,10 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\ChannelConnection;
+use App\Models\Guest;
 use App\Models\MaintenanceTicket;
 use App\Models\PaymentTransaction;
 use App\Models\Property;
+use App\Models\Room;
+use App\Services\Booking\ReservationBookingService;
 use App\Services\Operations\TapeChartService;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +32,7 @@ class TapeChartController extends Controller
                 ? (is_string($property->current_business_date) ? $property->current_business_date : $property->current_business_date->toDateString())
                 : now()->toDateString()
         );
-        $days = max(7, min((int) $request->query('days', 30), 90));
+        $days = max(7, min((int) $request->query('days', 14), 90));
 
         $matrix = $tapeChartService->getMatrix($property, $startDate, $days);
 
@@ -64,6 +69,10 @@ class TapeChartController extends Controller
                 'tenant_id' => $property->tenant_id,
                 'name' => $property->name,
                 'code' => $property->code,
+                'currency_code' => $property->currency_code ?? 'IDR',
+                'current_business_date' => is_string($property->current_business_date)
+                    ? $property->current_business_date
+                    : $property->current_business_date->toDateString(),
             ],
             'matrix' => $matrix,
             'openTickets' => $openTickets,
@@ -94,7 +103,7 @@ class TapeChartController extends Controller
                 return response()->json(['message' => $e->getMessage()], 422);
             }
 
-            return back()->withErrors(['move' => $e->getMessage()]);
+            return back()->with('error', $e->getMessage());
         }
 
         if ($request->wantsJson()) {
@@ -104,12 +113,55 @@ class TapeChartController extends Controller
         return back()->with('success', 'Reservation room moved successfully.');
     }
 
+    public function quickBook(Request $request, ReservationBookingService $booking): RedirectResponse
+    {
+        $data = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'email' => ['nullable', 'email'],
+            'room_id' => ['required', 'integer'],
+            'check_in_date' => ['required', 'date'],
+            'check_out_date' => ['required', 'date', 'after:check_in_date'],
+        ]);
+
+        $property = $this->resolveProperty($request);
+        $room = Room::withoutGlobalScopes()
+            ->where('tenant_id', $property->tenant_id)
+            ->where('property_id', $property->id)
+            ->findOrFail($data['room_id']);
+
+        $guest = Guest::create([
+            'tenant_id' => $property->tenant_id,
+            'first_name' => trim($data['first_name']),
+            'last_name' => trim($data['last_name']),
+            'email' => $data['email'] ?: null,
+        ]);
+
+        try {
+            $res = $booking->createReservation(
+                $property,
+                $guest,
+                CarbonImmutable::parse($data['check_in_date']),
+                CarbonImmutable::parse($data['check_out_date']),
+                [['room_type_id' => $room->room_type_id, 'room_id' => $room->id]]
+            );
+
+            return back()->with('success', "Quick booking {$res->confirmation_code} created for Room {$room->room_number}.");
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
     private function resolveProperty(Request $request): Property
     {
+        /** @var TenantContext $ctx */
+        $ctx = app(TenantContext::class);
         $user = $request->user();
         $query = Property::withoutGlobalScopes();
 
-        if ($user && ! empty($user->tenant_id)) {
+        if ($ctx->hasTenant()) {
+            $query->where('tenant_id', $ctx->id());
+        } elseif ($user && ! empty($user->tenant_id)) {
             $query->where('tenant_id', $user->tenant_id);
         }
 

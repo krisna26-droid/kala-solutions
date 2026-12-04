@@ -5,7 +5,7 @@ import LanguageSwitcher from '../Components/LanguageSwitcher';
 
 export default function AppLayout({ title, children }) {
     const { url, props } = usePage();
-    const { auth, activeProperty, flash } = props;
+    const { auth, activeProperty, flash, impersonation } = props;
 
     const nav = [
         { href: '/dashboard', label: 'Dashboard' },
@@ -16,6 +16,8 @@ export default function AppLayout({ title, children }) {
         { href: '/housekeeping', label: t('nav.housekeeping') },
         { href: '/cash-audit', label: t('nav.cash_audit') },
         { href: '/rates', label: 'Rates & Inventory' },
+        { href: '/channels', label: 'Channel Manager' },
+        { href: '/reports/analytics', label: 'Analytics & Reports' },
         { href: '/settings', label: 'Property Settings' },
     ];
 
@@ -58,6 +60,20 @@ export default function AppLayout({ title, children }) {
             </aside>
 
             <div className="flex-1 flex flex-col min-w-0">
+                                {impersonation?.active && (
+                    <div className="bg-indigo-700 text-white px-6 py-2 text-xs flex items-center justify-between">
+                        <span>
+                            <strong>Platform Super Admin Mode:</strong> Viewing PMS as <strong>{impersonation.tenant_name}</strong>
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => router.post('/admin/stop-impersonating')}
+                            className="px-3 py-1 rounded bg-white text-indigo-800 font-bold hover:bg-indigo-50"
+                        >
+                            Return to Super Admin
+                        </button>
+                    </div>
+                )}
                 <header className="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-4">
                     <h1 className="text-base font-semibold text-slate-800">{title}</h1>
                     <div className="flex items-center gap-4">

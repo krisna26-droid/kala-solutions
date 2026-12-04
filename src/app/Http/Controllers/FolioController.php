@@ -8,9 +8,12 @@ use App\Models\CashShift;
 use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Property;
+use App\Models\PaymentTransaction;
 use App\Services\Finance\FolioService;
+use App\Services\Payments\PaymentGatewayService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,9 +28,22 @@ class FolioController extends Controller
             ->where('status', 'open')
             ->first();
 
+        $siblingFolios = Folio::query()
+            ->where('reservation_id', $folio->reservation_id)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Folio $f): array => [
+                'id' => $f->id,
+                'folio_number' => $f->folio_number,
+                'status' => $f->status,
+                'balance_minor' => $f->balanceMinor(),
+            ])
+            ->values();
+
         return Inertia::render('Folios/Show', [
             'folio' => [
                 'id' => $folio->id,
+                'reservation_id' => $folio->reservation_id,
                 'folio_number' => $folio->folio_number,
                 'currency_code' => $folio->currency_code,
                 'status' => $folio->status,
@@ -35,6 +51,7 @@ class FolioController extends Controller
                 'reservation_code' => $folio->reservation->confirmation_code,
                 'guest_name' => trim($folio->reservation->primaryGuest->first_name . ' ' . $folio->reservation->primaryGuest->last_name),
             ],
+            'siblingFolios' => $siblingFolios,
             'entries' => $folio->entries->map(fn (FolioEntry $e): array => [
                 'id' => $e->id,
                 'business_date' => $e->business_date->toDateString(),
@@ -45,6 +62,15 @@ class FolioController extends Controller
                 'reason' => $e->reason,
             ]),
             'hasOpenShift' => $openShift !== null,
+            'paymentLinks' => PaymentTransaction::query()->where('folio_id', $folio->id)->latest('id')->get()->map(fn (PaymentTransaction $tx): array => [
+                'id' => $tx->id,
+                'provider' => $tx->provider,
+                'external_reference' => $tx->external_reference,
+                'amount_minor' => $tx->amount_minor,
+                'currency' => $tx->currency,
+                'status' => $tx->status,
+                'checkout_url' => $tx->checkout_url,
+            ])->values(),
         ]);
     }
 
@@ -78,6 +104,59 @@ class FolioController extends Controller
         }
     }
 
+    public function addCharge(int $folio, Request $request, FolioService $folioService): RedirectResponse
+    {
+        $folio = Folio::query()->findOrFail($folio);
+        $data = $request->validate([
+            'description' => ['required', 'string', 'max:180'],
+            'amount_minor' => ['required', 'integer', 'min:1'],
+            'apply_taxes' => ['nullable', 'boolean'],
+        ]);
+
+        $property = Property::query()->findOrFail($folio->property_id);
+
+        try {
+            $folioService->postAddonCharge(
+                $folio,
+                $data['description'],
+                (int) $data['amount_minor'],
+                $property->current_business_date->toDateString(),
+                (bool) ($data['apply_taxes'] ?? true),
+                (int) $request->user()->id
+            );
+
+            return back()->with('success', 'Add-on / extra charge berhasil ditambahkan ke folio.');
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function split(int $folio, FolioService $folioService): RedirectResponse
+    {
+        $folio = Folio::query()->findOrFail($folio);
+        $newFolio = $folioService->createSplitFolio($folio->reservation);
+
+        return redirect()->route('folios.show', $newFolio)->with('success', "Split folio {$newFolio->folio_number} berhasil dibuat.");
+    }
+
+    public function transfer(int $entry, Request $request, FolioService $folioService): RedirectResponse
+    {
+        $entry = FolioEntry::query()->findOrFail($entry);
+        $data = $request->validate([
+            'target_folio_id' => ['required', 'integer'],
+        ]);
+
+        $targetFolio = Folio::query()->findOrFail((int) $data['target_folio_id']);
+
+        try {
+            $folioService->transferEntry($entry, $targetFolio, (int) $request->user()->id);
+
+            return back()->with('success', "Item berhasil ditransfer ke {$targetFolio->folio_number}.");
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
     public function reverse(FolioEntry $entry, Request $request, FolioService $folioService): RedirectResponse
     {
         $data = $request->validate([
@@ -87,6 +166,58 @@ class FolioController extends Controller
         try {
             $folioService->reverseEntry($entry, $data['reason'], (int) $request->user()->id);
             return back()->with('success', 'Entri reversal berhasil dicatat (append-only).');
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function invoice(int $folio): View
+    {
+        $folio = Folio::query()->findOrFail($folio);
+        $folio->load(['reservation.primaryGuest', 'reservation.reservationRooms.room', 'entries']);
+        $property = Property::query()->findOrFail($folio->property_id);
+
+        $totalCharges = $folio->entries->where('amount_minor', '>', 0)->sum('amount_minor');
+        $totalPayments = abs((int) $folio->entries->where('amount_minor', '<', 0)->sum('amount_minor'));
+
+        return view('invoices.folio', [
+            'property' => $property,
+            'folio' => $folio,
+            'reservation' => $folio->reservation,
+            'guest' => $folio->reservation->primaryGuest,
+            'entries' => $folio->entries,
+            'totalCharges' => $totalCharges,
+            'totalPayments' => $totalPayments,
+            'balanceMinor' => $folio->balanceMinor(),
+        ]);
+    }
+
+    public function createPaymentLink(int $folio, Request $request, PaymentGatewayService $gateway): RedirectResponse
+    {
+        $folioModel = Folio::query()->with('reservation.primaryGuest')->findOrFail($folio);
+
+        $data = $request->validate([
+            'provider' => ['required', 'in:xendit,flywire'],
+            'amount_minor' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $property = Property::query()->findOrFail($folioModel->property_id);
+        $guest = $folioModel->reservation?->primaryGuest;
+
+        try {
+            $tx = $gateway->createInvoice(
+                $property,
+                $data['provider'],
+                (int) $data['amount_minor'],
+                $folioModel->currency_code,
+                $folioModel->id,
+                [
+                    'name' => trim(($guest?->first_name ?? '') . ' ' . ($guest?->last_name ?? '')),
+                    'email' => $guest?->email,
+                ]
+            );
+
+            return back()->with('success', "Payment link {$tx->provider} dibuat ({$tx->external_reference}).");
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }

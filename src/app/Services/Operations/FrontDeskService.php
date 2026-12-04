@@ -9,6 +9,9 @@ use App\Models\HousekeepingTask;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\Room;
+use App\Models\RoomNight;
+use App\Models\RoomTypeDailyInventory;
+use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReadCommittedTransaction;
 use App\Services\Finance\FolioService;
 
@@ -119,6 +122,79 @@ final class FrontDeskService
             ]);
 
             return $locked->fresh(['reservationRooms.room']);
+        });
+    }
+
+    public function cancel(Reservation $reservation, int $actorId, string $reason = 'Guest requested cancellation'): Reservation
+    {
+        return $this->releaseAndTransition($reservation, 'cancelled', $actorId, $reason);
+    }
+
+    public function markNoShow(Reservation $reservation, int $actorId, string $reason = 'Guest did not arrive'): Reservation
+    {
+        return $this->releaseAndTransition($reservation, 'no_show', $actorId, $reason);
+    }
+
+    private function releaseAndTransition(Reservation $reservation, string $targetStatus, int $actorId, string $reason): Reservation
+    {
+        return ReadCommittedTransaction::run(function () use ($reservation, $targetStatus, $actorId, $reason): Reservation {
+            $locked = Reservation::query()
+                ->with('reservationRooms')
+                ->whereKey($reservation->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status !== 'confirmed') {
+                throw new \RuntimeException("Only confirmed reservations can be marked as {$targetStatus} (current: {$locked->status}).");
+            }
+
+            /** @var InventoryHorizonService $inventory */
+            $inventory = app(InventoryHorizonService::class);
+            $dates = $inventory->expandNights($locked->check_in_date, $locked->check_out_date);
+
+            $releasePerType = [];
+            foreach ($locked->reservationRooms as $rr) {
+                if ($rr->status !== 'active') {
+                    continue;
+                }
+                $releasePerType[$rr->room_type_id] = ($releasePerType[$rr->room_type_id] ?? 0) + 1;
+                RoomNight::query()->where('reservation_room_id', $rr->id)->delete();
+                $rr->status = $targetStatus;
+                $rr->save();
+            }
+
+            ksort($releasePerType);
+            foreach ($releasePerType as $rtId => $qty) {
+                $invRows = RoomTypeDailyInventory::query()
+                    ->where('property_id', $locked->property_id)
+                    ->where('room_type_id', $rtId)
+                    ->whereIn('stay_date', $dates)
+                    ->orderBy('stay_date', 'asc')
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($invRows as $inv) {
+                    $inv->booked_count = max(0, $inv->booked_count - $qty);
+                    $inv->save();
+                }
+            }
+
+            $locked->status = $targetStatus;
+            $locked->save();
+
+            AuditLog::create([
+                'tenant_id' => $locked->tenant_id,
+                'actor_id' => $actorId,
+                'action' => "reservation.{$targetStatus}",
+                'auditable_type' => Reservation::class,
+                'auditable_id' => $locked->id,
+                'metadata' => [
+                    'confirmation_code' => $locked->confirmation_code,
+                    'reason' => $reason,
+                ],
+            ]);
+
+            return $locked->fresh(['reservationRooms']);
         });
     }
 }

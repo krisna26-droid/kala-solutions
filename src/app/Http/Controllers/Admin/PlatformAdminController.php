@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Property;
+use App\Models\Reservation;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\Security\RbacSetupService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+use Spatie\Permission\PermissionRegistrar;
+
+class PlatformAdminController extends Controller
+{
+    public function index(): Response
+    {
+        $tenants = Tenant::query()
+            ->withCount(['properties'])
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (Tenant $t): array {
+                $usersCount = User::query()->where('tenant_id', $t->id)->count();
+                $resCount = Reservation::withoutGlobalScopes()->where('tenant_id', $t->id)->count();
+                $firstProp = Property::withoutGlobalScopes()->where('tenant_id', $t->id)->first();
+
+                return [
+                    'id' => $t->id,
+                    'uuid' => $t->uuid,
+                    'name' => $t->name,
+                    'slug' => $t->slug,
+                    'status' => $t->status ?? 'active',
+                    'properties_count' => $t->properties_count,
+                    'users_count' => $usersCount,
+                    'reservations_count' => $resCount,
+                    'primary_property' => $firstProp ? "{$firstProp->name} ({$firstProp->code})" : '?',
+                    'created_at' => $t->created_at?->toDateString(),
+                ];
+            })->values();
+
+        $kpis = [
+            'total_tenants' => $tenants->count(),
+            'active_tenants' => $tenants->where('status', 'active')->count(),
+            'suspended_tenants' => $tenants->where('status', 'suspended')->count(),
+            'total_properties' => Property::withoutGlobalScopes()->count(),
+            'total_reservations' => Reservation::withoutGlobalScopes()->count(),
+        ];
+
+        return Inertia::render('Admin/Index', [
+            'kpis' => $kpis,
+            'tenants' => $tenants,
+        ]);
+    }
+
+    public function storeTenant(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'tenant_name' => ['required', 'string', 'max:120'],
+            'property_name' => ['required', 'string', 'max:120'],
+            'property_code' => ['required', 'string', 'max:16'],
+            'owner_name' => ['required', 'string', 'max:100'],
+            'owner_email' => ['required', 'email', 'max:150', 'unique:users,email'],
+            'owner_password' => ['required', 'string', 'min:8'],
+        ]);
+
+        DB::transaction(function () use ($data): void {
+            $slug = Str::slug($data['tenant_name']).'-'.Str::lower(Str::random(4));
+
+            $tenant = Tenant::create([
+                'name' => trim($data['tenant_name']),
+                'slug' => $slug,
+                'status' => 'active',
+                'solo_owner_mode' => false,
+            ]);
+
+            $property = new Property;
+            $property->forceFill([
+                'tenant_id' => $tenant->id,
+                'uuid' => (string) Str::uuid(),
+                'name' => trim($data['property_name']),
+                'code' => strtoupper(trim($data['property_code'])),
+                'timezone' => 'Asia/Makassar',
+                'currency_code' => 'IDR',
+                'current_business_date' => now('Asia/Makassar')->toDateString(),
+                'night_audit_hour' => 2,
+            ]);
+            $property->save();
+
+            $owner = new User;
+            $owner->forceFill([
+                'tenant_id' => $tenant->id,
+                'name' => trim($data['owner_name']),
+                'email' => strtolower(trim($data['owner_email'])),
+                'password' => Hash::make($data['owner_password']),
+                'is_platform_admin' => false,
+                'email_verified_at' => now(),
+            ]);
+            $owner->save();
+            RbacSetupService::sync();
+            $registrar = app(PermissionRegistrar::class);
+            $registrar->setPermissionsTeamId($tenant->id);
+            $owner->assignRole('owner');
+            $registrar->setPermissionsTeamId(null);
+        });
+
+        return back()->with('success', "Tenant '{$data['tenant_name']}' & owner account created successfully.");
+    }
+
+    public function toggleStatus(int $tenant): RedirectResponse
+    {
+        $model = Tenant::query()->findOrFail($tenant);
+        $newStatus = $model->status === 'active' ? 'suspended' : 'active';
+        $model->update(['status' => $newStatus]);
+
+        return back()->with('success', "Tenant '{$model->name}' is now {$newStatus}.");
+    }
+
+    public function impersonate(Request $request, int $tenant): RedirectResponse
+    {
+        $model = Tenant::query()->findOrFail($tenant);
+
+        $request->session()->put('impersonating_tenant_id', $model->id);
+
+        AuditLog::withoutGlobalScopes()->create([
+            'tenant_id' => $model->id,
+            'actor_id' => $request->user()->id,
+            'impersonator_id' => $request->user()->id,
+            'action' => 'platform.impersonation.started',
+            'metadata' => ['tenant_slug' => $model->slug],
+        ]);
+
+        return redirect('/dashboard')->with('success', "Now viewing PMS as {$model->name}.");
+    }
+
+    public function stopImpersonating(Request $request): RedirectResponse
+    {
+        $request->session()->forget('impersonating_tenant_id');
+
+        return redirect('/admin')->with('success', 'Returned to Platform Super Admin portal.');
+    }
+}
