@@ -108,8 +108,8 @@ export default function AppLayout({ title, children }) {
 
     return (
         <div className="min-h-screen flex bg-[#F7F6F3] text-zinc-900">
-            {mobileNavOpen && <div className="fixed inset-0 z-30 bg-zinc-950/50 lg:hidden" onClick={() => setMobileNavOpen(false)} />}\n            <aside className={`fixed inset-y-0 left-0 z-40 w-60 bg-[#14171A] text-zinc-300 flex flex-col shrink-0 border-r border-zinc-800/80 transform transition-transform duration-200 lg:static lg:translate-x-0 ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-                <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-white/[0.07]">\n                    <div className="flex items-center gap-2.5 min-w-0">
+            {mobileNavOpen && <div className="fixed inset-0 z-30 bg-zinc-950/50 lg:hidden" onClick={() => setMobileNavOpen(false)} />}<aside className={`fixed inset-y-0 left-0 z-40 w-60 bg-[#14171A] text-zinc-300 flex flex-col shrink-0 border-r border-zinc-800/80 transform transition-transform duration-200 lg:static lg:translate-x-0 ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+                <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-white/[0.07]"><div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-7 h-7 rounded-md bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-xs font-bold text-emerald-300 tracking-tight">
                         K
                     </div>
