@@ -45,6 +45,9 @@ return [
     ],
 
     'flywire' => [
+        'api_key' => env('FLYWIRE_API_KEY', ''),
+        'base_url' => env('FLYWIRE_BASE_URL', 'https://payment-api.flywire.com'),
+        'portal_code' => env('FLYWIRE_PORTAL_CODE', ''),
         'webhook_secret' => env('FLYWIRE_WEBHOOK_SECRET', 'kala-flywire-dev-secret'),
     ],
 

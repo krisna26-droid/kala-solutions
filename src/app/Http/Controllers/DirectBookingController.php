@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Events\TapeChartUpdated;
+use App\Mail\DirectBookingConfirmationMail;
 use App\Exceptions\BookingConflictException;
 use App\Models\Folio;
 use App\Models\Guest;
@@ -30,6 +31,7 @@ use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -376,13 +378,15 @@ class DirectBookingController extends Controller
                 );
             }
 
+            $paymentTx = null;
             $grandTotalMinor = $folio->balanceMinor();
             if ($grandTotalMinor > 0) {
                 $reservation->update(['estimated_total_minor' => $grandTotalMinor]);
 
                 // 6. Generate per-property Xendit payment link
+                $paymentTx = null;
                 try {
-                    $paymentGateway->createInvoice(
+                    $paymentTx = $paymentGateway->createInvoice(
                         property: $property,
                         provider: 'xendit',
                         amountMinor: $grandTotalMinor,
@@ -410,11 +414,23 @@ class DirectBookingController extends Controller
                 dates: $stayDates,
             ));
 
-            return redirect()
-                ->route('public.book.confirmation', [
-                    'propertyCode' => $property->code,
-                    'confirmationCode' => $reservation->confirmation_code,
-                ])
+            $confirmationUrl = route('public.book.confirmation', [
+                'propertyCode' => $property->code,
+                'confirmationCode' => $reservation->confirmation_code,
+            ]);
+
+            if (! empty($guest->email)) {
+                $reservation->setRelation('primaryGuest', $guest);
+                Mail::to($guest->email)->send(new DirectBookingConfirmationMail(
+                    property: $property,
+                    reservation: $reservation,
+                    totalMinor: max($grandTotalMinor, (int) $reservation->estimated_total_minor),
+                    payment: $paymentTx,
+                    confirmationUrl: $confirmationUrl,
+                ));
+            }
+
+            return redirect($confirmationUrl)
                 ->with('success', "Reservation {$reservation->confirmation_code} confirmed.");
         });
     }

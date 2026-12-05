@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Mail;
+
+use App\Models\PaymentTransaction;
+use App\Models\Property;
+use App\Models\Reservation;
+use Illuminate\Bus\Queueable;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Queue\SerializesModels;
+
+class DirectBookingConfirmationMail extends Mailable
+{
+    use Queueable, SerializesModels;
+
+    public function __construct(
+        public readonly Property $property,
+        public readonly Reservation $reservation,
+        public readonly int $totalMinor,
+        public readonly ?PaymentTransaction $payment = null,
+        public readonly string $confirmationUrl = '',
+    ) {}
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(
+            subject: "Booking Confirmation {$this->reservation->confirmation_code} ? {$this->property->name}",
+        );
+    }
+
+    public function content(): Content
+    {
+        return new Content(
+            view: 'emails.direct-booking-confirmation',
+            text: 'emails.direct-booking-confirmation-text',
+        );
+    }
+}

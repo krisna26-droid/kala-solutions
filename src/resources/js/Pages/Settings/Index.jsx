@@ -52,6 +52,25 @@ export default function SettingsIndex({ property, paymentGateways = [], staff })
         is_active: xenditGw.is_active ?? true,
     });
 
+    const flywireGw = paymentGateways.find((g) => g.provider === 'flywire') || {
+        provider: 'flywire',
+        mode: 'simulated',
+        base_url: 'https://payment-api.flywire.com',
+        is_active: true,
+        has_secret_key: false,
+        has_webhook_token: false,
+        webhook_url: `/webhooks/payments/flywire/${property.code}`,
+    };
+
+    const flywireForm = useForm({
+        provider: 'flywire',
+        mode: flywireGw.mode || 'simulated',
+        base_url: flywireGw.base_url || 'https://payment-api.flywire.com',
+        secret_key: '',
+        webhook_token: '',
+        is_active: flywireGw.is_active ?? true,
+    });
+
     const staffForm = useForm({
         name: '',
         email: '',
@@ -201,7 +220,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff })
                                     <input
                                         type="password"
                                         autoComplete="new-password"
-                                        placeholder={xenditGw.has_secret_key ? '???????? (enter to rotate)' : 'xnd_development_...'}
+                                        placeholder={xenditGw.has_secret_key ? '•••••••• (enter to rotate)' : 'xnd_development_...'}
                                         value={xenditForm.data.secret_key}
                                         onChange={(e) => xenditForm.setData('secret_key', e.target.value)}
                                         className={`${inputCls} font-mono`}
@@ -214,7 +233,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff })
                                     <input
                                         type="password"
                                         autoComplete="new-password"
-                                        placeholder={xenditGw.has_webhook_token ? '???????? (enter to rotate)' : 'X-Callback-Token'}
+                                        placeholder={xenditGw.has_webhook_token ? '•••••••• (enter to rotate)' : 'X-Callback-Token'}
                                         value={xenditForm.data.webhook_token}
                                         onChange={(e) => xenditForm.setData('webhook_token', e.target.value)}
                                         className={`${inputCls} font-mono`}
@@ -233,6 +252,92 @@ export default function SettingsIndex({ property, paymentGateways = [], staff })
 
                             <button type="submit" disabled={xenditForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
                                 Save Xendit Configuration
+                            </button>
+                        </form>
+
+                        {/* Per-Property Flywire International Gateway Credentials */}
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                flywireForm.post('/settings/payment-gateways', {
+                                    preserveScroll: true,
+                                    onSuccess: () => flywireForm.reset('secret_key', 'webhook_token'),
+                                });
+                            }}
+                            className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-4 text-xs"
+                        >
+                            <div className="flex items-start justify-between gap-2">
+                                <div>
+                                    <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
+                                        Flywire International Gateway ({property.code})
+                                    </h2>
+                                    <p className="text-[11px] text-zinc-500 mt-0.5">
+                                        Encrypted per-property credentials for international wire/card settlements.
+                                    </p>
+                                </div>
+                                <span className={`px-2 py-0.5 rounded-md border font-mono text-[10px] uppercase font-medium ${
+                                    flywireGw.has_secret_key
+                                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                        : 'bg-zinc-100 text-zinc-600 border-zinc-200'
+                                }`}>
+                                    {flywireGw.has_secret_key ? 'Key Set' : 'Simulated'}
+                                </span>
+                            </div>
+
+                            <FormErrors errors={flywireForm.errors} />
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">Mode</label>
+                                    <select value={flywireForm.data.mode} onChange={(e) => flywireForm.setData('mode', e.target.value)} className={inputCls}>
+                                        <option value="simulated">Simulated (Local / QA)</option>
+                                        <option value="sandbox">Flywire Sandbox</option>
+                                        <option value="live">Flywire Production (Live)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">API Base URL</label>
+                                    <input type="url" value={flywireForm.data.base_url} onChange={(e) => flywireForm.setData('base_url', e.target.value)} className={`${inputCls} font-mono`} />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">
+                                        API Secret Key {flywireGw.has_secret_key ? '(Configured)' : ''}
+                                    </label>
+                                    <input
+                                        type="password"
+                                        autoComplete="new-password"
+                                        placeholder={flywireGw.has_secret_key ? '•••••••• (enter to rotate)' : 'fw_live_or_test_...'}
+                                        value={flywireForm.data.secret_key}
+                                        onChange={(e) => flywireForm.setData('secret_key', e.target.value)}
+                                        className={`${inputCls} font-mono`}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">
+                                        Webhook HMAC Secret {flywireGw.has_webhook_token ? '(Configured)' : ''}
+                                    </label>
+                                    <input
+                                        type="password"
+                                        autoComplete="new-password"
+                                        placeholder={flywireGw.has_webhook_token ? '•••••••• (enter to rotate)' : 'HMAC-SHA256 Secret'}
+                                        value={flywireForm.data.webhook_token}
+                                        onChange={(e) => flywireForm.setData('webhook_token', e.target.value)}
+                                        className={`${inputCls} font-mono`}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="p-2.5 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
+                                <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                                    Property Flywire Webhook Endpoint
+                                </div>
+                                <div className="mt-1 font-mono text-[11px] text-zinc-800 break-all select-all">
+                                    {flywireGw.webhook_url}
+                                </div>
+                            </div>
+
+                            <button type="submit" disabled={flywireForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                                Save Flywire Configuration
                             </button>
                         </form>
                     </div>
