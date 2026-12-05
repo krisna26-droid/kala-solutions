@@ -9,6 +9,7 @@ use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CashAndAuditController;
 use App\Http\Controllers\ChannelManagerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DirectBookingController;
 use App\Http\Controllers\FolioController;
 use App\Http\Controllers\GuestComplianceController;
 use App\Http\Controllers\HealthCheckController;
@@ -119,6 +120,12 @@ Route::middleware(['auth'])->group(function (): void {
 });
 
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
+
+Route::prefix('book')->name('public.book.')->group(function (): void {
+    Route::get('/{propertyCode}', [DirectBookingController::class, 'show'])->name('show');
+    Route::post('/{propertyCode}/checkout', [DirectBookingController::class, 'checkout'])->name('checkout');
+    Route::get('/{propertyCode}/confirmation/{confirmationCode}', [DirectBookingController::class, 'confirmation'])->name('confirmation');
+});
 
 Route::post('/webhooks/payments/{provider}/{propertyCode?}', PaymentWebhookController::class)
     ->withoutMiddleware(['web'])

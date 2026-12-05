@@ -86,13 +86,25 @@ export default function SettingsIndex({ property, paymentGateways = [], staff })
                             </button>
                         ))}
                     </div>
-                    <button
-                        type="button"
-                        onClick={() => setShowBranchModal(true)}
-                        className="px-3 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800"
-                    >
-                        + Add Branch Property
-                    </button>
+                    <div className="flex items-center gap-2">
+                        {property.direct_booking_url && (
+                            <a
+                                href={property.direct_booking_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-[#FAFAF8] text-zinc-700 text-xs font-medium hover:bg-zinc-100"
+                            >
+                                Direct Booking Page &#8599;
+                            </a>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => setShowBranchModal(true)}
+                            className="px-3 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800"
+                        >
+                            + Add Branch Property
+                        </button>
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">

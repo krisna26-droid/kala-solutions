@@ -290,6 +290,7 @@ class RatesAndSettingsController extends Controller
                 'currency_code' => $property->currency_code,
                 'current_business_date' => $property->current_business_date?->toDateString(),
                 'night_audit_hour' => $property->night_audit_hour,
+                'direct_booking_url' => url("/book/{$property->code}"),
             ],
             'paymentGateways' => $paymentGateways,
             'staff' => $staff,

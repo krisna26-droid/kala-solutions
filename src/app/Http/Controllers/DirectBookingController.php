@@ -1,0 +1,509 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Events\TapeChartUpdated;
+use App\Exceptions\BookingConflictException;
+use App\Models\Folio;
+use App\Models\Guest;
+use App\Models\PaymentTransaction;
+use App\Models\Property;
+use App\Models\RatePlan;
+use App\Models\Reservation;
+use App\Models\Room;
+use App\Models\RoomType;
+use App\Models\RoomTypeDailyInventory;
+use App\Models\TaxRule;
+use App\Models\Tenant;
+use App\Services\Booking\InventoryHorizonService;
+use App\Services\Booking\ReservationBookingService;
+use App\Services\Finance\FolioService;
+use App\Services\Finance\TaxCalculatorService;
+use App\Services\Payments\PaymentGatewayService;
+use App\Services\Pricing\RateRestrictionService;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonPeriod;
+use DomainException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class DirectBookingController extends Controller
+{
+    public function show(
+        Request $request,
+        string $propertyCode,
+        TenantContext $tenantContext,
+        RateRestrictionService $rateService,
+        TaxCalculatorService $taxCalculator
+    ): Response {
+        [$tenant, $property] = $this->resolveActivePublicProperty($propertyCode);
+
+        return $tenantContext->runAs($tenant, function () use ($request, $property, $rateService, $taxCalculator): Response {
+            $defaultCheckIn = $property->current_business_date
+                ? $property->current_business_date->toDateString()
+                : now($property->timezone ?: 'Asia/Makassar')->toDateString();
+
+            $checkInInput = (string) $request->query('check_in', $defaultCheckIn);
+            $checkInCarbon = CarbonImmutable::hasFormat($checkInInput, 'Y-m-d')
+                ? CarbonImmutable::parse($checkInInput)
+                : CarbonImmutable::parse($defaultCheckIn);
+
+            $defaultCheckOut = $checkInCarbon->addDays(2)->toDateString();
+            $checkOutInput = (string) $request->query('check_out', $defaultCheckOut);
+            $checkOutCarbon = CarbonImmutable::hasFormat($checkOutInput, 'Y-m-d')
+                ? CarbonImmutable::parse($checkOutInput)
+                : CarbonImmutable::parse($defaultCheckOut);
+
+            if ($checkOutCarbon->lte($checkInCarbon)) {
+                $checkOutCarbon = $checkInCarbon->addDay();
+            }
+
+            $adults = max(1, min((int) $request->query('adults', 2), 10));
+            $checkIn = $checkInCarbon->toDateString();
+            $checkOut = $checkOutCarbon->toDateString();
+
+            $stayDates = [];
+            foreach (CarbonPeriod::create($checkIn, '1 day', $checkOut)->excludeEndDate() as $day) {
+                $stayDates[] = $day->toDateString();
+            }
+            $nights = count($stayDates);
+
+            $taxRules = TaxRule::query()
+                ->where('property_id', $property->id)
+                ->where('is_active', true)
+                ->orderBy('calculation_order')
+                ->get();
+
+            $roomTypes = RoomType::query()
+                ->where('property_id', $property->id)
+                ->orderBy('base_rate_minor')
+                ->get();
+
+            $activeRoomCounts = Room::query()
+                ->where('property_id', $property->id)
+                ->where('is_active', true)
+                ->select('room_type_id', DB::raw('COUNT(*) as cnt'))
+                ->groupBy('room_type_id')
+                ->pluck('cnt', 'room_type_id');
+
+            $blockedByTypeDate = DB::table('room_nights')
+                ->join('rooms', 'rooms.id', '=', 'room_nights.room_id')
+                ->where('room_nights.tenant_id', $property->tenant_id)
+                ->where('room_nights.property_id', $property->id)
+                ->whereIn('room_nights.stay_date', $stayDates)
+                ->where('rooms.is_active', true)
+                ->select('rooms.room_type_id', 'room_nights.stay_date', DB::raw('COUNT(*) as blocked'))
+                ->groupBy('rooms.room_type_id', 'room_nights.stay_date')
+                ->get()
+                ->groupBy('room_type_id');
+
+            $invByType = RoomTypeDailyInventory::query()
+                ->where('property_id', $property->id)
+                ->whereIn('stay_date', $stayDates)
+                ->get()
+                ->groupBy('room_type_id');
+
+            $ratePlansByType = RatePlan::query()
+                ->where('property_id', $property->id)
+                ->where('is_active', true)
+                ->orderBy('base_rate_minor')
+                ->get()
+                ->groupBy('room_type_id');
+
+            $offers = $roomTypes->map(function (RoomType $rt) use (
+                $activeRoomCounts,
+                $blockedByTypeDate,
+                $invByType,
+                $ratePlansByType,
+                $stayDates,
+                $nights,
+                $checkIn,
+                $checkOut,
+                $adults,
+                $rateService,
+                $taxCalculator,
+                $taxRules
+            ): array {
+                $totalRooms = (int) ($activeRoomCounts[$rt->id] ?? 0);
+                $typeBlocks = ($blockedByTypeDate->get($rt->id) ?? collect())->keyBy('stay_date');
+                $typeInv = ($invByType->get($rt->id) ?? collect())->keyBy(fn ($r) => $r->stay_date->toDateString());
+
+                $availableUnits = $totalRooms;
+                foreach ($stayDates as $date) {
+                    $blocked = (int) ($typeBlocks->get($date)->blocked ?? 0);
+                    $physicalFree = max(0, $totalRooms - $blocked);
+                    $invRow = $typeInv->get($date);
+                    if ($invRow) {
+                        $invFree = max(0, (int) $invRow->total_rooms - (int) $invRow->ooo_rooms - (int) $invRow->booked_count);
+                        $availableUnits = min($availableUnits, $physicalFree, $invFree);
+                    } else {
+                        $availableUnits = min($availableUnits, $physicalFree);
+                    }
+                }
+
+                $plans = $ratePlansByType->get($rt->id) ?? collect();
+                $planQuotes = [];
+
+                if ($plans->isEmpty()) {
+                    $baseSubtotal = (int) $rt->base_rate_minor * $nights;
+                    $taxed = $taxCalculator->calculate($baseSubtotal, $taxRules);
+                    $planQuotes[] = [
+                        'id' => null,
+                        'code' => 'STANDARD',
+                        'name' => 'Best Available Rate',
+                        'meal_plan' => 'RO',
+                        'bookable' => $availableUnits > 0 && $adults <= $rt->max_occupancy,
+                        'restriction_message' => $adults > $rt->max_occupancy ? "Max occupancy is {$rt->max_occupancy} guest(s)." : null,
+                        'subtotal_minor' => $taxed['net_minor'],
+                        'tax_lines' => $taxed['lines'],
+                        'total_minor' => $taxed['total_minor'],
+                        'per_night_minor' => $nights > 0 ? intdiv($baseSubtotal, $nights) : $baseSubtotal,
+                    ];
+                } else {
+                    foreach ($plans as $plan) {
+                        try {
+                            $quote = $rateService->quoteStay($plan, $checkIn, $checkOut, $adults);
+                            $taxed = $taxCalculator->calculate((int) $quote['total_minor'], $taxRules);
+                            $planQuotes[] = [
+                                'id' => $plan->id,
+                                'code' => $plan->code,
+                                'name' => $plan->name,
+                                'meal_plan' => $plan->meal_plan,
+                                'bookable' => $availableUnits > 0 && $adults <= $rt->max_occupancy,
+                                'restriction_message' => $adults > $rt->max_occupancy ? "Max occupancy is {$rt->max_occupancy} guest(s)." : null,
+                                'subtotal_minor' => $taxed['net_minor'],
+                                'tax_lines' => $taxed['lines'],
+                                'total_minor' => $taxed['total_minor'],
+                                'per_night_minor' => $nights > 0 ? intdiv((int) $quote['total_minor'], $nights) : (int) $quote['total_minor'],
+                            ];
+                        } catch (DomainException $e) {
+                            $planQuotes[] = [
+                                'id' => $plan->id,
+                                'code' => $plan->code,
+                                'name' => $plan->name,
+                                'meal_plan' => $plan->meal_plan,
+                                'bookable' => false,
+                                'restriction_message' => $e->getMessage(),
+                                'subtotal_minor' => (int) $plan->base_rate_minor * $nights,
+                                'tax_lines' => [],
+                                'total_minor' => (int) $plan->base_rate_minor * $nights,
+                                'per_night_minor' => (int) $plan->base_rate_minor,
+                            ];
+                        }
+                    }
+                }
+
+                return [
+                    'id' => $rt->id,
+                    'code' => $rt->code,
+                    'name' => $rt->name,
+                    'max_occupancy' => (int) $rt->max_occupancy,
+                    'total_rooms' => $totalRooms,
+                    'available_units' => $availableUnits,
+                    'plans' => $planQuotes,
+                ];
+            })->values()->all();
+
+            return Inertia::render('Public/Book', [
+                'property' => [
+                    'id' => $property->id,
+                    'name' => $property->name,
+                    'code' => $property->code,
+                    'currency_code' => $property->currency_code ?? 'IDR',
+                    'timezone' => $property->timezone ?? 'Asia/Makassar',
+                    'current_business_date' => $defaultCheckIn,
+                ],
+                'search' => [
+                    'check_in' => $checkIn,
+                    'check_out' => $checkOut,
+                    'nights' => $nights,
+                    'adults' => $adults,
+                ],
+                'offers' => $offers,
+            ]);
+        });
+    }
+
+    public function checkout(
+        Request $request,
+        string $propertyCode,
+        TenantContext $tenantContext,
+        InventoryHorizonService $horizonService,
+        ReservationBookingService $bookingService,
+        RateRestrictionService $rateService,
+        FolioService $folioService,
+        PaymentGatewayService $paymentGateway
+    ): RedirectResponse {
+        [$tenant, $property] = $this->resolveActivePublicProperty($propertyCode);
+
+        $data = $request->validate([
+            'room_type_id' => ['required', 'integer'],
+            'rate_plan_id' => ['nullable', 'integer'],
+            'check_in_date' => ['required', 'date_format:Y-m-d'],
+            'check_out_date' => ['required', 'date_format:Y-m-d', 'after:check_in_date'],
+            'adults' => ['required', 'integer', 'min:1', 'max:10'],
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:150'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'nationality_code' => ['nullable', 'string', 'size:2'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        return $tenantContext->runAs($tenant, function () use (
+            $property,
+            $data,
+            $horizonService,
+            $bookingService,
+            $rateService,
+            $folioService,
+            $paymentGateway
+        ): RedirectResponse {
+            $roomType = RoomType::query()
+                ->where('property_id', $property->id)
+                ->findOrFail((int) $data['room_type_id']);
+
+            $adults = (int) $data['adults'];
+            if ($adults > $roomType->max_occupancy) {
+                return back()->withErrors(['adults' => "Maximum occupancy for {$roomType->name} is {$roomType->max_occupancy}."]);
+            }
+
+            $checkIn = CarbonImmutable::parse($data['check_in_date']);
+            $checkOut = CarbonImmutable::parse($data['check_out_date']);
+            $stayDates = $horizonService->expandNights($checkIn, $checkOut);
+
+            // 1. Validate Rate Plan & compute nightly breakdown
+            $nightlyRates = [];
+            if (! empty($data['rate_plan_id'])) {
+                $ratePlan = RatePlan::query()
+                    ->where('property_id', $property->id)
+                    ->where('room_type_id', $roomType->id)
+                    ->findOrFail((int) $data['rate_plan_id']);
+
+                try {
+                    $quote = $rateService->quoteStay($ratePlan, $checkIn->toDateString(), $checkOut->toDateString(), $adults);
+                } catch (DomainException $e) {
+                    return back()->with('error', $e->getMessage());
+                }
+
+                foreach ($quote['nightly_breakdown'] as $line) {
+                    $nightlyRates[$line['date']] = (int) $line['subtotal_minor'];
+                }
+            } else {
+                foreach ($stayDates as $date) {
+                    $nightlyRates[$date] = (int) $roomType->base_rate_minor;
+                }
+            }
+
+            // 2. Ensure booking horizon exists for this room type
+            $existingHorizon = RoomTypeDailyInventory::query()
+                ->where('property_id', $property->id)
+                ->where('room_type_id', $roomType->id)
+                ->whereIn('stay_date', $stayDates)
+                ->count();
+
+            if ($existingHorizon < count($stayDates)) {
+                $horizonService->generateHorizonForRoomType($roomType, $checkIn, 18);
+            }
+
+            // 3. Pick an available active physical room so it renders directly on Tape Chart
+            $candidateRooms = Room::query()
+                ->where('property_id', $property->id)
+                ->where('room_type_id', $roomType->id)
+                ->where('is_active', true)
+                ->orderBy('room_number')
+                ->get();
+
+            $allocatedRoomId = null;
+            foreach ($candidateRooms as $candidate) {
+                $conflict = DB::table('room_nights')
+                    ->where('room_id', $candidate->id)
+                    ->whereIn('stay_date', $stayDates)
+                    ->exists();
+
+                if (! $conflict) {
+                    $allocatedRoomId = $candidate->id;
+                    break;
+                }
+            }
+
+            if ($allocatedRoomId === null) {
+                return back()->with('error', 'Selected room type is sold out for these dates.');
+            }
+
+            // 4. Create Guest & Atomic Reservation
+            $guest = Guest::create([
+                'first_name' => trim($data['first_name']),
+                'last_name' => trim($data['last_name']),
+                'email' => strtolower(trim($data['email'])),
+                'phone' => ! empty($data['phone']) ? trim($data['phone']) : null,
+                'nationality_code' => ! empty($data['nationality_code']) ? strtoupper(trim($data['nationality_code'])) : null,
+            ]);
+
+            try {
+                $reservation = $bookingService->createReservation(
+                    property: $property,
+                    primaryGuest: $guest,
+                    checkIn: $checkIn,
+                    checkOut: $checkOut,
+                    roomRequests: [['room_type_id' => $roomType->id, 'room_id' => $allocatedRoomId]],
+                    source: 'booking_engine',
+                    notes: $data['notes'] ?? null,
+                );
+            } catch (BookingConflictException $e) {
+                return back()->with('error', $e->getMessage());
+            } catch (\Throwable $e) {
+                return back()->with('error', $e->getMessage());
+            }
+
+            // 5. Post room nights + Bali compound taxes into primary folio
+            $folio = $folioService->getOrCreatePrimaryFolio($reservation);
+            $resRoom = $reservation->reservationRooms()->firstOrFail();
+
+            foreach ($stayDates as $date) {
+                $folioService->postRoomNightWithTaxes(
+                    folio: $folio,
+                    resRoom: $resRoom,
+                    businessDate: $date,
+                    rateMinor: $nightlyRates[$date] ?? (int) $roomType->base_rate_minor,
+                    userId: null
+                );
+            }
+
+            $grandTotalMinor = $folio->balanceMinor();
+            if ($grandTotalMinor > 0) {
+                $reservation->update(['estimated_total_minor' => $grandTotalMinor]);
+
+                // 6. Generate per-property Xendit payment link
+                try {
+                    $paymentGateway->createInvoice(
+                        property: $property,
+                        provider: 'xendit',
+                        amountMinor: $grandTotalMinor,
+                        currency: $property->currency_code ?: 'IDR',
+                        folioId: $folio->id,
+                        customer: [
+                            'name' => trim($guest->first_name . ' ' . $guest->last_name),
+                            'email' => $guest->email,
+                        ]
+                    );
+                } catch (\Throwable $e) {
+                    // Reservation is still secured; guest can retry or pay at front desk
+                    session()->flash('error', 'Reservation confirmed, but payment link could not be generated: ' . $e->getMessage());
+                }
+            }
+
+            // 7. Broadcast live Tape Chart update
+            event(new TapeChartUpdated(
+                tenantId: $property->tenant_id,
+                propertyId: $property->id,
+                action: 'direct_booking_created',
+                fromRoomId: $allocatedRoomId,
+                toRoomId: $allocatedRoomId,
+                reservationRoomId: $resRoom->id,
+                dates: $stayDates,
+            ));
+
+            return redirect()
+                ->route('public.book.confirmation', [
+                    'propertyCode' => $property->code,
+                    'confirmationCode' => $reservation->confirmation_code,
+                ])
+                ->with('success', "Reservation {$reservation->confirmation_code} confirmed.");
+        });
+    }
+
+    public function confirmation(
+        string $propertyCode,
+        string $confirmationCode,
+        TenantContext $tenantContext,
+        FolioService $folioService
+    ): Response {
+        [$tenant, $property] = $this->resolveActivePublicProperty($propertyCode);
+
+        return $tenantContext->runAs($tenant, function () use ($property, $confirmationCode, $folioService): Response {
+            $reservation = Reservation::query()
+                ->with(['primaryGuest', 'reservationRooms.roomType', 'reservationRooms.room'])
+                ->where('property_id', $property->id)
+                ->where('confirmation_code', $confirmationCode)
+                ->firstOrFail();
+
+            $folio = $folioService->getOrCreatePrimaryFolio($reservation);
+            $entries = $folio->entries()->orderBy('id')->get();
+            $balanceMinor = $folio->balanceMinor();
+
+            $latestTx = PaymentTransaction::withoutGlobalScopes()
+                ->where('property_id', $property->id)
+                ->where('folio_id', $folio->id)
+                ->latest('id')
+                ->first();
+
+            $resRoom = $reservation->reservationRooms->first();
+            $chargesMinor = (int) $entries->whereIn('entry_type', ['room_charge', 'addon'])->sum('amount_minor');
+            $taxesMinor = (int) $entries->whereIn('entry_type', ['tax', 'service_charge'])->sum('amount_minor');
+            $paidMinor = (int) abs($entries->whereIn('entry_type', ['payment', 'payment_online'])->sum('amount_minor'));
+
+            return Inertia::render('Public/BookingConfirmation', [
+                'property' => [
+                    'name' => $property->name,
+                    'code' => $property->code,
+                    'currency_code' => $property->currency_code ?? 'IDR',
+                    'timezone' => $property->timezone ?? 'Asia/Makassar',
+                ],
+                'booking' => [
+                    'confirmation_code' => $reservation->confirmation_code,
+                    'status' => $reservation->status,
+                    'check_in_date' => $reservation->check_in_date->toDateString(),
+                    'check_out_date' => $reservation->check_out_date->toDateString(),
+                    'nights' => $reservation->check_in_date->diffInDays($reservation->check_out_date),
+                    'guest_name' => trim($reservation->primaryGuest->first_name . ' ' . $reservation->primaryGuest->last_name),
+                    'guest_email' => $reservation->primaryGuest->email,
+                    'room_type' => $resRoom?->roomType?->name ?? '-',
+                    'room_number' => $resRoom?->room?->room_number ?? 'Assigned at Check-in',
+                    'charges_minor' => $chargesMinor,
+                    'taxes_minor' => $taxesMinor,
+                    'total_minor' => $chargesMinor + $taxesMinor,
+                    'paid_minor' => $paidMinor,
+                    'balance_minor' => $balanceMinor,
+                    'is_paid' => $balanceMinor <= 0 && ($chargesMinor + $taxesMinor) > 0,
+                ],
+                'payment' => $latestTx ? [
+                    'provider' => $latestTx->provider,
+                    'external_reference' => $latestTx->external_reference,
+                    'status' => $latestTx->status,
+                    'amount_minor' => (int) $latestTx->amount_minor,
+                    'checkout_url' => $latestTx->checkout_url,
+                    'expires_at' => $latestTx->expires_at?->toDateTimeString(),
+                    'paid_at' => $latestTx->paid_at?->toDateTimeString(),
+                ] : null,
+            ]);
+        });
+    }
+
+    /**
+     * @return array{0: Tenant, 1: Property}
+     */
+    private function resolveActivePublicProperty(string $propertyCode): array
+    {
+        $property = Property::withoutGlobalScopes()
+            ->whereRaw('UPPER(code) = ?', [strtoupper(trim($propertyCode))])
+            ->first();
+
+        abort_if(! $property, 404, 'Property not found.');
+
+        $tenant = Tenant::query()
+            ->where('id', $property->tenant_id)
+            ->where('status', 'active')
+            ->first();
+
+        abort_if(! $tenant, 404, 'Property booking engine is currently unavailable.');
+
+        return [$tenant, $property];
+    }
+}

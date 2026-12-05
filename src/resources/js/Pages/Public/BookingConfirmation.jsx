@@ -1,0 +1,124 @@
+import React from 'react';
+import { Head, Link } from '@inertiajs/react';
+import FlashBanner from '../../Components/FlashBanner';
+
+function fmtMoney(minor, currency = 'IDR') {
+    return `${currency} ${Number(minor || 0).toLocaleString('en-US')}`;
+}
+
+export default function BookingConfirmation({ property, booking, payment }) {
+    const isPaid = booking.is_paid || payment?.status === 'paid';
+
+    return (
+        <div className="min-h-screen bg-[#F6F5F1] text-zinc-900">
+            <Head title={`Confirmation ${booking.confirmation_code} ? ${property.name}`} />
+
+            <header className="bg-[#14171A] text-white border-b border-zinc-800">
+                <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+                    <div>
+                        <div className="text-sm sm:text-base font-semibold tracking-tight">{property.name}</div>
+                        <div className="text-[11px] text-zinc-400">Reservation Confirmation</div>
+                    </div>
+                    <Link
+                        href={`/book/${property.code}`}
+                        className="text-xs text-zinc-300 hover:text-white underline underline-offset-4"
+                    >
+                        Back to Rooms
+                    </Link>
+                </div>
+            </header>
+
+            <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-5">
+                <FlashBanner />
+
+                <div className="bg-white rounded-xl border border-[#E7E5E0] overflow-hidden">
+                    <div className="px-6 py-5 border-b border-[#ECEAE4] flex flex-wrap items-center justify-between gap-3 bg-[#FAFAF8]">
+                        <div>
+                            <div className="text-[11px] uppercase tracking-wider font-semibold text-zinc-500">
+                                Confirmation Code
+                            </div>
+                            <div className="text-xl font-mono font-bold text-zinc-900 mt-0.5">
+                                {booking.confirmation_code}
+                            </div>
+                        </div>
+                        <span
+                            className={`px-3 py-1 rounded-md border font-mono text-xs font-semibold uppercase ${
+                                isPaid
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                            }`}
+                        >
+                            {isPaid ? 'Paid in Full' : 'Awaiting Payment'}
+                        </span>
+                    </div>
+
+                    <div className="p-6 space-y-5 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <div className="text-[11px] text-zinc-500">Guest</div>
+                                <div className="font-semibold text-zinc-900 mt-0.5">{booking.guest_name}</div>
+                                <div className="text-zinc-500">{booking.guest_email}</div>
+                            </div>
+                            <div>
+                                <div className="text-[11px] text-zinc-500">Accommodation</div>
+                                <div className="font-semibold text-zinc-900 mt-0.5">{booking.room_type}</div>
+                                <div className="text-zinc-500 font-mono">Room {booking.room_number}</div>
+                            </div>
+                            <div>
+                                <div className="text-[11px] text-zinc-500">Stay Dates</div>
+                                <div className="font-mono font-medium text-zinc-900 mt-0.5">
+                                    {booking.check_in_date} &rarr; {booking.check_out_date} ({booking.nights} night{booking.nights > 1 ? 's' : ''})
+                                </div>
+                            </div>
+                            <div>
+                                <div className="text-[11px] text-zinc-500">Reservation Status</div>
+                                <div className="font-mono uppercase font-medium text-zinc-900 mt-0.5">{booking.status}</div>
+                            </div>
+                        </div>
+
+                        {/* Folio Summary */}
+                        <div className="rounded-lg border border-[#ECEAE4] bg-[#FAFAF8] p-4 space-y-2 font-mono">
+                            <div className="flex justify-between text-zinc-600">
+                                <span>Room Charges</span>
+                                <span>{fmtMoney(booking.charges_minor, property.currency_code)}</span>
+                            </div>
+                            <div className="flex justify-between text-zinc-600">
+                                <span>Taxes &amp; Service Charge</span>
+                                <span>{fmtMoney(booking.taxes_minor, property.currency_code)}</span>
+                            </div>
+                            <div className="flex justify-between text-zinc-900 font-semibold border-t border-[#E7E5E0] pt-2">
+                                <span>Grand Total</span>
+                                <span>{fmtMoney(booking.total_minor, property.currency_code)}</span>
+                            </div>
+                            <div className="flex justify-between text-emerald-700">
+                                <span>Paid</span>
+                                <span>{fmtMoney(booking.paid_minor, property.currency_code)}</span>
+                            </div>
+                            <div className="flex justify-between text-zinc-900 font-bold border-t border-[#E7E5E0] pt-2">
+                                <span>Balance Due</span>
+                                <span>{fmtMoney(booking.balance_minor, property.currency_code)}</span>
+                            </div>
+                        </div>
+
+                        {/* Payment CTA */}
+                        {!isPaid && payment?.checkout_url && (
+                            <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                                <div className="text-[11px] text-zinc-500">
+                                    Ref: <span className="font-mono text-zinc-700">{payment.external_reference}</span>
+                                </div>
+                                <a
+                                    href={payment.checkout_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-zinc-900 text-white text-xs font-semibold hover:bg-zinc-800"
+                                >
+                                    Pay Now via {payment.provider.toUpperCase()} &#8599;
+                                </a>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </main>
+        </div>
+    );
+}
