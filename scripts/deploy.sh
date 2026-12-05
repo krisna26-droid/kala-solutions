@@ -2,7 +2,6 @@
 set -euo pipefail
 
 ENV_FILE="${ENV_FILE:-.env.production}"
-COMPOSE="docker compose -f docker-compose.prod.yml --env-file ${ENV_FILE}"
 
 if [ ! -f "${ENV_FILE}" ]; then
     echo "ERROR: ${ENV_FILE} not found. Copy .env.production.example and fill production secrets first."
@@ -19,10 +18,17 @@ if grep -q "^APP_DEBUG=true" "${ENV_FILE}"; then
     exit 1
 fi
 
+COMPOSE_FILES="-f docker-compose.prod.yml"
+if grep -q "^USE_TRAEFIK=true" "${ENV_FILE}"; then
+    COMPOSE_FILES="${COMPOSE_FILES} -f docker-compose.traefik.yml"
+fi
+
+COMPOSE="docker compose ${COMPOSE_FILES} --env-file ${ENV_FILE}"
+
 echo "==> [1/5] Building immutable production images (app + nginx)..."
 ${COMPOSE} build --pull
 
-echo "==> [2/5] Starting core services (mysql, redis, app, nginx, queue, scheduler, reverb)..."
+echo "==> [2/5] Starting production services..."
 ${COMPOSE} up -d --remove-orphans
 
 echo "==> [3/5] Running database migrations..."
