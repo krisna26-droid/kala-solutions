@@ -18,7 +18,7 @@ class CashAndAuditController extends Controller
 {
     public function index(Request $request): Response
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         $openShift = CashShift::query()
             ->where('property_id', $property->id)
@@ -48,7 +48,7 @@ class CashAndAuditController extends Controller
     public function openShift(Request $request, CashShiftService $service): RedirectResponse
     {
         $data = $request->validate(['opening_cash_minor' => ['required', 'integer', 'min:0']]);
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         try {
             $service->openShift($property, (int) $request->user()->id, (int) $data['opening_cash_minor']);
@@ -75,7 +75,7 @@ class CashAndAuditController extends Controller
 
     public function runNightAudit(Request $request, ManualNightAuditService $service): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         try {
             $run = $service->run($property, (int) $request->user()->id);

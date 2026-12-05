@@ -20,7 +20,7 @@ class DashboardController extends Controller
             return redirect('/admin');
         }
 
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
         $businessDate = (string) $property->current_business_date;
 
         $rooms = Room::query()

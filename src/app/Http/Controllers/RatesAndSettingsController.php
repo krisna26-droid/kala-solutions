@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Property;
+use App\Models\PropertyPaymentGateway;
 use App\Models\RatePlan;
 use App\Models\RateRestriction;
 use App\Models\Room;
@@ -15,6 +16,7 @@ use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,7 +24,7 @@ class RatesAndSettingsController extends Controller
 {
     public function ratesIndex(): Response
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         $roomTypes = RoomType::query()
             ->where('property_id', $property->id)
@@ -103,7 +105,7 @@ class RatesAndSettingsController extends Controller
 
     public function storeRoomType(Request $request): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         $data = $request->validate([
             'code' => ['required', 'string', 'max:20'],
@@ -127,7 +129,7 @@ class RatesAndSettingsController extends Controller
 
     public function storeRoom(Request $request): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         $data = $request->validate([
             'room_type_id' => ['required', 'integer'],
@@ -154,7 +156,7 @@ class RatesAndSettingsController extends Controller
 
     public function toggleRoomActive(int $room): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
         $model = Room::query()->where('property_id', $property->id)->findOrFail($room);
 
         $model->update(['is_active' => ! $model->is_active]);
@@ -164,7 +166,7 @@ class RatesAndSettingsController extends Controller
 
     public function storeRatePlan(Request $request): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         $data = $request->validate([
             'room_type_id' => ['required', 'integer'],
@@ -198,7 +200,7 @@ class RatesAndSettingsController extends Controller
 
     public function storeRestriction(Request $request): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         $data = $request->validate([
             'rate_plan_id' => ['required', 'integer'],
@@ -244,7 +246,7 @@ class RatesAndSettingsController extends Controller
 
     public function settingsIndex(): Response
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         $staff = User::query()
             ->where('tenant_id', $property->tenant_id)
@@ -259,6 +261,26 @@ class RatesAndSettingsController extends Controller
                 'created_at' => $u->created_at?->toDateString(),
             ])->values();
 
+        $gatewaysByProvider = PropertyPaymentGateway::query()
+            ->where('property_id', $property->id)
+            ->get()
+            ->keyBy('provider');
+
+        $paymentGateways = collect(['xendit', 'flywire'])->map(function (string $provider) use ($gatewaysByProvider, $property) {
+            /** @var PropertyPaymentGateway|null $gw */
+            $gw = $gatewaysByProvider->get($provider);
+
+            return [
+                'provider' => $provider,
+                'mode' => $gw?->mode ?? 'simulated',
+                'base_url' => $gw?->base_url ?? ($provider === 'xendit' ? 'https://api.xendit.co' : ''),
+                'is_active' => $gw ? (bool) $gw->is_active : true,
+                'has_secret_key' => ! empty($gw?->secret_key_encrypted),
+                'has_webhook_token' => ! empty($gw?->webhook_token_encrypted),
+                'webhook_url' => url("/webhooks/payments/{$provider}/{$property->code}"),
+            ];
+        })->values();
+
         return Inertia::render('Settings/Index', [
             'property' => [
                 'id' => $property->id,
@@ -269,13 +291,14 @@ class RatesAndSettingsController extends Controller
                 'current_business_date' => $property->current_business_date?->toDateString(),
                 'night_audit_hour' => $property->night_audit_hour,
             ],
+            'paymentGateways' => $paymentGateways,
             'staff' => $staff,
         ]);
     }
 
     public function updateProperty(Request $request): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -296,7 +319,7 @@ class RatesAndSettingsController extends Controller
 
     public function storeStaff(Request $request): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -322,7 +345,7 @@ class RatesAndSettingsController extends Controller
 
     public function updateStaffRole(Request $request, int $staff): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
         $user = User::query()->where('tenant_id', $property->tenant_id)->findOrFail($staff);
 
         $data = $request->validate([
@@ -333,5 +356,89 @@ class RatesAndSettingsController extends Controller
         $user->syncRoles([$data['role']]);
 
         return back()->with('success', "Updated role for {$user->name} to {$data['role']}.");
+    }
+
+    public function switchProperty(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'property_id' => ['required', 'integer'],
+        ]);
+
+        // Scoped by BelongsToTenant ? fails closed (404) if property belongs to another tenant
+        $property = Property::query()->findOrFail((int) $data['property_id']);
+        $request->session()->put('active_property_id', $property->id);
+
+        return back()->with('success', "Switched active property to {$property->name} ({$property->code}).");
+    }
+
+    public function storeProperty(Request $request): RedirectResponse
+    {
+        $current = Property::activeOrFail();
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'code' => ['required', 'string', 'max:16', 'alpha_dash'],
+            'timezone' => ['required', 'string', 'max:60'],
+            'currency_code' => ['required', 'string', 'size:3'],
+            'night_audit_hour' => ['required', 'integer', 'min:0', 'max:23'],
+        ]);
+
+        $code = strtoupper(trim($data['code']));
+        $exists = Property::query()->where('code', $code)->exists();
+        if ($exists) {
+            return back()->withErrors(['code' => "Property code {$code} already exists for this tenant."]);
+        }
+
+        $branch = new Property;
+        $branch->forceFill([
+            'tenant_id' => $current->tenant_id,
+            'uuid' => (string) Str::uuid(),
+            'name' => trim($data['name']),
+            'code' => $code,
+            'timezone' => $data['timezone'],
+            'currency_code' => strtoupper($data['currency_code']),
+            'current_business_date' => now($data['timezone'])->toDateString(),
+            'night_audit_hour' => (int) $data['night_audit_hour'],
+        ]);
+        $branch->save();
+
+        $request->session()->put('active_property_id', $branch->id);
+
+        return back()->with('success', "Branch property {$branch->name} ({$branch->code}) created and selected.");
+    }
+
+    public function savePaymentGateway(Request $request): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+
+        $data = $request->validate([
+            'provider' => ['required', 'in:xendit,flywire'],
+            'mode' => ['required', 'in:simulated,sandbox,live'],
+            'base_url' => ['nullable', 'url', 'max:255'],
+            'secret_key' => ['nullable', 'string', 'max:500'],
+            'webhook_token' => ['nullable', 'string', 'max:500'],
+            'is_active' => ['boolean'],
+        ]);
+
+        $gateway = PropertyPaymentGateway::query()->firstOrNew([
+            'tenant_id' => $property->tenant_id,
+            'property_id' => $property->id,
+            'provider' => $data['provider'],
+        ]);
+
+        $gateway->mode = $data['mode'];
+        $gateway->base_url = ! empty($data['base_url']) ? trim($data['base_url']) : null;
+        $gateway->is_active = (bool) ($data['is_active'] ?? true);
+
+        if (! empty($data['secret_key'])) {
+            $gateway->secret_key_encrypted = trim($data['secret_key']);
+        }
+        if (! empty($data['webhook_token'])) {
+            $gateway->webhook_token_encrypted = trim($data['webhook_token']);
+        }
+
+        $gateway->save();
+
+        return back()->with('success', strtoupper($data['provider']) . " credentials updated for {$property->code}.");
     }
 }

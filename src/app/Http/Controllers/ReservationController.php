@@ -22,7 +22,7 @@ class ReservationController extends Controller
 {
     public function index(): Response
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
         $folioService = app(FolioService::class);
 
         $reservations = Reservation::query()
@@ -84,7 +84,7 @@ class ReservationController extends Controller
             'check_out_date' => ['required', 'date', 'after:check_in_date'],
         ]);
 
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
         $targetRoomIds = ! empty($data['room_ids']) ? $data['room_ids'] : [(int) $data['room_id']];
         $rooms = Room::query()->where('property_id', $property->id)->whereIn('id', $targetRoomIds)->get();
         abort_if($rooms->isEmpty(), 422, 'No valid rooms selected.');

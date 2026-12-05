@@ -54,7 +54,7 @@ export default function AppLayout({ title, children }) {
     }, [mobileNavOpen]);
     const { url, props } = usePage();
     const { t } = useI18n();
-    const { auth, activeProperty, flash, impersonation } = props;
+    const { auth, activeProperty, properties = [], flash, impersonation } = props;
     const user = auth?.user;
     const perms = Array.isArray(user?.permissions) ? user.permissions : null;
     const can = (perm) => !perm || !perms || perms.includes(perm);
@@ -199,10 +199,27 @@ export default function AppLayout({ title, children }) {
                     <div className="flex items-center gap-3 shrink-0">
                         {activeProperty && (
                             <div className="hidden sm:flex items-center gap-2 text-xs">
-                                <span className="font-medium text-zinc-700">{activeProperty.name}</span>
-                                <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200">
-                                    {activeProperty.code}
-                                </span>
+                                {properties.length > 1 ? (
+                                    <select
+                                        aria-label="Switch property"
+                                        value={activeProperty.id}
+                                        onChange={(e) => router.post('/properties/switch', { property_id: Number(e.target.value) }, { preserveScroll: true })}
+                                        className="rounded-md border border-[#DCD9D0] bg-[#FAFAF8] px-2.5 py-1 text-xs font-medium text-zinc-800 focus:outline-none focus:border-zinc-900"
+                                    >
+                                        {properties.map((p) => (
+                                            <option key={p.id} value={p.id}>
+                                                {p.name} ({p.code})
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <>
+                                        <span className="font-medium text-zinc-700">{activeProperty.name}</span>
+                                        <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200">
+                                            {activeProperty.code}
+                                        </span>
+                                    </>
+                                )}
                                 <span className="text-zinc-300">|</span>
                                 <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 tabular-nums">
                                     BD {activeProperty.current_business_date}

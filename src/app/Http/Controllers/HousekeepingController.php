@@ -17,7 +17,7 @@ class HousekeepingController extends Controller
 {
     public function index(): Response
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         $rooms = Room::query()
             ->with('roomType')

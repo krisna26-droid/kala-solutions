@@ -15,9 +15,7 @@ class AnalyticsController extends Controller
 {
     public function index(Request $request, AnalyticsService $analytics): Response
     {
-        $property = Property::query()
-            ->where('tenant_id', $request->user()->tenant_id)
-            ->firstOrFail();
+        $property = Property::activeOrFail();
 
         $defaultEnd = $property->current_business_date->toDateString();
         $defaultStart = $property->current_business_date->subDays(6)->toDateString();
@@ -32,9 +30,7 @@ class AnalyticsController extends Controller
 
     public function exportCsv(Request $request, AnalyticsService $analytics): StreamedResponse
     {
-        $property = Property::query()
-            ->where('tenant_id', $request->user()->tenant_id)
-            ->firstOrFail();
+        $property = Property::activeOrFail();
 
         $defaultEnd = $property->current_business_date->toDateString();
         $defaultStart = $property->current_business_date->subDays(6)->toDateString();

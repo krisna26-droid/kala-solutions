@@ -37,4 +37,17 @@ class FlywireGatewayAdapter implements PaymentGatewayInterface
 
         return hash_equals($computed, $receivedSig);
     }
+
+    public function verifyWebhookSignatureWithSecret(string $rawPayload, array $headers, ?string $overrideSecret): bool
+    {
+        if ($overrideSecret === null || $overrideSecret === '') {
+            return $this->verifyWebhookSignature($rawPayload, $headers);
+        }
+
+        $normalized = array_change_key_case($headers, CASE_LOWER);
+        $received = (string) ($normalized['x-flywire-signature'] ?? '');
+        $expected = hash_hmac('sha256', $rawPayload, $overrideSecret);
+
+        return $received !== '' && hash_equals($expected, $received);
+    }
 }

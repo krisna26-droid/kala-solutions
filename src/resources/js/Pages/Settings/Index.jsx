@@ -1,6 +1,8 @@
-import React from 'react';
-import { router, useForm } from '@inertiajs/react';
+import React, { useState } from 'react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import Modal from '../../Components/Modal';
+import FormErrors from '../../Components/FormErrors';
 import { useI18n } from '../../i18n';
 
 const ROLES = [
@@ -11,13 +13,43 @@ const ROLES = [
     { value: 'finance', label: 'Finance' },
 ];
 
-export default function SettingsIndex({ property, staff }) {
+export default function SettingsIndex({ property, paymentGateways = [], staff }) {
     const { t } = useI18n();
+    const { properties = [] } = usePage().props;
+    const [showBranchModal, setShowBranchModal] = useState(false);
+
+    const xenditGw = paymentGateways.find((g) => g.provider === 'xendit') || {
+        provider: 'xendit',
+        mode: 'simulated',
+        base_url: 'https://api.xendit.co',
+        is_active: true,
+        has_secret_key: false,
+        has_webhook_token: false,
+        webhook_url: `/webhooks/payments/xendit/${property.code}`,
+    };
+
     const propForm = useForm({
         name: property.name || '',
         timezone: property.timezone || 'Asia/Makassar',
         currency_code: property.currency_code || 'IDR',
         night_audit_hour: property.night_audit_hour ?? 2,
+    });
+
+    const branchForm = useForm({
+        name: '',
+        code: '',
+        timezone: property.timezone || 'Asia/Makassar',
+        currency_code: property.currency_code || 'IDR',
+        night_audit_hour: 2,
+    });
+
+    const xenditForm = useForm({
+        provider: 'xendit',
+        mode: xenditGw.mode || 'simulated',
+        base_url: xenditGw.base_url || 'https://api.xendit.co',
+        secret_key: '',
+        webhook_token: '',
+        is_active: xenditGw.is_active ?? true,
     });
 
     const staffForm = useForm({
@@ -32,111 +64,288 @@ export default function SettingsIndex({ property, staff }) {
 
     return (
         <AppLayout title={t('settings.title')}>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-                {/* Property Profile */}
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        propForm.post('/settings/property');
-                    }}
-                    className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-4 text-xs"
-                >
-                    <div>
-                        <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.profile')}</h2>
-                        <p className="text-zinc-500 mt-1">
-                            Code: <span className="font-mono font-medium text-zinc-800">{property.code}</span> &middot; Business Date:{' '}
-                            <span className="font-mono font-medium text-zinc-800">{property.current_business_date}</span>
-                        </p>
+            <div className="space-y-5">
+                {/* Multi-Property Strip */}
+                <div className="bg-white rounded-lg border border-[#E7E5E0] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                            Tenant Properties ({properties.length || 1})
+                        </span>
+                        {properties.map((p) => (
+                            <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => router.post('/properties/switch', { property_id: p.id })}
+                                className={`px-2.5 py-1 rounded-md font-mono text-[11px] border transition-colors ${
+                                    p.id === property.id
+                                        ? 'bg-zinc-900 text-white border-zinc-900'
+                                        : 'bg-[#FAFAF8] text-zinc-700 border-[#E7E5E0] hover:bg-zinc-100'
+                                }`}
+                            >
+                                {p.code} &middot; {p.name}
+                            </button>
+                        ))}
                     </div>
-                    <div className="space-y-3">
-                        <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Property Name</label>
-                            <input type="text" required value={propForm.data.name} onChange={(e) => propForm.setData('name', e.target.value)} className={inputCls} />
-                        </div>
-                        <div className="grid grid-cols-3 gap-2.5">
-                            <div>
-                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">Timezone</label>
-                                <input type="text" required value={propForm.data.timezone} onChange={(e) => propForm.setData('timezone', e.target.value)} className={`${inputCls} font-mono`} />
-                            </div>
-                            <div>
-                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">Currency</label>
-                                <input type="text" required maxLength={3} value={propForm.data.currency_code} onChange={(e) => propForm.setData('currency_code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
-                            </div>
-                            <div>
-                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">Night Audit Hour</label>
-                                <input type="number" required min={0} max={23} value={propForm.data.night_audit_hour} onChange={(e) => propForm.setData('night_audit_hour', e.target.value)} className={`${inputCls} font-mono`} />
-                            </div>
-                        </div>
-                    </div>
-                    <button type="submit" disabled={propForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                        {t('settings.save_property')}
-                    </button>
-                </form>
-
-                {/* Staff RBAC */}
-                <div className="space-y-4">
-                    <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            staffForm.post('/settings/staff', { onSuccess: () => staffForm.reset('name', 'email', 'password') });
-                        }}
-                        className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-3 text-xs"
+                    <button
+                        type="button"
+                        onClick={() => setShowBranchModal(true)}
+                        className="px-3 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800"
                     >
-                        <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.add_staff')}</h2>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <input type="text" required placeholder="Full Name" value={staffForm.data.name} onChange={(e) => staffForm.setData('name', e.target.value)} className={inputCls} />
-                            <input type="email" required placeholder="Email" value={staffForm.data.email} onChange={(e) => staffForm.setData('email', e.target.value)} className={inputCls} />
-                            <input type="password" required minLength={8} placeholder="Password (min 8)" value={staffForm.data.password} onChange={(e) => staffForm.setData('password', e.target.value)} className={inputCls} />
-                            <select value={staffForm.data.role} onChange={(e) => staffForm.setData('role', e.target.value)} className={inputCls}>
-                                {ROLES.map((r) => (
-                                    <option key={r.value} value={r.value}>{r.label}</option>
-                                ))}
-                            </select>
-                        </div>
-                        <button type="submit" disabled={staffForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                            {t('settings.create_staff')}
-                        </button>
-                    </form>
+                        + Add Branch Property
+                    </button>
+                </div>
 
-                    <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
-                        <div className="px-4 py-2.5 border-b border-[#ECEAE4] flex items-center justify-between">
-                            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.team')}</span>
-                            <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{staff.length} users</span>
-                        </div>
-                        <table className="w-full text-xs text-left">
-                            <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
-                                <tr>
-                                    <th className="px-4 py-2.5">Staff</th>
-                                    <th className="px-4 py-2.5">Role (RBAC)</th>
-                                    <th className="px-4 py-2.5 text-right">Joined</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#F1EFEA]">
-                                {staff.map((s) => (
-                                    <tr key={s.id} className="hover:bg-[#FAFAF8]">
-                                        <td className="px-4 py-2.5">
-                                            <div className="font-medium text-zinc-900">{s.name}</div>
-                                            <div className="text-[11px] text-zinc-500">{s.email}</div>
-                                        </td>
-                                        <td className="px-4 py-2.5">
-                                            <select
-                                                value={s.role}
-                                                onChange={(e) => router.post(`/settings/staff/${s.id}/role`, { role: e.target.value }, { preserveScroll: true })}
-                                                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-xs font-medium text-zinc-800 focus:outline-none focus:border-zinc-900"
-                                            >
-                                                {ROLES.map((r) => (
-                                                    <option key={r.value} value={r.value}>{r.value}</option>
-                                                ))}
-                                            </select>
-                                        </td>
-                                        <td className="px-4 py-2.5 text-right font-mono text-[11px] text-zinc-400 tabular-nums">{s.created_at}</td>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+                    {/* Left Column: Property Profile + Per-Property Xendit Gateway */}
+                    <div className="space-y-5">
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                propForm.post('/settings/property');
+                            }}
+                            className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-4 text-xs"
+                        >
+                            <div>
+                                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.profile')}</h2>
+                                <p className="text-zinc-500 mt-1">
+                                    Code: <span className="font-mono font-medium text-zinc-800">{property.code}</span> &middot; Business Date:{' '}
+                                    <span className="font-mono font-medium text-zinc-800">{property.current_business_date}</span>
+                                </p>
+                            </div>
+                            <FormErrors errors={propForm.errors} />
+                            <div className="space-y-3">
+                                <div>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">Property Name</label>
+                                    <input type="text" required value={propForm.data.name} onChange={(e) => propForm.setData('name', e.target.value)} className={inputCls} />
+                                </div>
+                                <div className="grid grid-cols-3 gap-2.5">
+                                    <div>
+                                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Timezone</label>
+                                        <input type="text" required value={propForm.data.timezone} onChange={(e) => propForm.setData('timezone', e.target.value)} className={`${inputCls} font-mono`} />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Currency</label>
+                                        <input type="text" required maxLength={3} value={propForm.data.currency_code} onChange={(e) => propForm.setData('currency_code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Night Audit Hour</label>
+                                        <input type="number" required min={0} max={23} value={propForm.data.night_audit_hour} onChange={(e) => propForm.setData('night_audit_hour', e.target.value)} className={`${inputCls} font-mono`} />
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="submit" disabled={propForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                                {t('settings.save_property')}
+                            </button>
+                        </form>
+
+                        {/* Per-Property Xendit Gateway Credentials */}
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                xenditForm.post('/settings/payment-gateways', {
+                                    preserveScroll: true,
+                                    onSuccess: () => xenditForm.reset('secret_key', 'webhook_token'),
+                                });
+                            }}
+                            className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-4 text-xs"
+                        >
+                            <div className="flex items-start justify-between gap-2">
+                                <div>
+                                    <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
+                                        Xendit Payment Gateway ({property.code})
+                                    </h2>
+                                    <p className="text-[11px] text-zinc-500 mt-0.5">
+                                        Stored encrypted at rest per property. Leave key fields blank to keep existing credentials.
+                                    </p>
+                                </div>
+                                <span className={`px-2 py-0.5 rounded-md border font-mono text-[10px] uppercase font-medium ${
+                                    xenditGw.has_secret_key
+                                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                        : 'bg-zinc-100 text-zinc-600 border-zinc-200'
+                                }`}>
+                                    {xenditGw.has_secret_key ? 'Key Set' : 'Simulated'}
+                                </span>
+                            </div>
+
+                            <FormErrors errors={xenditForm.errors} />
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">Mode</label>
+                                    <select value={xenditForm.data.mode} onChange={(e) => xenditForm.setData('mode', e.target.value)} className={inputCls}>
+                                        <option value="simulated">Simulated (Local / QA)</option>
+                                        <option value="sandbox">Xendit Sandbox (Test Key)</option>
+                                        <option value="live">Xendit Production (Live Key)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">API Base URL</label>
+                                    <input type="url" value={xenditForm.data.base_url} onChange={(e) => xenditForm.setData('base_url', e.target.value)} className={`${inputCls} font-mono`} />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">
+                                        Secret API Key {xenditGw.has_secret_key ? '(Configured)' : ''}
+                                    </label>
+                                    <input
+                                        type="password"
+                                        autoComplete="new-password"
+                                        placeholder={xenditGw.has_secret_key ? '???????? (enter to rotate)' : 'xnd_development_...'}
+                                        value={xenditForm.data.secret_key}
+                                        onChange={(e) => xenditForm.setData('secret_key', e.target.value)}
+                                        className={`${inputCls} font-mono`}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">
+                                        Webhook Verification Token {xenditGw.has_webhook_token ? '(Configured)' : ''}
+                                    </label>
+                                    <input
+                                        type="password"
+                                        autoComplete="new-password"
+                                        placeholder={xenditGw.has_webhook_token ? '???????? (enter to rotate)' : 'X-Callback-Token'}
+                                        value={xenditForm.data.webhook_token}
+                                        onChange={(e) => xenditForm.setData('webhook_token', e.target.value)}
+                                        className={`${inputCls} font-mono`}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="p-2.5 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
+                                <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                                    Property Webhook Endpoint (Paste in Xendit Dashboard)
+                                </div>
+                                <div className="mt-1 font-mono text-[11px] text-zinc-800 break-all select-all">
+                                    {xenditGw.webhook_url}
+                                </div>
+                            </div>
+
+                            <button type="submit" disabled={xenditForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                                Save Xendit Configuration
+                            </button>
+                        </form>
+                    </div>
+
+                    {/* Right Column: Staff RBAC */}
+                    <div className="space-y-4">
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                staffForm.post('/settings/staff', { onSuccess: () => staffForm.reset('name', 'email', 'password') });
+                            }}
+                            className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-3 text-xs"
+                        >
+                            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.add_staff')}</h2>
+                            <FormErrors errors={staffForm.errors} />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <input type="text" required placeholder="Full Name" value={staffForm.data.name} onChange={(e) => staffForm.setData('name', e.target.value)} className={inputCls} />
+                                <input type="email" required placeholder="Email" value={staffForm.data.email} onChange={(e) => staffForm.setData('email', e.target.value)} className={inputCls} />
+                                <input type="password" required minLength={8} placeholder="Password (min 8)" value={staffForm.data.password} onChange={(e) => staffForm.setData('password', e.target.value)} className={inputCls} />
+                                <select value={staffForm.data.role} onChange={(e) => staffForm.setData('role', e.target.value)} className={inputCls}>
+                                    {ROLES.map((r) => (
+                                        <option key={r.value} value={r.value}>{r.label}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <button type="submit" disabled={staffForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                                {t('settings.create_staff')}
+                            </button>
+                        </form>
+
+                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
+                            <div className="px-4 py-2.5 border-b border-[#ECEAE4] flex items-center justify-between">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.team')}</span>
+                                <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{staff.length} users</span>
+                            </div>
+                            <table className="w-full text-xs text-left">
+                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                                    <tr>
+                                        <th className="px-4 py-2.5">Staff</th>
+                                        <th className="px-4 py-2.5">Role (RBAC)</th>
+                                        <th className="px-4 py-2.5 text-right">Joined</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody className="divide-y divide-[#F1EFEA]">
+                                    {staff.map((s) => (
+                                        <tr key={s.id} className="hover:bg-[#FAFAF8]">
+                                            <td className="px-4 py-2.5">
+                                                <div className="font-medium text-zinc-900">{s.name}</div>
+                                                <div className="text-[11px] text-zinc-500">{s.email}</div>
+                                            </td>
+                                            <td className="px-4 py-2.5">
+                                                <select
+                                                    value={s.role}
+                                                    onChange={(e) => router.post(`/settings/staff/${s.id}/role`, { role: e.target.value }, { preserveScroll: true })}
+                                                    className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-xs font-medium text-zinc-800 focus:outline-none focus:border-zinc-900"
+                                                >
+                                                    {ROLES.map((r) => (
+                                                        <option key={r.value} value={r.value}>{r.value}</option>
+                                                    ))}
+                                                </select>
+                                            </td>
+                                            <td className="px-4 py-2.5 text-right font-mono text-[11px] text-zinc-400 tabular-nums">{s.created_at}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            {/* Modal: Add Branch Property */}
+            <Modal
+                open={showBranchModal}
+                onClose={() => setShowBranchModal(false)}
+                title="Add Branch Property"
+                subtitle="Create another hotel or villa under the same tenant with isolated inventory & payment keys."
+            >
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        branchForm.post('/settings/properties', {
+                            onSuccess: () => {
+                                branchForm.reset('name', 'code');
+                                setShowBranchModal(false);
+                            },
+                        });
+                    }}
+                    className="space-y-3 text-xs"
+                >
+                    <FormErrors errors={branchForm.errors} />
+                    <div>
+                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Property Name *</label>
+                        <input type="text" required placeholder="e.g. Surya Ubud Boutique Suites" value={branchForm.data.name} onChange={(e) => branchForm.setData('name', e.target.value)} className={inputCls} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Property Code *</label>
+                            <input type="text" required maxLength={16} placeholder="e.g. SUB" value={branchForm.data.code} onChange={(e) => branchForm.setData('code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Currency *</label>
+                            <input type="text" required maxLength={3} value={branchForm.data.currency_code} onChange={(e) => branchForm.setData('currency_code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Timezone *</label>
+                            <input type="text" required value={branchForm.data.timezone} onChange={(e) => branchForm.setData('timezone', e.target.value)} className={`${inputCls} font-mono`} />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Night Audit Hour *</label>
+                            <input type="number" required min={0} max={23} value={branchForm.data.night_audit_hour} onChange={(e) => branchForm.setData('night_audit_hour', e.target.value)} className={`${inputCls} font-mono`} />
+                        </div>
+                    </div>
+                    <div className="pt-2 flex justify-end gap-2">
+                        <button type="button" onClick={() => setShowBranchModal(false)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                            Cancel
+                        </button>
+                        <button type="submit" disabled={branchForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                            Create Branch
+                        </button>
+                    </div>
+                </form>
+            </Modal>
         </AppLayout>
     );
 }

@@ -32,6 +32,7 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware(['auth'])->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::post('/properties/switch', [RatesAndSettingsController::class, 'switchProperty'])->name('properties.switch');
 
     Route::middleware(EnsureStaffPermission::class.':view_dashboard')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
@@ -106,6 +107,8 @@ Route::middleware(['auth'])->group(function (): void {
     Route::middleware(EnsureStaffPermission::class.':manage_settings')->group(function (): void {
         Route::get('/settings', [RatesAndSettingsController::class, 'settingsIndex'])->name('settings.index');
         Route::post('/settings/property', [RatesAndSettingsController::class, 'updateProperty'])->name('settings.property.update');
+        Route::post('/settings/properties', [RatesAndSettingsController::class, 'storeProperty'])->name('settings.properties.store');
+        Route::post('/settings/payment-gateways', [RatesAndSettingsController::class, 'savePaymentGateway'])->name('settings.payment-gateways.save');
         Route::post('/settings/staff', [RatesAndSettingsController::class, 'storeStaff'])->name('settings.staff.store');
         Route::post('/settings/staff/{staff}/role', [RatesAndSettingsController::class, 'updateStaffRole'])->name('settings.staff.role');
     });
@@ -113,7 +116,7 @@ Route::middleware(['auth'])->group(function (): void {
 
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
-Route::post('/webhooks/payments/{provider}', PaymentWebhookController::class)
+Route::post('/webhooks/payments/{provider}/{propertyCode?}', PaymentWebhookController::class)
     ->withoutMiddleware(['web'])
     ->name('webhooks.payments');
 

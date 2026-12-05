@@ -42,4 +42,26 @@ class Property extends Model
             }
         });
     }
+
+    public static function active(): ?self
+    {
+        $activeId = null;
+        if (app()->bound('request') && request()->hasSession()) {
+            $activeId = request()->session()->get('active_property_id');
+        }
+
+        if ($activeId) {
+            $found = static::query()->where('id', (int) $activeId)->first();
+            if ($found) {
+                return $found;
+            }
+        }
+
+        return static::query()->orderBy('id')->first();
+    }
+
+    public static function activeOrFail(): self
+    {
+        return static::active() ?? static::query()->orderBy('id')->firstOrFail();
+    }
 }

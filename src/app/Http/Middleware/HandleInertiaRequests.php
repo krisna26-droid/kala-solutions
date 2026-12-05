@@ -18,12 +18,26 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $activeProperty = null;
+        $properties = [];
         $impersonatingTenant = null;
 
         /** @var TenantContext $ctx */
         $ctx = app(TenantContext::class);
         if ($user !== null && $ctx->hasTenant()) {
-            $activeProperty = Property::query()->first();
+            $activeProperty = Property::active();
+            $properties = Property::query()
+                ->orderBy('id')
+                ->get(['id', 'name', 'code', 'currency_code', 'timezone', 'current_business_date'])
+                ->map(fn (Property $p) => [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'code' => $p->code,
+                    'currency_code' => $p->currency_code,
+                    'timezone' => $p->timezone,
+                    'current_business_date' => $p->current_business_date?->toDateString(),
+                ])
+                ->values()
+                ->all();
         }
 
         if ($user !== null && (bool) $user->is_platform_admin) {
@@ -59,8 +73,9 @@ class HandleInertiaRequests extends Middleware
                 'code' => $activeProperty->code,
                 'currency_code' => $activeProperty->currency_code,
                 'timezone' => $activeProperty->timezone,
-                'current_business_date' => $activeProperty->current_business_date->toDateString(),
+                'current_business_date' => $activeProperty->current_business_date?->toDateString(),
             ] : null,
+            'properties' => $properties,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

@@ -9,15 +9,19 @@ use Illuminate\Http\Request;
 
 class PaymentWebhookController extends Controller
 {
-    public function __invoke(Request $request, string $provider, PaymentGatewayService $paymentService): JsonResponse
-    {
+    public function __invoke(
+        Request $request,
+        string $provider,
+        PaymentGatewayService $paymentService,
+        ?string $propertyCode = null
+    ): JsonResponse {
         $rawPayload = (string) $request->getContent();
         $payload = $request->json()->all();
 
         $eventId = (string) (
             $request->header('X-Webhook-Event-Id')
             ?? ($payload['event_id'] ?? '')
-            ?: hash('sha256', $provider . ':' . $rawPayload)
+            ?: hash('sha256', $provider . ':' . ($propertyCode ?? '') . ':' . $rawPayload)
         );
 
         $flatHeaders = [];
@@ -31,7 +35,8 @@ class PaymentWebhookController extends Controller
                 eventId: $eventId,
                 rawPayload: $rawPayload,
                 headers: $flatHeaders,
-                payload: $payload
+                payload: $payload,
+                propertyCode: $propertyCode
             );
         } catch (DomainException $e) {
             $status = str_contains(strtolower($e->getMessage()), 'signature') ? 401 : 422;

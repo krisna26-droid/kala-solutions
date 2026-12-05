@@ -27,7 +27,7 @@ class GuestComplianceController extends Controller
 
     public function index(Request $request): Response
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
         $search = trim((string) $request->query('search', ''));
 
         $guestsQuery = Guest::query()
@@ -103,7 +103,7 @@ class GuestComplianceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
@@ -131,7 +131,7 @@ class GuestComplianceController extends Controller
 
     public function uploadDocument(Request $request, int $guest): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
         $guest = Guest::query()->findOrFail($guest);
         abort_unless((int) $guest->tenant_id === (int) $property->tenant_id, 403);
 
@@ -159,7 +159,7 @@ class GuestComplianceController extends Controller
 
     public function downloadDocument(GuestDocument $document): HttpResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
         abort_unless((int) $document->tenant_id === (int) $property->tenant_id, 403);
 
         $rawBytes = $this->complianceService->readDecryptedDocument($document);
@@ -173,7 +173,7 @@ class GuestComplianceController extends Controller
 
     public function purgeDocument(GuestDocument $document): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
         abort_unless((int) $document->tenant_id === (int) $property->tenant_id, 403);
 
         $this->complianceService->purgeSingleDocument($document);
@@ -183,7 +183,7 @@ class GuestComplianceController extends Controller
 
     public function anonymize(int $guest): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
         $guest = Guest::query()->findOrFail($guest);
         abort_unless((int) $guest->tenant_id === (int) $property->tenant_id, 403);
 
@@ -194,7 +194,7 @@ class GuestComplianceController extends Controller
 
     public function generateApoa(Request $request): RedirectResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
 
         $data = $request->validate([
             'report_date' => ['required', 'date'],
@@ -257,7 +257,7 @@ class GuestComplianceController extends Controller
 
     public function downloadApoaJson(ApoaReport $report): StreamedResponse
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
         abort_unless((int) $report->property_id === (int) $property->id, 403);
 
         $filename = strtolower($report->report_type) . '-' . $report->report_date?->toDateString() . '.json';

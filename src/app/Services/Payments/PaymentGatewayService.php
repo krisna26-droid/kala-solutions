@@ -6,6 +6,7 @@ use App\Models\Folio;
 use App\Models\PaymentTransaction;
 use App\Models\PaymentWebhookEvent;
 use App\Models\Property;
+use App\Models\PropertyPaymentGateway;
 use App\Services\Finance\FolioService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -85,7 +86,7 @@ class PaymentGatewayService
     }
 
     /**
-     * Process an incoming payment webhook with strict signature verification,
+     * Process an incoming payment webhook with strict per-property signature verification,
      * idempotency, and automatic posting to the linked Folio ledger.
      *
      * @param  array<string, string>  $headers
@@ -97,15 +98,57 @@ class PaymentGatewayService
         string $eventId,
         string $rawPayload,
         array $headers,
-        array $payload
+        array $payload,
+        ?string $propertyCode = null
     ): array {
         $adapter = $this->adapter($provider);
+        $externalRef = (string) ($payload['external_reference'] ?? $payload['external_id'] ?? '');
 
-        if (! $adapter->verifyWebhookSignature($rawPayload, $headers)) {
+        $scopedProperty = null;
+        $overrideToken = null;
+
+        if ($propertyCode !== null && $propertyCode !== '') {
+            $scopedProperty = Property::withoutGlobalScopes()
+                ->whereRaw('UPPER(code) = ?', [strtoupper($propertyCode)])
+                ->first();
+
+            if (! $scopedProperty) {
+                throw new DomainException('Invalid webhook signature.');
+            }
+
+            $gateway = PropertyPaymentGateway::withoutGlobalScopes()
+                ->where('property_id', $scopedProperty->id)
+                ->where('provider', $adapter->provider())
+                ->where('is_active', true)
+                ->first();
+
+            $overrideToken = $gateway?->webhook_token_encrypted;
+        } elseif ($externalRef !== '') {
+            $candidate = PaymentTransaction::withoutGlobalScopes()
+                ->where('provider', $adapter->provider())
+                ->where('external_reference', $externalRef)
+                ->first(['property_id']);
+
+            if ($candidate) {
+                $gateway = PropertyPaymentGateway::withoutGlobalScopes()
+                    ->where('property_id', $candidate->property_id)
+                    ->where('provider', $adapter->provider())
+                    ->where('is_active', true)
+                    ->first();
+
+                $overrideToken = $gateway?->webhook_token_encrypted;
+            }
+        }
+
+        $isValidSignature = method_exists($adapter, 'verifyWebhookSignatureWithSecret')
+            ? $adapter->verifyWebhookSignatureWithSecret($rawPayload, $headers, $overrideToken)
+            : $adapter->verifyWebhookSignature($rawPayload, $headers);
+
+        if (! $isValidSignature) {
             throw new DomainException('Invalid webhook signature.');
         }
 
-        return DB::transaction(function () use ($adapter, $eventId, $rawPayload, $payload) {
+        return DB::transaction(function () use ($adapter, $eventId, $rawPayload, $payload, $externalRef, $scopedProperty) {
             $alreadyProcessed = PaymentWebhookEvent::query()
                 ->where('provider', $adapter->provider())
                 ->where('event_id', $eventId)
@@ -119,18 +162,23 @@ class PaymentGatewayService
                 ];
             }
 
-            $externalRef = (string) ($payload['external_reference'] ?? '');
-            $tx = PaymentTransaction::withoutGlobalScopes()
+            $txQuery = PaymentTransaction::withoutGlobalScopes()
                 ->where('provider', $adapter->provider())
-                ->where('external_reference', $externalRef)
-                ->lockForUpdate()
-                ->first();
+                ->where('external_reference', $externalRef);
+
+            if ($scopedProperty) {
+                $txQuery->where('property_id', $scopedProperty->id);
+            }
+
+            $tx = $txQuery->lockForUpdate()->first();
 
             if (! $tx) {
                 throw new DomainException("Payment transaction not found for reference: {$externalRef}");
             }
 
-            $newStatus = strtolower((string) ($payload['status'] ?? 'paid'));
+            $rawStatus = strtolower((string) ($payload['status'] ?? 'paid'));
+            $newStatus = $rawStatus === 'settled' ? 'paid' : $rawStatus;
+
             if (! in_array($newStatus, ['paid', 'expired', 'failed', 'refunded'], true)) {
                 throw new DomainException("Unsupported webhook status: {$newStatus}");
             }

@@ -18,9 +18,7 @@ class ChannelManagerController extends Controller
 {
     public function index(Request $request): Response
     {
-        $property = Property::query()
-            ->where('tenant_id', $request->user()->tenant_id)
-            ->firstOrFail();
+        $property = Property::activeOrFail();
 
         $mappingCounts = DB::table('channel_room_mappings')
             ->where('property_id', $property->id)
@@ -61,6 +59,7 @@ class ChannelManagerController extends Controller
             'property' => [
                 'id' => $property->id,
                 'name' => $property->name,
+                'code' => $property->code,
                 'current_business_date' => $property->current_business_date->toDateString(),
             ],
             'connections' => $connections,
@@ -74,9 +73,7 @@ class ChannelManagerController extends Controller
             'days' => ['nullable', 'integer', 'min:1', 'max:90'],
         ]);
 
-        $property = Property::query()
-            ->where('tenant_id', $request->user()->tenant_id)
-            ->firstOrFail();
+        $property = Property::activeOrFail();
 
         $conn = ChannelConnection::query()
             ->where('property_id', $property->id)

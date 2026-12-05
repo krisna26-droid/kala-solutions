@@ -42,7 +42,7 @@ class PlatformAdminController extends Controller
                     'properties_count' => $t->properties_count,
                     'users_count' => $usersCount,
                     'reservations_count' => $resCount,
-                    'primary_property' => $firstProp ? "{$firstProp->name} ({$firstProp->code})" : '?',
+                    'primary_property' => $firstProp ? "{$firstProp->name} ({$firstProp->code})" : '-',
                     'created_at' => $t->created_at?->toDateString(),
                 ];
             })->values();
@@ -129,6 +129,7 @@ class PlatformAdminController extends Controller
         $model = Tenant::query()->findOrFail($tenant);
 
         $request->session()->put('impersonating_tenant_id', $model->id);
+        $request->session()->forget('active_property_id');
 
         AuditLog::withoutGlobalScopes()->create([
             'tenant_id' => $model->id,
@@ -143,7 +144,7 @@ class PlatformAdminController extends Controller
 
     public function stopImpersonating(Request $request): RedirectResponse
     {
-        $request->session()->forget('impersonating_tenant_id');
+        $request->session()->forget(['impersonating_tenant_id', 'active_property_id']);
 
         return redirect('/admin')->with('success', 'Returned to Platform Super Admin portal.');
     }

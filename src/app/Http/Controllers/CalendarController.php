@@ -16,7 +16,7 @@ class CalendarController extends Controller
 {
     public function index(Request $request): Response
     {
-        $property = Property::query()->firstOrFail();
+        $property = Property::activeOrFail();
         $start = CarbonImmutable::parse($request->query('start', $property->current_business_date->toDateString()))->startOfDay();
         $days = [];
         for ($i = 0; $i < 14; $i++) {

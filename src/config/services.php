@@ -37,7 +37,11 @@ return [
 
 
     'xendit' => [
+        'secret_key' => env('XENDIT_SECRET_KEY', ''),
+        'base_url' => env('XENDIT_BASE_URL', 'https://api.xendit.co'),
         'webhook_token' => env('XENDIT_WEBHOOK_TOKEN', 'kala-xendit-dev-token'),
+        'success_redirect_url' => env('XENDIT_SUCCESS_REDIRECT_URL'),
+        'failure_redirect_url' => env('XENDIT_FAILURE_REDIRECT_URL'),
     ],
 
     'flywire' => [

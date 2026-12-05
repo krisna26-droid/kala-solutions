@@ -141,14 +141,33 @@ class OperationsHubController extends Controller
 
     private function resolveProperty(Request $request): Property
     {
-        $user = $request->user();
-        $query = Property::withoutGlobalScopes();
-
-        if ($user && ! empty($user->tenant_id)) {
-            $query->where('tenant_id', $user->tenant_id);
+        $ctx = app(\App\Tenancy\TenantContext::class);
+        if ($ctx->hasTenant()) {
+            $active = Property::active();
+            if ($active) {
+                return $active;
+            }
         }
 
-        $property = $query->orderBy('id')->first();
+        $tenantId = $ctx->id() ?? $request->user()?->tenant_id;
+        abort_if(! $tenantId, 404, 'No active tenant context found.');
+
+        $activeId = $request->hasSession() ? $request->session()->get('active_property_id') : null;
+        if ($activeId) {
+            $selected = Property::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)
+                ->where('id', (int) $activeId)
+                ->first();
+            if ($selected) {
+                return $selected;
+            }
+        }
+
+        $property = Property::withoutGlobalScopes()
+            ->where('tenant_id', $tenantId)
+            ->orderBy('id')
+            ->first();
+
         abort_if(! $property, 404, 'No active property found for this tenant.');
 
         return $property;
