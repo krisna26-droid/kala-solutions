@@ -69,7 +69,7 @@ class RatesAndSettingsUiTest extends TestCase
             'extra_person_rate_minor' => 400000,
         ], $headers)->assertRedirect();
 
-        $ratePlan = RatePlan::where('code', 'BAR-BB')->firstOrFail();
+        $ratePlan = RatePlan::withoutGlobalScopes()->where('code', 'BAR-BB')->firstOrFail();
 
         $this->actingAs($user)->withSession(['_token' => $token])->post('/rates/restrictions', [
             '_token' => $token,

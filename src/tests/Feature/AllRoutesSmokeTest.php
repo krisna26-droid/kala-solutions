@@ -181,4 +181,53 @@ class AllRoutesSmokeTest extends TestCase
         $this->get('/login')
             ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->where('locale', 'id'));
     }
+
+    public function test_frontend_i18n_json_dictionaries_have_full_key_parity(): void
+    {
+        $flatten = static function (array $arr, string $prefix = '') use (&$flatten): array {
+            $keys = [];
+            foreach ($arr as $k => $v) {
+                $full = $prefix === '' ? (string) $k : "{$prefix}.{$k}";
+                if (is_array($v)) {
+                    $keys = array_merge($keys, $flatten($v, $full));
+                } else {
+                    $keys[] = $full;
+                }
+            }
+            sort($keys);
+            return $keys;
+        };
+
+        $id = json_decode(file_get_contents(resource_path('js/i18n/id.json')), true, 512, JSON_THROW_ON_ERROR);
+        $en = json_decode(file_get_contents(resource_path('js/i18n/en.json')), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame($flatten($id), $flatten($en), 'Frontend id.json and en.json must have identical keys.');
+    }
+
+    public function test_housekeeping_role_cannot_bypass_finance_channel_or_guest_routes(): void
+    {
+        $tenant = Tenant::create(['name' => 'RBAC Audit Villa', 'slug' => 'rbac-audit-villa']);
+        Property::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'RBAC Villa',
+            'code' => 'RBA',
+            'timezone' => 'Asia/Makassar',
+            'currency_code' => 'IDR',
+            'current_business_date' => '2026-12-05',
+        ]);
+
+        \App\Services\Security\RbacSetupService::sync();
+
+        $hkUser = User::factory()->create(['tenant_id' => $tenant->id]);
+        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
+        $hkUser->assignRole('housekeeping');
+
+        $this->actingAs($hkUser)->get('/housekeeping')->assertOk();
+        $this->actingAs($hkUser)->get('/cash-audit')->assertForbidden();
+        $this->actingAs($hkUser)->get('/channels')->assertForbidden();
+        $this->actingAs($hkUser)->get('/reports/analytics')->assertForbidden();
+        $this->actingAs($hkUser)->get('/guests')->assertForbidden();
+        $this->actingAs($hkUser)->get('/rates')->assertForbidden();
+        $this->actingAs($hkUser)->get('/settings')->assertForbidden();
+    }
 }

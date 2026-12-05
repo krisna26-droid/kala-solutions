@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useI18n } from '../i18n';
 import LanguageSwitcher from '../Components/LanguageSwitcher';
 import FlashBanner from '../Components/FlashBanner';
+import CloseButton from '../Components/CloseButton';
 
 function NavIcon({ name }) {
     const props = {
@@ -44,6 +45,13 @@ function NavIcon({ name }) {
 }
 
 export default function AppLayout({ title, children }) {
+    const [mobileNavOpen, setMobileNavOpen] = useState(false);
+    useEffect(() => {
+        if (!mobileNavOpen) return undefined;
+        const onKey = (e) => { if (e.key === 'Escape') setMobileNavOpen(false); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [mobileNavOpen]);
     const { url, props } = usePage();
     const { t } = useI18n();
     const { auth, activeProperty, flash, impersonation } = props;
@@ -100,8 +108,8 @@ export default function AppLayout({ title, children }) {
 
     return (
         <div className="min-h-screen flex bg-[#F7F6F3] text-zinc-900">
-            <aside className="w-60 bg-[#14171A] text-zinc-300 flex flex-col shrink-0 border-r border-zinc-800/80">
-                <div className="h-14 px-5 flex items-center gap-2.5 border-b border-white/[0.07]">
+            {mobileNavOpen && <div className="fixed inset-0 z-30 bg-zinc-950/50 lg:hidden" onClick={() => setMobileNavOpen(false)} />}\n            <aside className={`fixed inset-y-0 left-0 z-40 w-60 bg-[#14171A] text-zinc-300 flex flex-col shrink-0 border-r border-zinc-800/80 transform transition-transform duration-200 lg:static lg:translate-x-0 ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+                <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-white/[0.07]">\n                    <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-7 h-7 rounded-md bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-xs font-bold text-emerald-300 tracking-tight">
                         K
                     </div>
@@ -113,6 +121,8 @@ export default function AppLayout({ title, children }) {
                             {t('app.subtitle')}
                         </div>
                     </div>
+                    </div>
+                    <CloseButton onClick={() => setMobileNavOpen(false)} className="lg:hidden text-zinc-400 hover:text-white hover:bg-white/10" />
                 </div>
 
                 <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
@@ -184,7 +194,7 @@ export default function AppLayout({ title, children }) {
 
                 <header className="h-14 bg-white/90 backdrop-blur border-b border-[#E7E5E0] px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
                     <div className="flex items-center gap-3 min-w-0">
-                        <h1 className="text-[15px] font-semibold tracking-tight text-zinc-900 truncate">{title}</h1>
+                        <button type="button" onClick={() => setMobileNavOpen(true)} aria-label="Open menu" className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-md border border-[#DCD9D0] text-zinc-700 hover:bg-zinc-50"><svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>\n                        <h1 className="text-[15px] font-semibold tracking-tight text-zinc-900 truncate">{title}</h1>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                         {activeProperty && (

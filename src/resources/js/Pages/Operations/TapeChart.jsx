@@ -3,6 +3,8 @@ import { Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import CloseButton from '../../Components/CloseButton';
 import Modal from '../../Components/Modal';
+import FormErrors from '../../Components/FormErrors';
+import { useTapeChartRealtime } from '../../hooks/useTapeChartRealtime';
 
 const STATUS_COLORS = {
     confirmed: 'bg-sky-600 hover:bg-sky-700 text-white border-sky-700/80',
@@ -37,12 +39,16 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
 
     const [showOps, setShowOps] = useState(false);
 
+    useTapeChartRealtime(property?.id, () => {
+        router.reload({ only: ['matrix', 'openTickets'], preserveScroll: true });
+    });
+
     useEffect(() => {
-        if (!selectedRes) return undefined;
-        const onKeyDown = (e) => { if (e.key === 'Escape') setSelectedRes(null); };
+        if (!selectedRes && !quickBookModal) return undefined;
+        const onKeyDown = (e) => { if (e.key === 'Escape') { setSelectedRes(null); setQuickBookModal(null); } };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [selectedRes]);
+    }, [selectedRes, quickBookModal]);
 
     const qbForm = useForm({
         first_name: '',

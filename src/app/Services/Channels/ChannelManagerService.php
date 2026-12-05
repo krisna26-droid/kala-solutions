@@ -38,7 +38,10 @@ class ChannelManagerService
         }
 
         $mappings = ChannelRoomMapping::query()
-            ->with(['roomType', 'ratePlan'])
+            ->with([
+                'roomType' => static fn ($q) => $q->withoutGlobalScopes()->where('tenant_id', $property->tenant_id),
+                'ratePlan' => static fn ($q) => $q->withoutGlobalScopes()->where('tenant_id', $property->tenant_id),
+            ])
             ->where('tenant_id', $property->tenant_id)
             ->where('property_id', $property->id)
             ->where('channel_connection_id', $connection->id)
@@ -184,7 +187,8 @@ class ChannelManagerService
 
         $result = DB::transaction(function () use ($property, $connection, $otaBooking, $externalBookingId) {
             // 1. Idempotency check
-            $existingLog = ChannelSyncLog::query()
+            $existingLog = ChannelSyncLog::withoutGlobalScopes()
+                ->where('tenant_id', $property->tenant_id)
                 ->where('channel_connection_id', $connection->id)
                 ->where('direction', 'pull_reservation')
                 ->where('external_event_id', $externalBookingId)

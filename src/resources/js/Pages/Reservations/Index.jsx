@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import FormErrors from '../../Components/FormErrors';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
@@ -27,7 +28,11 @@ export default function ReservationsIndex({ reservations, rooms }) {
     const [query, setQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
 
-    const { data, setData, post, processing, reset } = useForm({
+    const { activeProperty } = usePage().props;
+    const defaultIn = activeProperty?.current_business_date || new Date().toISOString().slice(0, 10);
+    const defaultOut = (() => { const d = new Date(`${defaultIn}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 2); return d.toISOString().slice(0, 10); })();
+
+    const { data, setData, post, processing, reset, errors } = useForm({
         first_name: '',
         last_name: '',
         email: '',
@@ -35,8 +40,8 @@ export default function ReservationsIndex({ reservations, rooms }) {
         issuing_country: 'ID',
         id_number: '',
         room_id: rooms[0]?.id || '',
-        check_in_date: '2026-12-04',
-        check_out_date: '2026-12-06',
+        check_in_date: defaultIn,
+        check_out_date: defaultOut,
     });
 
     const filtered = useMemo(() => {
@@ -71,7 +76,7 @@ export default function ReservationsIndex({ reservations, rooms }) {
                         </h2>
                         <span className="text-[11px] text-zinc-400">Walk-in / Direct</span>
                     </div>
-                    <form onSubmit={submit} className="space-y-3 text-xs">
+                    <form onSubmit={submit} className="space-y-3 text-xs">\n                        <FormErrors errors={errors} />
                         <div className="grid grid-cols-2 gap-2">
                             <div>
                                 <label className="block text-[11px] text-zinc-500 mb-1">First Name</label>

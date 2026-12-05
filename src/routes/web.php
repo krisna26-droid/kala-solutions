@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\PlatformAdminController;
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CashAndAuditController;
+use App\Http\Controllers\ChannelManagerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FolioController;
 use App\Http\Controllers\GuestComplianceController;
@@ -21,7 +23,7 @@ use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureStaffPermission;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', static fn () => redirect()->route('calendar.index'));
+Route::get('/', static fn () => redirect()->route('dashboard.index'));
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
@@ -31,45 +33,62 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware(['auth'])->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
-    Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
+    Route::middleware(EnsureStaffPermission::class.':view_dashboard')->group(function (): void {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+    });
 
-    Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
-    Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
-    Route::post('/reservations/{reservation}/check-in', [ReservationController::class, 'checkIn'])->name('reservations.check-in');
-    Route::post('/reservations/{reservation}/check-out', [ReservationController::class, 'checkOut'])->name('reservations.check-out');
-    Route::post('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
-    Route::post('/reservations/{reservation}/no-show', [ReservationController::class, 'noShow'])->name('reservations.no-show');
+    Route::middleware(EnsureStaffPermission::class.':manage_operations')->group(function (): void {
+        Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
+        Route::get('/tape-chart', [TapeChartController::class, 'index'])->name('tape-chart.index');
+        Route::post('/tape-chart/move', [TapeChartController::class, 'move'])->name('tape-chart.move');
+        Route::post('/tape-chart/quick-book', [TapeChartController::class, 'quickBook'])->name('tape-chart.quick-book');
 
-    Route::get('/folios/{folio}', [FolioController::class, 'show'])->name('folios.show');
-    Route::post('/folios/{folio}/payments', [FolioController::class, 'recordPayment'])->name('folios.payments');
-    Route::post('/folio-entries/{entry}/reverse', [FolioController::class, 'reverse'])->name('folios.reverse');
-    Route::post('/folios/{folio}/charges', [FolioController::class, 'addCharge'])->name('folios.charges.store');
-    Route::post('/folios/{folio}/split', [FolioController::class, 'split'])->name('folios.split');
-    Route::post('/folios/entries/{entry}/transfer', [FolioController::class, 'transfer'])->name('folios.entries.transfer');
-    Route::get('/folios/{folio}/invoice', [FolioController::class, 'invoice'])->name('folios.invoice');
-    Route::get('/reports/analytics', [\App\Http\Controllers\AnalyticsController::class, 'index'])->name('reports.analytics');
-    Route::get('/reports/analytics/export', [\App\Http\Controllers\AnalyticsController::class, 'exportCsv'])->name('reports.analytics.export');
-    Route::get('/channels', [\App\Http\Controllers\ChannelManagerController::class, 'index'])->name('channels.index');
-    Route::post('/channels/{connection}/push-ari', [\App\Http\Controllers\ChannelManagerController::class, 'pushAri'])->name('channels.push-ari');
-    Route::post('/folios/{folio}/payment-links', [FolioController::class, 'createPaymentLink'])->name('folios.payment-links.store');
+        Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
+        Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
+        Route::post('/reservations/{reservation}/check-in', [ReservationController::class, 'checkIn'])->name('reservations.check-in');
+        Route::post('/reservations/{reservation}/check-out', [ReservationController::class, 'checkOut'])->name('reservations.check-out');
+        Route::post('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
+        Route::post('/reservations/{reservation}/no-show', [ReservationController::class, 'noShow'])->name('reservations.no-show');
 
-    Route::get('/cash-audit', [CashAndAuditController::class, 'index'])->name('cash-audit.index');
-    Route::post('/cash-shifts/open', [CashAndAuditController::class, 'openShift'])->name('cash-shifts.open');
-    Route::post('/cash-shifts/{shift}/close', [CashAndAuditController::class, 'closeShift'])->name('cash-shifts.close');
-    Route::post('/night-audit/run', [CashAndAuditController::class, 'runNightAudit'])->name('night-audit.run');
+        Route::post('/operations/maintenance', [OperationsHubController::class, 'storeTicket'])->name('operations.maintenance.store');
+        Route::post('/operations/maintenance/{ticket}/resolve', [OperationsHubController::class, 'resolveTicket'])->name('operations.maintenance.resolve');
+    });
 
-    Route::get('/guests', [GuestComplianceController::class, 'index'])->name('guests.index');
-    Route::post('/guests', [GuestComplianceController::class, 'store'])->name('guests.store');
-    Route::post('/guests/{guest}/documents', [GuestComplianceController::class, 'uploadDocument'])->name('guests.documents.store');
-    Route::get('/guest-documents/{document}/download', [GuestComplianceController::class, 'downloadDocument'])->name('guests.documents.download');
-    Route::post('/guest-documents/{document}/purge', [GuestComplianceController::class, 'purgeDocument'])->name('guests.documents.purge');
-    Route::post('/guests/{guest}/anonymize', [GuestComplianceController::class, 'anonymize'])->name('guests.anonymize');
-    Route::post('/compliance/apoa/generate', [GuestComplianceController::class, 'generateApoa'])->name('compliance.apoa.generate');
-    Route::get('/compliance/apoa/{report}/download', [GuestComplianceController::class, 'downloadApoaJson'])->name('compliance.apoa.download');
+    Route::middleware(EnsureStaffPermission::class.':manage_finance')->group(function (): void {
+        Route::get('/folios/{folio}', [FolioController::class, 'show'])->name('folios.show');
+        Route::post('/folios/{folio}/payments', [FolioController::class, 'recordPayment'])->name('folios.payments');
+        Route::post('/folio-entries/{entry}/reverse', [FolioController::class, 'reverse'])->name('folios.reverse');
+        Route::post('/folios/{folio}/charges', [FolioController::class, 'addCharge'])->name('folios.charges.store');
+        Route::post('/folios/{folio}/split', [FolioController::class, 'split'])->name('folios.split');
+        Route::post('/folios/entries/{entry}/transfer', [FolioController::class, 'transfer'])->name('folios.entries.transfer');
+        Route::get('/folios/{folio}/invoice', [FolioController::class, 'invoice'])->name('folios.invoice');
+        Route::post('/folios/{folio}/payment-links', [FolioController::class, 'createPaymentLink'])->name('folios.payment-links.store');
+        Route::post('/operations/payments', [OperationsHubController::class, 'createPaymentLink'])->name('operations.payments.store');
 
-    Route::get('/housekeeping', [HousekeepingController::class, 'index'])->name('housekeeping.index');
-    Route::post('/housekeeping/rooms/{room}/status', [HousekeepingController::class, 'updateStatus'])->name('housekeeping.status');
+        Route::get('/reports/analytics', [AnalyticsController::class, 'index'])->name('reports.analytics');
+        Route::get('/reports/analytics/export', [AnalyticsController::class, 'exportCsv'])->name('reports.analytics.export');
+
+        Route::get('/cash-audit', [CashAndAuditController::class, 'index'])->name('cash-audit.index');
+        Route::post('/cash-shifts/open', [CashAndAuditController::class, 'openShift'])->name('cash-shifts.open');
+        Route::post('/cash-shifts/{shift}/close', [CashAndAuditController::class, 'closeShift'])->name('cash-shifts.close');
+        Route::post('/night-audit/run', [CashAndAuditController::class, 'runNightAudit'])->name('night-audit.run');
+    });
+
+    Route::middleware(EnsureStaffPermission::class.':manage_guests')->group(function (): void {
+        Route::get('/guests', [GuestComplianceController::class, 'index'])->name('guests.index');
+        Route::post('/guests', [GuestComplianceController::class, 'store'])->name('guests.store');
+        Route::post('/guests/{guest}/documents', [GuestComplianceController::class, 'uploadDocument'])->name('guests.documents.store');
+        Route::get('/guest-documents/{document}/download', [GuestComplianceController::class, 'downloadDocument'])->name('guests.documents.download');
+        Route::post('/guest-documents/{document}/purge', [GuestComplianceController::class, 'purgeDocument'])->name('guests.documents.purge');
+        Route::post('/guests/{guest}/anonymize', [GuestComplianceController::class, 'anonymize'])->name('guests.anonymize');
+        Route::post('/compliance/apoa/generate', [GuestComplianceController::class, 'generateApoa'])->name('compliance.apoa.generate');
+        Route::get('/compliance/apoa/{report}/download', [GuestComplianceController::class, 'downloadApoaJson'])->name('compliance.apoa.download');
+    });
+
+    Route::middleware(EnsureStaffPermission::class.':manage_housekeeping')->group(function (): void {
+        Route::get('/housekeeping', [HousekeepingController::class, 'index'])->name('housekeeping.index');
+        Route::post('/housekeeping/rooms/{room}/status', [HousekeepingController::class, 'updateStatus'])->name('housekeeping.status');
+    });
 
     Route::middleware(EnsureStaffPermission::class.':manage_rates')->group(function (): void {
         Route::get('/rates', [RatesAndSettingsController::class, 'ratesIndex'])->name('rates.index');
@@ -78,6 +97,10 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/rates/rooms/{room}/toggle', [RatesAndSettingsController::class, 'toggleRoomActive'])->name('rates.rooms.toggle');
         Route::post('/rates/plans', [RatesAndSettingsController::class, 'storeRatePlan'])->name('rates.plans.store');
         Route::post('/rates/restrictions', [RatesAndSettingsController::class, 'storeRestriction'])->name('rates.restrictions.store');
+
+        Route::get('/channels', [ChannelManagerController::class, 'index'])->name('channels.index');
+        Route::post('/channels/{connection}/push-ari', [ChannelManagerController::class, 'pushAri'])->name('channels.push-ari');
+        Route::post('/operations/channels/{connection}/push-ari', [OperationsHubController::class, 'pushChannelAri'])->name('operations.channels.push-ari');
     });
 
     Route::middleware(EnsureStaffPermission::class.':manage_settings')->group(function (): void {
@@ -89,17 +112,6 @@ Route::middleware(['auth'])->group(function (): void {
 });
 
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
-
-// Sprint 3C: Operations UI (Tape Chart M07b, Maintenance/OOO, Payment Links, Channel ARI) & Public Webhooks
-Route::middleware(['auth'])->group(function () {
-    Route::get('/tape-chart', [TapeChartController::class, 'index'])->name('tape-chart.index');
-    Route::post('/tape-chart/move', [TapeChartController::class, 'move'])->name('tape-chart.move');
-    Route::post('/tape-chart/quick-book', [TapeChartController::class, 'quickBook'])->name('tape-chart.quick-book');
-    Route::post('/operations/maintenance', [OperationsHubController::class, 'storeTicket'])->name('operations.maintenance.store');
-    Route::post('/operations/maintenance/{ticket}/resolve', [OperationsHubController::class, 'resolveTicket'])->name('operations.maintenance.resolve');
-    Route::post('/operations/payments', [OperationsHubController::class, 'createPaymentLink'])->name('operations.payments.store');
-    Route::post('/operations/channels/{connection}/push-ari', [OperationsHubController::class, 'pushChannelAri'])->name('operations.channels.push-ari');
-});
 
 Route::post('/webhooks/payments/{provider}', PaymentWebhookController::class)
     ->withoutMiddleware(['web'])
@@ -119,5 +131,3 @@ Route::middleware(['auth', EnsurePlatformAdmin::class])
         Route::post('/tenants/{tenant}/impersonate', [PlatformAdminController::class, 'impersonate'])->name('tenants.impersonate');
         Route::post('/stop-impersonating', [PlatformAdminController::class, 'stopImpersonating'])->name('stop-impersonating');
     });
-
-
