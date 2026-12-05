@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->validateCsrfTokens(except: [
             'webhooks/payments/*',
+            'webhooks/ota/*',
         ]);
         $middleware->web(append: [
             SetAppLocale::class,

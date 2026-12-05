@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\ChannelConnection;
+use App\Models\ChannelRoomMapping;
 use App\Models\ChannelSyncLog;
 use App\Models\Property;
+use App\Models\RatePlan;
+use App\Models\RoomType;
 use App\Services\Channels\ChannelManagerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,22 +23,32 @@ class ChannelManagerController extends Controller
     {
         $property = Property::activeOrFail();
 
-        $mappingCounts = DB::table('channel_room_mappings')
+        $connectionsRaw = ChannelConnection::query()
             ->where('property_id', $property->id)
-            ->select('channel_connection_id', DB::raw('COUNT(*) as cnt'))
-            ->groupBy('channel_connection_id')
-            ->pluck('cnt', 'channel_connection_id');
-
-        $connections = ChannelConnection::query()
-            ->where('property_id', $property->id)
+            ->with(['mappings.roomType:id,code,name', 'mappings.ratePlan:id,code,name'])
             ->orderBy('id')
-            ->get()
+            ->get();
+
+        $connections = $connectionsRaw
             ->map(fn (ChannelConnection $c): array => [
                 'id' => $c->id,
                 'channel_code' => $c->channel_code,
                 'name' => $c->name ?? strtoupper($c->channel_code),
                 'is_active' => (bool) $c->is_active,
-                'room_mappings_count' => (int) ($mappingCounts[$c->id] ?? 0),
+                'has_webhook_secret' => ! empty($c->webhook_secret_encrypted),
+                'webhook_url' => url("/webhooks/ota/{$c->channel_code}/{$property->code}"),
+                'room_mappings_count' => $c->mappings->count(),
+                'mappings' => $c->mappings->map(fn (ChannelRoomMapping $m): array => [
+                    'id' => $m->id,
+                    'room_type_id' => $m->room_type_id,
+                    'room_type_code' => $m->roomType?->code ?? '-',
+                    'room_type_name' => $m->roomType?->name ?? '-',
+                    'rate_plan_id' => $m->rate_plan_id,
+                    'rate_plan_code' => $m->ratePlan?->code ?? '-',
+                    'external_room_id' => $m->external_room_id,
+                    'external_rate_id' => $m->external_rate_id,
+                    'is_active' => (bool) $m->is_active,
+                ])->values()->all(),
                 'last_synced_at' => $c->last_synced_at?->toDateTimeString(),
             ])
             ->values();
@@ -43,7 +56,7 @@ class ChannelManagerController extends Controller
         $logs = ChannelSyncLog::query()
             ->where('property_id', $property->id)
             ->latest('id')
-            ->limit(20)
+            ->limit(25)
             ->get()
             ->map(fn (ChannelSyncLog $l): array => [
                 'id' => $l->id,
@@ -52,6 +65,25 @@ class ChannelManagerController extends Controller
                 'external_event_id' => $l->external_event_id,
                 'status' => $l->status,
                 'processed_at' => $l->processed_at?->toDateTimeString(),
+            ])
+            ->values();
+
+        $roomTypes = RoomType::query()
+            ->where('property_id', $property->id)
+            ->orderBy('code')
+            ->get(['id', 'code', 'name'])
+            ->map(fn (RoomType $rt) => ['id' => $rt->id, 'code' => $rt->code, 'name' => $rt->name])
+            ->values();
+
+        $ratePlans = RatePlan::query()
+            ->where('property_id', $property->id)
+            ->orderBy('code')
+            ->get(['id', 'room_type_id', 'code', 'name'])
+            ->map(fn (RatePlan $rp) => [
+                'id' => $rp->id,
+                'room_type_id' => $rp->room_type_id,
+                'code' => $rp->code,
+                'name' => $rp->name,
             ])
             ->values();
 
@@ -64,7 +96,100 @@ class ChannelManagerController extends Controller
             ],
             'connections' => $connections,
             'logs' => $logs,
+            'roomTypes' => $roomTypes,
+            'ratePlans' => $ratePlans,
         ]);
+    }
+
+    public function storeConnection(Request $request): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+
+        $data = $request->validate([
+            'channel_code' => ['required', 'in:booking_com,agoda,expedia,airbnb,channex'],
+            'name' => ['required', 'string', 'max:120'],
+            'webhook_secret' => ['nullable', 'string', 'min:12', 'max:255'],
+            'is_active' => ['boolean'],
+        ]);
+
+        $conn = ChannelConnection::query()->firstOrNew([
+            'tenant_id' => $property->tenant_id,
+            'property_id' => $property->id,
+            'channel_code' => $data['channel_code'],
+        ]);
+
+        $conn->name = trim($data['name']);
+        $conn->is_active = (bool) ($data['is_active'] ?? true);
+
+        if (! empty($data['webhook_secret'])) {
+            $conn->webhook_secret_encrypted = trim($data['webhook_secret']);
+        } elseif (! $conn->exists && empty($conn->webhook_secret_encrypted)) {
+            $conn->webhook_secret_encrypted = 'kala_ota_' . Str::random(32);
+        }
+
+        $conn->save();
+
+        return back()->with('success', "Channel {$conn->name} ({$conn->channel_code}) saved for {$property->code}.");
+    }
+
+    public function updateWebhookSecret(int $connection, Request $request): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+
+        $conn = ChannelConnection::query()
+            ->where('property_id', $property->id)
+            ->findOrFail($connection);
+
+        $data = $request->validate([
+            'webhook_secret' => ['required', 'string', 'min:12', 'max:255'],
+        ]);
+
+        $conn->update([
+            'webhook_secret_encrypted' => trim($data['webhook_secret']),
+        ]);
+
+        return back()->with('success', "Webhook secret updated for {$conn->name}.");
+    }
+
+    public function storeMapping(int $connection, Request $request): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+
+        $conn = ChannelConnection::query()
+            ->where('property_id', $property->id)
+            ->findOrFail($connection);
+
+        $data = $request->validate([
+            'room_type_id' => ['required', 'integer'],
+            'rate_plan_id' => ['required', 'integer'],
+            'external_room_id' => ['required', 'string', 'max:80'],
+            'external_rate_id' => ['required', 'string', 'max:80'],
+        ]);
+
+        $roomType = RoomType::query()
+            ->where('property_id', $property->id)
+            ->findOrFail((int) $data['room_type_id']);
+
+        $ratePlan = RatePlan::query()
+            ->where('property_id', $property->id)
+            ->findOrFail((int) $data['rate_plan_id']);
+
+        ChannelRoomMapping::updateOrCreate(
+            [
+                'channel_connection_id' => $conn->id,
+                'external_room_id' => trim($data['external_room_id']),
+                'external_rate_id' => trim($data['external_rate_id']),
+            ],
+            [
+                'tenant_id' => $property->tenant_id,
+                'property_id' => $property->id,
+                'room_type_id' => $roomType->id,
+                'rate_plan_id' => $ratePlan->id,
+                'is_active' => true,
+            ]
+        );
+
+        return back()->with('success', "Room mapping {$data['external_room_id']} / {$data['external_rate_id']} saved.");
     }
 
     public function pushAri(int $connection, Request $request, ChannelManagerService $cm): RedirectResponse

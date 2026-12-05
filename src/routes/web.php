@@ -15,6 +15,7 @@ use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OperationsHubController;
+use App\Http\Controllers\OtaWebhookController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\RatesAndSettingsController;
 use App\Http\Controllers\ReservationController;
@@ -100,6 +101,9 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/rates/restrictions', [RatesAndSettingsController::class, 'storeRestriction'])->name('rates.restrictions.store');
 
         Route::get('/channels', [ChannelManagerController::class, 'index'])->name('channels.index');
+        Route::post('/channels', [ChannelManagerController::class, 'storeConnection'])->name('channels.store');
+        Route::post('/channels/{connection}/webhook-secret', [ChannelManagerController::class, 'updateWebhookSecret'])->name('channels.webhook-secret');
+        Route::post('/channels/{connection}/mappings', [ChannelManagerController::class, 'storeMapping'])->name('channels.mappings.store');
         Route::post('/channels/{connection}/push-ari', [ChannelManagerController::class, 'pushAri'])->name('channels.push-ari');
         Route::post('/operations/channels/{connection}/push-ari', [OperationsHubController::class, 'pushChannelAri'])->name('operations.channels.push-ari');
     });
@@ -119,6 +123,10 @@ Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update
 Route::post('/webhooks/payments/{provider}/{propertyCode?}', PaymentWebhookController::class)
     ->withoutMiddleware(['web'])
     ->name('webhooks.payments');
+
+Route::post('/webhooks/ota/{channelCode}/{propertyCode}', OtaWebhookController::class)
+    ->withoutMiddleware(['web'])
+    ->name('webhooks.ota');
 
 Route::get('/health/kala', HealthCheckController::class)
     ->withoutMiddleware(['web'])

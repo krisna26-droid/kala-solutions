@@ -17,11 +17,18 @@ class ChannelConnection extends Model
         'channel_code',
         'name',
         'credentials_encrypted',
+        'webhook_secret_encrypted',
         'is_active',
         'last_synced_at',
     ];
 
+    protected $hidden = [
+        'credentials_encrypted',
+        'webhook_secret_encrypted',
+    ];
+
     protected $casts = [
+        'webhook_secret_encrypted' => 'encrypted',
         'is_active' => 'boolean',
         'last_synced_at' => 'datetime',
     ];
