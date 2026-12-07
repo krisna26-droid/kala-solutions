@@ -507,9 +507,7 @@ class DirectBookingController extends Controller
      */
     private function resolveActivePublicProperty(string $propertyCode): array
     {
-        $property = Property::withoutGlobalScopes()
-            ->whereRaw('UPPER(code) = ?', [strtoupper(trim($propertyCode))])
-            ->first();
+        $property = Property::findByPublicCode($propertyCode);
 
         abort_if(! $property, 404, 'Property not found.');
 

@@ -19,9 +19,7 @@ class OtaWebhookController extends Controller
         string $propertyCode,
         ChannelManagerService $channelManager
     ): JsonResponse {
-        $property = Property::withoutGlobalScopes()
-            ->whereRaw('UPPER(code) = ?', [strtoupper($propertyCode)])
-            ->first();
+        $property = Property::findByPublicCode($propertyCode);
 
         if (! $property) {
             return response()->json(['error' => 'Invalid OTA webhook signature.'], 401);

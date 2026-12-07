@@ -122,9 +122,7 @@ class PaymentGatewayService
         $overrideToken = null;
 
         if ($propertyCode !== null && $propertyCode !== '') {
-            $scopedProperty = Property::withoutGlobalScopes()
-                ->whereRaw('UPPER(code) = ?', [strtoupper($propertyCode)])
-                ->first();
+            $scopedProperty = Property::findByPublicCode($propertyCode);
 
             if (! $scopedProperty) {
                 throw new DomainException('Invalid webhook signature.');

@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\PermissionRegistrar;
@@ -63,13 +64,18 @@ class PlatformAdminController extends Controller
 
     public function storeTenant(Request $request): RedirectResponse
     {
+        $request->merge(['property_code' => Property::normalizeCode((string) $request->input('property_code', ''))]);
+
         $data = $request->validate([
             'tenant_name' => ['required', 'string', 'max:120'],
             'property_name' => ['required', 'string', 'max:120'],
-            'property_code' => ['required', 'string', 'max:16'],
+            // Globally unique: the code is the public booking/webhook identifier.
+            'property_code' => ['required', 'string', 'max:16', 'alpha_dash', Rule::unique('properties', 'code')],
             'owner_name' => ['required', 'string', 'max:100'],
             'owner_email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'owner_password' => ['required', 'string', 'min:8'],
+        ], [
+            'property_code.unique' => 'Property code is already in use. Choose another code.',
         ]);
 
         DB::transaction(function () use ($data): void {
