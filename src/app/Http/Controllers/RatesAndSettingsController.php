@@ -17,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -376,19 +377,20 @@ class RatesAndSettingsController extends Controller
     {
         $current = Property::activeOrFail();
 
+        $request->merge(['code' => Property::normalizeCode((string) $request->input('code', ''))]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'code' => ['required', 'string', 'max:16', 'alpha_dash'],
+            // Globally unique: the code is the public booking/webhook identifier.
+            'code' => ['required', 'string', 'max:16', 'alpha_dash', Rule::unique('properties', 'code')],
             'timezone' => ['required', 'string', 'max:60'],
             'currency_code' => ['required', 'string', 'size:3'],
             'night_audit_hour' => ['required', 'integer', 'min:0', 'max:23'],
+        ], [
+            'code.unique' => 'Property code is already in use. Choose another code.',
         ]);
 
-        $code = strtoupper(trim($data['code']));
-        $exists = Property::query()->where('code', $code)->exists();
-        if ($exists) {
-            return back()->withErrors(['code' => "Property code {$code} already exists for this tenant."]);
-        }
+        $code = $data['code'];
 
         $branch = new Property;
         $branch->forceFill([

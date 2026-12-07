@@ -34,8 +34,38 @@ class Property extends Model
         'night_audit_hour' => 'integer',
     ];
 
+    /**
+     * Property codes are public identifiers (booking URL, webhook URLs) and are
+     * globally unique across tenants. Always stored trimmed and uppercase.
+     */
+    public static function normalizeCode(string $code): string
+    {
+        return strtoupper(trim($code));
+    }
+
+    /**
+     * Resolve a property from a public URL segment, bypassing tenant scope.
+     * Safe because codes are globally unique (see migration make_property_code_globally_unique).
+     */
+    public static function findByPublicCode(string $code): ?self
+    {
+        $normalized = static::normalizeCode($code);
+
+        if ($normalized === '') {
+            return null;
+        }
+
+        return static::withoutGlobalScopes()->where('code', $normalized)->first();
+    }
+
     protected static function booted(): void
     {
+        static::saving(function (Property $property): void {
+            if (is_string($property->code)) {
+                $property->code = static::normalizeCode($property->code);
+            }
+        });
+
         static::creating(function (Property $property): void {
             if (empty($property->uuid)) {
                 $property->uuid = (string) Str::uuid();
