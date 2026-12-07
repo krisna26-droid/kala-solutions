@@ -88,7 +88,7 @@ class XenditGatewayAdapter implements PaymentGatewayInterface
     {
         $expectedToken = ($overrideToken !== null && $overrideToken !== '')
             ? $overrideToken
-            : (string) config('services.xendit.webhook_token', 'kala-xendit-dev-token');
+            : (string) config('services.xendit.webhook_token', '');
 
         $normalized = array_change_key_case($headers, CASE_LOWER);
         $receivedToken = (string) ($normalized['x-callback-token'] ?? '');

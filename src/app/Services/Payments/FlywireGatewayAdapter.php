@@ -93,7 +93,7 @@ class FlywireGatewayAdapter implements PaymentGatewayInterface
     {
         $secret = ($overrideSecret !== null && $overrideSecret !== '')
             ? $overrideSecret
-            : (string) config('services.flywire.webhook_secret', 'kala-flywire-dev-secret');
+            : (string) config('services.flywire.webhook_secret', '');
 
         $normalized = array_change_key_case($headers, CASE_LOWER);
         $receivedSig = (string) ($normalized['x-flywire-signature'] ?? '');
