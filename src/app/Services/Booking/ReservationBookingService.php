@@ -203,6 +203,10 @@ final class ReservationBookingService
                         ->lockForUpdate()
                         ->get();
 
+                    if ($rows->count() !== count($dates)) {
+                        throw new BookingHorizonException('Room move falls outside the pre-generated booking horizon.');
+                    }
+
                     foreach ($rows as $row) {
                         if ($rtId === $targetRoom->room_type_id) {
                             if (($row->total_rooms - $row->ooo_rooms - $row->booked_count) < 1) {
