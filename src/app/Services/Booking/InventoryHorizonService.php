@@ -161,6 +161,62 @@ final class InventoryHorizonService
     }
 
     /**
+     * Release every OOO room_night written for a maintenance ticket and give the units back
+     * to room_type_daily_inventory.ooo_rooms. Idempotent: a second call finds nothing to release.
+     *
+     * @return int Number of room_nights released
+     */
+    public function releaseOutOfOrderBlock(int $maintenanceTicketId): int
+    {
+        return ReadCommittedTransaction::run(function () use ($maintenanceTicketId): int {
+            $nights = RoomNight::withoutGlobalScopes()
+                ->where('maintenance_ticket_id', $maintenanceTicketId)
+                ->where('block_type', 'ooo')
+                ->orderBy('stay_date')
+                ->lockForUpdate()
+                ->get();
+
+            if ($nights->isEmpty()) {
+                return 0;
+            }
+
+            $roomTypeByRoom = Room::withoutGlobalScopes()
+                ->whereIn('id', $nights->pluck('room_id')->unique()->all())
+                ->pluck('room_type_id', 'id');
+
+            $datesByType = [];
+            foreach ($nights as $night) {
+                $typeId = (int) $roomTypeByRoom[$night->room_id];
+                $datesByType[$typeId][] = $night->stay_date->toDateString();
+            }
+            ksort($datesByType);
+
+            $propertyId = (int) $nights->first()->property_id;
+
+            foreach ($datesByType as $typeId => $dates) {
+                $invRows = RoomTypeDailyInventory::withoutGlobalScopes()
+                    ->where('property_id', $propertyId)
+                    ->where('room_type_id', $typeId)
+                    ->whereIn('stay_date', $dates)
+                    ->orderBy('stay_date', 'asc')
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($invRows as $inv) {
+                    // One release per OOO night of this type on that date.
+                    $released = count(array_keys($dates, $inv->stay_date->toDateString(), true));
+                    $inv->ooo_rooms = max(0, $inv->ooo_rooms - $released);
+                    $inv->save();
+                }
+            }
+
+            RoomNight::withoutGlobalScopes()->whereKey($nights->pluck('id')->all())->delete();
+
+            return $nights->count();
+        });
+    }
+
+    /**
      * @return list<string>
      */
     public function expandNights(CarbonInterface $checkIn, CarbonInterface $checkOut): array

@@ -3,13 +3,27 @@
 namespace App\Services\Operations;
 
 use App\Events\TapeChartUpdated;
+use App\Exceptions\BookingConflictException;
+use App\Exceptions\BookingHorizonException;
 use App\Models\Property;
+use App\Models\ReservationRoom;
+use App\Models\Room;
+use App\Models\Tenant;
+use App\Services\Booking\InventoryHorizonService;
+use App\Services\Booking\ReservationBookingService;
+use App\Tenancy\TenantContext;
 use Carbon\CarbonPeriod;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class TapeChartService
 {
+    public function __construct(
+        private readonly ReservationBookingService $bookingService,
+        private readonly InventoryHorizonService $inventory,
+        private readonly TenantContext $tenantContext,
+    ) {}
+
     public function getMatrix(Property $property, string $startDate, int $days = 30): array
     {
         $days = max(1, min($days, 90));
@@ -129,79 +143,68 @@ class TapeChartService
         ];
     }
 
+    /**
+     * Move a reservation room to another physical room through
+     * ReservationBookingService::moveRoom, so room_nights, reservation_rooms
+     * (room_id + room_type_id) and room-type inventory move together.
+     *
+     * @return array{moved: bool, from_room_id: int, to_room_id: int, dates: list<string>}
+     */
     public function moveReservationRoom(Property $property, int $reservationRoomId, int $targetRoomId): array
     {
-        $result = DB::transaction(function () use ($property, $reservationRoomId, $targetRoomId) {
-            $targetRoom = DB::table('rooms')
-                ->where('id', $targetRoomId)
-                ->where('tenant_id', $property->tenant_id)
+        $tenant = Tenant::query()->findOrFail($property->tenant_id);
+
+        $result = $this->tenantContext->runAs($tenant, function () use ($property, $reservationRoomId, $targetRoomId): array {
+            $resRoom = ReservationRoom::query()
                 ->where('property_id', $property->id)
-                ->first();
+                ->find($reservationRoomId);
+
+            if (! $resRoom) {
+                throw new DomainException('Reservation room not found in this property.');
+            }
+
+            if ($resRoom->status !== 'active') {
+                throw new DomainException("Only active reservation rooms can be moved (current: {$resRoom->status}).");
+            }
+
+            $targetRoom = Room::query()
+                ->where('property_id', $property->id)
+                ->find($targetRoomId);
 
             if (! $targetRoom) {
                 throw new DomainException('Target room not found in this property.');
             }
 
-            $currentNights = DB::table('room_nights')
-                ->where('tenant_id', $property->tenant_id)
-                ->where('property_id', $property->id)
-                ->where('reservation_room_id', $reservationRoomId)
-                ->lockForUpdate()
-                ->get();
+            $dates = $this->inventory->expandNights($resRoom->check_in_date, $resRoom->check_out_date);
+            $fromRoomId = $resRoom->room_id !== null ? (int) $resRoom->room_id : $targetRoomId;
 
-            if ($currentNights->isEmpty()) {
-                throw new DomainException('No active room nights found for this reservation room.');
+            if ($resRoom->room_id !== null && (int) $resRoom->room_id === $targetRoomId) {
+                return ['moved' => false, 'from_room_id' => $fromRoomId, 'to_room_id' => $targetRoomId, 'dates' => $dates];
             }
 
-            $fromRoomId = (int) $currentNights->first()->room_id;
-            $dates = $currentNights->pluck('stay_date')->all();
-
-            if ($fromRoomId === $targetRoomId) {
-                return [
-                    'moved' => false,
-                    'from_room_id' => $fromRoomId,
-                    'to_room_id' => $targetRoomId,
-                    'dates' => $dates,
-                ];
+            if (! $targetRoom->is_active) {
+                throw new DomainException("Move conflict: room {$targetRoom->room_number} is inactive.");
             }
 
             $conflict = DB::table('room_nights')
-                ->where('tenant_id', $property->tenant_id)
-                ->where('property_id', $property->id)
                 ->where('room_id', $targetRoomId)
                 ->whereIn('stay_date', $dates)
-                ->lockForUpdate()
+                ->where(function ($q) use ($resRoom): void {
+                    $q->whereNull('reservation_room_id')->orWhere('reservation_room_id', '!=', $resRoom->id);
+                })
                 ->exists();
 
             if ($conflict) {
                 throw new DomainException('Target room has a conflict (reservation or OOO) on one or more dates.');
             }
 
-            DB::table('room_nights')
-                ->where('tenant_id', $property->tenant_id)
-                ->where('property_id', $property->id)
-                ->where('reservation_room_id', $reservationRoomId)
-                ->update([
-                    'room_id' => $targetRoomId,
-                    'updated_at' => now(),
-                ]);
-
-            if (DB::getSchemaBuilder()->hasTable('reservation_rooms')) {
-                DB::table('reservation_rooms')
-                    ->where('id', $reservationRoomId)
-                    ->where('tenant_id', $property->tenant_id)
-                    ->update([
-                        'room_id' => $targetRoomId,
-                        'updated_at' => now(),
-                    ]);
+            try {
+                $this->bookingService->moveRoom($resRoom, $targetRoom);
+            } catch (BookingConflictException|BookingHorizonException $e) {
+                throw new DomainException('Move conflict: ' . $e->getMessage(), 0, $e);
             }
 
-            return [
-                'moved' => true,
-                'from_room_id' => $fromRoomId,
-                'to_room_id' => $targetRoomId,
-                'dates' => $dates,
-            ];
+            return ['moved' => true, 'from_room_id' => $fromRoomId, 'to_room_id' => $targetRoomId, 'dates' => $dates];
         });
 
         if ($result['moved']) {
