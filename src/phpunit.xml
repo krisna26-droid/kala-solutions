@@ -32,5 +32,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Test-only webhook secrets (the application has no built-in defaults). -->
+        <env name="XENDIT_WEBHOOK_TOKEN" value="kala-xendit-dev-token"/>
+        <env name="FLYWIRE_WEBHOOK_SECRET" value="kala-flywire-dev-secret"/>
     </php>
 </phpunit>

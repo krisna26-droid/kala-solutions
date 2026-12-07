@@ -39,7 +39,8 @@ return [
     'xendit' => [
         'secret_key' => env('XENDIT_SECRET_KEY', ''),
         'base_url' => env('XENDIT_BASE_URL', 'https://api.xendit.co'),
-        'webhook_token' => env('XENDIT_WEBHOOK_TOKEN', 'kala-xendit-dev-token'),
+        // No default on purpose: webhooks fail closed when no token is configured.
+        'webhook_token' => env('XENDIT_WEBHOOK_TOKEN'),
         'success_redirect_url' => env('XENDIT_SUCCESS_REDIRECT_URL'),
         'failure_redirect_url' => env('XENDIT_FAILURE_REDIRECT_URL'),
     ],
@@ -48,7 +49,8 @@ return [
         'api_key' => env('FLYWIRE_API_KEY', ''),
         'base_url' => env('FLYWIRE_BASE_URL', 'https://payment-api.flywire.com'),
         'portal_code' => env('FLYWIRE_PORTAL_CODE', ''),
-        'webhook_secret' => env('FLYWIRE_WEBHOOK_SECRET', 'kala-flywire-dev-secret'),
+        // No default on purpose: webhooks fail closed when no secret is configured.
+        'webhook_secret' => env('FLYWIRE_WEBHOOK_SECRET'),
     ],
 
 ];
