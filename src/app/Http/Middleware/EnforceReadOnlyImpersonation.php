@@ -25,8 +25,8 @@ final class EnforceReadOnlyImpersonation
         'properties.switch',
     ];
 
-    /** Route-name prefixes that stay writable (the platform admin portal itself). */
-    private const ALLOWED_WRITE_PREFIXES = ['admin.'];
+    /** Route-name prefixes that stay writable (the admin portal and the admin's own account security). */
+    private const ALLOWED_WRITE_PREFIXES = ['admin.', 'account.'];
 
     /** Read routes that export guest PII. */
     private const BLOCKED_READ_ROUTES = [

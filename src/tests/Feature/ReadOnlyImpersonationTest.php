@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Tests\Concerns\EnablesTwoFactor;
 use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
@@ -23,7 +24,7 @@ use Tests\TestCase;
  */
 class ReadOnlyImpersonationTest extends TestCase
 {
-    use GrantsRoles, RefreshDatabase;
+    use EnablesTwoFactor, GrantsRoles, RefreshDatabase;
 
     private const TOKEN = 'test-token';
 
@@ -58,6 +59,7 @@ class ReadOnlyImpersonationTest extends TestCase
             'password' => Hash::make('password'),
             'is_platform_admin' => true,
         ])->save();
+        $this->enableTwoFactor($this->admin);
     }
 
     private function asImpersonatingAdmin(): static
