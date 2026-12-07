@@ -29,7 +29,7 @@ Route::get('/', static fn () => redirect()->route('dashboard.index'));
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login')->name('login.store');
 });
 
 Route::middleware(['auth'])->group(function (): void {
@@ -122,17 +122,19 @@ Route::middleware(['auth'])->group(function (): void {
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 Route::prefix('book')->name('public.book.')->group(function (): void {
-    Route::get('/{propertyCode}', [DirectBookingController::class, 'show'])->name('show');
-    Route::post('/{propertyCode}/checkout', [DirectBookingController::class, 'checkout'])->name('checkout');
-    Route::get('/{propertyCode}/confirmation/{confirmationCode}', [DirectBookingController::class, 'confirmation'])->name('confirmation');
+    Route::get('/{propertyCode}', [DirectBookingController::class, 'show'])->middleware('throttle:public-booking')->name('show');
+    Route::post('/{propertyCode}/checkout', [DirectBookingController::class, 'checkout'])->middleware('throttle:public-checkout')->name('checkout');
+    Route::get('/{propertyCode}/confirmation/{confirmationCode}', [DirectBookingController::class, 'confirmation'])->middleware('throttle:public-booking')->name('confirmation');
 });
 
 Route::post('/webhooks/payments/{provider}/{propertyCode?}', PaymentWebhookController::class)
     ->withoutMiddleware(['web'])
+    ->middleware('throttle:webhooks')
     ->name('webhooks.payments');
 
 Route::post('/webhooks/ota/{channelCode}/{propertyCode}', OtaWebhookController::class)
     ->withoutMiddleware(['web'])
+    ->middleware('throttle:webhooks')
     ->name('webhooks.ota');
 
 Route::get('/health/kala', HealthCheckController::class)
