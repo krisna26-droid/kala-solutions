@@ -20,6 +20,7 @@ class PaymentWebhookController extends Controller
 
         $eventId = (string) (
             $request->header('X-Webhook-Event-Id')
+            ?? $request->header('webhook-id')
             ?? ($payload['event_id'] ?? '')
             ?: hash('sha256', $provider . ':' . ($propertyCode ?? '') . ':' . $rawPayload)
         );
