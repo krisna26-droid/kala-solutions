@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import Modal from '../../Components/Modal';
 import FlashBanner from '../../Components/FlashBanner';
 import LanguageSwitcher from '../../Components/LanguageSwitcher';
@@ -51,6 +51,9 @@ export default function AdminIndex({ kpis, tenants }) {
                 <div className="flex items-center gap-3 text-xs">
                     <LanguageSwitcher />
                     <span className="font-mono text-[11px] text-zinc-400 hidden sm:inline">{auth?.user?.email}</span>
+                    <Link href="/account/security" className="text-zinc-300 hover:text-white">
+                        {t('nav.account_security')}
+                    </Link>
                     <button
                         type="button"
                         onClick={() => router.post('/logout')}

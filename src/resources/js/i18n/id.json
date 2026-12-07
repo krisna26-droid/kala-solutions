@@ -19,7 +19,8 @@
         "analytics": "Analitik & Laporan",
         "settings": "Pengaturan Properti",
         "admin": "Admin Platform",
-        "logout": "Keluar"
+        "logout": "Keluar",
+        "account_security": "Keamanan Akun"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -151,5 +152,43 @@
         "tenants_heading": "Tenant Perhotelan Terdaftar",
         "onboard_btn": "+ Daftarkan Properti Baru",
         "logout": "Keluar"
+    },
+    "two_factor": {
+        "challenge_title": "Verifikasi Dua Langkah",
+        "challenge_subtitle": "Masukkan kode 6 digit dari aplikasi authenticator Anda.",
+        "recovery_subtitle": "Masukkan salah satu recovery code Anda. Setiap code hanya bisa dipakai sekali.",
+        "code": "Kode Authenticator",
+        "recovery_code": "Recovery Code",
+        "verify": "Verifikasi",
+        "use_recovery": "Tidak bisa mengakses authenticator? Gunakan recovery code",
+        "use_code": "Gunakan kode authenticator",
+        "back_to_login": "Kembali ke halaman masuk",
+        "page_title": "Keamanan Akun",
+        "page_subtitle": "Lindungi akun Anda dengan autentikasi dua faktor (2FA).",
+        "back": "Kembali",
+        "section_title": "Autentikasi Dua Faktor (TOTP)",
+        "status_on": "Aktif",
+        "status_off": "Nonaktif",
+        "enabled_since": "Aktif sejak",
+        "required_notice": "2FA wajib untuk akun platform admin. Aktifkan sekarang untuk melanjutkan.",
+        "intro": "Setelah aktif, Anda perlu memasukkan kode dari aplikasi authenticator (Google Authenticator, Authy, 1Password, dll.) setiap kali masuk.",
+        "enable": "Aktifkan 2FA",
+        "scan_step": "1. Pindai QR code ini dengan aplikasi authenticator.",
+        "manual_key": "Atau masukkan kunci ini secara manual:",
+        "confirm_step": "2. Masukkan kode 6 digit dari aplikasi untuk mengonfirmasi.",
+        "confirm": "Konfirmasi & Aktifkan",
+        "recovery_title": "Recovery code Anda",
+        "recovery_warning": "Simpan code ini di tempat aman (password manager). Code ini hanya ditampilkan sekali dan dapat dipakai masuk jika Anda kehilangan perangkat authenticator.",
+        "copy": "Salin semua",
+        "copied": "Tersalin",
+        "recovery_remaining": "Recovery code tersisa",
+        "regenerate": "Buat recovery code baru",
+        "disable": "Nonaktifkan 2FA",
+        "disable_hint": "Masukkan kata sandi dan kode authenticator (atau recovery code) untuk menonaktifkan 2FA.",
+        "admin_cannot_disable": "2FA wajib untuk platform admin dan tidak dapat dinonaktifkan.",
+        "password": "Kata Sandi",
+        "code_or_recovery": "Kode authenticator atau recovery code",
+        "cancel": "Batal",
+        "processing": "Memproses..."
     }
 }

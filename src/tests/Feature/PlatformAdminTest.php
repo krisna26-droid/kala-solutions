@@ -9,11 +9,12 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\EnablesTwoFactor;
 use Tests\TestCase;
 
 class PlatformAdminTest extends TestCase
 {
-    use RefreshDatabase;
+    use EnablesTwoFactor, RefreshDatabase;
 
     public function test_non_admin_cannot_access_platform_admin_portal(): void
     {
@@ -26,6 +27,7 @@ class PlatformAdminTest extends TestCase
     public function test_super_admin_can_onboard_suspend_and_impersonate_tenants(): void
     {
         $admin = User::factory()->create(['tenant_id' => null, 'is_platform_admin' => true]);
+        $this->enableTwoFactor($admin);
         $token = 'kala-admin-token';
         $headers = ['X-CSRF-TOKEN' => $token];
 

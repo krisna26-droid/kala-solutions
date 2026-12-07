@@ -19,7 +19,8 @@
         "analytics": "Analytics",
         "settings": "Property Settings",
         "admin": "Platform Admin",
-        "logout": "Sign Out"
+        "logout": "Sign Out",
+        "account_security": "Account Security"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -151,5 +152,43 @@
         "tenants_heading": "Registered Hospitality Tenants",
         "onboard_btn": "+ Onboard New Property",
         "logout": "Sign Out"
+    },
+    "two_factor": {
+        "challenge_title": "Two-Step Verification",
+        "challenge_subtitle": "Enter the 6-digit code from your authenticator app.",
+        "recovery_subtitle": "Enter one of your recovery codes. Each code can be used only once.",
+        "code": "Authenticator Code",
+        "recovery_code": "Recovery Code",
+        "verify": "Verify",
+        "use_recovery": "Can't access your authenticator? Use a recovery code",
+        "use_code": "Use an authenticator code",
+        "back_to_login": "Back to sign in",
+        "page_title": "Account Security",
+        "page_subtitle": "Protect your account with two-factor authentication (2FA).",
+        "back": "Back",
+        "section_title": "Two-Factor Authentication (TOTP)",
+        "status_on": "Enabled",
+        "status_off": "Disabled",
+        "enabled_since": "Enabled since",
+        "required_notice": "2FA is required for platform admin accounts. Enable it now to continue.",
+        "intro": "Once enabled, you will enter a code from your authenticator app (Google Authenticator, Authy, 1Password, etc.) every time you sign in.",
+        "enable": "Enable 2FA",
+        "scan_step": "1. Scan this QR code with your authenticator app.",
+        "manual_key": "Or enter this key manually:",
+        "confirm_step": "2. Enter the 6-digit code from the app to confirm.",
+        "confirm": "Confirm & Enable",
+        "recovery_title": "Your recovery codes",
+        "recovery_warning": "Store these codes somewhere safe (a password manager). They are shown only once and let you sign in if you lose your authenticator device.",
+        "copy": "Copy all",
+        "copied": "Copied",
+        "recovery_remaining": "Recovery codes left",
+        "regenerate": "Generate new recovery codes",
+        "disable": "Disable 2FA",
+        "disable_hint": "Enter your password and an authenticator code (or recovery code) to disable 2FA.",
+        "admin_cannot_disable": "2FA is required for platform admins and cannot be disabled.",
+        "password": "Password",
+        "code_or_recovery": "Authenticator code or recovery code",
+        "cancel": "Cancel",
+        "processing": "Processing..."
     }
 }

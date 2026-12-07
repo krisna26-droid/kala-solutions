@@ -11,6 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Tests\Concerns\EnablesTwoFactor;
 use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
@@ -21,7 +22,7 @@ use Tests\TestCase;
  */
 class PropertyCodeUniquenessTest extends TestCase
 {
-    use GrantsRoles, RefreshDatabase;
+    use EnablesTwoFactor, GrantsRoles, RefreshDatabase;
 
     private const TOKEN = 'test-token';
 
@@ -134,6 +135,7 @@ class PropertyCodeUniquenessTest extends TestCase
     {
         $this->createProperty($this->createTenant('Existing'), 'CBR');
         $admin = User::factory()->create(['tenant_id' => null, 'is_platform_admin' => true]);
+        $this->enableTwoFactor($admin);
 
         $this->postAs($admin, '/admin/tenants', [
             'tenant_name' => 'Duplicate Code Group',

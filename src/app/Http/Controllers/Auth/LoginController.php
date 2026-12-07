@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -39,14 +40,30 @@ class LoginController extends Controller
                 ->onlyInput('email');
         }
 
-        if (! Auth::attempt($credentials, true)) {
+        // Validate the password without logging in: users with 2FA must pass the second factor first.
+        if (! Auth::validate($credentials)) {
             RateLimiter::hit($throttleKey, max(1, (int) config('kala.rate_limits.login_lockout_seconds', 60)));
 
             return back()->withErrors(['email' => 'Email atau password tidak sesuai.'])->onlyInput('email');
         }
 
+        /** @var User $user */
+        $user = Auth::getLastAttempted();
+        Auth::getProvider()->rehashPasswordIfRequired($user, $credentials);
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
+
+        if ($user->hasTwoFactorEnabled()) {
+            $request->session()->put(TwoFactorChallengeController::PENDING_KEY, [
+                'user_id' => $user->id,
+                'remember' => true,
+                'expires_at' => now()->addSeconds(max(30, (int) config('kala.two_factor.pending_login_ttl_seconds', 300)))->getTimestamp(),
+            ]);
+
+            return redirect()->route('two-factor.challenge');
+        }
+
+        Auth::login($user, true);
 
         // Every role has view_dashboard; the calendar needs manage_operations (403 for housekeeping/finance).
         return redirect()->intended(route('dashboard.index'));

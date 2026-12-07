@@ -167,10 +167,16 @@ export default function AppLayout({ title, children }) {
                             </div>
                         </div>
                     </div>
+                    <Link
+                        href="/account/security"
+                        className="mt-2 block w-full text-left px-2.5 py-1.5 rounded-md text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors"
+                    >
+                        {t('nav.account_security')}
+                    </Link>
                     <button
                         type="button"
                         onClick={() => router.post('/logout')}
-                        className="mt-2 w-full text-left px-2.5 py-1.5 rounded-md text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors"
+                        className="w-full text-left px-2.5 py-1.5 rounded-md text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors"
                     >
                         {t('nav.logout')}
                     </button>

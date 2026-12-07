@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Account\AccountSecurityController;
 use App\Http\Controllers\Admin\PlatformAdminController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CashAndAuditController;
 use App\Http\Controllers\ChannelManagerController;
@@ -30,10 +32,21 @@ Route::get('/', static fn () => redirect()->route('dashboard.index'));
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login')->name('login.store');
+    Route::get('/login/two-factor', [TwoFactorChallengeController::class, 'show'])->name('two-factor.challenge');
+    Route::post('/login/two-factor', [TwoFactorChallengeController::class, 'store'])->middleware('throttle:login')->name('two-factor.store');
 });
 
 Route::middleware(['auth'])->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // Own account security (2FA); available to every signed-in user, regardless of role.
+    Route::get('/account/security', [AccountSecurityController::class, 'show'])->name('account.security');
+    Route::post('/account/two-factor', [AccountSecurityController::class, 'start'])->name('account.two-factor.start');
+    Route::middleware('throttle:6,1')->group(function (): void {
+        Route::post('/account/two-factor/confirm', [AccountSecurityController::class, 'confirm'])->name('account.two-factor.confirm');
+        Route::post('/account/two-factor/disable', [AccountSecurityController::class, 'disable'])->name('account.two-factor.disable');
+        Route::post('/account/two-factor/recovery-codes', [AccountSecurityController::class, 'regenerateRecoveryCodes'])->name('account.two-factor.recovery-codes');
+    });
     Route::post('/properties/switch', [RatesAndSettingsController::class, 'switchProperty'])->name('properties.switch');
 
     Route::middleware(EnsureStaffPermission::class.':view_dashboard')->group(function (): void {

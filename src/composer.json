@@ -7,10 +7,12 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "bacon/bacon-qr-code": "^3.0",
         "inertiajs/inertia-laravel": "^3.8",
         "laravel/framework": "^13.17",
         "laravel/reverb": "^1.14",
         "laravel/tinker": "^3.0",
+        "pragmarx/google2fa": "^8.0",
         "spatie/laravel-permission": "^8.5"
     },
     "require-dev": {

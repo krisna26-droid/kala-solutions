@@ -16,4 +16,17 @@ return [
         'public_checkout_per_10_minutes' => (int) env('KALA_PUBLIC_CHECKOUT_PER_10_MINUTES', 5),
         'webhooks_per_minute' => (int) env('KALA_WEBHOOKS_PER_MINUTE', 300),
     ],
+
+    // TOTP two-factor authentication (see App\Services\Auth\TwoFactorAuthenticationService).
+    'two_factor' => [
+        'required_for_platform_admins' => (bool) env('KALA_2FA_REQUIRED_FOR_ADMINS', true),
+        'issuer' => env('KALA_2FA_ISSUER', 'Kala Solutions PMS'),
+        // Accepted clock drift, in 30-second steps either side of "now".
+        'window' => (int) env('KALA_2FA_WINDOW', 1),
+        'recovery_codes' => 8,
+        'max_attempts' => (int) env('KALA_2FA_MAX_ATTEMPTS', 5),
+        'lockout_seconds' => (int) env('KALA_2FA_LOCKOUT_SECONDS', 300),
+        // How long a password-verified login may wait for its second factor.
+        'pending_login_ttl_seconds' => (int) env('KALA_2FA_PENDING_LOGIN_TTL', 300),
+    ],
 ];
