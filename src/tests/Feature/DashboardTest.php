@@ -10,11 +10,12 @@ use App\Models\RoomType;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsRoles, RefreshDatabase;
 
     public function test_authenticated_staff_can_view_dashboard_with_kpis(): void
     {
@@ -51,9 +52,9 @@ class DashboardTest extends TestCase
             'is_active' => true,
         ]);
 
-        $user = User::factory()->create([
+        $user = $this->grantRole(User::factory()->create([
             'tenant_id' => $tenant->id,
-        ]);
+        ]));
 
         $response = $this->actingAs($user)->get('/dashboard');
 

@@ -17,11 +17,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
 class OperationsUiAndWebhookTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsRoles, RefreshDatabase;
 
     private function seedStaffAndProperty(): array
     {
@@ -70,7 +71,7 @@ class OperationsUiAndWebhookTest extends TestCase
         ], array_flip($userCols));
 
         $userId = DB::table('users')->insertGetId($userData);
-        $user = User::withoutGlobalScopes()->findOrFail($userId);
+        $user = $this->grantRole(User::withoutGlobalScopes()->findOrFail($userId));
 
         return [$tenant, $property, $roomType, $room, $user];
     }

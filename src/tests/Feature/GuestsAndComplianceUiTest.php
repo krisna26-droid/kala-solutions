@@ -11,11 +11,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
 class GuestsAndComplianceUiTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsRoles, RefreshDatabase;
 
     public function test_staff_can_manage_guests_upload_encrypted_passport_and_anonymize(): void
     {
@@ -30,9 +31,9 @@ class GuestsAndComplianceUiTest extends TestCase
             'currency' => 'IDR',
             'current_business_date' => '2026-12-04',
         ]);
-        $user = User::factory()->create([
+        $user = $this->grantRole(User::factory()->create([
             'tenant_id' => $tenant->id,
-        ]);
+        ]));
 
         $token = 'kala-test-csrf-token';
 

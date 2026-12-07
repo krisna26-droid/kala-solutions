@@ -14,11 +14,12 @@ use App\Models\RoomType;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
 class AllRoutesSmokeTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsRoles, RefreshDatabase;
 
     public function test_all_web_pages_render_without_404_or_500(): void
     {
@@ -88,7 +89,7 @@ class AllRoutesSmokeTest extends TestCase
             'is_active' => true,
         ]);
 
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = $this->grantRole(User::factory()->create(['tenant_id' => $tenant->id]));
 
         // Public routes
         $this->get('/login')->assertOk();

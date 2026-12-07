@@ -15,11 +15,12 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
 class InteractiveTapeChartTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsRoles, RefreshDatabase;
 
     public function test_staff_can_quick_book_and_drag_move_on_interactive_tape_chart(): void
     {
@@ -42,7 +43,7 @@ class InteractiveTapeChartTest extends TestCase
         ]);
         $room1 = Room::create(['tenant_id' => $tenant->id, 'property_id' => $property->id, 'room_type_id' => $rt->id, 'room_number' => '101']);
         $room2 = Room::create(['tenant_id' => $tenant->id, 'property_id' => $property->id, 'room_type_id' => $rt->id, 'room_number' => '102']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = $this->grantRole(User::factory()->create(['tenant_id' => $tenant->id]));
 
         foreach (['2026-12-04', '2026-12-05', '2026-12-06'] as $date) {
             RoomTypeDailyInventory::create([

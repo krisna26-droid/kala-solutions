@@ -56,8 +56,9 @@ export default function AppLayout({ title, children }) {
     const { t } = useI18n();
     const { auth, activeProperty, properties = [], flash, impersonation } = props;
     const user = auth?.user;
-    const perms = Array.isArray(user?.permissions) ? user.permissions : null;
-    const can = (perm) => !perm || !perms || perms.includes(perm);
+    // Fail-closed: a missing or empty permission list shows only items without a permission.
+    const perms = Array.isArray(user?.permissions) ? user.permissions : [];
+    const can = (perm) => !perm || perms.includes(perm);
 
     const rawGroups = [
         {

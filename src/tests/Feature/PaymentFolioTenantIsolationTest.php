@@ -17,6 +17,7 @@ use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
 /**
@@ -25,7 +26,7 @@ use Tests\TestCase;
  */
 class PaymentFolioTenantIsolationTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsRoles, RefreshDatabase;
 
     private function createTenantWithProperty(string $label): array
     {
@@ -62,7 +63,7 @@ class PaymentFolioTenantIsolationTest extends TestCase
         ]);
         $user->save();
 
-        return $user;
+        return $this->grantRole($user);
     }
 
     private function createFolioWithBalance(Property $property, int $balanceMinor = 1_000_000): Folio

@@ -15,11 +15,12 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
 class Phase5ChannelAndPaymentUiTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsRoles, RefreshDatabase;
 
     public function test_staff_can_push_ari_from_channel_manager_and_create_xendit_payment_link(): void
     {
@@ -71,7 +72,7 @@ class Phase5ChannelAndPaymentUiTest extends TestCase
             'status' => 'open',
         ]);
 
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = $this->grantRole(User::factory()->create(['tenant_id' => $tenant->id]));
         $token = 'p5-token';
         $headers = ['X-CSRF-TOKEN' => $token];
 

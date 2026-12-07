@@ -11,6 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
 /**
@@ -20,7 +21,7 @@ use Tests\TestCase;
  */
 class PropertyCodeUniquenessTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsRoles, RefreshDatabase;
 
     private const TOKEN = 'test-token';
 
@@ -55,7 +56,7 @@ class PropertyCodeUniquenessTest extends TestCase
         ]);
         $user->save();
 
-        return $user;
+        return $this->grantRole($user);
     }
 
     private function postAs(User $user, string $uri, array $payload)
