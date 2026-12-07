@@ -21,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
 /**
@@ -30,7 +31,7 @@ use Tests\TestCase;
  */
 class RoomInventorySyncAndRepairTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsRoles, RefreshDatabase;
 
     private const TOKEN = 'test-token';
 
@@ -88,6 +89,7 @@ class RoomInventorySyncAndRepairTest extends TestCase
             'password' => Hash::make('password'),
             'email_verified_at' => now(),
         ])->save();
+        $this->grantRole($this->staff);
     }
 
     private function asTenant(callable $callback): mixed

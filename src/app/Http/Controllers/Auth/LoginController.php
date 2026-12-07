@@ -48,7 +48,8 @@ class LoginController extends Controller
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('calendar.index'));
+        // Every role has view_dashboard; the calendar needs manage_operations (403 for housekeeping/finance).
+        return redirect()->intended(route('dashboard.index'));
     }
 
     public function destroy(Request $request): RedirectResponse

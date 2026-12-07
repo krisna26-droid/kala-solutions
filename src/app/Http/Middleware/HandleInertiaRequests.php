@@ -57,7 +57,9 @@ class HandleInertiaRequests extends Middleware
                     'email' => $user->email,
                     'is_platform_admin' => (bool) $user->is_platform_admin,
                     'roles' => $user->getRoleNames()->values()->all(),
-                    'permissions' => $user->is_platform_admin || ! $user->roles()->exists()
+                    // Mirrors EnsureStaffPermission: platform admins see everything,
+                    // staff only what their role grants (no role = no permissions).
+                    'permissions' => $user->is_platform_admin
                         ? ['view_dashboard', 'manage_operations', 'manage_guests', 'manage_housekeeping', 'manage_finance', 'manage_rates', 'manage_settings']
                         : $user->getAllPermissions()->pluck('name')->values()->all(),
                 ] : null,

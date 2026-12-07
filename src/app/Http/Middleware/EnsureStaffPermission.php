@@ -23,8 +23,9 @@ final class EnsureStaffPermission
             return $next($request);
         }
 
-        // Jika user memiliki role Spatie, wajib punya permission terkait
-        if ($user->roles()->exists() && ! $user->can($permission)) {
+        // Fail-closed: staff must hold a role that grants the permission.
+        // A user without any role has no permissions and is denied.
+        if (! $user->can($permission)) {
             abort(403, "You do not have permission ({$permission}) to access this module.");
         }
 

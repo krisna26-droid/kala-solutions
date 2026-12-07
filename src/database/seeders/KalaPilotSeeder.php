@@ -25,10 +25,12 @@ use App\Services\Booking\ReservationBookingService;
 use App\Services\Finance\FolioService;
 use App\Services\Operations\FrontDeskService;
 use App\Services\Payments\PaymentGatewayService;
+use App\Services\Security\RbacSetupService;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\PermissionRegistrar;
 
 class KalaPilotSeeder extends Seeder
 {
@@ -42,11 +44,24 @@ class KalaPilotSeeder extends Seeder
         $owner = User::query()->firstOrCreate(
             ['email' => 'owner@kalapilot.test'],
             [
-                'tenant_id' => $tenant->id,
                 'name' => 'Pilot Owner',
                 'password' => Hash::make('Password123!'),
             ]
         );
+
+        // tenant_id is not mass assignable on User, so set it explicitly.
+        if ((int) $owner->tenant_id !== (int) $tenant->id) {
+            $owner->forceFill(['tenant_id' => $tenant->id])->save();
+        }
+
+        // RBAC is fail-closed: the pilot owner needs an explicit role.
+        RbacSetupService::sync();
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($tenant->id);
+        if (! $owner->hasRole('owner')) {
+            $owner->assignRole('owner');
+        }
+        $registrar->setPermissionsTeamId(null);
 
         /** @var TenantContext $ctx */
         $ctx = app(TenantContext::class);

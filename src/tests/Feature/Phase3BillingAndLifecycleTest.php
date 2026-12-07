@@ -17,11 +17,12 @@ use App\Models\TaxRule;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
 class Phase3BillingAndLifecycleTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsRoles, RefreshDatabase;
 
     public function test_multi_room_addons_split_folio_invoice_and_cancel_release_inventory(): void
     {
@@ -77,7 +78,7 @@ class Phase3BillingAndLifecycleTest extends TestCase
             ]);
         }
 
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = $this->grantRole(User::factory()->create(['tenant_id' => $tenant->id]));
         $token = 'p3-token';
         $headers = ['X-CSRF-TOKEN' => $token];
 

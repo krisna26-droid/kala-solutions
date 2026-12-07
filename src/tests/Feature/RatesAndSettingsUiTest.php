@@ -11,11 +11,12 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
 class RatesAndSettingsUiTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsRoles, RefreshDatabase;
 
     public function test_staff_can_manage_rates_inventory_and_property_settings(): void
     {
@@ -28,7 +29,7 @@ class RatesAndSettingsUiTest extends TestCase
             'currency_code' => 'IDR',
             'current_business_date' => '2026-12-04',
         ]);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = $this->grantRole(User::factory()->create(['tenant_id' => $tenant->id]));
 
         $token = 'kala-s7-token';
         $headers = ['X-CSRF-TOKEN' => $token];

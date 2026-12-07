@@ -16,11 +16,12 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\GrantsRoles;
 use Tests\TestCase;
 
 class Phase4AnalyticsReportTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsRoles, RefreshDatabase;
 
     public function test_analytics_computes_occupancy_adr_revpar_and_exports_csv(): void
     {
@@ -90,7 +91,7 @@ class Phase4AnalyticsReportTest extends TestCase
             'currency_code' => 'IDR',
         ]);
 
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = $this->grantRole(User::factory()->create(['tenant_id' => $tenant->id]));
 
         // 1. Inertia Analytics Dashboard
         $this->actingAs($user)
