@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnforceReadOnlyImpersonation;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetAppLocale;
 use App\Http\Middleware\SetTenantContext;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SetAppLocale::class,
             SetTenantContext::class,
+            EnforceReadOnlyImpersonation::class,
             HandleInertiaRequests::class,
         ]);
         $middleware->prependToPriorityList(

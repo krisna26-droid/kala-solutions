@@ -182,6 +182,7 @@ export default function AppLayout({ title, children }) {
                     <div className="bg-zinc-900 text-amber-200 px-6 py-2 text-xs flex items-center justify-between border-b border-zinc-800">
                         <span>
                             <strong>Platform Super Admin:</strong> Viewing as <strong className="text-white">{impersonation.tenant_name}</strong>
+                            <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-200 font-semibold uppercase tracking-wide">Read-only</span>
                         </span>
                         <button
                             type="button"
