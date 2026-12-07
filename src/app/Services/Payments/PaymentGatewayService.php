@@ -10,6 +10,7 @@ use App\Models\PropertyPaymentGateway;
 use App\Services\Finance\FolioService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class PaymentGatewayService
@@ -58,6 +59,19 @@ class PaymentGatewayService
         }
 
         $adapter = $this->adapter($provider);
+
+        if ($folioId !== null) {
+            $folioBelongsToProperty = Folio::withoutGlobalScopes()
+                ->whereKey($folioId)
+                ->where('tenant_id', $property->tenant_id)
+                ->where('property_id', $property->id)
+                ->exists();
+
+            if (! $folioBelongsToProperty) {
+                throw new DomainException('Folio does not belong to this property.');
+            }
+        }
+
         $externalRef = strtoupper($property->code) . '-' . now()->format('YmdHis') . '-' . Str::upper(Str::random(6));
 
         $tx = PaymentTransaction::create([
@@ -196,6 +210,22 @@ class PaymentGatewayService
                 $meta['folio_settlement_ready'] = true;
 
                 $folio = Folio::withoutGlobalScopes()->find($tx->folio_id);
+
+                // Defense in depth: jangan pernah memposting pembayaran ke folio di luar
+                // properti pemilik transaksi (data lama atau link yang dibuat sebelum validasi).
+                if ($folio && ((int) $folio->property_id !== (int) $tx->property_id
+                    || (int) $folio->tenant_id !== (int) $tx->tenant_id)) {
+                    Log::warning('Payment webhook blocked folio posting: folio/property mismatch.', [
+                        'transaction_id' => $tx->id,
+                        'transaction_property_id' => $tx->property_id,
+                        'folio_id' => $folio->id,
+                        'folio_property_id' => $folio->property_id,
+                    ]);
+                    $meta['folio_settlement_ready'] = false;
+                    $meta['folio_settlement_blocked'] = 'property_mismatch';
+                    $folio = null;
+                }
+
                 if ($folio) {
                     $property = Property::withoutGlobalScopes()->find($folio->property_id);
                     $businessDate = $property?->current_business_date?->toDateString() ?? now()->toDateString();
