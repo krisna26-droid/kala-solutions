@@ -150,6 +150,17 @@ class PlatformAdminController extends Controller
 
     public function stopImpersonating(Request $request): RedirectResponse
     {
+        $tenantId = $request->session()->get('impersonating_tenant_id');
+
+        if ($tenantId !== null && Tenant::query()->whereKey($tenantId)->exists()) {
+            AuditLog::withoutGlobalScopes()->create([
+                'tenant_id' => (int) $tenantId,
+                'actor_id' => $request->user()->id,
+                'impersonator_id' => $request->user()->id,
+                'action' => 'platform.impersonation.ended',
+            ]);
+        }
+
         $request->session()->forget(['impersonating_tenant_id', 'active_property_id']);
 
         return redirect('/admin')->with('success', 'Returned to Platform Super Admin portal.');
