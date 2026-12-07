@@ -116,6 +116,13 @@ class PaymentGatewayService
         ?string $propertyCode = null
     ): array {
         $adapter = $this->adapter($provider);
+
+        // Payments API v3 / Payment Sessions events ({event, data}) have their own handler;
+        // the branch below keeps serving the legacy invoice callbacks.
+        if ($adapter->provider() === 'xendit' && XenditPaymentsWebhookHandler::looksLikeV3($payload)) {
+            return app(XenditPaymentsWebhookHandler::class)->handle($eventId, $rawPayload, $headers, $payload, $propertyCode);
+        }
+
         $externalRef = (string) ($payload['external_reference'] ?? $payload['external_id'] ?? '');
 
         $scopedProperty = null;

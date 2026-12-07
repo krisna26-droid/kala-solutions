@@ -165,6 +165,138 @@ final class CardHoldService
         });
     }
 
+    /**
+     * Records a capture reported by Xendit (payment.capture) that our own API call did not record,
+     * e.g. after a timeout or a capture done in the Xendit dashboard. Idempotent.
+     */
+    public function recordCaptureFromProvider(PaymentTransaction $tx, int $amountMinor): PaymentTransaction
+    {
+        return DB::transaction(function () use ($tx, $amountMinor): PaymentTransaction {
+            $locked = $this->lock($tx);
+
+            if ($locked->status !== PaymentTransaction::STATUS_AUTHORIZED) {
+                return $locked;
+            }
+
+            if ($amountMinor <= 0 || $amountMinor > (int) $locked->authorized_amount_minor) {
+                throw new DomainException('Captured amount reported by Xendit does not fit the authorization.');
+            }
+
+            $locked->forceFill([
+                'status' => PaymentTransaction::STATUS_CAPTURED,
+                'captured_amount_minor' => $amountMinor,
+                'captured_at' => now(),
+                'paid_at' => $locked->paid_at ?? now(),
+            ])->save();
+
+            if ($locked->folio_id !== null) {
+                $this->folios->recordOnlinePayment(
+                    $this->folioOf($locked),
+                    $locked->provider,
+                    $locked->external_reference,
+                    $amountMinor,
+                    $this->businessDate($locked),
+                    $locked->id,
+                );
+            }
+
+            $this->audit($locked, 'payment.hold.captured', null, ['amount_minor' => $amountMinor, 'source' => 'provider_webhook']);
+
+            return $locked;
+        });
+    }
+
+    /** Pending session or authorization lapsed at Xendit. Idempotent; ignores settled states. */
+    public function markExpired(PaymentTransaction $tx): PaymentTransaction
+    {
+        return $this->markTerminal($tx, PaymentTransaction::STATUS_EXPIRED, 'payment.hold.expired');
+    }
+
+    /** Payment collection failed before any money moved. Idempotent; ignores settled states. */
+    public function markFailed(PaymentTransaction $tx): PaymentTransaction
+    {
+        return $this->markTerminal($tx, PaymentTransaction::STATUS_FAILED, 'payment.hold.failed');
+    }
+
+    /**
+     * A refund created outside Kala (Xendit dashboard). Recorded and posted like our own refunds.
+     * Returns null when it cannot be reconciled automatically (flagged for review instead).
+     */
+    public function registerExternalRefund(PaymentTransaction $tx, string $providerRefundId, int $amountMinor, ?string $providerReference = null): ?PaymentRefund
+    {
+        $refund = DB::transaction(function () use ($tx, $providerRefundId, $amountMinor, $providerReference): ?PaymentRefund {
+            $locked = $this->lock($tx);
+
+            $existing = PaymentRefund::query()->where('provider_refund_id', $providerRefundId)->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            $reserved = (int) PaymentRefund::query()
+                ->where('payment_transaction_id', $locked->id)
+                ->whereIn('status', [PaymentRefund::STATUS_PENDING, PaymentRefund::STATUS_SUCCEEDED])
+                ->sum('amount_minor');
+            $refundable = $locked->collectedAmountMinor() - $reserved;
+
+            $refundableState = in_array($locked->status, [
+                PaymentTransaction::STATUS_PAID,
+                PaymentTransaction::STATUS_CAPTURED,
+                PaymentTransaction::STATUS_PARTIALLY_REFUNDED,
+            ], true);
+
+            if (! $refundableState || $amountMinor <= 0 || $amountMinor > $refundable) {
+                $meta = $locked->metadata ?? [];
+                $meta['needs_review'] = [
+                    'reason' => 'external_refund_not_reconcilable',
+                    'provider_refund_id' => $providerRefundId,
+                    'amount_minor' => $amountMinor,
+                    'refundable_minor' => max(0, $refundable),
+                    'at' => now()->toIso8601String(),
+                ];
+                $locked->forceFill(['metadata' => $meta])->save();
+                $this->audit($locked, 'payment.refund.needs_review', null, $meta['needs_review']);
+
+                return null;
+            }
+
+            $refund = PaymentRefund::create([
+                'tenant_id' => $locked->tenant_id,
+                'property_id' => $locked->property_id,
+                'payment_transaction_id' => $locked->id,
+                'provider' => $locked->provider,
+                'reference_id' => Str::limit($providerReference ?: 'EXT-' . $providerRefundId, 64, ''),
+                'provider_refund_id' => $providerRefundId,
+                'amount_minor' => $amountMinor,
+                'currency' => $locked->currency,
+                'reason' => 'Refund created in the Xendit dashboard',
+                'status' => PaymentRefund::STATUS_PENDING,
+            ]);
+            $this->audit($locked, 'payment.refund.requested', null, ['refund_id' => $refund->id, 'amount_minor' => $amountMinor, 'source' => 'provider_webhook']);
+
+            return $refund;
+        });
+
+        return $refund === null ? null : $this->markRefundSucceeded($refund, $providerRefundId);
+    }
+
+    private function markTerminal(PaymentTransaction $tx, string $status, string $action): PaymentTransaction
+    {
+        return DB::transaction(function () use ($tx, $status, $action): PaymentTransaction {
+            $locked = $this->lock($tx);
+
+            if (! in_array($locked->status, [PaymentTransaction::STATUS_PENDING, PaymentTransaction::STATUS_AUTHORIZED], true)
+                || ! $locked->canTransitionTo($status)) {
+                return $locked;
+            }
+
+            $previous = $locked->status;
+            $locked->forceFill(['status' => $status])->save();
+            $this->audit($locked, $action, null, ['previous_status' => $previous]);
+
+            return $locked;
+        });
+    }
+
     /** Voids an authorized hold; the held funds are released to the guest. */
     public function release(PaymentTransaction $tx, int $actorId): PaymentTransaction
     {
