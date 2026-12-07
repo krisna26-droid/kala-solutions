@@ -340,6 +340,60 @@ final class FolioService
         return ['out' => $out, 'in' => $in];
     }
 
+    /**
+     * Money returned to the guest through the payment provider (append-only, idempotent per refund).
+     * A refund raises the folio balance again, so a settled folio is reopened when it owes money.
+     */
+    public function recordOnlineRefund(
+        Folio $folio,
+        string $provider,
+        string $refundReference,
+        int $amountMinor,
+        string $businessDate,
+        int $refundId,
+        ?int $userId = null
+    ): FolioEntry {
+        if ($amountMinor <= 0) {
+            throw new \InvalidArgumentException('Refund amount must be positive.');
+        }
+
+        $idempotencyKey = "payment_refund:{$refundId}";
+
+        $existing = FolioEntry::withoutGlobalScopes()
+            ->where('folio_id', $folio->id)
+            ->where('idempotency_key', $idempotencyKey)
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        $entry = FolioEntry::create([
+            'tenant_id' => $folio->tenant_id,
+            'property_id' => $folio->property_id,
+            'folio_id' => $folio->id,
+            'business_date' => $businessDate,
+            'entry_type' => 'refund_online',
+            'description' => 'Online Refund (' . strtoupper($provider) . ' - ' . $refundReference . ')',
+            'amount_minor' => $amountMinor,
+            'currency_code' => $folio->currency_code,
+            'idempotency_key' => $idempotencyKey,
+            'posted_by_user_id' => $userId,
+        ]);
+
+        $balance = (int) FolioEntry::withoutGlobalScopes()
+            ->where('folio_id', $folio->id)
+            ->sum('amount_minor');
+
+        if ($balance > 0 && $folio->status === 'settled') {
+            Folio::withoutGlobalScopes()
+                ->where('id', $folio->id)
+                ->update(['status' => 'open', 'updated_at' => now()]);
+        }
+
+        return $entry;
+    }
+
     public function recordOnlinePayment(
         Folio $folio,
         string $provider,
