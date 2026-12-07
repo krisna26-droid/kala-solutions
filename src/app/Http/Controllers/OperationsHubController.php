@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ChannelConnection;
+use App\Models\Folio;
 use App\Models\MaintenanceTicket;
 use App\Models\Property;
 use App\Models\Room;
@@ -13,6 +14,7 @@ use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class OperationsHubController extends Controller
 {
@@ -84,12 +86,29 @@ class OperationsHubController extends Controller
 
         $property = $this->resolveProperty($request);
 
+        // Folio wajib milik properti aktif: mencegah payment link (dan settlement webhook-nya)
+        // ditautkan ke folio tenant/properti lain lewat ID yang ditebak.
+        $folioId = null;
+        if (isset($validated['folio_id'])) {
+            $folio = Folio::query()
+                ->where('property_id', $property->id)
+                ->find((int) $validated['folio_id']);
+
+            if ($folio === null) {
+                throw ValidationException::withMessages([
+                    'folio_id' => 'Folio tidak ditemukan di properti aktif.',
+                ]);
+            }
+
+            $folioId = $folio->id;
+        }
+
         $tx = $paymentService->createInvoice(
             property: $property,
             provider: $validated['provider'],
             amountMinor: (int) $validated['amount_minor'],
             currency: $validated['currency'] ?? ($validated['provider'] === 'flywire' ? 'USD' : 'IDR'),
-            folioId: isset($validated['folio_id']) ? (int) $validated['folio_id'] : null,
+            folioId: $folioId,
             customer: array_filter([
                 'name' => $validated['customer_name'] ?? null,
                 'email' => $validated['customer_email'] ?? null,

@@ -18,6 +18,39 @@ class PaymentGatewayTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function createFolio(Property $property): Folio
+    {
+        $guest = Guest::create([
+            'tenant_id' => $property->tenant_id,
+            'first_name' => 'Budi',
+            'last_name' => 'Santoso',
+        ]);
+
+        $code = 'KSN-' . Str::upper(Str::random(6));
+
+        $reservation = Reservation::create([
+            'tenant_id' => $property->tenant_id,
+            'property_id' => $property->id,
+            'confirmation_code' => $code,
+            'primary_guest_id' => $guest->id,
+            'status' => 'confirmed',
+            'check_in_date' => '2026-12-10',
+            'check_out_date' => '2026-12-12',
+            'currency_code' => 'IDR',
+            'estimated_total_minor' => 3_500_000,
+            'source' => 'direct',
+        ]);
+
+        return Folio::create([
+            'tenant_id' => $property->tenant_id,
+            'property_id' => $property->id,
+            'reservation_id' => $reservation->id,
+            'folio_number' => 'FOL-' . $code,
+            'currency_code' => 'IDR',
+            'status' => 'open',
+        ]);
+    }
+
     private function createProperty(): Property
     {
         $tenant = Tenant::create([
@@ -37,6 +70,7 @@ class PaymentGatewayTest extends TestCase
     public function test_xendit_invoice_creation_and_idempotent_webhook_settlement(): void
     {
         $property = $this->createProperty();
+        $folio = $this->createFolio($property);
         $service = app(PaymentGatewayService::class);
 
         $tx = $service->createInvoice(
@@ -44,7 +78,7 @@ class PaymentGatewayTest extends TestCase
             provider: 'xendit',
             amountMinor: 3_500_000,
             currency: 'IDR',
-            folioId: 101,
+            folioId: $folio->id,
             customer: ['name' => 'Budi Santoso', 'email' => 'budi@example.com']
         );
 
@@ -85,7 +119,8 @@ class PaymentGatewayTest extends TestCase
             provider: 'flywire',
             amountMinor: 450_00, // USD 450.00
             currency: 'USD',
-            folioId: 202,
+            // Tidak ditautkan ke folio: konversi USD -> folio IDR belum didukung.
+            folioId: null,
             customer: ['name' => 'Emma Watson', 'country' => 'GB']
         );
 
