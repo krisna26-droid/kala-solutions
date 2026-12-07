@@ -21,11 +21,14 @@ final class ReadCommittedTransaction
     public static function run(callable $callback, int $maxDeadlockAttempts = 3): mixed
     {
         $attempt = 0;
+        // A deadlock rolls back the whole InnoDB transaction, so only the outermost
+        // caller may retry; nested calls must let the error bubble up to it.
+        $isOutermost = DB::transactionLevel() === 0;
 
         while (true) {
             $attempt++;
             try {
-                if (DB::transactionLevel() === 0) {
+                if ($isOutermost) {
                     DB::statement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
                 }
 
@@ -34,7 +37,7 @@ final class ReadCommittedTransaction
                 $mysqlCode = (int) ($e->errorInfo[1] ?? 0);
 
                 // MySQL Deadlock (1213) or Lock Wait Timeout (1205) -> retry with jitter
-                if (in_array($mysqlCode, [1213, 1205], true) && $attempt < $maxDeadlockAttempts) {
+                if ($isOutermost && in_array($mysqlCode, [1213, 1205], true) && $attempt < $maxDeadlockAttempts) {
                     usleep(random_int(15_000, 60_000) * $attempt);
                     continue;
                 }

@@ -27,7 +27,12 @@ final class InventoryHorizonService
     ): int {
         $start = CarbonImmutable::parse($startDate)->startOfDay();
         $end = $start->addMonths($months);
-        $activeRooms = Room::query()
+        // Explicit tenant/property filter instead of the tenant global scope: without an
+        // active TenantContext the scope returns zero rows, which would silently persist
+        // total_rooms = 0 for the whole horizon.
+        $activeRooms = Room::withoutGlobalScopes()
+            ->where('tenant_id', $roomType->tenant_id)
+            ->where('property_id', $roomType->property_id)
             ->where('room_type_id', $roomType->id)
             ->where('is_active', true)
             ->count();
