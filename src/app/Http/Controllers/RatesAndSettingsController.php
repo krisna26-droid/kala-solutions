@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\BookingConflictException;
 use App\Models\Property;
 use App\Models\PropertyPaymentGateway;
 use App\Models\RatePlan;
@@ -11,7 +12,10 @@ use App\Models\RateRestriction;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\User;
+use App\Services\Booking\InventoryHorizonService;
+use App\Services\Booking\ReadCommittedTransaction;
 use App\Services\Security\RbacSetupService;
+use Illuminate\Support\Facades\DB;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -104,7 +108,7 @@ class RatesAndSettingsController extends Controller
         ]);
     }
 
-    public function storeRoomType(Request $request): RedirectResponse
+    public function storeRoomType(Request $request, InventoryHorizonService $horizon): RedirectResponse
     {
         $property = Property::activeOrFail();
 
@@ -115,7 +119,7 @@ class RatesAndSettingsController extends Controller
             'base_rate_minor' => ['required', 'integer', 'min:0'],
         ]);
 
-        RoomType::create([
+        $roomType = RoomType::create([
             'tenant_id' => $property->tenant_id,
             'property_id' => $property->id,
             'code' => strtoupper(trim($data['code'])),
@@ -125,10 +129,13 @@ class RatesAndSettingsController extends Controller
             'currency_code' => $property->currency_code ?? 'IDR',
         ]);
 
+        // Bookable immediately: every booking path requires inventory rows for the stay dates.
+        $horizon->ensureHorizon($roomType, $property->current_business_date);
+
         return back()->with('success', 'Room type created successfully.');
     }
 
-    public function storeRoom(Request $request): RedirectResponse
+    public function storeRoom(Request $request, InventoryHorizonService $horizon): RedirectResponse
     {
         $property = Property::activeOrFail();
 
@@ -142,25 +149,59 @@ class RatesAndSettingsController extends Controller
             ->where('property_id', $property->id)
             ->findOrFail($data['room_type_id']);
 
-        Room::create([
-            'tenant_id' => $property->tenant_id,
-            'property_id' => $property->id,
-            'room_type_id' => $roomType->id,
-            'room_number' => trim($data['room_number']),
-            'floor' => $data['floor'] ?? null,
-            'housekeeping_status' => 'clean',
-            'is_active' => true,
-        ]);
+        ReadCommittedTransaction::run(function () use ($property, $roomType, $data, $horizon): void {
+            Room::create([
+                'tenant_id' => $property->tenant_id,
+                'property_id' => $property->id,
+                'room_type_id' => $roomType->id,
+                'room_number' => trim($data['room_number']),
+                'floor' => $data['floor'] ?? null,
+                'housekeeping_status' => 'clean',
+                'is_active' => true,
+            ]);
+
+            // Existing rows first (+1), then create any missing rows with the new count.
+            $horizon->syncRoomCountDelta($roomType, 1, $property->current_business_date);
+        });
+
+        $horizon->ensureHorizon($roomType, $property->current_business_date);
 
         return back()->with('success', "Room {$data['room_number']} added.");
     }
 
-    public function toggleRoomActive(int $room): RedirectResponse
+    public function toggleRoomActive(int $room, InventoryHorizonService $horizon): RedirectResponse
     {
         $property = Property::activeOrFail();
         $model = Room::query()->where('property_id', $property->id)->findOrFail($room);
+        $roomType = RoomType::query()->where('property_id', $property->id)->findOrFail($model->room_type_id);
+        $fromDate = $property->current_business_date;
+        $deactivating = (bool) $model->is_active;
 
-        $model->update(['is_active' => ! $model->is_active]);
+        if ($deactivating) {
+            $hasFutureBlocks = DB::table('room_nights')
+                ->where('room_id', $model->id)
+                ->where('stay_date', '>=', $fromDate->toDateString())
+                ->exists();
+
+            if ($hasFutureBlocks) {
+                return back()->with('error', "Room {$model->room_number} still has reservations or OOO blocks from "
+                    . $fromDate->toDateString() . '. Move the reservations or resolve the OOO tickets first.');
+            }
+        }
+
+        try {
+            ReadCommittedTransaction::run(function () use ($model, $roomType, $fromDate, $deactivating, $horizon): void {
+                $model->update(['is_active' => ! $deactivating]);
+                $horizon->syncRoomCountDelta($roomType, $deactivating ? -1 : 1, $fromDate);
+            });
+        } catch (BookingConflictException $e) {
+            return back()->with('error', "Room {$model->room_number} cannot be deactivated: every {$roomType->code} unit is already sold on some dates. "
+                . $e->getMessage());
+        }
+
+        if (! $deactivating) {
+            $horizon->ensureHorizon($roomType, $fromDate);
+        }
 
         return back()->with('success', "Room {$model->room_number} status updated.");
     }
