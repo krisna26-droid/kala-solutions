@@ -10,3 +10,9 @@ Artisan::command('inspire', function () {
 \Illuminate\Support\Facades\Schedule::call(function () {
     app(\App\Services\Compliance\GuestComplianceService::class)->purgeExpiredDocuments();
 })->name('kala:purge-expired-documents')->dailyAt('02:00')->withoutOverlapping();
+
+// Read-only drift check; a non-zero exit is logged as a warning by the command itself.
+\Illuminate\Support\Facades\Schedule::command('kala:reconcile-inventory')
+    ->name('kala:reconcile-inventory')
+    ->dailyAt('03:30')
+    ->withoutOverlapping();

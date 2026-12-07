@@ -78,6 +78,19 @@ final class InventoryHorizonService
     }
 
     /**
+     * Make sure the configured booking horizon exists from $fromDate onward (idempotent:
+     * existing rows are kept, missing rows are created with the current active room count).
+     */
+    public function ensureHorizon(RoomType $roomType, CarbonInterface $fromDate): int
+    {
+        return $this->generateHorizonForRoomType(
+            $roomType,
+            $fromDate,
+            (int) config('kala.inventory_horizon_months', 18)
+        );
+    }
+
+    /**
      * Adjust total_rooms across the pre-generated horizon when rooms are added/removed,
      * locking rows in ascending stay_date order to stay consistent with booking locks.
      */
