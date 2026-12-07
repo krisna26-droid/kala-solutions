@@ -7,16 +7,29 @@ use App\Models\ChannelConnection;
 use App\Models\ChannelRoomMapping;
 use App\Models\ChannelSyncLog;
 use App\Models\Property;
+use App\Exceptions\BookingConflictException;
+use App\Exceptions\BookingHorizonException;
+use App\Models\Guest;
 use App\Models\RateRestriction;
+use App\Models\Room;
+use App\Models\RoomType;
+use App\Models\RoomTypeDailyInventory;
+use App\Models\Tenant;
+use App\Services\Booking\InventoryHorizonService;
+use App\Services\Booking\ReadCommittedTransaction;
+use App\Services\Booking\ReservationBookingService;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use DomainException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 
 class ChannelManagerService
 {
     public function __construct(
+        private readonly ReservationBookingService $bookingService,
+        private readonly InventoryHorizonService $horizonService,
+        private readonly TenantContext $tenantContext,
         private readonly ChannelAdapterInterface $adapter = new StandardOtaChannelAdapter(),
     ) {}
 
@@ -168,8 +181,12 @@ class ChannelManagerService
     }
 
     /**
-     * Ingest an inbound OTA reservation idempotently, allocate an available physical room,
-     * lock room_nights atomically, and broadcast a live TapeChartUpdated event.
+     * Ingest an inbound OTA reservation idempotently.
+     *
+     * The booking goes through ReservationBookingService, the same path as front-desk
+     * and direct bookings, so room_type_daily_inventory.booked_count, room_nights,
+     * reservation_rooms (status "active") and reservation_guests stay consistent and the
+     * reservation can be checked in, charged by night audit and cancelled normally.
      *
      * @param  array<string, mixed>  $otaBooking
      * @return array<string, mixed>
@@ -185,208 +202,124 @@ class ChannelManagerService
             throw new DomainException('OTA booking payload is missing external_booking_id.');
         }
 
-        $result = DB::transaction(function () use ($property, $connection, $otaBooking, $externalBookingId) {
-            // 1. Idempotency check
-            $existingLog = ChannelSyncLog::withoutGlobalScopes()
-                ->where('tenant_id', $property->tenant_id)
-                ->where('channel_connection_id', $connection->id)
-                ->where('direction', 'pull_reservation')
-                ->where('external_event_id', $externalBookingId)
-                ->lockForUpdate()
-                ->first();
+        $tenant = Tenant::query()->findOrFail($property->tenant_id);
 
-            if ($existingLog) {
-                return [
-                    'idempotent_skip' => true,
-                    'status' => 'already_ingested',
-                    'external_booking_id' => $externalBookingId,
-                ];
-            }
-
-            // 2. Resolve OTA room/rate mapping
-            $extRoomId = (string) ($otaBooking['external_room_id'] ?? '');
-            $extRateId = (string) ($otaBooking['external_rate_id'] ?? '');
-
+        $result = $this->tenantContext->runAs($tenant, function () use ($property, $connection, $otaBooking, $externalBookingId): array {
             $mapping = ChannelRoomMapping::query()
                 ->where('tenant_id', $property->tenant_id)
                 ->where('property_id', $property->id)
                 ->where('channel_connection_id', $connection->id)
-                ->where('external_room_id', $extRoomId)
-                ->where('external_rate_id', $extRateId)
+                ->where('external_room_id', (string) ($otaBooking['external_room_id'] ?? ''))
+                ->where('external_rate_id', (string) ($otaBooking['external_rate_id'] ?? ''))
                 ->where('is_active', true)
                 ->first();
 
             if (! $mapping) {
-                throw new DomainException("Unmapped OTA room/rate ({$extRoomId} / {$extRateId}) for {$connection->channel_code}.");
+                throw new DomainException(sprintf(
+                    'Unmapped OTA room/rate (%s / %s) for %s.',
+                    $otaBooking['external_room_id'] ?? '',
+                    $otaBooking['external_rate_id'] ?? '',
+                    $connection->channel_code
+                ));
             }
 
-            // 3. Expand stay dates [check_in, check_out)
-            $checkIn = (string) $otaBooking['check_in'];
-            $checkOut = (string) $otaBooking['check_out'];
-            $period = CarbonPeriod::create($checkIn, '1 day', $checkOut)->excludeEndDate();
-            $stayDates = [];
-            foreach ($period as $day) {
-                $stayDates[] = $day->toDateString();
-            }
+            $roomType = RoomType::query()
+                ->where('property_id', $property->id)
+                ->findOrFail($mapping->room_type_id);
 
-            if (empty($stayDates)) {
+            $checkIn = CarbonImmutable::parse((string) $otaBooking['check_in'])->startOfDay();
+            $checkOut = CarbonImmutable::parse((string) $otaBooking['check_out'])->startOfDay();
+            if ($checkOut->lte($checkIn)) {
                 throw new DomainException('OTA reservation check-out date must be after check-in date.');
             }
+            $stayDates = $this->horizonService->expandNights($checkIn, $checkOut);
 
-            // 4. Find an available physical room of the mapped room_type with zero conflicts
-            $candidateRooms = DB::table('rooms')
-                ->where('tenant_id', $property->tenant_id)
-                ->where('property_id', $property->id)
-                ->where('room_type_id', $mapping->room_type_id)
-                ->orderBy('room_number')
-                ->lockForUpdate()
-                ->get();
+            $this->ensureInventoryHorizon($property, $roomType, $checkIn, $stayDates);
 
-            $allocatedRoom = null;
-            foreach ($candidateRooms as $candidate) {
-                $hasConflict = DB::table('room_nights')
-                    ->where('room_id', $candidate->id)
-                    ->whereIn('stay_date', $stayDates)
+            return ReadCommittedTransaction::run(function () use (
+                $property,
+                $connection,
+                $otaBooking,
+                $externalBookingId,
+                $roomType,
+                $checkIn,
+                $checkOut,
+                $stayDates
+            ): array {
+                // 1. Idempotency (also guarded by unique channel_sync_idempotency_unique)
+                $alreadyIngested = ChannelSyncLog::query()
+                    ->where('channel_connection_id', $connection->id)
+                    ->where('direction', 'pull_reservation')
+                    ->where('external_event_id', $externalBookingId)
                     ->lockForUpdate()
                     ->exists();
 
-                if (! $hasConflict) {
-                    $allocatedRoom = $candidate;
-                    break;
+                if ($alreadyIngested) {
+                    return [
+                        'idempotent_skip' => true,
+                        'status' => 'already_ingested',
+                        'external_booking_id' => $externalBookingId,
+                    ];
                 }
-            }
 
-            if (! $allocatedRoom) {
-                throw new DomainException("OTA overbooking conflict: no available rooms for {$extRoomId} ({$checkIn} to {$checkOut}).");
-            }
+                // 2. Primary guest
+                $guestData = (array) ($otaBooking['guest'] ?? []);
+                $guest = Guest::create([
+                    'tenant_id' => $property->tenant_id,
+                    'first_name' => (string) ($guestData['first_name'] ?? 'OTA'),
+                    'last_name' => (string) ($guestData['last_name'] ?? 'Guest'),
+                    'email' => $guestData['email'] ?? null,
+                    'phone' => $guestData['phone'] ?? null,
+                ]);
+                if (! empty($guestData['nationality_code'])) {
+                    // nationality_code is not mass-assignable on Guest yet.
+                    $guest->forceFill(['nationality_code' => strtoupper((string) $guestData['nationality_code'])])->save();
+                }
 
-            // 5. Create or insert Guest record (schema-adaptive)
-            $guestData = $otaBooking['guest'] ?? [];
-            $firstName = (string) ($guestData['first_name'] ?? 'OTA');
-            $lastName = (string) ($guestData['last_name'] ?? 'Guest');
-            $guestCols = Schema::getColumnListing('guests');
-            $guestInsert = $this->filterColumns($guestCols, [
-                'tenant_id' => $property->tenant_id,
-                'property_id' => $property->id,
-                'uuid' => (string) Str::uuid(),
-                'full_name' => trim("{$firstName} {$lastName}"),
-                'first_name' => $firstName,
-                'last_name' => $lastName,
-                'email' => $guestData['email'] ?? null,
-                'phone' => $guestData['phone'] ?? null,
-                'nationality_code' => $guestData['nationality_code'] ?? null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            $guestId = DB::table('guests')->insertGetId($guestInsert);
+                // 3. Reserve through the shared booking service, trying active rooms in order
+                [$reservation, $room] = $this->bookFirstAvailableRoom(
+                    $property,
+                    $roomType,
+                    $guest,
+                    $checkIn,
+                    $checkOut,
+                    $stayDates,
+                    $connection->channel_code,
+                    "OTA {$connection->channel_code} booking {$externalBookingId}"
+                );
 
-            // 6. Create Reservation & ReservationRoom records (schema-adaptive)
-            $totalMinor = (int) ($otaBooking['total_minor'] ?? 0);
-            $nightsCount = count($stayDates);
-            $perNightMinor = $nightsCount > 0 ? intdiv($totalMinor, $nightsCount) : 0;
-            $resCode = 'OTA-' . strtoupper($connection->channel_code) . '-' . Str::upper(Str::random(6));
+                $otaCurrency = strtoupper((string) ($otaBooking['currency'] ?? $property->currency_code));
+                if ($otaCurrency === strtoupper((string) $property->currency_code)) {
+                    $reservation->estimated_total_minor = (int) ($otaBooking['total_minor'] ?? $reservation->estimated_total_minor);
+                    $reservation->save();
+                }
 
-            $resCols = Schema::getColumnListing('reservations');
-            $resInsert = $this->filterColumns($resCols, [
-                'tenant_id' => $property->tenant_id,
-                'property_id' => $property->id,
-                'uuid' => (string) Str::uuid(),
-                'confirmation_code' => $resCode,
-                'code' => $resCode,
-                'currency_code' => strtoupper((string) ($otaBooking['currency'] ?? 'IDR')),
-                'booking_code' => $resCode,
-                'reservation_number' => $resCode,
-                'guest_id' => $guestId,
-                'primary_guest_id' => $guestId,
-                'status' => 'confirmed',
-                'source' => $connection->channel_code,
-                'channel' => $connection->channel_code,
-                'external_reference' => $externalBookingId,
-                'check_in' => $checkIn,
-                'check_in_date' => $checkIn,
-                'check_out' => $checkOut,
-                'check_out_date' => $checkOut,
-                'nights' => $nightsCount,
-                'adults' => (int) ($otaBooking['adults'] ?? 2),
-                'children' => (int) ($otaBooking['children'] ?? 0),
-                'currency' => strtoupper((string) ($otaBooking['currency'] ?? 'IDR')),
-                'subtotal_minor' => $totalMinor,
-                'tax_minor' => 0,
-                'total_minor' => $totalMinor,
-                'total_amount_minor' => $totalMinor,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            $reservationId = DB::table('reservations')->insertGetId($resInsert);
+                $reservationRoom = $reservation->reservationRooms->first();
 
-            $resRoomCols = Schema::getColumnListing('reservation_rooms');
-            $resRoomInsert = $this->filterColumns($resRoomCols, [
-                'tenant_id' => $property->tenant_id,
-                'property_id' => $property->id,
-                'reservation_id' => $reservationId,
-                'room_type_id' => $mapping->room_type_id,
-                'room_id' => $allocatedRoom->id,
-                'rate_plan_id' => $mapping->rate_plan_id,
-                'check_in' => $checkIn,
-                'check_in_date' => $checkIn,
-                'check_out' => $checkOut,
-                'check_out_date' => $checkOut,
-                'adults' => (int) ($otaBooking['adults'] ?? 2),
-                'children' => (int) ($otaBooking['children'] ?? 0),
-                'uuid' => (string) Str::uuid(),
-                'rate_per_night_minor' => $perNightMinor,
-                'nightly_rate_minor' => $perNightMinor,
-                'room_rate_minor' => $perNightMinor,
-                'base_rate_minor' => $perNightMinor,
-                'currency_code' => strtoupper((string) ($otaBooking['currency'] ?? 'IDR')),
-                'total_minor' => $totalMinor,
-                'total_amount_minor' => $totalMinor,
-                'status' => 'confirmed',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            $reservationRoomId = DB::table('reservation_rooms')->insertGetId($resRoomInsert);
-
-            // 7. Lock room_nights atomically
-            $now = now();
-            $nightRows = [];
-            foreach ($stayDates as $date) {
-                $nightRows[] = [
+                // 4. Idempotency record
+                ChannelSyncLog::create([
                     'tenant_id' => $property->tenant_id,
                     'property_id' => $property->id,
-                    'room_id' => $allocatedRoom->id,
-                    'stay_date' => $date,
-                    'block_type' => 'reservation',
-                    'reservation_room_id' => $reservationRoomId,
-                    'maintenance_ticket_id' => null,
-                    'created_at' => $now,
-                    'updated_at' => $now,
+                    'channel_connection_id' => $connection->id,
+                    'direction' => 'pull_reservation',
+                    'external_event_id' => $externalBookingId,
+                    'status' => 'success',
+                    'payload_snapshot' => $otaBooking,
+                    'processed_at' => now(),
+                ]);
+
+                return [
+                    'idempotent_skip' => false,
+                    'status' => 'ingested',
+                    'external_booking_id' => $externalBookingId,
+                    'reservation_id' => $reservation->id,
+                    'confirmation_code' => $reservation->confirmation_code,
+                    'reservation_room_id' => $reservationRoom->id,
+                    'room_id' => (int) $room->id,
+                    'room_number' => $room->room_number,
+                    'dates' => $stayDates,
                 ];
-            }
-            DB::table('room_nights')->insert($nightRows);
-
-            // 8. Record idempotency sync log
-            ChannelSyncLog::create([
-                'tenant_id' => $property->tenant_id,
-                'property_id' => $property->id,
-                'channel_connection_id' => $connection->id,
-                'direction' => 'pull_reservation',
-                'external_event_id' => $externalBookingId,
-                'status' => 'success',
-                'payload_snapshot' => $otaBooking,
-                'processed_at' => now(),
-            ]);
-
-            return [
-                'idempotent_skip' => false,
-                'status' => 'ingested',
-                'external_booking_id' => $externalBookingId,
-                'reservation_id' => $reservationId,
-                'reservation_room_id' => $reservationRoomId,
-                'room_id' => (int) $allocatedRoom->id,
-                'room_number' => $allocatedRoom->room_number,
-                'dates' => $stayDates,
-            ];
+            });
         });
 
         if (! $result['idempotent_skip']) {
@@ -405,12 +338,79 @@ class ChannelManagerService
     }
 
     /**
-     * @param  array<int, string>  $columns
-     * @param  array<string, mixed>  $values
-     * @return array<string, mixed>
+     * @param  list<string>  $stayDates
+     * @return array{0: \App\Models\Reservation, 1: Room}
      */
-    private function filterColumns(array $columns, array $values): array
+    private function bookFirstAvailableRoom(
+        Property $property,
+        RoomType $roomType,
+        Guest $guest,
+        CarbonImmutable $checkIn,
+        CarbonImmutable $checkOut,
+        array $stayDates,
+        string $source,
+        string $notes
+    ): array {
+        $candidateRooms = Room::query()
+            ->where('property_id', $property->id)
+            ->where('room_type_id', $roomType->id)
+            ->where('is_active', true)
+            ->whereNotExists(function ($q) use ($stayDates): void {
+                $q->select(DB::raw(1))
+                    ->from('room_nights')
+                    ->whereColumn('room_nights.room_id', 'rooms.id')
+                    ->whereIn('room_nights.stay_date', $stayDates);
+            })
+            ->orderBy('room_number')
+            ->get();
+
+        foreach ($candidateRooms as $room) {
+            try {
+                $reservation = $this->bookingService->createReservation(
+                    property: $property,
+                    primaryGuest: $guest,
+                    checkIn: $checkIn,
+                    checkOut: $checkOut,
+                    roomRequests: [['room_type_id' => $roomType->id, 'room_id' => $room->id]],
+                    source: $source,
+                    notes: $notes,
+                );
+
+                return [$reservation, $room];
+            } catch (BookingConflictException $e) {
+                // Code 409 = this physical room was taken concurrently (room_nights unique key):
+                // try the next room. Anything else (room type sold out) applies to every room.
+                if ($e->getCode() !== 409) {
+                    break;
+                }
+            }
+        }
+
+        throw new DomainException(sprintf(
+            'OTA overbooking conflict: no available %s rooms from %s to %s.',
+            $roomType->code,
+            $checkIn->toDateString(),
+            $checkOut->toDateString()
+        ));
+    }
+
+    /**
+     * @param  list<string>  $stayDates
+     */
+    private function ensureInventoryHorizon(Property $property, RoomType $roomType, CarbonImmutable $checkIn, array $stayDates): void
     {
-        return array_intersect_key($values, array_flip($columns));
+        $existing = RoomTypeDailyInventory::query()
+            ->where('property_id', $property->id)
+            ->where('room_type_id', $roomType->id)
+            ->whereIn('stay_date', $stayDates)
+            ->count();
+
+        if ($existing < count($stayDates)) {
+            $this->horizonService->generateHorizonForRoomType(
+                $roomType,
+                $checkIn,
+                (int) config('kala.inventory_horizon_months', 18)
+            );
+        }
     }
 }
