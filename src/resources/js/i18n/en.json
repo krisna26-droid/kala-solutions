@@ -278,5 +278,34 @@
             "agent": "Travel agent",
             "corporate": "Corporate"
         }
+    },
+    "policy": {
+        "title": "Cancellation Policy",
+        "applies_to_new": "Changes apply to new bookings only. Existing bookings keep the terms they were booked with.",
+        "none_yet": "No policy yet. Without a policy, cancellations and no-shows are not charged.",
+        "name": "Policy name",
+        "description": "Note shown to guests",
+        "non_refundable": "Non-refundable",
+        "free_days": "Free until (days before arrival)",
+        "free_until": "Free cancellation until :days days before arrival",
+        "cancellation_penalty": "Cancellation fee",
+        "no_show_penalty": "No-show fee",
+        "penalty_percent_of_stay": ":percent% of the stay total",
+        "penalty_types": {
+            "none": "No fee",
+            "first_night": "First night rate",
+            "percent": "Percentage of the stay total",
+            "full_stay": "Full stay"
+        },
+        "fee_note": "Fees are based on the booking's room total (before tax) and go to the guest folio. \"First night\" uses the average nightly rate.",
+        "save": "Save Policy",
+        "no_terms": "This booking carries no cancellation policy (made before a policy existed, or from an OTA). No automatic fee.",
+        "no_fee": "No fee under this booking's policy.",
+        "cancellation_fee": "Cancellation fee",
+        "no_show_fee": "No-show fee",
+        "waive_fee": "Waive the fee",
+        "waive_reason": "Reason for waiving the fee",
+        "fee_posted": "Fee to folio",
+        "fee_waived": "Fee waived"
     }
 }

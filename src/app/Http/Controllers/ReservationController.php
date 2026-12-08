@@ -18,6 +18,7 @@ use App\Models\Room;
 use App\Models\RoomNight;
 use App\Models\RoomType;
 use App\Models\User;
+use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReservationBookingService;
 use App\Services\Finance\FolioService;
@@ -395,7 +396,7 @@ class ReservationController extends Controller
     }
 
     /** One place for a reservation: guest, stay, folios, payments and history. Read-only. */
-    public function show(int $reservation): Response
+    public function show(int $reservation, BookingPolicyService $policyService): Response
     {
         $property = Property::activeOrFail();
 
@@ -440,7 +441,7 @@ class ReservationController extends Controller
             'action' => $log->action,
             'actor_name' => $log->actor_id ? ($actorNames[$log->actor_id] ?? null) : null,
             'at' => $log->created_at?->toIso8601String(),
-            'details' => array_intersect_key((array) $log->metadata, array_flip(['reason', 'from', 'to', 'rate_policy'])),
+            'details' => array_intersect_key((array) $log->metadata, array_flip(['reason', 'from', 'to', 'rate_policy', 'fee_minor', 'fee_waived', 'waived_fee_minor'])),
         ]));
 
         return Inertia::render('Reservations/Show', [
@@ -507,6 +508,22 @@ class ReservationController extends Controller
                 'created_at' => $tx->created_at?->toIso8601String(),
             ])->values(),
             'history' => $history->values(),
+            'policy' => is_array($model->policy_snapshot) ? [
+                'name' => $model->policy_snapshot['name'] ?? null,
+                'description' => $model->policy_snapshot['description'] ?? null,
+                'free_cancellation_days' => $model->policy_snapshot['free_cancellation_days'] ?? null,
+                'cancellation_penalty_type' => $model->policy_snapshot['cancellation_penalty_type'] ?? 'none',
+                'cancellation_penalty_percent' => $model->policy_snapshot['cancellation_penalty_percent'] ?? null,
+                'no_show_penalty_type' => $model->policy_snapshot['no_show_penalty_type'] ?? 'none',
+                'no_show_penalty_percent' => $model->policy_snapshot['no_show_penalty_percent'] ?? null,
+            ] : null,
+            'fees' => $model->status === 'confirmed' ? [
+                'cancellation' => array_intersect_key(
+                    $policyService->cancellationFee($model, $this->businessDate($property)),
+                    array_flip(['amount_minor', 'free']),
+                ),
+                'no_show' => ['amount_minor' => $policyService->noShowFee($model)],
+            ] : null,
             'business_date' => $this->businessDate($property)->toDateString(),
             'source_options' => array_values(array_unique(array_merge(Reservation::SOURCE_OPTIONS, [(string) $model->source]))),
             'actions' => [
@@ -520,6 +537,7 @@ class ReservationController extends Controller
                 'can_check_out' => $model->status === 'checked_in',
                 'can_cancel' => $model->status === 'confirmed',
                 'can_no_show' => $model->status === 'confirmed',
+                'can_waive_fee' => $this->canWaiveFees(request()->user()),
             ],
         ]);
     }
@@ -640,23 +658,63 @@ class ReservationController extends Controller
 
     public function cancel(int $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
     {
-        $reservation = Reservation::query()->findOrFail($reservation);
-        try {
-            $frontDesk->cancel($reservation, (int) $request->user()->id, (string) $request->input('reason', 'Staff cancelled'));
-            return back()->with('success', "Reservasi {$reservation->confirmation_code} dibatalkan dan inventaris kamar dilepas.");
-        } catch (\Throwable $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        return $this->closeWithPolicy($reservation, $request, 'cancelled', function (Reservation $model, array $input) use ($frontDesk, $request): string {
+            $frontDesk->cancel($model, (int) $request->user()->id, $input['reason'] ?: 'Staff cancelled', $input['waive_fee'], $input['waive_reason']);
+
+            return "Reservasi {$model->confirmation_code} dibatalkan dan inventaris kamar dilepas.";
+        });
     }
 
     public function noShow(int $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
     {
-        $reservation = Reservation::query()->findOrFail($reservation);
-        try {
-            $frontDesk->markNoShow($reservation, (int) $request->user()->id, (string) $request->input('reason', 'Guest no-show'));
-            return back()->with('success', "Reservasi {$reservation->confirmation_code} ditandai No-Show dan inventaris dilepas.");
-        } catch (\Throwable $e) {
-            return back()->with('error', $e->getMessage());
+        return $this->closeWithPolicy($reservation, $request, 'no_show', function (Reservation $model, array $input) use ($frontDesk, $request): string {
+            $frontDesk->markNoShow($model, (int) $request->user()->id, $input['reason'] ?: 'Guest no-show', $input['waive_fee'], $input['waive_reason']);
+
+            return "Reservasi {$model->confirmation_code} ditandai No-Show dan inventaris dilepas.";
+        });
+    }
+
+    /**
+     * Shared input handling for cancel and no-show. Waiving a policy fee is a finance decision.
+     *
+     * @param  callable(Reservation, array{reason: string, waive_fee: bool, waive_reason: ?string}): string  $close
+     */
+    private function closeWithPolicy(int $reservation, Request $request, string $targetStatus, callable $close): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:250'],
+            'waive_fee' => ['sometimes', 'boolean'],
+            'waive_reason' => ['nullable', 'string', 'max:250'],
+        ]);
+        $waive = (bool) ($data['waive_fee'] ?? false);
+
+        if ($waive) {
+            if (! $this->canWaiveFees($request->user())) {
+                return back()->withErrors(['fee' => 'Hanya peran keuangan (manager, finance, owner) yang dapat membebaskan biaya kebijakan.']);
+            }
+            if (blank($data['waive_reason'] ?? null)) {
+                return back()->withErrors(['waive_reason' => 'Alasan pembebasan biaya wajib diisi.']);
+            }
         }
+
+        try {
+            $message = $close($model, [
+                'reason' => trim((string) ($data['reason'] ?? '')),
+                'waive_fee' => $waive,
+                'waive_reason' => $waive ? trim((string) $data['waive_reason']) : null,
+            ]);
+
+            return back()->with('success', $message);
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['status' => $e->getMessage()]);
+        }
+    }
+
+    private function canWaiveFees(?User $user): bool
+    {
+        return $user !== null && ((bool) $user->is_platform_admin || $user->can('manage_finance'));
     }
 }

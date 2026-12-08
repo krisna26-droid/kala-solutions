@@ -278,5 +278,34 @@
             "agent": "Agen perjalanan",
             "corporate": "Korporat"
         }
+    },
+    "policy": {
+        "title": "Kebijakan Pembatalan",
+        "applies_to_new": "Perubahan hanya berlaku untuk booking baru. Booking yang sudah ada tetap memakai ketentuan saat dipesan.",
+        "none_yet": "Belum ada kebijakan. Tanpa kebijakan, pembatalan dan no-show tidak dikenai biaya.",
+        "name": "Nama kebijakan",
+        "description": "Keterangan untuk tamu",
+        "non_refundable": "Tidak dapat dikembalikan (non-refundable)",
+        "free_days": "Gratis sampai (hari sebelum tiba)",
+        "free_until": "Gratis dibatalkan sampai :days hari sebelum kedatangan",
+        "cancellation_penalty": "Biaya pembatalan",
+        "no_show_penalty": "Biaya no-show",
+        "penalty_percent_of_stay": ":percent% dari total menginap",
+        "penalty_types": {
+            "none": "Tanpa biaya",
+            "first_night": "Tarif malam pertama",
+            "percent": "Persentase dari total menginap",
+            "full_stay": "Seluruh masa menginap"
+        },
+        "fee_note": "Biaya dihitung dari total tarif kamar booking (tanpa pajak) dan masuk ke folio tamu. \"Malam pertama\" memakai rata-rata tarif per malam.",
+        "save": "Simpan Kebijakan",
+        "no_terms": "Booking ini tidak membawa kebijakan pembatalan (dibuat sebelum kebijakan ada, atau dari OTA). Tidak ada biaya otomatis.",
+        "no_fee": "Tidak ada biaya menurut kebijakan booking ini.",
+        "cancellation_fee": "Biaya pembatalan",
+        "no_show_fee": "Biaya no-show",
+        "waive_fee": "Bebaskan biaya",
+        "waive_reason": "Alasan pembebasan biaya",
+        "fee_posted": "Biaya ke folio",
+        "fee_waived": "Biaya dibebaskan"
     }
 }

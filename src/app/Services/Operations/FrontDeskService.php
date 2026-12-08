@@ -11,13 +11,18 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\RoomNight;
 use App\Models\RoomTypeDailyInventory;
+use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReadCommittedTransaction;
 use App\Services\Finance\FolioService;
+use Carbon\CarbonImmutable;
 
 final class FrontDeskService
 {
-    public function __construct(private readonly FolioService $folioService) {}
+    public function __construct(
+        private readonly FolioService $folioService,
+        private readonly BookingPolicyService $policies,
+    ) {}
 
     public function checkIn(Reservation $reservation, int $actorId): Reservation
     {
@@ -125,19 +130,39 @@ final class FrontDeskService
         });
     }
 
-    public function cancel(Reservation $reservation, int $actorId, string $reason = 'Guest requested cancellation'): Reservation
-    {
-        return $this->releaseAndTransition($reservation, 'cancelled', $actorId, $reason);
+    /**
+     * Cancels a confirmed booking and posts the cancellation fee its terms call for,
+     * unless the fee is waived (the caller checks who may waive).
+     */
+    public function cancel(
+        Reservation $reservation,
+        int $actorId,
+        string $reason = 'Guest requested cancellation',
+        bool $waiveFee = false,
+        ?string $waiveReason = null
+    ): Reservation {
+        return $this->releaseAndTransition($reservation, 'cancelled', $actorId, $reason, $waiveFee, $waiveReason);
     }
 
-    public function markNoShow(Reservation $reservation, int $actorId, string $reason = 'Guest did not arrive'): Reservation
-    {
-        return $this->releaseAndTransition($reservation, 'no_show', $actorId, $reason);
+    public function markNoShow(
+        Reservation $reservation,
+        int $actorId,
+        string $reason = 'Guest did not arrive',
+        bool $waiveFee = false,
+        ?string $waiveReason = null
+    ): Reservation {
+        return $this->releaseAndTransition($reservation, 'no_show', $actorId, $reason, $waiveFee, $waiveReason);
     }
 
-    private function releaseAndTransition(Reservation $reservation, string $targetStatus, int $actorId, string $reason): Reservation
-    {
-        return ReadCommittedTransaction::run(function () use ($reservation, $targetStatus, $actorId, $reason): Reservation {
+    private function releaseAndTransition(
+        Reservation $reservation,
+        string $targetStatus,
+        int $actorId,
+        string $reason,
+        bool $waiveFee,
+        ?string $waiveReason
+    ): Reservation {
+        return ReadCommittedTransaction::run(function () use ($reservation, $targetStatus, $actorId, $reason, $waiveFee, $waiveReason): Reservation {
             $locked = Reservation::query()
                 ->with('reservationRooms')
                 ->whereKey($reservation->id)
@@ -179,8 +204,38 @@ final class FrontDeskService
                 }
             }
 
+            $businessDate = CarbonImmutable::parse(Property::query()->whereKey($locked->property_id)->value('current_business_date'));
+            $fee = $targetStatus === 'cancelled'
+                ? $this->policies->cancellationFee($locked, $businessDate)['amount_minor']
+                : $this->policies->noShowFee($locked);
+
             $locked->status = $targetStatus;
             $locked->save();
+
+            $posted = 0;
+            if ($fee > 0 && ! $waiveFee) {
+                $entry = $this->folioService->postPenaltyFee(
+                    $this->folioService->getOrCreatePrimaryFolio($locked),
+                    $targetStatus === 'cancelled' ? 'cancellation_fee' : 'no_show_fee',
+                    $fee,
+                    $businessDate->toDateString(),
+                    ($targetStatus === 'cancelled' ? 'Cancellation fee' : 'No-show fee') . " ({$locked->confirmation_code})",
+                    $actorId,
+                );
+                $posted = $entry ? (int) $entry->amount_minor : 0;
+            }
+
+            $metadata = [
+                'confirmation_code' => $locked->confirmation_code,
+                'reason' => $reason,
+                'policy' => $locked->policy_snapshot['name'] ?? null,
+                'fee_minor' => $posted,
+                'fee_waived' => $waiveFee && $fee > 0,
+            ];
+            if ($waiveFee && $fee > 0) {
+                $metadata['waived_fee_minor'] = $fee;
+                $metadata['waive_reason'] = $waiveReason;
+            }
 
             AuditLog::create([
                 'tenant_id' => $locked->tenant_id,
@@ -188,10 +243,7 @@ final class FrontDeskService
                 'action' => "reservation.{$targetStatus}",
                 'auditable_type' => Reservation::class,
                 'auditable_id' => $locked->id,
-                'metadata' => [
-                    'confirmation_code' => $locked->confirmation_code,
-                    'reason' => $reason,
-                ],
+                'metadata' => $metadata,
             ]);
 
             return $locked->fresh(['reservationRooms']);

@@ -374,6 +374,7 @@ class ChannelManagerService
                     roomRequests: [['room_type_id' => $roomType->id, 'room_id' => $room->id]],
                     source: $source,
                     notes: $notes,
+                    applyPropertyPolicy: false,
                 );
 
                 return [$reservation, $room];

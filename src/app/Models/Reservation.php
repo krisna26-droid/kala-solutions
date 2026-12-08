@@ -27,6 +27,8 @@ class Reservation extends Model
         'estimated_total_minor',
         'source',
         'notes',
+        'booking_policy_id',
+        'policy_snapshot',
     ];
 
     protected $casts = [
@@ -35,6 +37,7 @@ class Reservation extends Model
         'estimated_total_minor' => 'integer',
         'adults' => 'integer',
         'children' => 'integer',
+        'policy_snapshot' => 'array',
     ];
 
     /** Booking sources staff can pick; channel-specific sources (e.g. OTA codes) are kept as-is. */

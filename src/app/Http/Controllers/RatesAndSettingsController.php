@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Exceptions\BookingConflictException;
+use App\Models\AuditLog;
+use App\Models\BookingPolicy;
 use App\Models\Property;
 use App\Models\PropertyPaymentGateway;
 use App\Models\RatePlan;
@@ -336,7 +338,77 @@ class RatesAndSettingsController extends Controller
             ],
             'paymentGateways' => $paymentGateways,
             'staff' => $staff,
+            'bookingPolicy' => BookingPolicy::defaultFor($property)?->only([
+                'name',
+                'description',
+                'free_cancellation_days',
+                'cancellation_penalty_type',
+                'cancellation_penalty_percent',
+                'no_show_penalty_type',
+                'no_show_penalty_percent',
+            ]),
         ]);
+    }
+
+    /**
+     * Creates or updates the property's default cancellation and no-show policy.
+     * Existing bookings keep the terms copied onto them when they were made.
+     */
+    public function saveBookingPolicy(Request $request): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'free_cancellation_days' => ['nullable', 'integer', 'min:0', 'max:365'],
+            'cancellation_penalty_type' => ['required', Rule::in(BookingPolicy::PENALTY_TYPES)],
+            'cancellation_penalty_percent' => ['nullable', 'required_if:cancellation_penalty_type,percent', 'integer', 'min:1', 'max:100'],
+            'no_show_penalty_type' => ['required', Rule::in(BookingPolicy::PENALTY_TYPES)],
+            'no_show_penalty_percent' => ['nullable', 'required_if:no_show_penalty_type,percent', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $attributes = [
+            'name' => trim($data['name']),
+            'description' => filled($data['description'] ?? null) ? trim((string) $data['description']) : null,
+            'free_cancellation_days' => isset($data['free_cancellation_days']) ? (int) $data['free_cancellation_days'] : null,
+            'cancellation_penalty_type' => $data['cancellation_penalty_type'],
+            'cancellation_penalty_percent' => $data['cancellation_penalty_type'] === 'percent' ? (int) $data['cancellation_penalty_percent'] : null,
+            'no_show_penalty_type' => $data['no_show_penalty_type'],
+            'no_show_penalty_percent' => $data['no_show_penalty_type'] === 'percent' ? (int) $data['no_show_penalty_percent'] : null,
+        ];
+
+        $policy = DB::transaction(function () use ($property, $attributes): BookingPolicy {
+            $policy = BookingPolicy::query()
+                ->where('property_id', $property->id)
+                ->where('is_default', true)
+                ->lockForUpdate()
+                ->orderByDesc('id')
+                ->first();
+
+            if ($policy === null) {
+                return BookingPolicy::create($attributes + [
+                    'tenant_id' => $property->tenant_id,
+                    'property_id' => $property->id,
+                    'is_default' => true,
+                ]);
+            }
+
+            $policy->fill($attributes)->save();
+
+            return $policy;
+        });
+
+        AuditLog::create([
+            'tenant_id' => $property->tenant_id,
+            'actor_id' => $request->user()->id,
+            'action' => 'settings.booking_policy_updated',
+            'auditable_type' => BookingPolicy::class,
+            'auditable_id' => $policy->id,
+            'metadata' => ['changed' => array_values(array_diff(array_keys($policy->getChanges() ?: $attributes), ['updated_at', 'created_at']))],
+        ]);
+
+        return back()->with('success', 'Kebijakan pembatalan disimpan. Berlaku untuk booking baru.');
     }
 
     public function updateProperty(Request $request): RedirectResponse

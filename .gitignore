@@ -2,3 +2,7 @@ docker-compose.override.yml
 .env.production
 
 *.zip
+
+# Temporary patch files exchanged during review; never commit them
+_claude_tmp/
+/*.patch
