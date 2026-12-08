@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
+use App\Models\Folio;
 use App\Models\Guest;
+use App\Models\PaymentTransaction;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Models\User;
 use App\Services\Booking\ReservationBookingService;
 use App\Services\Finance\FolioService;
 use App\Services\Operations\FrontDeskService;
@@ -20,6 +24,122 @@ use Inertia\Response;
 
 class ReservationController extends Controller
 {
+    /** One place for a reservation: guest, stay, folios, payments and history. Read-only. */
+    public function show(int $reservation): Response
+    {
+        $property = Property::activeOrFail();
+
+        /** @var Reservation $model */
+        $model = Reservation::query()
+            ->where('property_id', $property->id)
+            ->with(['primaryGuest', 'reservationRooms.room', 'reservationRooms.roomType', 'reservationGuests.guest'])
+            ->findOrFail($reservation);
+
+        $nights = (int) $model->check_in_date->diffInDays($model->check_out_date);
+        $guest = $model->primaryGuest;
+
+        // Existing folios only: viewing a reservation must never create one.
+        $folios = Folio::query()
+            ->where('reservation_id', $model->id)
+            ->where('property_id', $property->id)
+            ->orderBy('id')
+            ->get();
+
+        $payments = $folios->isEmpty() ? collect() : PaymentTransaction::query()
+            ->where('property_id', $property->id)
+            ->whereIn('folio_id', $folios->pluck('id'))
+            ->latest('id')
+            ->get();
+
+        $audit = AuditLog::query()
+            ->where('auditable_type', Reservation::class)
+            ->where('auditable_id', $model->id)
+            ->orderBy('id')
+            ->get();
+        $actorNames = User::query()
+            ->whereIn('id', $audit->pluck('actor_id')->filter()->unique())
+            ->pluck('name', 'id');
+
+        $history = collect([[
+            'action' => 'reservation.created',
+            'actor_name' => null,
+            'at' => $model->created_at?->toIso8601String(),
+            'details' => ['source' => $model->source],
+        ]])->concat($audit->map(fn (AuditLog $log): array => [
+            'action' => $log->action,
+            'actor_name' => $log->actor_id ? ($actorNames[$log->actor_id] ?? null) : null,
+            'at' => $log->created_at?->toIso8601String(),
+            'details' => array_intersect_key((array) $log->metadata, array_flip(['reason'])),
+        ]));
+
+        return Inertia::render('Reservations/Show', [
+            'reservation' => [
+                'id' => $model->id,
+                'confirmation_code' => $model->confirmation_code,
+                'status' => $model->status,
+                'source' => $model->source,
+                'notes' => $model->notes,
+                'check_in_date' => $model->check_in_date->toDateString(),
+                'check_out_date' => $model->check_out_date->toDateString(),
+                'nights' => $nights,
+                'currency_code' => $model->currency_code,
+                'estimated_total_minor' => (int) $model->estimated_total_minor,
+                'created_at' => $model->created_at?->toIso8601String(),
+            ],
+            'guest' => $guest === null ? null : [
+                'id' => $guest->id,
+                'full_name' => trim($guest->first_name . ' ' . $guest->last_name),
+                'email' => $guest->email,
+                'phone' => $guest->phone,
+                'doc_type' => $guest->doc_type,
+                'issuing_country' => $guest->issuing_country,
+                'has_id_document' => filled($guest->id_number_hash) || filled($guest->getRawOriginal('id_number_encrypted')),
+            ],
+            'additional_guests' => $model->reservationGuests
+                ->reject(fn ($rg) => (bool) $rg->is_primary || $rg->guest === null)
+                ->map(fn ($rg): array => ['id' => $rg->guest->id, 'full_name' => trim($rg->guest->first_name . ' ' . $rg->guest->last_name)])
+                ->values(),
+            'rooms' => $model->reservationRooms->map(fn ($rr): array => [
+                'id' => $rr->id,
+                'room_type' => $rr->roomType?->name,
+                'room_number' => $rr->room?->room_number,
+                'status' => $rr->status,
+                'check_in_date' => $rr->check_in_date?->toDateString(),
+                'check_out_date' => $rr->check_out_date?->toDateString(),
+                'nights' => $rr->check_in_date && $rr->check_out_date ? (int) $rr->check_in_date->diffInDays($rr->check_out_date) : 0,
+            ])->values(),
+            'folios' => $folios->map(fn (Folio $folio): array => [
+                'id' => $folio->id,
+                'folio_number' => $folio->folio_number,
+                'status' => $folio->status,
+                'currency_code' => $folio->currency_code,
+                'balance_minor' => $folio->balanceMinor(),
+            ])->values(),
+            'payments' => $payments->map(fn (PaymentTransaction $tx): array => [
+                'id' => $tx->id,
+                'external_reference' => $tx->external_reference,
+                'provider' => $tx->provider,
+                'status' => $tx->status,
+                'purpose' => $tx->purpose,
+                'capture_method' => $tx->capture_method,
+                'currency' => $tx->currency,
+                'amount_minor' => (int) $tx->amount_minor,
+                'authorized_amount_minor' => (int) $tx->authorized_amount_minor,
+                'captured_amount_minor' => (int) $tx->captured_amount_minor,
+                'refunded_amount_minor' => (int) $tx->refunded_amount_minor,
+                'authorization_expires_at' => $tx->authorization_expires_at?->toIso8601String(),
+                'created_at' => $tx->created_at?->toIso8601String(),
+            ])->values(),
+            'history' => $history->values(),
+            'actions' => [
+                'can_check_in' => $model->status === 'confirmed',
+                'can_check_out' => $model->status === 'checked_in',
+                'can_cancel' => $model->status === 'confirmed',
+                'can_no_show' => $model->status === 'confirmed',
+            ],
+        ]);
+    }
+
     public function index(): Response
     {
         $property = Property::activeOrFail();

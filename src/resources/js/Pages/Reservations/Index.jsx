@@ -1,27 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import FormErrors from '../../Components/FormErrors';
+import ReservationStatus from '../../Components/ReservationStatus';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
-
-function ReservationStatus({ status }) {
-    const s = String(status || '').toLowerCase();
-    const map = {
-        checked_in: ['bg-emerald-50 text-emerald-800 border-emerald-200', 'bg-emerald-500'],
-        confirmed: ['bg-sky-50 text-sky-800 border-sky-200', 'bg-sky-500'],
-        checked_out: ['bg-zinc-100 text-zinc-700 border-zinc-200', 'bg-zinc-400'],
-        cancelled: ['bg-rose-50 text-rose-700 border-rose-200', 'bg-rose-500'],
-        no_show: ['bg-amber-50 text-amber-800 border-amber-200', 'bg-amber-500'],
-    };
-    const [cls, dot] = map[s] || ['bg-zinc-100 text-zinc-700 border-zinc-200', 'bg-zinc-400'];
-
-    return (
-        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium capitalize ${cls}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-            {s.replace('_', ' ')}
-        </span>
-    );
-}
 
 export default function ReservationsIndex({ reservations, rooms }) {
     const { t } = useI18n();
@@ -76,7 +58,8 @@ export default function ReservationsIndex({ reservations, rooms }) {
                         </h2>
                         <span className="text-[11px] text-zinc-400">Walk-in / Direct</span>
                     </div>
-                    <form onSubmit={submit} className="space-y-3 text-xs">\n                        <FormErrors errors={errors} />
+                    <form onSubmit={submit} className="space-y-3 text-xs">
+                        <FormErrors errors={errors} />
                         <div className="grid grid-cols-2 gap-2">
                             <div>
                                 <label className="block text-[11px] text-zinc-500 mb-1">First Name</label>
@@ -190,8 +173,10 @@ export default function ReservationsIndex({ reservations, rooms }) {
                                 ) : (
                                     filtered.map((r) => (
                                         <tr key={r.id} className="hover:bg-[#FAFAF8] transition-colors">
-                                            <td className="px-4 py-2.5 font-mono text-[11px] font-medium text-zinc-700 whitespace-nowrap">
-                                                {r.confirmation_code}
+                                            <td className="px-4 py-2.5 font-mono text-[11px] font-medium whitespace-nowrap">
+                                                <Link href={`/reservations/${r.id}`} className="text-zinc-800 underline-offset-2 hover:underline">
+                                                    {r.confirmation_code}
+                                                </Link>
                                             </td>
                                             <td className="px-4 py-2.5">
                                                 <div className="font-medium text-zinc-900">{r.guest_name}</div>
