@@ -3,6 +3,7 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import Modal from '../../Components/Modal';
 import FormErrors from '../../Components/FormErrors';
+import BookingPolicyForm from '../../Components/BookingPolicyForm';
 import { useI18n } from '../../i18n';
 
 const ROLES = [
@@ -13,7 +14,7 @@ const ROLES = [
     { value: 'finance', label: 'Finance' },
 ];
 
-export default function SettingsIndex({ property, paymentGateways = [], staff }) {
+export default function SettingsIndex({ property, paymentGateways = [], staff, bookingPolicy = null }) {
     const { t } = useI18n();
     const { properties = [] } = usePage().props;
     const [showBranchModal, setShowBranchModal] = useState(false);
@@ -168,6 +169,8 @@ export default function SettingsIndex({ property, paymentGateways = [], staff })
                                 {t('settings.save_property')}
                             </button>
                         </form>
+
+                        <BookingPolicyForm policy={bookingPolicy} />
 
                         {/* Per-Property Xendit Gateway Credentials */}
                         <form

@@ -11,12 +11,16 @@ use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\RoomNight;
 use App\Models\RoomTypeDailyInventory;
+use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\ReadCommittedTransaction;
 use Carbon\CarbonImmutable;
 
 final class ManualNightAuditService
 {
-    public function __construct(private readonly FolioService $folioService) {}
+    public function __construct(
+        private readonly FolioService $folioService,
+        private readonly BookingPolicyService $policies,
+    ) {}
 
     /**
      * Execute manual Night Audit for property.current_business_date:
@@ -76,9 +80,36 @@ final class ManualNightAuditService
 
             $noShowCount = 0;
             foreach ($noShows as $res) {
+                $fee = $this->policies->noShowFee($res);
                 $res->status = 'no_show';
                 $res->save();
                 $noShowCount++;
+
+                $posted = $fee > 0
+                    ? $this->folioService->postPenaltyFee(
+                        $this->folioService->getOrCreatePrimaryFolio($res),
+                        'no_show_fee',
+                        $fee,
+                        $bizDate,
+                        "No-show fee ({$res->confirmation_code})",
+                        $userId,
+                    )
+                    : null;
+
+                AuditLog::create([
+                    'tenant_id' => $res->tenant_id,
+                    'actor_id' => $userId,
+                    'action' => 'reservation.no_show',
+                    'auditable_type' => Reservation::class,
+                    'auditable_id' => $res->id,
+                    'metadata' => [
+                        'confirmation_code' => $res->confirmation_code,
+                        'reason' => 'Night audit',
+                        'policy' => $res->policy_snapshot['name'] ?? null,
+                        'fee_minor' => $posted ? (int) $posted->amount_minor : 0,
+                        'fee_waived' => false,
+                    ],
+                ]);
 
                 foreach ($res->reservationRooms as $rr) {
                     if ($rr->status !== 'active') {

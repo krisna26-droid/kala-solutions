@@ -6,6 +6,7 @@ namespace App\Services\Booking;
 
 use App\Exceptions\BookingConflictException;
 use App\Exceptions\BookingHorizonException;
+use App\Models\BookingPolicy;
 use App\Models\DailyRate;
 use App\Models\Guest;
 use App\Models\Property;
@@ -35,7 +36,8 @@ final class ReservationBookingService
         CarbonInterface $checkOut,
         array $roomRequests,
         string $source = 'direct',
-        ?string $notes = null
+        ?string $notes = null,
+        bool $applyPropertyPolicy = true
     ): Reservation {
         if (empty($roomRequests)) {
             throw new \InvalidArgumentException('At least one room request is required.');
@@ -63,7 +65,8 @@ final class ReservationBookingService
             $neededPerType,
             $roomRequests,
             $source,
-            $notes
+            $notes,
+            $applyPropertyPolicy
         ): Reservation {
             $estimatedTotalMinor = 0;
 
@@ -103,7 +106,10 @@ final class ReservationBookingService
                 $estimatedTotalMinor += ($rateSum * $neededQty);
             }
 
-            // 2. Create reservation header + primary guest link
+            // 2. Create reservation header + primary guest link. Direct bookings carry the property's
+            // current terms; channel bookings follow the channel's own policy instead.
+            $policy = $applyPropertyPolicy ? BookingPolicy::defaultFor($property) : null;
+
             $reservation = Reservation::create([
                 'tenant_id' => $property->tenant_id,
                 'property_id' => $property->id,
@@ -116,6 +122,8 @@ final class ReservationBookingService
                 'estimated_total_minor' => $estimatedTotalMinor,
                 'source' => $source,
                 'notes' => $notes,
+                'booking_policy_id' => $policy?->id,
+                'policy_snapshot' => $policy?->toSnapshot(),
             ]);
 
             // 3. Create reservation_rooms + deterministic room_nights rows

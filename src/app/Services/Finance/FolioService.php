@@ -261,6 +261,51 @@ final class FolioService
     }
 
     /**
+     * Post a cancellation or no-show fee. Untaxed room revenue, posted at most once per reservation and type.
+     */
+    public function postPenaltyFee(
+        Folio $folio,
+        string $entryType,
+        int $amountMinor,
+        string $businessDate,
+        string $description,
+        ?int $userId = null
+    ): ?FolioEntry {
+        if (! in_array($entryType, ['cancellation_fee', 'no_show_fee'], true)) {
+            throw new \InvalidArgumentException("Unsupported penalty entry type: {$entryType}");
+        }
+
+        if ($amountMinor <= 0) {
+            return null;
+        }
+
+        $key = "penalty:{$folio->reservation_id}:{$entryType}";
+        if (FolioEntry::query()->where('folio_id', $folio->id)->where('idempotency_key', $key)->exists()) {
+            return null;
+        }
+
+        $entry = FolioEntry::create([
+            'tenant_id' => $folio->tenant_id,
+            'property_id' => $folio->property_id,
+            'folio_id' => $folio->id,
+            'business_date' => $businessDate,
+            'entry_type' => $entryType,
+            'description' => $description,
+            'amount_minor' => $amountMinor,
+            'currency_code' => $folio->currency_code,
+            'idempotency_key' => $key,
+            'posted_by_user_id' => $userId,
+        ]);
+
+        if ($folio->status === 'settled' && $folio->balanceMinor() > 0) {
+            $folio->status = 'open';
+            $folio->save();
+        }
+
+        return $entry;
+    }
+
+    /**
      * Create an additional split folio (e.g. Company / Extras) under the same reservation.
      */
     public function createSplitFolio(Reservation $reservation): Folio

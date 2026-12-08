@@ -23,9 +23,39 @@ function formatDateTime(iso, locale) {
     return new Date(iso).toLocaleString(locale === 'en' ? 'en-GB' : 'id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-function ReasonAction({ labelText, confirmText, url, className, t }) {
+function penaltyText(type, percent, t) {
+    if (type === 'percent') return t('policy.penalty_percent_of_stay').replace(':percent', percent ?? 0);
+    return t(`policy.penalty_types.${type || 'none'}`);
+}
+
+function PolicySummary({ policy, t }) {
+    if (!policy) {
+        return <p className="text-[11px] text-zinc-500">{t('policy.no_terms')}</p>;
+    }
+
+    return (
+        <div className="space-y-1.5 text-xs text-zinc-900">
+            <div className="font-medium">{policy.name}</div>
+            {policy.description && <p className="text-[11px] text-zinc-600">{policy.description}</p>}
+            <div className="text-[11px] text-zinc-600">
+                {policy.free_cancellation_days === null
+                    ? t('policy.non_refundable')
+                    : t('policy.free_until').replace(':days', policy.free_cancellation_days)}
+            </div>
+            <div className="text-[11px] text-zinc-600">
+                {t('policy.cancellation_penalty')}: {penaltyText(policy.cancellation_penalty_type, policy.cancellation_penalty_percent, t)}
+            </div>
+            <div className="text-[11px] text-zinc-600">
+                {t('policy.no_show_penalty')}: {penaltyText(policy.no_show_penalty_type, policy.no_show_penalty_percent, t)}
+            </div>
+        </div>
+    );
+}
+
+/** Cancel or no-show with the policy fee shown up front; finance roles may waive it with a reason. */
+function PolicyAction({ url, labelText, confirmText, feeMinor, feeLabel, canWaive, currency, className, t }) {
     const [open, setOpen] = useState(false);
-    const [reason, setReason] = useState('');
+    const form = useForm({ reason: '', waive_fee: false, waive_reason: '' });
 
     if (!open) {
         return (
@@ -35,25 +65,48 @@ function ReasonAction({ labelText, confirmText, url, className, t }) {
         );
     }
 
+    const submit = (e) => {
+        e.preventDefault();
+        form.post(url, { preserveScroll: true, onSuccess: () => setOpen(false) });
+    };
+
     return (
-        <form
-            className="w-full space-y-2"
-            onSubmit={(e) => {
-                e.preventDefault();
-                router.post(url, { reason }, { preserveScroll: true, onSuccess: () => setOpen(false) });
-            }}
-        >
+        <form className="w-full space-y-2" onSubmit={submit}>
             <p className="text-[11px] text-zinc-600">{confirmText}</p>
+            <div className={`text-[11px] px-2.5 py-1.5 rounded-md border ${feeMinor > 0 ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
+                {feeMinor > 0 ? `${feeLabel}: ${formatMoney(feeMinor, currency)}` : t('policy.no_fee')}
+            </div>
             <input
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
+                value={form.data.reason}
+                onChange={(e) => form.setData('reason', e.target.value)}
                 placeholder={t('reservation_detail.reason_placeholder')}
                 className="w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs focus:outline-none focus:border-zinc-900"
                 maxLength={250}
                 required
             />
+            {feeMinor > 0 && canWaive && (
+                <div className="space-y-1.5">
+                    <label className="flex items-center gap-2 text-[11px] text-zinc-700">
+                        <input type="checkbox" checked={form.data.waive_fee} onChange={(e) => form.setData('waive_fee', e.target.checked)} />
+                        {t('policy.waive_fee')}
+                    </label>
+                    {form.data.waive_fee && (
+                        <input
+                            value={form.data.waive_reason}
+                            onChange={(e) => form.setData('waive_reason', e.target.value)}
+                            placeholder={t('policy.waive_reason')}
+                            className="w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs focus:outline-none focus:border-zinc-900"
+                            maxLength={250}
+                            required
+                        />
+                    )}
+                </div>
+            )}
+            {['fee', 'waive_reason', 'status', 'reason'].map((k) => form.errors[k]).filter(Boolean).slice(0, 1).map((msg) => (
+                <div key={msg} className="text-[11px] text-rose-600" role="alert">{msg}</div>
+            ))}
             <div className="flex gap-2">
-                <button type="submit" className={className}>{labelText}</button>
+                <button type="submit" disabled={form.processing} className={className}>{labelText}</button>
                 <button
                     type="button"
                     onClick={() => setOpen(false)}
@@ -280,7 +333,7 @@ function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
     );
 }
 
-export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options }) {
+export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null }) {
     const [editingDates, setEditingDates] = useState(false);
     const [editingDetails, setEditingDetails] = useState(false);
     const [editingGuest, setEditingGuest] = useState(false);
@@ -582,26 +635,39 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                         </div>
                     </section>
 
+                    <section className={card}>
+                        <h2 className={cardTitle}>{t('policy.title')}</h2>
+                        <PolicySummary policy={policy} t={t} />
+                    </section>
+
                     {(actions.can_cancel || actions.can_no_show) && (
                         <section className={card}>
                             <h2 className={cardTitle}>{t('reservation_detail.other_actions')}</h2>
                             <div className="space-y-3">
                                 {actions.can_no_show && (
-                                    <ReasonAction
+                                    <PolicyAction
                                         t={t}
                                         url={`/reservations/${reservation.id}/no-show`}
                                         labelText={t('reservation_detail.mark_no_show')}
                                         confirmText={t('reservation_detail.confirm_no_show')}
-                                        className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-medium"
+                                        feeMinor={fees?.no_show?.amount_minor ?? 0}
+                                        feeLabel={t('policy.no_show_fee')}
+                                        canWaive={actions.can_waive_fee}
+                                        currency={currency}
+                                        className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-medium disabled:opacity-50"
                                     />
                                 )}
                                 {actions.can_cancel && (
-                                    <ReasonAction
+                                    <PolicyAction
                                         t={t}
                                         url={`/reservations/${reservation.id}/cancel`}
                                         labelText={t('reservation_detail.cancel_reservation')}
                                         confirmText={t('reservation_detail.confirm_cancel')}
-                                        className="px-3 py-1.5 rounded-md bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-medium"
+                                        feeMinor={fees?.cancellation?.amount_minor ?? 0}
+                                        feeLabel={t('policy.cancellation_fee')}
+                                        canWaive={actions.can_waive_fee}
+                                        currency={currency}
+                                        className="px-3 py-1.5 rounded-md bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-medium disabled:opacity-50"
                                     />
                                 )}
                             </div>
@@ -621,6 +687,12 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                         {h.details?.source ? ` · ${h.details.source}` : ''}
                                     </div>
                                     {h.details?.reason && <div className="text-[11px] text-zinc-600 italic">{h.details.reason}</div>}
+                                    {h.details?.fee_minor > 0 && (
+                                        <div className="text-[11px] font-mono text-zinc-600">{t('policy.fee_posted')}: {formatMoney(h.details.fee_minor, currency)}</div>
+                                    )}
+                                    {h.details?.fee_waived && (
+                                        <div className="text-[11px] font-mono text-zinc-600">{t('policy.fee_waived')}: {formatMoney(h.details.waived_fee_minor ?? 0, currency)}</div>
+                                    )}
                                     {h.details?.from?.room_number !== undefined && h.details?.to?.room_number !== undefined && (
                                         <div className="text-[11px] font-mono text-zinc-600">
                                             {h.details.from.room_number ?? '-'} ({h.details.from.room_type}) &rarr; {h.details.to.room_number} ({h.details.to.room_type})

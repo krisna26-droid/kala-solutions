@@ -139,6 +139,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/settings/properties', [RatesAndSettingsController::class, 'storeProperty'])->name('settings.properties.store');
         Route::post('/settings/payment-gateways', [RatesAndSettingsController::class, 'savePaymentGateway'])->name('settings.payment-gateways.save');
         Route::post('/settings/staff', [RatesAndSettingsController::class, 'storeStaff'])->name('settings.staff.store');
+        Route::post('/settings/booking-policy', [RatesAndSettingsController::class, 'saveBookingPolicy'])->name('settings.booking-policy.save');
         Route::post('/settings/staff/{staff}/role', [RatesAndSettingsController::class, 'updateStaffRole'])->name('settings.staff.role');
     });
 });
