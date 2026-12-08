@@ -12,15 +12,20 @@ use App\Models\Guest;
 use App\Models\PaymentTransaction;
 use App\Models\Property;
 use App\Models\Reservation;
+use App\Models\ReservationRoom;
 use App\Models\Room;
+use App\Models\RoomNight;
 use App\Models\RoomType;
 use App\Models\User;
+use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReservationBookingService;
 use App\Services\Finance\FolioService;
 use App\Services\Operations\FrontDeskService;
+use App\Services\Operations\TapeChartService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -92,6 +97,120 @@ class ReservationController extends Controller
         return back()->with('success', "Tanggal reservasi {$model->confirmation_code} diubah menjadi {$newIn->toDateString()} - {$newOut->toDateString()}.");
     }
 
+    /**
+     * Moves one booked room to another free room (C1.2b), within or across room types.
+     * rate_policy "keep" keeps the agreed price (upgrade); "reprice" recalculates from daily rates.
+     * In-house guests can only change room on their arrival day; mid-stay moves need a stay split.
+     */
+    public function moveRoom(int $reservation, int $reservationRoom, Request $request, TapeChartService $tapeChart, ReservationBookingService $booking): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+        /** @var ReservationRoom $roomStay */
+        $roomStay = ReservationRoom::query()
+            ->with(['room', 'roomType'])
+            ->where('reservation_id', $model->id)
+            ->findOrFail($reservationRoom);
+
+        $data = $request->validate([
+            'target_room_id' => ['required', 'integer', 'min:1'],
+            'rate_policy' => ['required', 'in:keep,reprice'],
+        ]);
+        $reject = fn (string $message): RedirectResponse => back()->withErrors(['room' => $message]);
+
+        if (! $this->canMoveRooms($model, $property)) {
+            return $reject($model->status === 'checked_in'
+                ? 'Tamu sudah menginap sejak sebelum hari ini: pindah kamar di tengah masa inap belum didukung.'
+                : 'Hanya reservasi terkonfirmasi atau tamu yang tiba hari ini yang dapat pindah kamar.');
+        }
+
+        $target = Room::query()->with('roomType')->where('property_id', $property->id)->find((int) $data['target_room_id']);
+        if ($target === null) {
+            return $reject('Kamar tujuan tidak ditemukan di properti ini.');
+        }
+
+        if ((int) $roomStay->room_id === (int) $target->id) {
+            return back()->with('success', 'Kamar tidak berubah.');
+        }
+
+        $from = ['room_number' => $roomStay->room?->room_number, 'room_type' => $roomStay->roomType?->name];
+        $previousTotal = (int) $model->estimated_total_minor;
+
+        try {
+            DB::transaction(function () use ($tapeChart, $booking, $property, $roomStay, $target, $model, $data): void {
+                $tapeChart->moveReservationRoom($property, $roomStay->id, $target->id);
+
+                if ($data['rate_policy'] === 'reprice') {
+                    $booking->repriceFromDailyRates($model->refresh());
+                }
+            });
+        } catch (\DomainException|BookingConflictException|BookingHorizonException $e) {
+            return $reject($e->getMessage());
+        }
+
+        $model->refresh();
+
+        AuditLog::create([
+            'tenant_id' => $model->tenant_id,
+            'actor_id' => $request->user()->id,
+            'action' => 'reservation.room_moved',
+            'auditable_type' => Reservation::class,
+            'auditable_id' => $model->id,
+            'metadata' => [
+                'from' => $from,
+                'to' => ['room_number' => $target->room_number, 'room_type' => $target->roomType?->name],
+                'rate_policy' => $data['rate_policy'],
+                'estimated_total_minor' => ['from' => $previousTotal, 'to' => (int) $model->estimated_total_minor],
+            ],
+        ]);
+
+        return back()->with('success', "Reservasi {$model->confirmation_code} dipindah ke kamar {$target->room_number}.");
+    }
+
+    private function canMoveRooms(Reservation $reservation, Property $property): bool
+    {
+        return $reservation->status === 'confirmed'
+            || ($reservation->status === 'checked_in'
+                && CarbonImmutable::parse($reservation->check_in_date)->startOfDay()->equalTo($this->businessDate($property)));
+    }
+
+    /**
+     * Active rooms that are free on every night of the stay (excluding the stay's own room).
+     *
+     * @return list<array{id: int, room_number: string, room_type: string|null, same_type: bool}>
+     */
+    private function moveCandidates(ReservationRoom $roomStay, Property $property): array
+    {
+        $nights = app(InventoryHorizonService::class)->expandNights(
+            CarbonImmutable::parse($roomStay->check_in_date),
+            CarbonImmutable::parse($roomStay->check_out_date),
+        );
+
+        $busy = RoomNight::query()
+            ->where('property_id', $property->id)
+            ->whereIn('stay_date', $nights)
+            ->pluck('room_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->all();
+
+        return Room::query()
+            ->with('roomType')
+            ->where('property_id', $property->id)
+            ->where('is_active', true)
+            ->whereNotIn('id', array_merge($busy, array_filter([(int) $roomStay->room_id])))
+            ->orderBy('room_number')
+            ->get()
+            ->map(fn (Room $room): array => [
+                'id' => $room->id,
+                'room_number' => $room->room_number,
+                'room_type' => $room->roomType?->name,
+                'same_type' => (int) $room->room_type_id === (int) $roomStay->room_type_id,
+            ])
+            ->values()
+            ->all();
+    }
+
     private function businessDate(Property $property): CarbonImmutable
     {
         return $property->current_business_date !== null
@@ -112,6 +231,7 @@ class ReservationController extends Controller
 
         $nights = (int) $model->check_in_date->diffInDays($model->check_out_date);
         $guest = $model->primaryGuest;
+        $canMoveRooms = $this->canMoveRooms($model, $property);
 
         // Existing folios only: viewing a reservation must never create one.
         $folios = Folio::query()
@@ -144,7 +264,7 @@ class ReservationController extends Controller
             'action' => $log->action,
             'actor_name' => $log->actor_id ? ($actorNames[$log->actor_id] ?? null) : null,
             'at' => $log->created_at?->toIso8601String(),
-            'details' => array_intersect_key((array) $log->metadata, array_flip(['reason', 'from', 'to'])),
+            'details' => array_intersect_key((array) $log->metadata, array_flip(['reason', 'from', 'to', 'rate_policy'])),
         ]));
 
         return Inertia::render('Reservations/Show', [
@@ -176,6 +296,7 @@ class ReservationController extends Controller
                 ->values(),
             'rooms' => $model->reservationRooms->map(fn ($rr): array => [
                 'id' => $rr->id,
+                'move_candidates' => $rr->status === 'active' && $canMoveRooms ? $this->moveCandidates($rr, $property) : [],
                 'room_type' => $rr->roomType?->name,
                 'room_number' => $rr->room?->room_number,
                 'status' => $rr->status,
@@ -209,6 +330,7 @@ class ReservationController extends Controller
             'business_date' => $this->businessDate($property)->toDateString(),
             'actions' => [
                 'can_change_dates' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
+                'can_move_rooms' => $canMoveRooms,
                 'can_change_check_in' => $model->status === 'confirmed',
                 'can_check_in' => $model->status === 'confirmed',
                 'can_check_out' => $model->status === 'checked_in',

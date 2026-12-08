@@ -237,11 +237,20 @@
             "checked_out": "Check-out",
             "cancelled": "Dibatalkan",
             "no_show": "Ditandai no-show",
-            "dates_changed": "Tanggal diubah"
+            "dates_changed": "Tanggal diubah",
+            "room_moved": "Pindah kamar"
         },
         "change_dates": "Ubah Tanggal",
         "save_dates": "Simpan Tanggal",
         "in_house_departure_only": "Tamu sudah check-in: hanya tanggal check-out yang dapat diubah.",
-        "reprice_note": "Ketersediaan dicek ulang dan estimasi total dihitung ulang dari tarif harian."
+        "reprice_note": "Ketersediaan dicek ulang dan estimasi total dihitung ulang dari tarif harian.",
+        "move_room": "Pindah Kamar",
+        "target_room": "Kamar tujuan",
+        "other_type": "tipe lain",
+        "rate_keep": "Pertahankan tarif (upgrade)",
+        "rate_reprice": "Hitung ulang dari tarif tipe kamar baru",
+        "no_free_rooms": "Tidak ada kamar kosong untuk seluruh masa inap ini.",
+        "rate_policy_keep": "tarif dipertahankan",
+        "rate_policy_reprice": "tarif dihitung ulang"
     }
 }

@@ -66,6 +66,67 @@ function ReasonAction({ labelText, confirmText, url, className, t }) {
     );
 }
 
+function MoveRoomForm({ reservationId, room, t, onDone }) {
+    const form = useForm({ target_room_id: room.move_candidates[0]?.id ?? '', rate_policy: 'keep' });
+    const target = room.move_candidates.find((c) => String(c.id) === String(form.data.target_room_id));
+    const selectCls =
+        'w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs focus:outline-none focus:border-zinc-900';
+
+    if (room.move_candidates.length === 0) {
+        return (
+            <div className="text-[11px] text-zinc-500 py-2">
+                {t('reservation_detail.no_free_rooms')}{' '}
+                <button type="button" onClick={onDone} className="underline">{t('common.close')}</button>
+            </div>
+        );
+    }
+
+    const submit = (e) => {
+        e.preventDefault();
+        form.post(`/reservations/${reservationId}/rooms/${room.id}/move`, { preserveScroll: true, onSuccess: onDone });
+    };
+
+    return (
+        <form onSubmit={submit} className="py-2 space-y-2">
+            <select
+                value={form.data.target_room_id}
+                onChange={(e) => form.setData('target_room_id', e.target.value)}
+                className={selectCls}
+                aria-label={t('reservation_detail.target_room')}
+            >
+                {room.move_candidates.map((c) => (
+                    <option key={c.id} value={c.id}>
+                        {c.room_number} · {c.room_type}{c.same_type ? '' : ` (${t('reservation_detail.other_type')})`}
+                    </option>
+                ))}
+            </select>
+            {target && !target.same_type && (
+                <div className="flex flex-col gap-1 text-[11px] text-zinc-700">
+                    <label className="inline-flex items-center gap-1.5">
+                        <input type="radio" name={`rate_policy_${room.id}`} checked={form.data.rate_policy === 'keep'} onChange={() => form.setData('rate_policy', 'keep')} />
+                        {t('reservation_detail.rate_keep')}
+                    </label>
+                    <label className="inline-flex items-center gap-1.5">
+                        <input type="radio" name={`rate_policy_${room.id}`} checked={form.data.rate_policy === 'reprice'} onChange={() => form.setData('rate_policy', 'reprice')} />
+                        {t('reservation_detail.rate_reprice')}
+                    </label>
+                </div>
+            )}
+            {(form.errors.room || form.errors.rate_policy || form.errors.target_room_id) && (
+                <div className="text-[11px] text-rose-600" role="alert">{form.errors.room || form.errors.rate_policy || form.errors.target_room_id}</div>
+            )}
+            <div className="flex gap-2">
+                <button type="submit" disabled={form.processing} className="px-2.5 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50">
+                    {t('reservation_detail.move_room')}
+                </button>
+                <button type="button" onClick={onDone} className="px-2.5 py-1 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 text-[11px] font-medium">
+                    {t('common.cancel')}
+                </button>
+            </div>
+        </form>
+    );
+}
+
 function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
     const form = useForm({ check_in_date: reservation.check_in_date, check_out_date: reservation.check_out_date });
     const inputCls =
@@ -126,6 +187,7 @@ function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
 
 export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date }) {
     const [editingDates, setEditingDates] = useState(false);
+    const [movingRoomId, setMovingRoomId] = useState(null);
     const { t, locale } = useI18n();
     const currency = reservation.currency_code || 'IDR';
     const totalBalance = folios.reduce((sum, f) => sum + Number(f.balance_minor || 0), 0);
@@ -212,18 +274,39 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                         <th className="py-2 pr-3 font-medium">{t('reservation_detail.room')}</th>
                                         <th className="py-2 pr-3 font-medium">{t('reservation_detail.dates')}</th>
                                         <th className="py-2 pr-3 font-medium">{t('reservation_detail.nights')}</th>
-                                        <th className="py-2 font-medium">{t('reservation_detail.status')}</th>
+                                        <th className="py-2 pr-3 font-medium">{t('reservation_detail.status')}</th>
+                                        <th className="py-2 font-medium" />
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {rooms.map((room) => (
-                                        <tr key={room.id} className="border-b border-[#F4F2EE] last:border-0">
-                                            <td className="py-2 pr-3 text-zinc-900">{room.room_type}</td>
-                                            <td className="py-2 pr-3 font-mono">{room.room_number ?? t('reservation_detail.unassigned')}</td>
-                                            <td className="py-2 pr-3 font-mono text-zinc-600">{room.check_in_date} &rarr; {room.check_out_date}</td>
-                                            <td className="py-2 pr-3">{room.nights}</td>
-                                            <td className="py-2 capitalize text-zinc-600">{room.status}</td>
-                                        </tr>
+                                        <React.Fragment key={room.id}>
+                                            <tr className="border-b border-[#F4F2EE] last:border-0">
+                                                <td className="py-2 pr-3 text-zinc-900">{room.room_type}</td>
+                                                <td className="py-2 pr-3 font-mono">{room.room_number ?? t('reservation_detail.unassigned')}</td>
+                                                <td className="py-2 pr-3 font-mono text-zinc-600">{room.check_in_date} &rarr; {room.check_out_date}</td>
+                                                <td className="py-2 pr-3">{room.nights}</td>
+                                                <td className="py-2 pr-3 capitalize text-zinc-600">{room.status}</td>
+                                                <td className="py-2 text-right">
+                                                    {actions.can_move_rooms && room.status === 'active' && movingRoomId !== room.id && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setMovingRoomId(room.id)}
+                                                            className="px-2 py-0.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                                        >
+                                                            {t('reservation_detail.move_room')}
+                                                        </button>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                            {movingRoomId === room.id && (
+                                                <tr>
+                                                    <td colSpan="6">
+                                                        <MoveRoomForm reservationId={reservation.id} room={room} t={t} onDone={() => setMovingRoomId(null)} />
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </React.Fragment>
                                     ))}
                                 </tbody>
                             </table>
@@ -365,7 +448,13 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                         {h.details?.source ? ` · ${h.details.source}` : ''}
                                     </div>
                                     {h.details?.reason && <div className="text-[11px] text-zinc-600 italic">{h.details.reason}</div>}
-                                    {h.details?.from && h.details?.to && (
+                                    {h.details?.from?.room_number !== undefined && h.details?.to?.room_number !== undefined && (
+                                        <div className="text-[11px] font-mono text-zinc-600">
+                                            {h.details.from.room_number ?? '-'} ({h.details.from.room_type}) &rarr; {h.details.to.room_number} ({h.details.to.room_type})
+                                            {h.details.rate_policy ? ` · ${t(`reservation_detail.rate_policy_${h.details.rate_policy}`)}` : ''}
+                                        </div>
+                                    )}
+                                    {h.details?.from?.check_in_date && h.details?.to?.check_in_date && (
                                         <div className="text-[11px] font-mono text-zinc-600">
                                             {h.details.from.check_in_date} &rarr; {h.details.from.check_out_date}
                                             {' ⇒ '}

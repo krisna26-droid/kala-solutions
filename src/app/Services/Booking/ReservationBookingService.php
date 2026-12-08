@@ -386,6 +386,32 @@ final class ReservationBookingService
         });
     }
 
+    /** Recomputes the estimated total from the daily rates of every active room's nights. */
+    public function repriceFromDailyRates(Reservation $reservation): Reservation
+    {
+        $total = 0;
+
+        $rooms = ReservationRoom::query()
+            ->where('reservation_id', $reservation->id)
+            ->where('status', 'active')
+            ->get();
+
+        foreach ($rooms as $roomStay) {
+            $total += (int) DailyRate::query()
+                ->where('property_id', $roomStay->property_id)
+                ->where('room_type_id', $roomStay->room_type_id)
+                ->whereIn('stay_date', $this->inventory->expandNights(
+                    CarbonImmutable::parse($roomStay->check_in_date),
+                    CarbonImmutable::parse($roomStay->check_out_date),
+                ))
+                ->sum('rate_minor');
+        }
+
+        $reservation->forceFill(['estimated_total_minor' => $total])->save();
+
+        return $reservation;
+    }
+
     public function extendStay(ReservationRoom $resRoom, CarbonInterface $newCheckOut): ReservationRoom
     {
         $oldOut = CarbonImmutable::parse($resRoom->check_out_date)->startOfDay();

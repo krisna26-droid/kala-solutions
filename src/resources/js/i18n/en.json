@@ -237,11 +237,20 @@
             "checked_out": "Checked out",
             "cancelled": "Cancelled",
             "no_show": "Marked no-show",
-            "dates_changed": "Dates changed"
+            "dates_changed": "Dates changed",
+            "room_moved": "Room moved"
         },
         "change_dates": "Change Dates",
         "save_dates": "Save Dates",
         "in_house_departure_only": "Guest is in-house: only the departure date can change.",
-        "reprice_note": "Availability is re-checked and the estimated total is recalculated from daily rates."
+        "reprice_note": "Availability is re-checked and the estimated total is recalculated from daily rates.",
+        "move_room": "Move Room",
+        "target_room": "Target room",
+        "other_type": "other type",
+        "rate_keep": "Keep the agreed rate (upgrade)",
+        "rate_reprice": "Reprice from the new room type",
+        "no_free_rooms": "No room is free for the whole stay.",
+        "rate_policy_keep": "rate kept",
+        "rate_policy_reprice": "repriced"
     }
 }
