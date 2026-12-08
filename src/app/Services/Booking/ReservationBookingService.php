@@ -248,6 +248,144 @@ final class ReservationBookingService
     /**
      * Extend a reservation room stay to a later check_out_date.
      */
+    /**
+     * Moves, shortens or extends every active room of a reservation to new dates, atomically.
+     *
+     * Only the nights that actually change are touched: dropped nights release inventory and
+     * room blocks, added nights must be available (room-type inventory and, for assigned rooms,
+     * the room itself). The estimated total is recomputed from the daily rates of the new nights.
+     * Policy checks (status, business date) belong to the caller.
+     *
+     * @throws BookingConflictException  when an added night is sold out or the assigned room is taken
+     * @throws BookingHorizonException   when an added night is outside the inventory horizon
+     */
+    public function changeDates(Reservation $reservation, CarbonInterface $checkIn, CarbonInterface $checkOut): Reservation
+    {
+        $newIn = CarbonImmutable::parse($checkIn)->startOfDay();
+        $newOut = CarbonImmutable::parse($checkOut)->startOfDay();
+
+        if (! $newOut->gt($newIn)) {
+            throw new \InvalidArgumentException('Check-out must be after check-in.');
+        }
+
+        $newNights = $this->inventory->expandNights($newIn, $newOut);
+
+        return ReadCommittedTransaction::run(function () use ($reservation, $newIn, $newOut, $newNights): Reservation {
+            /** @var Reservation $locked */
+            $locked = Reservation::query()->whereKey($reservation->id)->lockForUpdate()->firstOrFail();
+
+            $rooms = ReservationRoom::query()
+                ->where('reservation_id', $locked->id)
+                ->where('status', 'active')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($rooms->isEmpty()) {
+                throw new \DomainException('This reservation has no active rooms to move.');
+            }
+
+            // Net change in sold rooms per room type and night.
+            $delta = [];
+            $plans = [];
+            foreach ($rooms as $roomStay) {
+                $oldNights = $this->inventory->expandNights(
+                    CarbonImmutable::parse($roomStay->check_in_date),
+                    CarbonImmutable::parse($roomStay->check_out_date),
+                );
+                $added = array_values(array_diff($newNights, $oldNights));
+                $dropped = array_values(array_diff($oldNights, $newNights));
+                $plans[] = [$roomStay, $added, $dropped];
+
+                foreach ($added as $night) {
+                    $delta[$roomStay->room_type_id][$night] = ($delta[$roomStay->room_type_id][$night] ?? 0) + 1;
+                }
+                foreach ($dropped as $night) {
+                    $delta[$roomStay->room_type_id][$night] = ($delta[$roomStay->room_type_id][$night] ?? 0) - 1;
+                }
+            }
+
+            // Lock inventory in the same global order as createReservation: (room_type_id, stay_date).
+            ksort($delta);
+            foreach ($delta as $roomTypeId => $byNight) {
+                $byNight = array_filter($byNight, static fn (int $change): bool => $change !== 0);
+                if ($byNight === []) {
+                    continue;
+                }
+                ksort($byNight);
+
+                $rows = RoomTypeDailyInventory::query()
+                    ->where('property_id', $locked->property_id)
+                    ->where('room_type_id', $roomTypeId)
+                    ->whereIn('stay_date', array_keys($byNight))
+                    ->orderBy('stay_date')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy(fn ($row) => CarbonImmutable::parse($row->stay_date)->toDateString());
+
+                foreach ($byNight as $night => $change) {
+                    $row = $rows->get($night);
+
+                    if ($row === null) {
+                        if ($change > 0) {
+                            throw new BookingHorizonException("New dates fall outside the booking horizon ({$night}).");
+                        }
+
+                        continue;
+                    }
+
+                    if ($change > 0 && ($row->total_rooms - $row->ooo_rooms - $row->booked_count) < $change) {
+                        throw new BookingConflictException("No availability on {$night}.");
+                    }
+
+                    $row->booked_count = max(0, (int) $row->booked_count + $change);
+                    $row->save();
+                }
+            }
+
+            $estimatedTotal = 0;
+            foreach ($plans as [$roomStay, $added, $dropped]) {
+                if ($roomStay->room_id !== null) {
+                    if ($dropped !== []) {
+                        RoomNight::query()
+                            ->where('reservation_room_id', $roomStay->id)
+                            ->whereIn('stay_date', $dropped)
+                            ->delete();
+                    }
+
+                    // The unique room/night guard turns an occupied room into a BookingConflictException.
+                    foreach ($added as $night) {
+                        RoomNight::create([
+                            'tenant_id' => $roomStay->tenant_id,
+                            'property_id' => $roomStay->property_id,
+                            'room_id' => $roomStay->room_id,
+                            'stay_date' => $night,
+                            'block_type' => 'reservation',
+                            'reservation_room_id' => $roomStay->id,
+                        ]);
+                    }
+                }
+
+                $roomStay->check_in_date = $newIn->toDateString();
+                $roomStay->check_out_date = $newOut->toDateString();
+                $roomStay->save();
+
+                $estimatedTotal += (int) DailyRate::query()
+                    ->where('property_id', $roomStay->property_id)
+                    ->where('room_type_id', $roomStay->room_type_id)
+                    ->whereIn('stay_date', $newNights)
+                    ->sum('rate_minor');
+            }
+
+            $locked->check_in_date = $newIn->toDateString();
+            $locked->check_out_date = $newOut->toDateString();
+            $locked->estimated_total_minor = $estimatedTotal;
+            $locked->save();
+
+            return $locked->fresh();
+        });
+    }
+
     public function extendStay(ReservationRoom $resRoom, CarbonInterface $newCheckOut): ReservationRoom
     {
         $oldOut = CarbonImmutable::parse($resRoom->check_out_date)->startOfDay();

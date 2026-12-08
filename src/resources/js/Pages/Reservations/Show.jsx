@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, router } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import ReservationStatus from '../../Components/ReservationStatus';
 import { formatMoney, useI18n } from '../../i18n';
@@ -66,7 +66,66 @@ function ReasonAction({ labelText, confirmText, url, className, t }) {
     );
 }
 
-export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions }) {
+function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
+    const form = useForm({ check_in_date: reservation.check_in_date, check_out_date: reservation.check_out_date });
+    const inputCls =
+        'w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs font-mono focus:outline-none focus:border-zinc-900 disabled:bg-zinc-50 disabled:text-zinc-500';
+
+    const submit = (e) => {
+        e.preventDefault();
+        form.post(`/reservations/${reservation.id}/dates`, { preserveScroll: true, onSuccess: onDone });
+    };
+
+    return (
+        <form onSubmit={submit} className="mt-4 p-3 rounded-md border border-[#E7E5E0] bg-[#FAFAF8] space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+                <div>
+                    <label htmlFor="change_check_in" className={label}>{t('reservation_detail.check_in')}</label>
+                    <input
+                        id="change_check_in"
+                        type="date"
+                        value={form.data.check_in_date}
+                        min={businessDate}
+                        disabled={!actions.can_change_check_in}
+                        onChange={(e) => form.setData('check_in_date', e.target.value)}
+                        className={inputCls}
+                        required
+                    />
+                </div>
+                <div>
+                    <label htmlFor="change_check_out" className={label}>{t('reservation_detail.check_out')}</label>
+                    <input
+                        id="change_check_out"
+                        type="date"
+                        value={form.data.check_out_date}
+                        min={form.data.check_in_date}
+                        onChange={(e) => form.setData('check_out_date', e.target.value)}
+                        className={inputCls}
+                        required
+                    />
+                </div>
+            </div>
+            {!actions.can_change_check_in && <p className="text-[11px] text-zinc-500">{t('reservation_detail.in_house_departure_only')}</p>}
+            <p className="text-[11px] text-zinc-500">{t('reservation_detail.reprice_note')}</p>
+            {(form.errors.dates || form.errors.check_out_date || form.errors.check_in_date) && (
+                <div className="text-xs text-rose-600" role="alert">
+                    {form.errors.dates || form.errors.check_out_date || form.errors.check_in_date}
+                </div>
+            )}
+            <div className="flex gap-2">
+                <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50">
+                    {t('reservation_detail.save_dates')}
+                </button>
+                <button type="button" onClick={onDone} className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 text-[11px] font-medium">
+                    {t('common.cancel')}
+                </button>
+            </div>
+        </form>
+    );
+}
+
+export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date }) {
+    const [editingDates, setEditingDates] = useState(false);
     const { t, locale } = useI18n();
     const currency = reservation.currency_code || 'IDR';
     const totalBalance = folios.reduce((sum, f) => sum + Number(f.balance_minor || 0), 0);
@@ -109,7 +168,18 @@ export default function ReservationShow({ reservation, guest, additional_guests,
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
                 <div className="xl:col-span-8 space-y-5">
                     <section className={card}>
-                        <h2 className={cardTitle}>{t('reservation_detail.stay')}</h2>
+                        <div className="flex items-center justify-between">
+                            <h2 className={cardTitle}>{t('reservation_detail.stay')}</h2>
+                            {actions.can_change_dates && !editingDates && (
+                                <button
+                                    type="button"
+                                    onClick={() => setEditingDates(true)}
+                                    className="mb-3 px-2.5 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                >
+                                    {t('reservation_detail.change_dates')}
+                                </button>
+                            )}
+                        </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <Field name={t('reservation_detail.check_in')}><span className="font-mono">{reservation.check_in_date}</span></Field>
                             <Field name={t('reservation_detail.check_out')}><span className="font-mono">{reservation.check_out_date}</span></Field>
@@ -118,6 +188,16 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                             <Field name={t('reservation_detail.estimated_total')}>{formatMoney(reservation.estimated_total_minor, currency)}</Field>
                             <Field name={t('reservation_detail.booked_at')}>{formatDateTime(reservation.created_at, locale)}</Field>
                         </div>
+                        {editingDates && (
+                            <ChangeDatesForm
+                                key={`${reservation.check_in_date}-${reservation.check_out_date}`}
+                                reservation={reservation}
+                                actions={actions}
+                                businessDate={business_date}
+                                t={t}
+                                onDone={() => setEditingDates(false)}
+                            />
+                        )}
                         {reservation.notes && (
                             <div className="mt-4 px-3 py-2 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-900 whitespace-pre-line">
                                 <span className="font-semibold">{t('reservation_detail.notes')}:</span> {reservation.notes}
@@ -285,6 +365,13 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                         {h.details?.source ? ` · ${h.details.source}` : ''}
                                     </div>
                                     {h.details?.reason && <div className="text-[11px] text-zinc-600 italic">{h.details.reason}</div>}
+                                    {h.details?.from && h.details?.to && (
+                                        <div className="text-[11px] font-mono text-zinc-600">
+                                            {h.details.from.check_in_date} &rarr; {h.details.from.check_out_date}
+                                            {' ⇒ '}
+                                            {h.details.to.check_in_date} &rarr; {h.details.to.check_out_date}
+                                        </div>
+                                    )}
                                 </li>
                             ))}
                         </ol>

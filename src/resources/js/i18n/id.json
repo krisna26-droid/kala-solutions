@@ -236,7 +236,12 @@
             "checked_in": "Check-in",
             "checked_out": "Check-out",
             "cancelled": "Dibatalkan",
-            "no_show": "Ditandai no-show"
-        }
+            "no_show": "Ditandai no-show",
+            "dates_changed": "Tanggal diubah"
+        },
+        "change_dates": "Ubah Tanggal",
+        "save_dates": "Simpan Tanggal",
+        "in_house_departure_only": "Tamu sudah check-in: hanya tanggal check-out yang dapat diubah.",
+        "reprice_note": "Ketersediaan dicek ulang dan estimasi total dihitung ulang dari tarif harian."
     }
 }
