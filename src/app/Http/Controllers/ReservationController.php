@@ -12,6 +12,7 @@ use App\Models\Guest;
 use App\Models\PaymentTransaction;
 use App\Models\Property;
 use App\Models\Reservation;
+use App\Models\ReservationGuest;
 use App\Models\ReservationRoom;
 use App\Models\Room;
 use App\Models\RoomNight;
@@ -26,6 +27,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -167,6 +169,180 @@ class ReservationController extends Controller
         return back()->with('success', "Reservasi {$model->confirmation_code} dipindah ke kamar {$target->room_number}.");
     }
 
+    /**
+     * Occupancy, source and internal notes (C1.3). Once a stay is closed only the notes can change.
+     */
+    public function updateDetails(int $reservation, Request $request): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
+        $data = $request->validate([
+            'adults' => ['required', 'integer', 'min:1', 'max:20'],
+            'children' => ['required', 'integer', 'min:0', 'max:20'],
+            'source' => ['required', 'string', Rule::in(array_values(array_unique(array_merge(Reservation::SOURCE_OPTIONS, [(string) $model->source]))))],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $data['notes'] = filled($data['notes'] ?? null) ? trim((string) $data['notes']) : null;
+
+        $changes = [];
+        foreach (['adults', 'children', 'source', 'notes'] as $field) {
+            $before = $field === 'adults' || $field === 'children' ? (int) $model->{$field} : $model->{$field};
+            $after = $field === 'adults' || $field === 'children' ? (int) $data[$field] : $data[$field];
+            if ($before !== $after) {
+                // Notes often hold guest-personal details: audit that they changed, not their content.
+                $changes[$field] = $field === 'notes' ? ['changed' => true] : ['from' => $before, 'to' => $after];
+            }
+        }
+
+        if ($changes === []) {
+            return back()->with('success', 'Tidak ada perubahan.');
+        }
+
+        if (! in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true) && array_diff(array_keys($changes), ['notes']) !== []) {
+            return back()->withErrors(['details' => 'Reservasi ini sudah ditutup: hanya catatan yang dapat diubah.']);
+        }
+
+        if (isset($changes['adults']) || isset($changes['children'])) {
+            $capacity = (int) ReservationRoom::query()
+                ->where('reservation_id', $model->id)
+                ->where('status', 'active')
+                ->join('room_types', 'room_types.id', '=', 'reservation_rooms.room_type_id')
+                ->sum('room_types.max_occupancy');
+
+            if ($capacity > 0 && ((int) $data['adults'] + (int) $data['children']) > $capacity) {
+                return back()->withErrors(['adults' => "Jumlah tamu melebihi kapasitas kamar ({$capacity} orang)."]);
+            }
+        }
+
+        $model->forceFill([
+            'adults' => (int) $data['adults'],
+            'children' => (int) $data['children'],
+            'source' => $data['source'],
+            'notes' => $data['notes'],
+        ])->save();
+
+        $this->auditReservation($model, $request, 'reservation.details_updated', ['changes' => $changes]);
+
+        return back()->with('success', 'Detail reservasi diperbarui.');
+    }
+
+    /** Corrects the primary guest's name and contact. Audit records which fields changed, never their values. */
+    public function updatePrimaryGuest(int $reservation, Request $request): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
+        if (! in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true)) {
+            return back()->withErrors(['guests' => 'Data tamu hanya dapat diubah pada reservasi terkonfirmasi atau in-house.']);
+        }
+
+        $data = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'email' => ['nullable', 'email', 'max:160'],
+            'phone' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        $guest = Guest::query()->findOrFail($model->primary_guest_id);
+        $changed = [];
+        foreach (['first_name', 'last_name', 'email', 'phone'] as $field) {
+            $value = filled($data[$field] ?? null) ? trim((string) $data[$field]) : null;
+            if ($guest->{$field} !== $value) {
+                $changed[] = $field;
+                $guest->{$field} = $value;
+            }
+        }
+
+        if ($changed === []) {
+            return back()->with('success', 'Tidak ada perubahan.');
+        }
+
+        $guest->save();
+        $this->auditReservation($model, $request, 'reservation.guest_updated', ['guest_id' => $guest->id, 'fields' => $changed]);
+
+        return back()->with('success', 'Data tamu diperbarui.');
+    }
+
+    public function addGuest(int $reservation, Request $request): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
+        if (! in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true)) {
+            return back()->withErrors(['guests' => 'Tamu hanya dapat ditambahkan pada reservasi terkonfirmasi atau in-house.']);
+        }
+
+        $data = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'email' => ['nullable', 'email', 'max:160'],
+            'phone' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        $guest = DB::transaction(function () use ($model, $data): Guest {
+            $guest = Guest::create([
+                'tenant_id' => $model->tenant_id,
+                'first_name' => trim($data['first_name']),
+                'last_name' => trim($data['last_name']),
+                'email' => filled($data['email'] ?? null) ? trim((string) $data['email']) : null,
+                'phone' => filled($data['phone'] ?? null) ? trim((string) $data['phone']) : null,
+            ]);
+
+            ReservationGuest::create([
+                'tenant_id' => $model->tenant_id,
+                'reservation_id' => $model->id,
+                'reservation_room_id' => ReservationRoom::query()
+                    ->where('reservation_id', $model->id)
+                    ->where('status', 'active')
+                    ->orderBy('id')
+                    ->value('id'),
+                'guest_id' => $guest->id,
+                'is_primary' => false,
+            ]);
+
+            return $guest;
+        });
+
+        $this->auditReservation($model, $request, 'reservation.guest_added', ['guest_id' => $guest->id]);
+
+        return back()->with('success', 'Tamu pendamping ditambahkan.');
+    }
+
+    /** Detaches an accompanying guest; the guest profile itself is kept. */
+    public function removeGuest(int $reservation, int $guest, Request $request): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+        $link = ReservationGuest::query()->where('reservation_id', $model->id)->where('guest_id', $guest)->firstOrFail();
+
+        if (! in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true)) {
+            return back()->withErrors(['guests' => 'Tamu hanya dapat diubah pada reservasi terkonfirmasi atau in-house.']);
+        }
+
+        if ($link->is_primary || (int) $model->primary_guest_id === $guest) {
+            return back()->withErrors(['guests' => 'Tamu utama tidak dapat dihapus dari reservasi.']);
+        }
+
+        $link->delete();
+        $this->auditReservation($model, $request, 'reservation.guest_removed', ['guest_id' => $guest]);
+
+        return back()->with('success', 'Tamu pendamping dihapus dari reservasi.');
+    }
+
+    /** @param  array<string, mixed>  $metadata */
+    private function auditReservation(Reservation $reservation, Request $request, string $action, array $metadata): void
+    {
+        AuditLog::create([
+            'tenant_id' => $reservation->tenant_id,
+            'actor_id' => $request->user()->id,
+            'action' => $action,
+            'auditable_type' => Reservation::class,
+            'auditable_id' => $reservation->id,
+            'metadata' => $metadata,
+        ]);
+    }
+
     private function canMoveRooms(Reservation $reservation, Property $property): bool
     {
         return $reservation->status === 'confirmed'
@@ -277,6 +453,8 @@ class ReservationController extends Controller
                 'check_in_date' => $model->check_in_date->toDateString(),
                 'check_out_date' => $model->check_out_date->toDateString(),
                 'nights' => $nights,
+                'adults' => (int) $model->adults,
+                'children' => (int) $model->children,
                 'currency_code' => $model->currency_code,
                 'estimated_total_minor' => (int) $model->estimated_total_minor,
                 'created_at' => $model->created_at?->toIso8601String(),
@@ -284,6 +462,8 @@ class ReservationController extends Controller
             'guest' => $guest === null ? null : [
                 'id' => $guest->id,
                 'full_name' => trim($guest->first_name . ' ' . $guest->last_name),
+                'first_name' => $guest->first_name,
+                'last_name' => $guest->last_name,
                 'email' => $guest->email,
                 'phone' => $guest->phone,
                 'doc_type' => $guest->doc_type,
@@ -328,9 +508,13 @@ class ReservationController extends Controller
             ])->values(),
             'history' => $history->values(),
             'business_date' => $this->businessDate($property)->toDateString(),
+            'source_options' => array_values(array_unique(array_merge(Reservation::SOURCE_OPTIONS, [(string) $model->source]))),
             'actions' => [
                 'can_change_dates' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
                 'can_move_rooms' => $canMoveRooms,
+                'can_edit_details' => true,
+                'can_edit_occupancy' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
+                'can_edit_guests' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
                 'can_change_check_in' => $model->status === 'confirmed',
                 'can_check_in' => $model->status === 'confirmed',
                 'can_check_out' => $model->status === 'checked_in',

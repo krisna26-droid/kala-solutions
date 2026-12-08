@@ -238,7 +238,11 @@
             "cancelled": "Cancelled",
             "no_show": "Marked no-show",
             "dates_changed": "Dates changed",
-            "room_moved": "Room moved"
+            "room_moved": "Room moved",
+            "details_updated": "Details updated",
+            "guest_updated": "Guest details updated",
+            "guest_added": "Accompanying guest added",
+            "guest_removed": "Accompanying guest removed"
         },
         "change_dates": "Change Dates",
         "save_dates": "Save Dates",
@@ -251,6 +255,28 @@
         "rate_reprice": "Reprice from the new room type",
         "no_free_rooms": "No room is free for the whole stay.",
         "rate_policy_keep": "rate kept",
-        "rate_policy_reprice": "repriced"
+        "rate_policy_reprice": "repriced",
+        "adults": "Adults",
+        "children": "Children",
+        "occupancy": "Guests",
+        "edit_details": "Edit Details",
+        "save": "Save",
+        "closed_notes_only": "This reservation is closed: only notes can change.",
+        "edit": "Edit",
+        "first_name": "First name",
+        "last_name": "Last name",
+        "remove": "Remove",
+        "add_guest": "Add Guest",
+        "no_additional_guests": "No accompanying guests yet.",
+        "sources": {
+            "direct": "Direct",
+            "walk_in": "Walk-in",
+            "phone": "Phone",
+            "email": "Email",
+            "website": "Website",
+            "ota": "OTA",
+            "agent": "Travel agent",
+            "corporate": "Corporate"
+        }
     }
 }

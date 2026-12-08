@@ -66,6 +66,101 @@ function ReasonAction({ labelText, confirmText, url, className, t }) {
     );
 }
 
+const inputBase =
+    'w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs focus:outline-none focus:border-zinc-900 disabled:bg-zinc-50 disabled:text-zinc-500';
+const primaryBtn = 'px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50';
+const secondaryBtn = 'px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium';
+
+function FirstError({ errors, keys }) {
+    const message = keys.map((k) => errors[k]).find(Boolean);
+    return message ? <div className="text-[11px] text-rose-600" role="alert">{message}</div> : null;
+}
+
+function DetailsForm({ reservation, sourceOptions, canEditOccupancy, t, onDone }) {
+    const form = useForm({
+        adults: reservation.adults,
+        children: reservation.children,
+        source: reservation.source,
+        notes: reservation.notes ?? '',
+    });
+
+    const submit = (e) => {
+        e.preventDefault();
+        form.post(`/reservations/${reservation.id}/details`, { preserveScroll: true, onSuccess: onDone });
+    };
+
+    return (
+        <form onSubmit={submit} className="mt-4 p-3 rounded-md border border-[#E7E5E0] bg-[#FAFAF8] space-y-3">
+            <div className="grid grid-cols-3 gap-3">
+                <div>
+                    <label htmlFor="adults" className={label}>{t('reservation_detail.adults')}</label>
+                    <input id="adults" type="number" min="1" max="20" value={form.data.adults} disabled={!canEditOccupancy}
+                        onChange={(e) => form.setData('adults', e.target.value)} className={inputBase} required />
+                </div>
+                <div>
+                    <label htmlFor="children" className={label}>{t('reservation_detail.children')}</label>
+                    <input id="children" type="number" min="0" max="20" value={form.data.children} disabled={!canEditOccupancy}
+                        onChange={(e) => form.setData('children', e.target.value)} className={inputBase} required />
+                </div>
+                <div>
+                    <label htmlFor="source" className={label}>{t('reservation_detail.source')}</label>
+                    <select id="source" value={form.data.source} disabled={!canEditOccupancy}
+                        onChange={(e) => form.setData('source', e.target.value)} className={inputBase}>
+                        {sourceOptions.map((option) => (
+                            <option key={option} value={option}>{t(`reservation_detail.sources.${option}`) === `reservation_detail.sources.${option}` ? option : t(`reservation_detail.sources.${option}`)}</option>
+                        ))}
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label htmlFor="notes" className={label}>{t('reservation_detail.notes')}</label>
+                <textarea id="notes" rows={3} maxLength={2000} value={form.data.notes}
+                    onChange={(e) => form.setData('notes', e.target.value)} className={inputBase} />
+            </div>
+            {!canEditOccupancy && <p className="text-[11px] text-zinc-500">{t('reservation_detail.closed_notes_only')}</p>}
+            <FirstError errors={form.errors} keys={['details', 'adults', 'children', 'source', 'notes']} />
+            <div className="flex gap-2">
+                <button type="submit" disabled={form.processing} className={primaryBtn}>{t('reservation_detail.save')}</button>
+                <button type="button" onClick={onDone} className={secondaryBtn}>{t('common.cancel')}</button>
+            </div>
+        </form>
+    );
+}
+
+function GuestForm({ url, initial, submitLabel, t, onDone }) {
+    const form = useForm({
+        first_name: initial.first_name ?? '',
+        last_name: initial.last_name ?? '',
+        email: initial.email ?? '',
+        phone: initial.phone ?? '',
+    });
+
+    const submit = (e) => {
+        e.preventDefault();
+        form.post(url, { preserveScroll: true, onSuccess: () => { form.reset(); onDone(); } });
+    };
+
+    return (
+        <form onSubmit={submit} className="space-y-2 p-3 rounded-md border border-[#E7E5E0] bg-[#FAFAF8]">
+            <div className="grid grid-cols-2 gap-2">
+                <input aria-label={t('reservation_detail.first_name')} placeholder={t('reservation_detail.first_name')} value={form.data.first_name}
+                    onChange={(e) => form.setData('first_name', e.target.value)} className={inputBase} required maxLength={100} />
+                <input aria-label={t('reservation_detail.last_name')} placeholder={t('reservation_detail.last_name')} value={form.data.last_name}
+                    onChange={(e) => form.setData('last_name', e.target.value)} className={inputBase} required maxLength={100} />
+            </div>
+            <input type="email" aria-label={t('reservation_detail.email')} placeholder={t('reservation_detail.email')} value={form.data.email}
+                onChange={(e) => form.setData('email', e.target.value)} className={inputBase} maxLength={160} />
+            <input aria-label={t('reservation_detail.phone')} placeholder={t('reservation_detail.phone')} value={form.data.phone}
+                onChange={(e) => form.setData('phone', e.target.value)} className={inputBase} maxLength={40} />
+            <FirstError errors={form.errors} keys={['guests', 'first_name', 'last_name', 'email', 'phone']} />
+            <div className="flex gap-2">
+                <button type="submit" disabled={form.processing} className={primaryBtn}>{submitLabel}</button>
+                <button type="button" onClick={onDone} className={secondaryBtn}>{t('common.cancel')}</button>
+            </div>
+        </form>
+    );
+}
+
 function MoveRoomForm({ reservationId, room, t, onDone }) {
     const form = useForm({ target_room_id: room.move_candidates[0]?.id ?? '', rate_policy: 'keep' });
     const target = room.move_candidates.find((c) => String(c.id) === String(form.data.target_room_id));
@@ -185,8 +280,11 @@ function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
     );
 }
 
-export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date }) {
+export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options }) {
     const [editingDates, setEditingDates] = useState(false);
+    const [editingDetails, setEditingDetails] = useState(false);
+    const [editingGuest, setEditingGuest] = useState(false);
+    const [addingGuest, setAddingGuest] = useState(false);
     const [movingRoomId, setMovingRoomId] = useState(null);
     const { t, locale } = useI18n();
     const currency = reservation.currency_code || 'IDR';
@@ -232,6 +330,16 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                     <section className={card}>
                         <div className="flex items-center justify-between">
                             <h2 className={cardTitle}>{t('reservation_detail.stay')}</h2>
+                            <div className="flex gap-2">
+                            {actions.can_edit_details && !editingDetails && (
+                                <button
+                                    type="button"
+                                    onClick={() => setEditingDetails(true)}
+                                    className="mb-3 px-2.5 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                >
+                                    {t('reservation_detail.edit_details')}
+                                </button>
+                            )}
                             {actions.can_change_dates && !editingDates && (
                                 <button
                                     type="button"
@@ -241,15 +349,28 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                     {t('reservation_detail.change_dates')}
                                 </button>
                             )}
+                            </div>
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <Field name={t('reservation_detail.check_in')}><span className="font-mono">{reservation.check_in_date}</span></Field>
                             <Field name={t('reservation_detail.check_out')}><span className="font-mono">{reservation.check_out_date}</span></Field>
                             <Field name={t('reservation_detail.nights')}>{reservation.nights}</Field>
-                            <Field name={t('reservation_detail.source')}><span className="capitalize">{reservation.source}</span></Field>
+                            <Field name={t('reservation_detail.source')}><span className="capitalize">{String(reservation.source).replace(/_/g, ' ')}</span></Field>
+                            <Field name={t('reservation_detail.occupancy')}>
+                                {reservation.adults} {t('reservation_detail.adults').toLowerCase()} · {reservation.children} {t('reservation_detail.children').toLowerCase()}
+                            </Field>
                             <Field name={t('reservation_detail.estimated_total')}>{formatMoney(reservation.estimated_total_minor, currency)}</Field>
                             <Field name={t('reservation_detail.booked_at')}>{formatDateTime(reservation.created_at, locale)}</Field>
                         </div>
+                        {editingDetails && (
+                            <DetailsForm
+                                reservation={reservation}
+                                sourceOptions={source_options}
+                                canEditOccupancy={actions.can_edit_occupancy}
+                                t={t}
+                                onDone={() => setEditingDetails(false)}
+                            />
+                        )}
                         {editingDates && (
                             <ChangeDatesForm
                                 key={`${reservation.check_in_date}-${reservation.check_out_date}`}
@@ -380,8 +501,24 @@ export default function ReservationShow({ reservation, guest, additional_guests,
 
                 <div className="xl:col-span-4 space-y-5">
                     <section className={card}>
-                        <h2 className={cardTitle}>{t('reservation_detail.guest')}</h2>
-                        {guest ? (
+                        <div className="flex items-center justify-between">
+                            <h2 className={cardTitle}>{t('reservation_detail.guest')}</h2>
+                            {guest && actions.can_edit_guests && !editingGuest && (
+                                <button type="button" onClick={() => setEditingGuest(true)} className="mb-3 text-[11px] text-zinc-600 hover:text-zinc-900 underline underline-offset-2">
+                                    {t('reservation_detail.edit')}
+                                </button>
+                            )}
+                        </div>
+                        {guest && editingGuest && (
+                            <GuestForm
+                                url={`/reservations/${reservation.id}/guest`}
+                                initial={guest}
+                                submitLabel={t('reservation_detail.save')}
+                                t={t}
+                                onDone={() => setEditingGuest(false)}
+                            />
+                        )}
+                        {guest && !editingGuest ? (
                             <div className="space-y-3">
                                 <div className="text-sm font-semibold text-zinc-900">{guest.full_name}</div>
                                 <Field name={t('reservation_detail.email')}>{guest.email}</Field>
@@ -391,15 +528,51 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                         ? `${String(guest.doc_type || '').toUpperCase()} ${guest.issuing_country ? `(${guest.issuing_country})` : ''}`
                                         : t('reservation_detail.no_id_document')}
                                 </Field>
-                                {additional_guests.length > 0 && (
-                                    <Field name={t('reservation_detail.additional_guests')}>
-                                        {additional_guests.map((g) => g.full_name).join(', ')}
-                                    </Field>
-                                )}
                             </div>
                         ) : (
-                            <p className="text-xs text-zinc-500">-</p>
+                            !guest && <p className="text-xs text-zinc-500">-</p>
                         )}
+
+                        <div className="mt-4 pt-3 border-t border-[#F4F2EE]">
+                            <div className={label}>{t('reservation_detail.additional_guests')}</div>
+                            {additional_guests.length === 0 ? (
+                                <p className="text-[11px] text-zinc-400 mt-1">{t('reservation_detail.no_additional_guests')}</p>
+                            ) : (
+                                <ul className="mt-1 space-y-1">
+                                    {additional_guests.map((g) => (
+                                        <li key={g.id} className="flex items-center justify-between text-xs text-zinc-900">
+                                            <span>{g.full_name}</span>
+                                            {actions.can_edit_guests && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => router.post(`/reservations/${reservation.id}/guests/${g.id}/remove`, {}, { preserveScroll: true })}
+                                                    className="text-[11px] text-rose-700 hover:underline"
+                                                >
+                                                    {t('reservation_detail.remove')}
+                                                </button>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                            {actions.can_edit_guests && (
+                                addingGuest ? (
+                                    <div className="mt-2">
+                                        <GuestForm
+                                            url={`/reservations/${reservation.id}/guests`}
+                                            initial={{}}
+                                            submitLabel={t('reservation_detail.add_guest')}
+                                            t={t}
+                                            onDone={() => setAddingGuest(false)}
+                                        />
+                                    </div>
+                                ) : (
+                                    <button type="button" onClick={() => setAddingGuest(true)} className="mt-2 text-[11px] text-zinc-700 hover:text-zinc-900 underline underline-offset-2">
+                                        + {t('reservation_detail.add_guest')}
+                                    </button>
+                                )
+                            )}
+                        </div>
                     </section>
 
                     <section className={card}>

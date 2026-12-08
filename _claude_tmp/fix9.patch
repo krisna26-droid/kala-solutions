@@ -1,0 +1,157 @@
+diff --git a/src/app/Http/Controllers/Admin/PlatformAdminController.php b/src/app/Http/Controllers/Admin/PlatformAdminController.php
+index 7648876..53c551f 100644
+--- a/src/app/Http/Controllers/Admin/PlatformAdminController.php
++++ b/src/app/Http/Controllers/Admin/PlatformAdminController.php
+@@ -150,6 +150,17 @@ public function impersonate(Request $request, int $tenant): RedirectResponse
+ 
+     public function stopImpersonating(Request $request): RedirectResponse
+     {
++        $tenantId = $request->session()->get('impersonating_tenant_id');
++
++        if ($tenantId !== null && Tenant::query()->whereKey($tenantId)->exists()) {
++            AuditLog::withoutGlobalScopes()->create([
++                'tenant_id' => (int) $tenantId,
++                'actor_id' => $request->user()->id,
++                'impersonator_id' => $request->user()->id,
++                'action' => 'platform.impersonation.ended',
++            ]);
++        }
++
+         $request->session()->forget(['impersonating_tenant_id', 'active_property_id']);
+ 
+         return redirect('/admin')->with('success', 'Returned to Platform Super Admin portal.');
+diff --git a/src/app/Http/Middleware/EnforceReadOnlyImpersonation.php b/src/app/Http/Middleware/EnforceReadOnlyImpersonation.php
+new file mode 100644
+index 0000000..c888466
+--- /dev/null
++++ b/src/app/Http/Middleware/EnforceReadOnlyImpersonation.php
+@@ -0,0 +1,98 @@
++<?php
++
++declare(strict_types=1);
++
++namespace App\Http\Middleware;
++
++use Closure;
++use Illuminate\Http\Request;
++use Illuminate\Support\Facades\Log;
++use Symfony\Component\HttpFoundation\Response;
++
++/**
++ * ADR-0003: platform-admin impersonation is read-only.
++ *
++ * While an admin is impersonating a tenant, every state-changing request is refused,
++ * except leaving the impersonation, logging out and UI preferences. Guest PII exports
++ * are refused even though they are GET requests.
++ */
++final class EnforceReadOnlyImpersonation
++{
++    /** Route names that stay writable while impersonating. */
++    private const ALLOWED_WRITE_ROUTES = [
++        'logout',
++        'locale.update',
++        'properties.switch',
++    ];
++
++    /** Route-name prefixes that stay writable (the platform admin portal itself). */
++    private const ALLOWED_WRITE_PREFIXES = ['admin.'];
++
++    /** Read routes that export guest PII. */
++    private const BLOCKED_READ_ROUTES = [
++        'guests.documents.download',
++        'compliance.apoa.download',
++    ];
++
++    public function handle(Request $request, Closure $next): Response
++    {
++        if (! $this->isImpersonating($request)) {
++            return $next($request);
++        }
++
++        $routeName = (string) ($request->route()?->getName() ?? '');
++
++        if (in_array($routeName, self::BLOCKED_READ_ROUTES, true)) {
++            $this->logBlocked($request, $routeName);
++            abort(403, 'Guest personal data cannot be exported while impersonating a tenant.');
++        }
++
++        if ($request->isMethodSafe() || $this->isAllowedWrite($routeName)) {
++            return $next($request);
++        }
++
++        $this->logBlocked($request, $routeName);
++        $message = 'Mode impersonation bersifat read-only: perubahan data tenant tidak diizinkan.';
++
++        if ($request->expectsJson()) {
++            return response()->json(['message' => $message], 403);
++        }
++
++        return back()->with('error', $message);
++    }
++
++    private function isImpersonating(Request $request): bool
++    {
++        $user = $request->user();
++
++        return $user !== null
++            && (bool) $user->is_platform_admin
++            && $request->hasSession()
++            && $request->session()->has('impersonating_tenant_id');
++    }
++
++    private function isAllowedWrite(string $routeName): bool
++    {
++        if (in_array($routeName, self::ALLOWED_WRITE_ROUTES, true)) {
++            return true;
++        }
++
++        foreach (self::ALLOWED_WRITE_PREFIXES as $prefix) {
++            if (str_starts_with($routeName, $prefix)) {
++                return true;
++            }
++        }
++
++        return false;
++    }
++
++    private function logBlocked(Request $request, string $routeName): void
++    {
++        Log::warning('Blocked request during read-only impersonation.', [
++            'admin_id' => $request->user()?->id,
++            'tenant_id' => $request->session()->get('impersonating_tenant_id'),
++            'method' => $request->method(),
++            'route' => $routeName,
++        ]);
++    }
++}
+diff --git a/src/bootstrap/app.php b/src/bootstrap/app.php
+index 1d0e18f..ce64186 100644
+--- a/src/bootstrap/app.php
++++ b/src/bootstrap/app.php
+@@ -1,5 +1,6 @@
+ <?php
+ 
++use App\Http\Middleware\EnforceReadOnlyImpersonation;
+ use App\Http\Middleware\HandleInertiaRequests;
+ use App\Http\Middleware\SetAppLocale;
+ use App\Http\Middleware\SetTenantContext;
+@@ -24,6 +25,7 @@
+         $middleware->web(append: [
+             SetAppLocale::class,
+             SetTenantContext::class,
++            EnforceReadOnlyImpersonation::class,
+             HandleInertiaRequests::class,
+         ]);
+         $middleware->prependToPriorityList(
+diff --git a/src/resources/js/Layouts/AppLayout.jsx b/src/resources/js/Layouts/AppLayout.jsx
+index c03e61d..4e29b4b 100644
+--- a/src/resources/js/Layouts/AppLayout.jsx
++++ b/src/resources/js/Layouts/AppLayout.jsx
+@@ -182,6 +182,7 @@ export default function AppLayout({ title, children }) {
+                     <div className="bg-zinc-900 text-amber-200 px-6 py-2 text-xs flex items-center justify-between border-b border-zinc-800">
+                         <span>
+                             <strong>Platform Super Admin:</strong> Viewing as <strong className="text-white">{impersonation.tenant_name}</strong>
++                            <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-200 font-semibold uppercase tracking-wide">Read-only</span>
+                         </span>
+                         <button
+                             type="button"
