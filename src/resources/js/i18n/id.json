@@ -237,11 +237,46 @@
             "checked_out": "Check-out",
             "cancelled": "Dibatalkan",
             "no_show": "Ditandai no-show",
-            "dates_changed": "Tanggal diubah"
+            "dates_changed": "Tanggal diubah",
+            "room_moved": "Pindah kamar",
+            "details_updated": "Detail diperbarui",
+            "guest_updated": "Data tamu diperbarui",
+            "guest_added": "Tamu pendamping ditambahkan",
+            "guest_removed": "Tamu pendamping dihapus"
         },
         "change_dates": "Ubah Tanggal",
         "save_dates": "Simpan Tanggal",
         "in_house_departure_only": "Tamu sudah check-in: hanya tanggal check-out yang dapat diubah.",
-        "reprice_note": "Ketersediaan dicek ulang dan estimasi total dihitung ulang dari tarif harian."
+        "reprice_note": "Ketersediaan dicek ulang dan estimasi total dihitung ulang dari tarif harian.",
+        "move_room": "Pindah Kamar",
+        "target_room": "Kamar tujuan",
+        "other_type": "tipe lain",
+        "rate_keep": "Pertahankan tarif (upgrade)",
+        "rate_reprice": "Hitung ulang dari tarif tipe kamar baru",
+        "no_free_rooms": "Tidak ada kamar kosong untuk seluruh masa inap ini.",
+        "rate_policy_keep": "tarif dipertahankan",
+        "rate_policy_reprice": "tarif dihitung ulang",
+        "adults": "Dewasa",
+        "children": "Anak",
+        "occupancy": "Jumlah Tamu",
+        "edit_details": "Edit Detail",
+        "save": "Simpan",
+        "closed_notes_only": "Reservasi sudah ditutup: hanya catatan yang dapat diubah.",
+        "edit": "Edit",
+        "first_name": "Nama depan",
+        "last_name": "Nama belakang",
+        "remove": "Hapus",
+        "add_guest": "Tambah Tamu",
+        "no_additional_guests": "Belum ada tamu pendamping.",
+        "sources": {
+            "direct": "Langsung",
+            "walk_in": "Walk-in",
+            "phone": "Telepon",
+            "email": "Email",
+            "website": "Website",
+            "ota": "OTA",
+            "agent": "Agen perjalanan",
+            "corporate": "Korporat"
+        }
     }
 }

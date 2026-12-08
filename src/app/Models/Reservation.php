@@ -21,6 +21,8 @@ class Reservation extends Model
         'status',
         'check_in_date',
         'check_out_date',
+        'adults',
+        'children',
         'currency_code',
         'estimated_total_minor',
         'source',
@@ -31,7 +33,12 @@ class Reservation extends Model
         'check_in_date' => 'date',
         'check_out_date' => 'date',
         'estimated_total_minor' => 'integer',
+        'adults' => 'integer',
+        'children' => 'integer',
     ];
+
+    /** Booking sources staff can pick; channel-specific sources (e.g. OTA codes) are kept as-is. */
+    public const SOURCE_OPTIONS = ['direct', 'walk_in', 'phone', 'email', 'website', 'ota', 'agent', 'corporate'];
 
     public function primaryGuest(): BelongsTo
     {

@@ -1,0 +1,425 @@
+diff --git a/src/app/Http/Controllers/PaymentWebhookController.php b/src/app/Http/Controllers/PaymentWebhookController.php
+index 5358442..c00743c 100644
+--- a/src/app/Http/Controllers/PaymentWebhookController.php
++++ b/src/app/Http/Controllers/PaymentWebhookController.php
+@@ -20,6 +20,7 @@ public function __invoke(
+ 
+         $eventId = (string) (
+             $request->header('X-Webhook-Event-Id')
++            ?? $request->header('webhook-id')
+             ?? ($payload['event_id'] ?? '')
+             ?: hash('sha256', $provider . ':' . ($propertyCode ?? '') . ':' . $rawPayload)
+         );
+diff --git a/src/app/Services/Payments/CardHoldService.php b/src/app/Services/Payments/CardHoldService.php
+index abbc333..b69f56a 100644
+--- a/src/app/Services/Payments/CardHoldService.php
++++ b/src/app/Services/Payments/CardHoldService.php
+@@ -165,6 +165,138 @@ public function capture(PaymentTransaction $tx, int $amountMinor, int $actorId):
+         });
+     }
+ 
++    /**
++     * Records a capture reported by Xendit (payment.capture) that our own API call did not record,
++     * e.g. after a timeout or a capture done in the Xendit dashboard. Idempotent.
++     */
++    public function recordCaptureFromProvider(PaymentTransaction $tx, int $amountMinor): PaymentTransaction
++    {
++        return DB::transaction(function () use ($tx, $amountMinor): PaymentTransaction {
++            $locked = $this->lock($tx);
++
++            if ($locked->status !== PaymentTransaction::STATUS_AUTHORIZED) {
++                return $locked;
++            }
++
++            if ($amountMinor <= 0 || $amountMinor > (int) $locked->authorized_amount_minor) {
++                throw new DomainException('Captured amount reported by Xendit does not fit the authorization.');
++            }
++
++            $locked->forceFill([
++                'status' => PaymentTransaction::STATUS_CAPTURED,
++                'captured_amount_minor' => $amountMinor,
++                'captured_at' => now(),
++                'paid_at' => $locked->paid_at ?? now(),
++            ])->save();
++
++            if ($locked->folio_id !== null) {
++                $this->folios->recordOnlinePayment(
++                    $this->folioOf($locked),
++                    $locked->provider,
++                    $locked->external_reference,
++                    $amountMinor,
++                    $this->businessDate($locked),
++                    $locked->id,
++                );
++            }
++
++            $this->audit($locked, 'payment.hold.captured', null, ['amount_minor' => $amountMinor, 'source' => 'provider_webhook']);
++
++            return $locked;
++        });
++    }
++
++    /** Pending session or authorization lapsed at Xendit. Idempotent; ignores settled states. */
++    public function markExpired(PaymentTransaction $tx): PaymentTransaction
++    {
++        return $this->markTerminal($tx, PaymentTransaction::STATUS_EXPIRED, 'payment.hold.expired');
++    }
++
++    /** Payment collection failed before any money moved. Idempotent; ignores settled states. */
++    public function markFailed(PaymentTransaction $tx): PaymentTransaction
++    {
++        return $this->markTerminal($tx, PaymentTransaction::STATUS_FAILED, 'payment.hold.failed');
++    }
++
++    /**
++     * A refund created outside Kala (Xendit dashboard). Recorded and posted like our own refunds.
++     * Returns null when it cannot be reconciled automatically (flagged for review instead).
++     */
++    public function registerExternalRefund(PaymentTransaction $tx, string $providerRefundId, int $amountMinor, ?string $providerReference = null): ?PaymentRefund
++    {
++        $refund = DB::transaction(function () use ($tx, $providerRefundId, $amountMinor, $providerReference): ?PaymentRefund {
++            $locked = $this->lock($tx);
++
++            $existing = PaymentRefund::query()->where('provider_refund_id', $providerRefundId)->first();
++            if ($existing !== null) {
++                return $existing;
++            }
++
++            $reserved = (int) PaymentRefund::query()
++                ->where('payment_transaction_id', $locked->id)
++                ->whereIn('status', [PaymentRefund::STATUS_PENDING, PaymentRefund::STATUS_SUCCEEDED])
++                ->sum('amount_minor');
++            $refundable = $locked->collectedAmountMinor() - $reserved;
++
++            $refundableState = in_array($locked->status, [
++                PaymentTransaction::STATUS_PAID,
++                PaymentTransaction::STATUS_CAPTURED,
++                PaymentTransaction::STATUS_PARTIALLY_REFUNDED,
++            ], true);
++
++            if (! $refundableState || $amountMinor <= 0 || $amountMinor > $refundable) {
++                $meta = $locked->metadata ?? [];
++                $meta['needs_review'] = [
++                    'reason' => 'external_refund_not_reconcilable',
++                    'provider_refund_id' => $providerRefundId,
++                    'amount_minor' => $amountMinor,
++                    'refundable_minor' => max(0, $refundable),
++                    'at' => now()->toIso8601String(),
++                ];
++                $locked->forceFill(['metadata' => $meta])->save();
++                $this->audit($locked, 'payment.refund.needs_review', null, $meta['needs_review']);
++
++                return null;
++            }
++
++            $refund = PaymentRefund::create([
++                'tenant_id' => $locked->tenant_id,
++                'property_id' => $locked->property_id,
++                'payment_transaction_id' => $locked->id,
++                'provider' => $locked->provider,
++                'reference_id' => Str::limit($providerReference ?: 'EXT-' . $providerRefundId, 64, ''),
++                'provider_refund_id' => $providerRefundId,
++                'amount_minor' => $amountMinor,
++                'currency' => $locked->currency,
++                'reason' => 'Refund created in the Xendit dashboard',
++                'status' => PaymentRefund::STATUS_PENDING,
++            ]);
++            $this->audit($locked, 'payment.refund.requested', null, ['refund_id' => $refund->id, 'amount_minor' => $amountMinor, 'source' => 'provider_webhook']);
++
++            return $refund;
++        });
++
++        return $refund === null ? null : $this->markRefundSucceeded($refund, $providerRefundId);
++    }
++
++    private function markTerminal(PaymentTransaction $tx, string $status, string $action): PaymentTransaction
++    {
++        return DB::transaction(function () use ($tx, $status, $action): PaymentTransaction {
++            $locked = $this->lock($tx);
++
++            if (! in_array($locked->status, [PaymentTransaction::STATUS_PENDING, PaymentTransaction::STATUS_AUTHORIZED], true)
++                || ! $locked->canTransitionTo($status)) {
++                return $locked;
++            }
++
++            $previous = $locked->status;
++            $locked->forceFill(['status' => $status])->save();
++            $this->audit($locked, $action, null, ['previous_status' => $previous]);
++
++            return $locked;
++        });
++    }
++
+     /** Voids an authorized hold; the held funds are released to the guest. */
+     public function release(PaymentTransaction $tx, int $actorId): PaymentTransaction
+     {
+diff --git a/src/app/Services/Payments/PaymentGatewayService.php b/src/app/Services/Payments/PaymentGatewayService.php
+index 9315a90..557f494 100644
+--- a/src/app/Services/Payments/PaymentGatewayService.php
++++ b/src/app/Services/Payments/PaymentGatewayService.php
+@@ -116,6 +116,13 @@ public function handleWebhook(
+         ?string $propertyCode = null
+     ): array {
+         $adapter = $this->adapter($provider);
++
++        // Payments API v3 / Payment Sessions events ({event, data}) have their own handler;
++        // the branch below keeps serving the legacy invoice callbacks.
++        if ($adapter->provider() === 'xendit' && XenditPaymentsWebhookHandler::looksLikeV3($payload)) {
++            return app(XenditPaymentsWebhookHandler::class)->handle($eventId, $rawPayload, $headers, $payload, $propertyCode);
++        }
++
+         $externalRef = (string) ($payload['external_reference'] ?? $payload['external_id'] ?? '');
+ 
+         $scopedProperty = null;
+diff --git a/src/app/Services/Payments/XenditPaymentsWebhookHandler.php b/src/app/Services/Payments/XenditPaymentsWebhookHandler.php
+new file mode 100644
+index 0000000..ad50dd5
+--- /dev/null
++++ b/src/app/Services/Payments/XenditPaymentsWebhookHandler.php
+@@ -0,0 +1,246 @@
++<?php
++
++declare(strict_types=1);
++
++namespace App\Services\Payments;
++
++use App\Models\PaymentRefund;
++use App\Models\PaymentTransaction;
++use App\Models\PaymentWebhookEvent;
++use App\Models\Property;
++use App\Models\PropertyPaymentGateway;
++use DomainException;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Log;
++
++/**
++ * Xendit Payments API v3 / Payment Sessions webhooks: {event, business_id, created, data}.
++ *
++ * - The callback token is checked against the property that owns the payment (or the property
++ *   in the URL when the payment is unknown); unknown payments are acknowledged, not retried.
++ * - Each event id is processed once; every state change is idempotent and ignores events that
++ *   arrive out of order, so Xendit retries can never move money twice.
++ */
++final class XenditPaymentsWebhookHandler
++{
++    public function __construct(
++        private readonly XenditGatewayAdapter $adapter,
++        private readonly CardHoldService $holds,
++    ) {}
++
++    public static function looksLikeV3(array $payload): bool
++    {
++        return is_string($payload['event'] ?? null) && is_array($payload['data'] ?? null);
++    }
++
++    /**
++     * @param  array<string, string>  $headers
++     * @param  array<string, mixed>  $payload
++     * @return array<string, mixed>
++     */
++    public function handle(string $eventId, string $rawPayload, array $headers, array $payload, ?string $propertyCode): array
++    {
++        $event = (string) $payload['event'];
++        $data = (array) $payload['data'];
++
++        $scopedProperty = null;
++        if ($propertyCode !== null && $propertyCode !== '') {
++            $scopedProperty = Property::findByPublicCode($propertyCode);
++            if ($scopedProperty === null) {
++                throw new DomainException('Invalid webhook signature.');
++            }
++        }
++
++        $refund = str_starts_with($event, 'refund.') ? $this->findRefund($data, $scopedProperty) : null;
++        $tx = $refund?->transaction()->first() ?? $this->findTransaction($event, $data, $scopedProperty);
++
++        $tokenPropertyId = $tx?->property_id ?? $scopedProperty?->id;
++        if (! $this->adapter->verifyWebhookSignatureWithSecret($rawPayload, $headers, $this->webhookToken($tokenPropertyId))) {
++            throw new DomainException('Invalid webhook signature.');
++        }
++
++        return DB::transaction(function () use ($eventId, $rawPayload, $event, $data, $tx, $refund): array {
++            $alreadyProcessed = PaymentWebhookEvent::query()
++                ->where('provider', 'xendit')
++                ->where('event_id', $eventId)
++                ->lockForUpdate()
++                ->exists();
++
++            if ($alreadyProcessed) {
++                return ['idempotent_skip' => true, 'status' => 'already_processed'];
++            }
++
++            $outcome = $tx === null
++                ? 'ignored'
++                : $this->apply($event, $data, $tx, $refund);
++
++            PaymentWebhookEvent::create([
++                'provider' => 'xendit',
++                'event_id' => $eventId,
++                'payload_hash' => hash('sha256', $rawPayload),
++                'status' => $outcome === 'ignored' ? 'ignored' : 'processed',
++                'processed_at' => now(),
++            ]);
++
++            if ($outcome === 'ignored') {
++                Log::info('Xendit v3 webhook ignored.', ['event' => $event, 'transaction_id' => $tx?->id]);
++            }
++
++            return [
++                'idempotent_skip' => false,
++                'event' => $event,
++                'transaction_id' => $tx?->id,
++                'status' => $outcome,
++            ];
++        });
++    }
++
++    /** @param  array<string, mixed>  $data */
++    private function apply(string $event, array $data, PaymentTransaction $tx, ?PaymentRefund $refund): string
++    {
++        switch ($event) {
++            case 'payment_session.completed':
++            case 'payment.authorization':
++                if (! $tx->isManualCapture() || $tx->status !== PaymentTransaction::STATUS_PENDING) {
++                    return $tx->status === PaymentTransaction::STATUS_AUTHORIZED ? $tx->status : 'ignored';
++                }
++                if (blank($data['payment_id'] ?? null) || blank($data['payment_request_id'] ?? null)) {
++                    throw new DomainException('Authorization webhook is missing payment identifiers.');
++                }
++                $amount = isset($data['amount']) ? (int) $data['amount'] : (isset($data['request_amount']) ? (int) $data['request_amount'] : null);
++
++                return $this->holds->markAuthorized($tx, (string) $data['payment_id'], (string) $data['payment_request_id'], $amount)->status;
++
++            case 'payment_session.expired':
++            case 'payment.expiry':
++                return $this->holds->markExpired($tx)->status;
++
++            case 'payment.failure':
++                return $this->holds->markFailed($tx)->status;
++
++            case 'payment.capture':
++                if (strtoupper((string) ($data['status'] ?? 'SUCCEEDED')) !== 'SUCCEEDED') {
++                    return 'ignored';
++                }
++                if ($tx->status !== PaymentTransaction::STATUS_AUTHORIZED) {
++                    return $tx->status;
++                }
++                $captured = $this->capturedAmount($data);
++                if ($captured <= 0) {
++                    throw new DomainException('Capture webhook does not report a captured amount.');
++                }
++
++                return $this->holds->recordCaptureFromProvider($tx, $captured)->status;
++
++            case 'refund.succeeded':
++                if ($refund !== null) {
++                    return $this->holds->markRefundSucceeded($refund, $this->refundId($data))->status;
++                }
++                $refundId = $this->refundId($data);
++                if ($refundId === null) {
++                    throw new DomainException('Refund webhook is missing the refund id.');
++                }
++                $external = $this->holds->registerExternalRefund($tx, $refundId, (int) ($data['amount'] ?? 0), $data['reference_id'] ?? null);
++
++                return $external?->status ?? 'needs_review';
++
++            case 'refund.failed':
++                if ($refund === null) {
++                    return 'ignored';
++                }
++
++                return $this->holds->markRefundFailed($refund, (string) ($data['failure_code'] ?? 'FAILED'))->status;
++
++            default:
++                return 'ignored';
++        }
++    }
++
++    /**
++     * @param  array<string, mixed>  $data
++     */
++    private function findTransaction(string $event, array $data, ?Property $scopedProperty): ?PaymentTransaction
++    {
++        $lookups = [];
++        if (str_starts_with($event, 'payment_session.')) {
++            $lookups[] = ['provider_session_id', $data['payment_session_id'] ?? null];
++        }
++        $lookups[] = ['provider_payment_id', $data['payment_id'] ?? null];
++        $lookups[] = ['provider_payment_request_id', $data['payment_request_id'] ?? null];
++        if (! str_starts_with($event, 'refund.')) {
++            $lookups[] = ['external_reference', $data['reference_id'] ?? null];
++        }
++
++        foreach ($lookups as [$column, $value]) {
++            if (! is_string($value) || $value === '') {
++                continue;
++            }
++
++            $query = PaymentTransaction::query()->where('provider', 'xendit')->where($column, $value);
++            if ($scopedProperty !== null) {
++                $query->where('property_id', $scopedProperty->id);
++            }
++
++            if ($tx = $query->first()) {
++                return $tx;
++            }
++        }
++
++        return null;
++    }
++
++    /** @param  array<string, mixed>  $data */
++    private function findRefund(array $data, ?Property $scopedProperty): ?PaymentRefund
++    {
++        foreach ([['provider_refund_id', $this->refundId($data)], ['reference_id', $data['reference_id'] ?? null]] as [$column, $value]) {
++            if (! is_string($value) || $value === '') {
++                continue;
++            }
++
++            $query = PaymentRefund::query()->where('provider', 'xendit')->where($column, $value);
++            if ($scopedProperty !== null) {
++                $query->where('property_id', $scopedProperty->id);
++            }
++
++            if ($refund = $query->first()) {
++                return $refund;
++            }
++        }
++
++        return null;
++    }
++
++    /** @param  array<string, mixed>  $data */
++    private function refundId(array $data): ?string
++    {
++        $id = $data['refund_id'] ?? $data['id'] ?? null;
++
++        return is_string($id) && $id !== '' ? $id : null;
++    }
++
++    /** @param  array<string, mixed>  $data */
++    private function capturedAmount(array $data): int
++    {
++        $captures = $data['captures'] ?? null;
++        if (is_array($captures) && $captures !== []) {
++            return (int) array_sum(array_map(static fn ($c) => (int) (is_array($c) ? ($c['capture_amount'] ?? 0) : 0), $captures));
++        }
++
++        return (int) ($data['captured_amount'] ?? 0);
++    }
++
++    private function webhookToken(?int $propertyId): ?string
++    {
++        if ($propertyId === null) {
++            return null;
++        }
++
++        $gateway = PropertyPaymentGateway::withoutGlobalScopes()
++            ->where('property_id', $propertyId)
++            ->where('provider', 'xendit')
++            ->where('is_active', true)
++            ->first();
++
++        return $gateway?->webhook_token_encrypted;
++    }
++}

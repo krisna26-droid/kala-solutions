@@ -63,6 +63,15 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
         Route::get('/reservations/{reservation}', [ReservationController::class, 'show'])->whereNumber('reservation')->name('reservations.show');
         Route::post('/reservations/{reservation}/dates', [ReservationController::class, 'changeDates'])->whereNumber('reservation')->name('reservations.dates');
+        Route::post('/reservations/{reservation}/rooms/{reservationRoom}/move', [ReservationController::class, 'moveRoom'])
+            ->whereNumber(['reservation', 'reservationRoom'])
+            ->name('reservations.rooms.move');
+        Route::post('/reservations/{reservation}/details', [ReservationController::class, 'updateDetails'])->whereNumber('reservation')->name('reservations.details');
+        Route::post('/reservations/{reservation}/guest', [ReservationController::class, 'updatePrimaryGuest'])->whereNumber('reservation')->name('reservations.guest');
+        Route::post('/reservations/{reservation}/guests', [ReservationController::class, 'addGuest'])->whereNumber('reservation')->name('reservations.guests.store');
+        Route::post('/reservations/{reservation}/guests/{guest}/remove', [ReservationController::class, 'removeGuest'])
+            ->whereNumber(['reservation', 'guest'])
+            ->name('reservations.guests.remove');
         Route::post('/reservations/{reservation}/check-in', [ReservationController::class, 'checkIn'])->name('reservations.check-in');
         Route::post('/reservations/{reservation}/check-out', [ReservationController::class, 'checkOut'])->name('reservations.check-out');
         Route::post('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
