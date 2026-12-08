@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\BookingConflictException;
+use App\Exceptions\BookingHorizonException;
 use App\Models\AuditLog;
 use App\Models\Folio;
 use App\Models\Guest;
@@ -24,6 +26,79 @@ use Inertia\Response;
 
 class ReservationController extends Controller
 {
+    private const DATE_CHANGEABLE_STATUSES = ['confirmed', 'checked_in'];
+
+    /**
+     * Moves, shortens or extends a stay (C1.2a). Confirmed bookings may change both dates;
+     * in-house guests only their departure. Inventory, room blocks and price follow the new nights.
+     */
+    public function changeDates(int $reservation, Request $request, ReservationBookingService $booking): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
+        $data = $request->validate([
+            'check_in_date' => ['required', 'date_format:Y-m-d'],
+            'check_out_date' => ['required', 'date_format:Y-m-d', 'after:check_in_date'],
+        ]);
+
+        $newIn = CarbonImmutable::parse($data['check_in_date'])->startOfDay();
+        $newOut = CarbonImmutable::parse($data['check_out_date'])->startOfDay();
+        $currentIn = CarbonImmutable::parse($model->check_in_date)->startOfDay();
+        $currentOut = CarbonImmutable::parse($model->check_out_date)->startOfDay();
+        $businessDate = $this->businessDate($property);
+        $reject = fn (string $message): RedirectResponse => back()->withErrors(['dates' => $message]);
+
+        if (! in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true)) {
+            return $reject('Hanya reservasi terkonfirmasi atau tamu in-house yang dapat diubah tanggalnya.');
+        }
+
+        if ($model->status === 'checked_in') {
+            if (! $newIn->equalTo($currentIn)) {
+                return $reject('Tamu sudah check-in: hanya tanggal check-out yang dapat diubah.');
+            }
+            if (! $newOut->gt($businessDate)) {
+                return $reject('Tanggal check-out harus setelah tanggal bisnis ' . $businessDate->toDateString() . '. Gunakan Check-Out untuk mengakhiri menginap hari ini.');
+            }
+        } elseif ($newIn->lt($businessDate)) {
+            return $reject('Tanggal check-in tidak boleh sebelum tanggal bisnis ' . $businessDate->toDateString() . '.');
+        }
+
+        if ($newIn->equalTo($currentIn) && $newOut->equalTo($currentOut)) {
+            return back()->with('success', 'Tidak ada perubahan tanggal.');
+        }
+
+        $previousTotal = (int) $model->estimated_total_minor;
+
+        try {
+            $updated = $booking->changeDates($model, $newIn, $newOut);
+        } catch (BookingConflictException|BookingHorizonException|\DomainException|\InvalidArgumentException $e) {
+            return $reject($e->getMessage());
+        }
+
+        AuditLog::create([
+            'tenant_id' => $model->tenant_id,
+            'actor_id' => $request->user()->id,
+            'action' => 'reservation.dates_changed',
+            'auditable_type' => Reservation::class,
+            'auditable_id' => $model->id,
+            'metadata' => [
+                'from' => ['check_in_date' => $currentIn->toDateString(), 'check_out_date' => $currentOut->toDateString()],
+                'to' => ['check_in_date' => $newIn->toDateString(), 'check_out_date' => $newOut->toDateString()],
+                'estimated_total_minor' => ['from' => $previousTotal, 'to' => (int) $updated->estimated_total_minor],
+            ],
+        ]);
+
+        return back()->with('success', "Tanggal reservasi {$model->confirmation_code} diubah menjadi {$newIn->toDateString()} - {$newOut->toDateString()}.");
+    }
+
+    private function businessDate(Property $property): CarbonImmutable
+    {
+        return $property->current_business_date !== null
+            ? CarbonImmutable::parse($property->current_business_date)->startOfDay()
+            : CarbonImmutable::today();
+    }
+
     /** One place for a reservation: guest, stay, folios, payments and history. Read-only. */
     public function show(int $reservation): Response
     {
@@ -69,7 +144,7 @@ class ReservationController extends Controller
             'action' => $log->action,
             'actor_name' => $log->actor_id ? ($actorNames[$log->actor_id] ?? null) : null,
             'at' => $log->created_at?->toIso8601String(),
-            'details' => array_intersect_key((array) $log->metadata, array_flip(['reason'])),
+            'details' => array_intersect_key((array) $log->metadata, array_flip(['reason', 'from', 'to'])),
         ]));
 
         return Inertia::render('Reservations/Show', [
@@ -131,7 +206,10 @@ class ReservationController extends Controller
                 'created_at' => $tx->created_at?->toIso8601String(),
             ])->values(),
             'history' => $history->values(),
+            'business_date' => $this->businessDate($property)->toDateString(),
             'actions' => [
+                'can_change_dates' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
+                'can_change_check_in' => $model->status === 'confirmed',
                 'can_check_in' => $model->status === 'confirmed',
                 'can_check_out' => $model->status === 'checked_in',
                 'can_cancel' => $model->status === 'confirmed',
