@@ -1,0 +1,296 @@
+import React, { useState } from 'react';
+import { Link, router } from '@inertiajs/react';
+import AppLayout from '../../Layouts/AppLayout';
+import ReservationStatus from '../../Components/ReservationStatus';
+import { formatMoney, useI18n } from '../../i18n';
+
+const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
+const cardTitle = 'text-xs font-semibold uppercase tracking-wider text-zinc-800 mb-3';
+const label = 'text-[11px] text-zinc-500';
+const value = 'text-xs text-zinc-900';
+
+function Field({ name, children }) {
+    return (
+        <div>
+            <div className={label}>{name}</div>
+            <div className={value}>{children ?? '-'}</div>
+        </div>
+    );
+}
+
+function formatDateTime(iso, locale) {
+    if (!iso) return '-';
+    return new Date(iso).toLocaleString(locale === 'en' ? 'en-GB' : 'id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function ReasonAction({ labelText, confirmText, url, className, t }) {
+    const [open, setOpen] = useState(false);
+    const [reason, setReason] = useState('');
+
+    if (!open) {
+        return (
+            <button type="button" onClick={() => setOpen(true)} className={className}>
+                {labelText}
+            </button>
+        );
+    }
+
+    return (
+        <form
+            className="w-full space-y-2"
+            onSubmit={(e) => {
+                e.preventDefault();
+                router.post(url, { reason }, { preserveScroll: true, onSuccess: () => setOpen(false) });
+            }}
+        >
+            <p className="text-[11px] text-zinc-600">{confirmText}</p>
+            <input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={t('reservation_detail.reason_placeholder')}
+                className="w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs focus:outline-none focus:border-zinc-900"
+                maxLength={250}
+                required
+            />
+            <div className="flex gap-2">
+                <button type="submit" className={className}>{labelText}</button>
+                <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    className="px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 text-[11px] font-medium"
+                >
+                    {t('common.cancel')}
+                </button>
+            </div>
+        </form>
+    );
+}
+
+export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions }) {
+    const { t, locale } = useI18n();
+    const currency = reservation.currency_code || 'IDR';
+    const totalBalance = folios.reduce((sum, f) => sum + Number(f.balance_minor || 0), 0);
+    const historyLabel = (action) => {
+        const key = `reservation_detail.history_actions.${String(action).replace('reservation.', '')}`;
+        const translated = t(key);
+        return translated === key ? action : translated;
+    };
+
+    return (
+        <AppLayout title={`${t('reservation_detail.title')} ${reservation.confirmation_code}`}>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                    <Link href="/reservations" className="text-xs text-zinc-500 hover:text-zinc-900">&larr; {t('reservation_detail.back')}</Link>
+                    <h1 className="font-mono text-sm font-semibold text-zinc-900">{reservation.confirmation_code}</h1>
+                    <ReservationStatus status={reservation.status} />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    {actions.can_check_in && (
+                        <button
+                            type="button"
+                            onClick={() => router.post(`/reservations/${reservation.id}/check-in`, {}, { preserveScroll: true })}
+                            className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium"
+                        >
+                            {t('reservations.check_in')}
+                        </button>
+                    )}
+                    {actions.can_check_out && (
+                        <button
+                            type="button"
+                            onClick={() => router.post(`/reservations/${reservation.id}/check-out`, {}, { preserveScroll: true })}
+                            className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-medium"
+                        >
+                            {t('reservations.check_out')}
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                <div className="xl:col-span-8 space-y-5">
+                    <section className={card}>
+                        <h2 className={cardTitle}>{t('reservation_detail.stay')}</h2>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <Field name={t('reservation_detail.check_in')}><span className="font-mono">{reservation.check_in_date}</span></Field>
+                            <Field name={t('reservation_detail.check_out')}><span className="font-mono">{reservation.check_out_date}</span></Field>
+                            <Field name={t('reservation_detail.nights')}>{reservation.nights}</Field>
+                            <Field name={t('reservation_detail.source')}><span className="capitalize">{reservation.source}</span></Field>
+                            <Field name={t('reservation_detail.estimated_total')}>{formatMoney(reservation.estimated_total_minor, currency)}</Field>
+                            <Field name={t('reservation_detail.booked_at')}>{formatDateTime(reservation.created_at, locale)}</Field>
+                        </div>
+                        {reservation.notes && (
+                            <div className="mt-4 px-3 py-2 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-900 whitespace-pre-line">
+                                <span className="font-semibold">{t('reservation_detail.notes')}:</span> {reservation.notes}
+                            </div>
+                        )}
+
+                        <div className="mt-4 overflow-x-auto">
+                            <table className="w-full text-xs">
+                                <thead>
+                                    <tr className="text-left text-[11px] text-zinc-500 border-b border-[#EFEDE8]">
+                                        <th className="py-2 pr-3 font-medium">{t('reservation_detail.room_type')}</th>
+                                        <th className="py-2 pr-3 font-medium">{t('reservation_detail.room')}</th>
+                                        <th className="py-2 pr-3 font-medium">{t('reservation_detail.dates')}</th>
+                                        <th className="py-2 pr-3 font-medium">{t('reservation_detail.nights')}</th>
+                                        <th className="py-2 font-medium">{t('reservation_detail.status')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rooms.map((room) => (
+                                        <tr key={room.id} className="border-b border-[#F4F2EE] last:border-0">
+                                            <td className="py-2 pr-3 text-zinc-900">{room.room_type}</td>
+                                            <td className="py-2 pr-3 font-mono">{room.room_number ?? t('reservation_detail.unassigned')}</td>
+                                            <td className="py-2 pr-3 font-mono text-zinc-600">{room.check_in_date} &rarr; {room.check_out_date}</td>
+                                            <td className="py-2 pr-3">{room.nights}</td>
+                                            <td className="py-2 capitalize text-zinc-600">{room.status}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section className={card}>
+                        <h2 className={cardTitle}>{t('reservation_detail.folios')}</h2>
+                        {folios.length === 0 ? (
+                            <p className="text-xs text-zinc-500">{t('reservation_detail.no_folio')}</p>
+                        ) : (
+                            <ul className="divide-y divide-[#F4F2EE]">
+                                {folios.map((folio) => (
+                                    <li key={folio.id} className="py-2 flex items-center justify-between gap-3">
+                                        <div>
+                                            <div className="font-mono text-xs text-zinc-900">{folio.folio_number}</div>
+                                            <div className="text-[11px] text-zinc-500 capitalize">{folio.status}</div>
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            <span className={`font-mono text-xs font-medium tabular-nums ${folio.balance_minor > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                                                {formatMoney(folio.balance_minor, folio.currency_code || currency)}
+                                            </span>
+                                            <Link
+                                                href={`/folios/${folio.id}`}
+                                                className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                            >
+                                                {t('reservation_detail.open_folio')}
+                                            </Link>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+
+                    <section className={card}>
+                        <h2 className={cardTitle}>{t('reservation_detail.payments')}</h2>
+                        {payments.length === 0 ? (
+                            <p className="text-xs text-zinc-500">{t('reservation_detail.no_payments')}</p>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-xs">
+                                    <thead>
+                                        <tr className="text-left text-[11px] text-zinc-500 border-b border-[#EFEDE8]">
+                                            <th className="py-2 pr-3 font-medium">{t('reservation_detail.reference')}</th>
+                                            <th className="py-2 pr-3 font-medium">{t('reservation_detail.type')}</th>
+                                            <th className="py-2 pr-3 font-medium">{t('reservation_detail.status')}</th>
+                                            <th className="py-2 text-right font-medium">{t('reservation_detail.amount')}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {payments.map((p) => (
+                                            <tr key={p.id} className="border-b border-[#F4F2EE] last:border-0">
+                                                <td className="py-2 pr-3 font-mono text-[11px]">{p.external_reference}</td>
+                                                <td className="py-2 pr-3 text-zinc-600">
+                                                    {p.capture_method === 'manual' ? t('reservation_detail.card_hold') : t('reservation_detail.payment_link')}
+                                                    {p.purpose && p.purpose !== 'payment' ? ` · ${p.purpose}` : ''}
+                                                </td>
+                                                <td className="py-2 pr-3 capitalize text-zinc-700">{String(p.status).replace(/_/g, ' ')}</td>
+                                                <td className="py-2 text-right font-mono tabular-nums">
+                                                    {formatMoney(p.capture_method === 'manual' ? (p.captured_amount_minor || p.authorized_amount_minor || p.amount_minor) : p.amount_minor, p.currency || currency)}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </section>
+                </div>
+
+                <div className="xl:col-span-4 space-y-5">
+                    <section className={card}>
+                        <h2 className={cardTitle}>{t('reservation_detail.guest')}</h2>
+                        {guest ? (
+                            <div className="space-y-3">
+                                <div className="text-sm font-semibold text-zinc-900">{guest.full_name}</div>
+                                <Field name={t('reservation_detail.email')}>{guest.email}</Field>
+                                <Field name={t('reservation_detail.phone')}>{guest.phone}</Field>
+                                <Field name={t('reservation_detail.id_document')}>
+                                    {guest.has_id_document
+                                        ? `${String(guest.doc_type || '').toUpperCase()} ${guest.issuing_country ? `(${guest.issuing_country})` : ''}`
+                                        : t('reservation_detail.no_id_document')}
+                                </Field>
+                                {additional_guests.length > 0 && (
+                                    <Field name={t('reservation_detail.additional_guests')}>
+                                        {additional_guests.map((g) => g.full_name).join(', ')}
+                                    </Field>
+                                )}
+                            </div>
+                        ) : (
+                            <p className="text-xs text-zinc-500">-</p>
+                        )}
+                    </section>
+
+                    <section className={card}>
+                        <h2 className={cardTitle}>{t('reservation_detail.balance')}</h2>
+                        <div className={`font-mono text-lg font-semibold tabular-nums ${totalBalance > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                            {formatMoney(totalBalance, currency)}
+                        </div>
+                    </section>
+
+                    {(actions.can_cancel || actions.can_no_show) && (
+                        <section className={card}>
+                            <h2 className={cardTitle}>{t('reservation_detail.other_actions')}</h2>
+                            <div className="space-y-3">
+                                {actions.can_no_show && (
+                                    <ReasonAction
+                                        t={t}
+                                        url={`/reservations/${reservation.id}/no-show`}
+                                        labelText={t('reservation_detail.mark_no_show')}
+                                        confirmText={t('reservation_detail.confirm_no_show')}
+                                        className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-medium"
+                                    />
+                                )}
+                                {actions.can_cancel && (
+                                    <ReasonAction
+                                        t={t}
+                                        url={`/reservations/${reservation.id}/cancel`}
+                                        labelText={t('reservation_detail.cancel_reservation')}
+                                        confirmText={t('reservation_detail.confirm_cancel')}
+                                        className="px-3 py-1.5 rounded-md bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-medium"
+                                    />
+                                )}
+                            </div>
+                        </section>
+                    )}
+
+                    <section className={card}>
+                        <h2 className={cardTitle}>{t('reservation_detail.history')}</h2>
+                        <ol className="space-y-3">
+                            {history.map((h, i) => (
+                                <li key={i} className="relative pl-4">
+                                    <span className="absolute left-0 top-1.5 w-1.5 h-1.5 rounded-full bg-zinc-400" />
+                                    <div className="text-xs text-zinc-900">{historyLabel(h.action)}</div>
+                                    <div className="text-[11px] text-zinc-500">
+                                        {formatDateTime(h.at, locale)}
+                                        {h.actor_name ? ` · ${h.actor_name}` : ''}
+                                        {h.details?.source ? ` · ${h.details.source}` : ''}
+                                    </div>
+                                    {h.details?.reason && <div className="text-[11px] text-zinc-600 italic">{h.details.reason}</div>}
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                </div>
+            </div>
+        </AppLayout>
+    );
+}

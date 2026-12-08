@@ -101,6 +101,7 @@ class AllRoutesSmokeTest extends TestCase
             '/tape-chart',
             '/calendar',
             '/reservations',
+            "/reservations/{$res->id}",
             "/folios/{$folio->id}",
             "/folios/{$folio->id}/invoice",
             '/guests',
