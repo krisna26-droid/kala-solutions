@@ -974,20 +974,6 @@ class ReservationController extends Controller
         return $requests;
     }
 
-    public function checkIn(int $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
-    {
-        $property = Property::activeOrFail();
-        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
-
-        try {
-            $frontDesk->checkIn($model, (int) $request->user()->id);
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['status' => $e->getMessage()]);
-        }
-
-        return back()->with('success', "Check-in {$model->confirmation_code} berhasil.");
-    }
-
     public function checkOut(int $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
     {
         $property = Property::activeOrFail();

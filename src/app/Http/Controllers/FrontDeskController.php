@@ -6,10 +6,20 @@ namespace App\Http\Controllers;
 
 use App\Models\Folio;
 use App\Models\FolioEntry;
+use App\Models\Guest;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\ReservationRoom;
+use App\Models\Room;
+use App\Models\RoomNight;
+use App\Services\Booking\BookingPolicyService;
+use App\Services\Booking\InventoryHorizonService;
+use App\Services\Operations\FrontDeskService;
+use App\Services\Operations\TapeChartService;
 use Carbon\CarbonImmutable;
+use DomainException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,6 +30,8 @@ use Inertia\Response;
  */
 class FrontDeskController extends Controller
 {
+    private bool $idRequired = false;
+
     public function index(): Response
     {
         $property = Property::activeOrFail();
@@ -41,6 +53,7 @@ class FrontDeskController extends Controller
         $departures = $inHouse->filter(fn (Reservation $r): bool => $r->check_out_date->toDateString() <= $businessDate)->values();
 
         $balances = $this->balances($arrivals->merge($inHouse));
+        $this->idRequired = (bool) $property->require_id_at_check_in;
 
         return Inertia::render('FrontDesk/Index', [
             'business_date' => $businessDate,
@@ -88,6 +101,186 @@ class FrontDeskController extends Controller
         return $balances;
     }
 
+    public const DOC_TYPES = ['PASSPORT', 'KTP', 'KITAS'];
+
+    /**
+     * Check-in wizard (C2.2): rooms to assign, the guest's identity document and what is still owed.
+     * Read-only, like the worklist.
+     */
+    public function checkInWizard(int $reservation, BookingPolicyService $policies): Response|RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()
+            ->where('property_id', $property->id)
+            ->with(['primaryGuest', 'reservationRooms.room', 'reservationRooms.roomType'])
+            ->findOrFail($reservation);
+
+        if ($model->status !== 'confirmed') {
+            return redirect("/reservations/{$model->id}")->withErrors(['status' => 'Hanya reservasi terkonfirmasi yang dapat check-in.']);
+        }
+
+        $rooms = $model->reservationRooms->where('status', 'active')->values();
+        $balances = $this->balances(collect([$model]));
+        $guest = $model->primaryGuest;
+
+        return Inertia::render('FrontDesk/CheckIn', [
+            'business_date' => CarbonImmutable::parse($property->current_business_date)->toDateString(),
+            'reservation' => [
+                'id' => $model->id,
+                'confirmation_code' => $model->confirmation_code,
+                'group_name' => $model->group_name,
+                'check_in_date' => $model->check_in_date->toDateString(),
+                'check_out_date' => $model->check_out_date->toDateString(),
+                'nights' => (int) $model->check_in_date->diffInDays($model->check_out_date),
+                'adults' => (int) $model->adults,
+                'children' => (int) $model->children,
+                'currency_code' => $model->currency_code,
+            ],
+            'guest' => [
+                'full_name' => trim(($guest->first_name ?? '') . ' ' . ($guest->last_name ?? '')),
+                'doc_type' => $guest?->doc_type,
+                'issuing_country' => $guest?->issuing_country,
+                'has_id_document' => self::hasIdDocument($guest),
+            ],
+            'id_required' => (bool) $property->require_id_at_check_in,
+            'doc_types' => self::DOC_TYPES,
+            'rooms' => $rooms->map(fn (ReservationRoom $rr): array => [
+                'id' => $rr->id,
+                'room_type' => $rr->roomType?->name,
+                'room_number' => $rr->room?->room_number,
+                'housekeeping_status' => $rr->room?->housekeeping_status,
+                'candidates' => $rr->room_id === null ? $this->assignableRooms($rr) : [],
+            ])->values(),
+            'payment' => [
+                'estimated_total_minor' => (int) $model->estimated_total_minor,
+                'balance_minor' => $balances[$model->id] ?? 0,
+                'deposit_required_minor' => is_array($model->policy_snapshot) ? $policies->depositDueFor($model) : null,
+                'folio_ids' => Folio::query()->where('reservation_id', $model->id)->orderBy('id')->pluck('id'),
+            ],
+        ]);
+    }
+
+    /**
+     * Checks a guest in, optionally assigning rooms and recording the identity document first.
+     * Everything is validated before anything is written.
+     */
+    public function checkIn(int $reservation, Request $request, FrontDeskService $frontDesk, TapeChartService $tapeChart): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->with('primaryGuest')->findOrFail($reservation);
+
+        $data = $request->validate([
+            'room_assignments' => ['nullable', 'array'],
+            'room_assignments.*' => ['integer', 'min:1'],
+            'doc_type' => ['nullable', 'required_with:id_number', 'in:' . implode(',', self::DOC_TYPES)],
+            'issuing_country' => ['nullable', 'required_with:id_number', 'string', 'size:2'],
+            'id_number' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        // 0. Status and dates first, so a check-in that cannot happen never assigns rooms or stores an ID.
+        $businessDate = CarbonImmutable::parse($property->current_business_date)->toDateString();
+        if ($model->status !== 'confirmed') {
+            return back()->withErrors(['status' => "Hanya reservasi terkonfirmasi yang dapat check-in (status: {$model->status})."]);
+        }
+        if ($model->check_in_date->toDateString() > $businessDate) {
+            return back()->withErrors(['status' => "Check-in dibuka pada tanggal kedatangan ({$model->check_in_date->toDateString()})."]);
+        }
+
+        // 1. Rooms: only active rooms of the booked type that are clean and free for the whole stay.
+        $assignments = [];
+        foreach (($data['room_assignments'] ?? []) as $stayId => $roomId) {
+            /** @var ReservationRoom|null $stay */
+            $stay = ReservationRoom::query()->where('reservation_id', $model->id)->where('status', 'active')->find((int) $stayId);
+            if ($stay === null || $stay->room_id !== null) {
+                return back()->withErrors(['rooms' => 'Kamar reservasi tidak ditemukan atau sudah memiliki nomor kamar.']);
+            }
+            $candidateIds = array_column($this->assignableRooms($stay), 'id');
+            if (! in_array((int) $roomId, $candidateIds, true) || in_array((int) $roomId, $assignments, true)) {
+                return back()->withErrors(['rooms' => 'Pilih kamar bersih yang kosong selama masa menginap dan sesuai tipe yang dipesan.']);
+            }
+            $assignments[$stay->id] = (int) $roomId;
+        }
+
+        // 2. Identity: required when the property says so and nothing is on file yet.
+        $idGiven = filled($data['id_number'] ?? null);
+        if ($property->require_id_at_check_in && ! $idGiven && ! self::hasIdDocument($model->primaryGuest)) {
+            return back()->withErrors(['id_number' => 'Properti ini mewajibkan dokumen identitas tamu sebelum check-in.']);
+        }
+
+        // 3. Write: assignments, identity, then the check-in itself.
+        $assignedNumbers = [];
+        try {
+            foreach ($assignments as $stayId => $roomId) {
+                $tapeChart->moveReservationRoom($property, $stayId, $roomId);
+                $assignedNumbers[] = (string) Room::query()->whereKey($roomId)->value('room_number');
+            }
+        } catch (DomainException $e) {
+            return back()->withErrors(['rooms' => $e->getMessage()]);
+        }
+
+        if ($idGiven && $model->primaryGuest !== null) {
+            $guest = $model->primaryGuest;
+            $guest->doc_type = $data['doc_type'];
+            $guest->issuing_country = strtoupper((string) $data['issuing_country']);
+            $guest->id_number_encrypted = trim((string) $data['id_number']);
+            $guest->save();
+        }
+
+        try {
+            $frontDesk->checkIn($model, (int) $request->user()->id, array_filter([
+                'rooms_assigned' => $assignedNumbers ?: null,
+                'id_recorded' => $idGiven ?: null,
+            ], fn ($v) => $v !== null));
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['status' => $e->getMessage()]);
+        }
+
+        return redirect("/reservations/{$model->id}")->with('success', "Check-in {$model->confirmation_code} berhasil.");
+    }
+
+    /**
+     * Rooms a booked room can be given at check-in: same type, active, clean or inspected, and
+     * free on every night of the stay.
+     *
+     * @return list<array{id: int, room_number: string, housekeeping_status: string}>
+     */
+    private function assignableRooms(ReservationRoom $stay): array
+    {
+        $nights = app(InventoryHorizonService::class)->expandNights(
+            CarbonImmutable::parse($stay->check_in_date),
+            CarbonImmutable::parse($stay->check_out_date),
+        );
+
+        $busy = RoomNight::query()
+            ->where('property_id', $stay->property_id)
+            ->whereIn('stay_date', $nights)
+            ->pluck('room_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->all();
+
+        return Room::query()
+            ->where('property_id', $stay->property_id)
+            ->where('room_type_id', $stay->room_type_id)
+            ->where('is_active', true)
+            ->whereIn('housekeeping_status', ['clean', 'inspected'])
+            ->whereNotIn('id', $busy)
+            ->orderBy('room_number')
+            ->get(['id', 'room_number', 'housekeeping_status'])
+            ->map(fn (Room $room): array => [
+                'id' => $room->id,
+                'room_number' => $room->room_number,
+                'housekeeping_status' => $room->housekeeping_status,
+            ])
+            ->values()
+            ->all();
+    }
+
+    public static function hasIdDocument(?Guest $guest): bool
+    {
+        return $guest !== null && (filled($guest->id_number_hash) || filled($guest->getRawOriginal('id_number_encrypted')));
+    }
+
     /** @param  array<int, int>  $balances */
     private function row(Reservation $r, array $balances, bool $isArrival): array
     {
@@ -99,6 +292,8 @@ class FrontDeskController extends Controller
                 $blocker = 'unassigned';
             } elseif ($rooms->contains(fn (ReservationRoom $rr): bool => ! in_array($rr->room?->housekeeping_status, ['clean', 'inspected'], true))) {
                 $blocker = 'room_not_clean';
+            } elseif ($this->idRequired && ! self::hasIdDocument($r->primaryGuest)) {
+                $blocker = 'missing_id';
             }
         }
 

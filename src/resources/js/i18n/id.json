@@ -127,7 +127,9 @@
         "save_property": "Simpan Pengaturan Properti",
         "add_staff": "Tambah Akun Staf",
         "create_staff": "Buat Akun Staf",
-        "team": "Tim Properti"
+        "team": "Tim Properti",
+        "require_id": "Wajibkan dokumen identitas tamu saat check-in",
+        "require_id_hint": "Disarankan untuk kepatuhan pelaporan tamu (APOA dan UU PDP)."
     },
     "common": {
         "close": "Tutup",
@@ -369,13 +371,34 @@
         },
         "blockers": {
             "unassigned": "Kamar belum dipilih",
-            "room_not_clean": "Kamar belum bersih"
+            "room_not_clean": "Kamar belum bersih",
+            "missing_id": "Identitas belum ada"
         },
         "hk": {
             "clean": "Bersih",
             "inspected": "Sudah diperiksa",
             "dirty": "Kotor",
             "out_of_order": "Rusak / OOO"
-        }
+        },
+        "open_wizard": "Proses"
+    },
+    "check_in": {
+        "title": "Check-In",
+        "step_rooms": "Kamar",
+        "step_identity": "Identitas tamu",
+        "step_payment": "Pembayaran",
+        "assign_room": "Pilih kamar untuk :type",
+        "no_clean_room": "Tidak ada kamar bersih yang kosong untuk tipe ini",
+        "room_not_ready": "Ada kamar yang belum bersih. Minta housekeeping menandainya bersih atau pindahkan kamar.",
+        "id_required": "Wajib di properti ini",
+        "id_optional": "Opsional",
+        "id_on_file": "Dokumen sudah tersimpan (:doc). Isi nomor baru hanya untuk menggantinya.",
+        "country": "Negara penerbit",
+        "replace_id": "Kosongkan untuk memakai yang tersimpan",
+        "id_privacy": "Nomor dokumen disimpan terenkripsi dan tidak pernah ditampilkan lagi.",
+        "stay_total": "Total menginap",
+        "deposit_short": "Deposit sesuai kebijakan belum terpenuhi. Tagih atau pasang card hold sebelum menyerahkan kunci.",
+        "payment_hint": "Terima pembayaran atau card hold di folio. Check-in tetap bisa dilakukan; saldo harus lunas sebelum check-out.",
+        "confirm": "Konfirmasi Check-In"
     }
 }

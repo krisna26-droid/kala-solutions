@@ -65,14 +65,19 @@ function Row({ row, tab, businessDate, t }) {
             </td>
             <td className="py-2.5 text-right whitespace-nowrap">
                 {tab === 'arrivals' && (
-                    row.ready ? (
-                        <button type="button" disabled={busy} onClick={() => post('check-in')}
-                            className="px-2.5 py-1 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-medium disabled:opacity-50">
-                            {t('reservations.check_in')}
-                        </button>
-                    ) : (
-                        <span className="text-[11px] text-amber-700">{t(`front_desk.blockers.${row.blocker}`)}</span>
-                    )
+                    <div className="inline-flex items-center gap-2">
+                        {row.ready ? (
+                            <button type="button" disabled={busy} onClick={() => post('check-in')}
+                                className="px-2.5 py-1 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-medium disabled:opacity-50">
+                                {t('reservations.check_in')}
+                            </button>
+                        ) : (
+                            <span className="text-[11px] text-amber-700">{t(`front_desk.blockers.${row.blocker}`)}</span>
+                        )}
+                        <Link href={`/reservations/${row.id}/check-in`} className="text-[11px] text-zinc-700 underline underline-offset-2 hover:text-zinc-900">
+                            {t('front_desk.open_wizard')}
+                        </Link>
+                    </div>
                 )}
                 {tab !== 'arrivals' && departsToday && (
                     canCheckOut ? (
