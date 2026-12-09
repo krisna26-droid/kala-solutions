@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Models\Folio;
+use App\Models\Property;
+
+/** View data for the printable folio invoice / receipt, shared by the screen, the front desk and email. */
+final class FolioInvoiceData
+{
+    /** @return array<string, mixed> */
+    public static function for(Folio $folio): array
+    {
+        $folio->loadMissing(['reservation.primaryGuest', 'reservation.reservationRooms.room', 'entries']);
+        $property = Property::query()->findOrFail($folio->property_id);
+
+        return [
+            'property' => $property,
+            'folio' => $folio,
+            'reservation' => $folio->reservation,
+            'guest' => $folio->reservation->primaryGuest,
+            'entries' => $folio->entries,
+            'totalCharges' => (int) $folio->entries->where('amount_minor', '>', 0)->sum('amount_minor'),
+            'totalPayments' => abs((int) $folio->entries->where('amount_minor', '<', 0)->sum('amount_minor')),
+            'balanceMinor' => $folio->balanceMinor(),
+        ];
+    }
+}

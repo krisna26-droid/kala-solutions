@@ -48,7 +48,7 @@ Setiap butir adalah satu PR, ditulis test-first. Urutan mengikuti pemakaian hari
 **C2. Front desk harian**
 1. Daftar kerja arrivals, departures, in-house dengan aksi cepat. **Selesai:** halaman Front Desk per tanggal bisnis dengan kesiapan kamar dan saldo semua folio; check-in tidak bisa sebelum tanggal kedatangan; check-out mewajibkan semua folio lunas lalu menutup semuanya; check-in dan check-out dibatasi ke properti aktif.
 2. Wizard check-in (verifikasi identitas, assign kamar bersih, deposit atau card hold). **Selesai:** wizard tiga langkah (kamar bersih sesuai tipe, dokumen identitas terenkripsi, ringkasan saldo dan deposit); properti bisa mewajibkan identitas; semua divalidasi sebelum ada perubahan. Pemasangan card hold dari wizard menunggu C2.4.
-3. Check-out dengan settle folio, kuitansi, early/late check-out.
+3. Check-out dengan settle folio, kuitansi, early/late check-out. **Selesai:** halaman check-out dengan pembayaran tunai/EDC per folio oleh front desk (tanpa lebih bayar), biaya late check-out, early check-out yang melepas malam sisa setelah dikonfirmasi, kuitansi cetak dan email.
 4. UI card hold di folio (mode simulasi).
 
 **C3. Kamar, tarif, dan ketersediaan**

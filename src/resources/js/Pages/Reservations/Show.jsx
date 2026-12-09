@@ -467,13 +467,12 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                         </Link>
                     )}
                     {actions.can_check_out && (
-                        <button
-                            type="button"
-                            onClick={() => router.post(`/reservations/${reservation.id}/check-out`, {}, { preserveScroll: true })}
+                        <Link
+                            href={`/reservations/${reservation.id}/check-out`}
                             className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-medium"
                         >
                             {t('reservations.check_out')}
-                        </button>
+                        </Link>
                     )}
                 </div>
             </div>

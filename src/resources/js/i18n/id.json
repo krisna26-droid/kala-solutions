@@ -400,5 +400,30 @@
         "deposit_short": "Deposit sesuai kebijakan belum terpenuhi. Tagih atau pasang card hold sebelum menyerahkan kunci.",
         "payment_hint": "Terima pembayaran atau card hold di folio. Check-in tetap bisa dilakukan; saldo harus lunas sebelum check-out.",
         "confirm": "Konfirmasi Check-In"
+    },
+    "check_out": {
+        "title": "Check-Out",
+        "method": "Metode",
+        "cash": "Tunai",
+        "no_shift": "shift kas belum dibuka",
+        "amount": "Jumlah",
+        "note": "Catatan",
+        "take_payment": "Terima Pembayaran",
+        "charges": "Tagihan",
+        "paid": "Dibayar",
+        "receipt": "Kuitansi",
+        "credit_balance": "Folio ini kelebihan bayar. Proses refund lewat menu folio (peran keuangan).",
+        "late_fee": "Biaya late check-out",
+        "add_late_fee": "Tambahkan ke folio",
+        "late_fee_hint": "Masuk ke folio induk dan dikenai pajak seperti tagihan lain.",
+        "finish": "Selesaikan check-out",
+        "all_settled": "Semua folio sudah lunas.",
+        "outstanding": "Masih ada saldo :amount. Terima pembayaran di atas.",
+        "confirm_early": "Konfirmasi early check-out: masa menginap berakhir :date dan malam sisanya dilepas.",
+        "early_notice": "Tamu dijadwalkan check-out :date. Check-out hari ini adalah early check-out: malam yang belum dipakai dilepas ke inventaris.",
+        "arrived_today": "Tamu baru tiba hari ini. Untuk pulang hari ini, ubah tanggal atau batalkan reservasi dari halaman reservasi.",
+        "email_receipt": "Kirim kuitansi ke :email",
+        "no_email": "Tamu tidak punya email; kuitansi bisa dicetak.",
+        "confirm": "Konfirmasi Check-Out"
     }
 }

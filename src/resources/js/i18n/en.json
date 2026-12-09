@@ -400,5 +400,30 @@
         "deposit_short": "The policy deposit is not covered yet. Collect it or place a card hold before handing over the key.",
         "payment_hint": "Take payments or card holds on the folio. Check-in can still go ahead; the balance must be settled before check-out.",
         "confirm": "Confirm Check-In"
+    },
+    "check_out": {
+        "title": "Check-Out",
+        "method": "Method",
+        "cash": "Cash",
+        "no_shift": "no open cash shift",
+        "amount": "Amount",
+        "note": "Note",
+        "take_payment": "Take Payment",
+        "charges": "Charges",
+        "paid": "Paid",
+        "receipt": "Receipt",
+        "credit_balance": "This folio is overpaid. Refunds are handled on the folio by finance roles.",
+        "late_fee": "Late check-out fee",
+        "add_late_fee": "Add to folio",
+        "late_fee_hint": "Goes to the master folio and is taxed like other charges.",
+        "finish": "Finish check-out",
+        "all_settled": "Every folio is settled.",
+        "outstanding": "Balance of :amount still open. Take payment above.",
+        "confirm_early": "Confirm early check-out: the stay ends :date and the remaining nights are released.",
+        "early_notice": "The guest is booked to leave on :date. Checking out today is an early departure: unused nights go back to inventory.",
+        "arrived_today": "The guest arrived today. To leave today, change the dates or cancel from the reservation page.",
+        "email_receipt": "Email the receipt to :email",
+        "no_email": "The guest has no email; the receipt can be printed.",
+        "confirm": "Confirm Check-Out"
     }
 }
