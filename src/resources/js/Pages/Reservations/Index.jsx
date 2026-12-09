@@ -179,9 +179,17 @@ export default function ReservationsIndex({ reservations, rooms }) {
                                                 </Link>
                                             </td>
                                             <td className="px-4 py-2.5">
-                                                <div className="font-medium text-zinc-900">{r.guest_name}</div>
+                                                <div className="font-medium text-zinc-900">
+                                                    {r.guest_name}
+                                                    {r.group_name && (
+                                                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-medium">
+                                                            {r.group_name}
+                                                        </span>
+                                                    )}
+                                                </div>
                                                 <div className="text-[11px] text-zinc-500">
                                                     Room <span className="font-mono text-zinc-700">{r.room_number}</span> &middot; {r.room_type}
+                                                    {r.rooms_count > 1 && <span className="ml-1 text-zinc-600">+{r.rooms_count - 1}</span>}
                                                 </div>
                                             </td>
                                             <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600 whitespace-nowrap tabular-nums">

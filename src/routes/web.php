@@ -66,6 +66,10 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/reservations/{reservation}/rooms/{reservationRoom}/move', [ReservationController::class, 'moveRoom'])
             ->whereNumber(['reservation', 'reservationRoom'])
             ->name('reservations.rooms.move');
+        Route::post('/reservations/{reservation}/rooms', [ReservationController::class, 'addRoom'])->whereNumber('reservation')->name('reservations.rooms.store');
+        Route::post('/reservations/{reservation}/rooms/{reservationRoom}/release', [ReservationController::class, 'releaseRoom'])
+            ->whereNumber(['reservation', 'reservationRoom'])
+            ->name('reservations.rooms.release');
         Route::post('/reservations/{reservation}/details', [ReservationController::class, 'updateDetails'])->whereNumber('reservation')->name('reservations.details');
         Route::post('/reservations/{reservation}/guest', [ReservationController::class, 'updatePrimaryGuest'])->whereNumber('reservation')->name('reservations.guest');
         Route::post('/reservations/{reservation}/guests', [ReservationController::class, 'addGuest'])->whereNumber('reservation')->name('reservations.guests.store');

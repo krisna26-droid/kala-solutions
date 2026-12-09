@@ -242,7 +242,9 @@
             "details_updated": "Details updated",
             "guest_updated": "Guest details updated",
             "guest_added": "Accompanying guest added",
-            "guest_removed": "Accompanying guest removed"
+            "guest_removed": "Accompanying guest removed",
+            "room_added": "Room added",
+            "room_released": "Room released"
         },
         "change_dates": "Change Dates",
         "save_dates": "Save Dates",
@@ -278,7 +280,15 @@
             "agent": "Travel agent",
             "corporate": "Corporate"
         },
-        "locked_rate_hint": "This night's price was locked when booked and is what Night Audit posts."
+        "locked_rate_hint": "This night's price was locked when booked and is what Night Audit posts.",
+        "group_name": "Group name",
+        "group_name_placeholder": "For example: Sanjaya Wedding",
+        "add_room": "Add Room",
+        "available_units": ":count available",
+        "group_rate": "Group price per night",
+        "add_room_hint": "The room is added for the whole stay. Without a group price, each night uses the daily rate (:currency).",
+        "release_room": "Release Room",
+        "release_room_confirm": "Release room :room from this reservation? Its inventory is freed and the total goes down."
     },
     "policy": {
         "title": "Cancellation Policy",
