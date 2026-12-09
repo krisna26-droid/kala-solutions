@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Operations;
 
 use App\Models\AuditLog;
+use App\Models\Folio;
 use App\Models\HousekeepingTask;
 use App\Models\Property;
 use App\Models\Reservation;
@@ -35,6 +36,15 @@ final class FrontDeskService
 
             if ($locked->status !== 'confirmed') {
                 throw new \RuntimeException("Only confirmed reservations can check in (current: {$locked->status}).");
+            }
+
+            // Guests arrive on (or, if Night Audit has not run yet, after) their arrival date, never before it.
+            $businessDate = CarbonImmutable::parse(Property::query()->whereKey($locked->property_id)->value('current_business_date'))->startOfDay();
+            if (CarbonImmutable::parse($locked->check_in_date)->startOfDay()->greaterThan($businessDate)) {
+                throw new \RuntimeException("Check-in opens on the arrival date ({$locked->check_in_date->toDateString()}).");
+            }
+            if (CarbonImmutable::parse($locked->check_out_date)->startOfDay()->lessThanOrEqualTo($businessDate)) {
+                throw new \RuntimeException('This stay has already ended; change its dates before checking in.');
             }
 
             foreach ($locked->reservationRooms as $rr) {
@@ -80,11 +90,15 @@ final class FrontDeskService
                 throw new \RuntimeException("Only checked-in reservations can check out (current: {$locked->status}).");
             }
 
-            $folio = $this->folioService->getOrCreatePrimaryFolio($locked);
-            $balance = $folio->balanceMinor();
+            // Every folio of the stay must be settled: the master and, for groups billed per room, each room folio.
+            $this->folioService->getOrCreatePrimaryFolio($locked);
+            $folios = Folio::query()->where('reservation_id', $locked->id)->orderBy('id')->lockForUpdate()->get();
+            $unsettled = $folios->filter(fn (Folio $f): bool => $f->balanceMinor() !== 0);
 
-            if ($balance !== 0) {
-                throw new \RuntimeException("Cannot check out with unpaid folio balance ({$locked->currency_code} {$balance}).");
+            if ($unsettled->isNotEmpty()) {
+                $balance = $unsettled->sum(fn (Folio $f): int => $f->balanceMinor());
+                $numbers = $unsettled->pluck('folio_number')->implode(', ');
+                throw new \RuntimeException("Cannot check out with unpaid folio balance ({$locked->currency_code} {$balance} on {$numbers}).");
             }
 
             $property = Property::query()->findOrFail($locked->property_id);
@@ -93,8 +107,10 @@ final class FrontDeskService
             $locked->status = 'checked_out';
             $locked->save();
 
-            $folio->status = 'closed';
-            $folio->save();
+            foreach ($folios as $folio) {
+                $folio->status = 'closed';
+                $folio->save();
+            }
 
             foreach ($locked->reservationRooms as $rr) {
                 if ($rr->room_id === null) {

@@ -20,7 +20,8 @@
         "settings": "Pengaturan Properti",
         "admin": "Admin Platform",
         "logout": "Keluar",
-        "account_security": "Keamanan Akun"
+        "account_security": "Keamanan Akun",
+        "front_desk": "Front Desk"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -349,5 +350,32 @@
         "remove_line": "Hapus baris",
         "add_line": "Tambah tipe kamar",
         "summary": ":rooms kamar · kapasitas :capacity orang"
+    },
+    "front_desk": {
+        "title": "Front Desk",
+        "tabs": {
+            "arrivals": "Kedatangan hari ini",
+            "departures": "Keberangkatan hari ini",
+            "in_house": "Tamu in-house"
+        },
+        "business_date": "Tanggal bisnis",
+        "search": "Cari kode, tamu, grup, kamar...",
+        "guest": "Tamu",
+        "settle_first": "Lunasi folio dulu",
+        "empty": {
+            "arrivals": "Tidak ada kedatangan yang menunggu check-in.",
+            "departures": "Tidak ada keberangkatan hari ini.",
+            "in_house": "Belum ada tamu in-house."
+        },
+        "blockers": {
+            "unassigned": "Kamar belum dipilih",
+            "room_not_clean": "Kamar belum bersih"
+        },
+        "hk": {
+            "clean": "Bersih",
+            "inspected": "Sudah diperiksa",
+            "dirty": "Kotor",
+            "out_of_order": "Rusak / OOO"
+        }
     }
 }

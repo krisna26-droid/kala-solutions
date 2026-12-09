@@ -974,24 +974,32 @@ class ReservationController extends Controller
         return $requests;
     }
 
-    public function checkIn(Reservation $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
+    public function checkIn(int $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
     {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
         try {
-            $frontDesk->checkIn($reservation, (int) $request->user()->id);
-            return back()->with('success', "Check-in {$reservation->confirmation_code} berhasil.");
-        } catch (\Throwable $e) {
-            return back()->with('error', $e->getMessage());
+            $frontDesk->checkIn($model, (int) $request->user()->id);
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['status' => $e->getMessage()]);
         }
+
+        return back()->with('success', "Check-in {$model->confirmation_code} berhasil.");
     }
 
-    public function checkOut(Reservation $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
+    public function checkOut(int $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
     {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
         try {
-            $frontDesk->checkOut($reservation, (int) $request->user()->id);
-            return back()->with('success', "Check-out {$reservation->confirmation_code} selesai. Kamar otomatis ditandai Dirty.");
-        } catch (\Throwable $e) {
-            return back()->with('error', $e->getMessage());
+            $frontDesk->checkOut($model, (int) $request->user()->id);
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['status' => $e->getMessage()]);
         }
+
+        return back()->with('success', "Check-out {$model->confirmation_code} selesai. Kamar otomatis ditandai Dirty.");
     }
 
     public function cancel(int $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse

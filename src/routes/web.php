@@ -11,6 +11,7 @@ use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CashAndAuditController;
 use App\Http\Controllers\ChannelManagerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FrontDeskController;
 use App\Http\Controllers\DirectBookingController;
 use App\Http\Controllers\FolioController;
 use App\Http\Controllers\GuestComplianceController;
@@ -79,8 +80,9 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/reservations/{reservation}/guests/{guest}/remove', [ReservationController::class, 'removeGuest'])
             ->whereNumber(['reservation', 'guest'])
             ->name('reservations.guests.remove');
-        Route::post('/reservations/{reservation}/check-in', [ReservationController::class, 'checkIn'])->name('reservations.check-in');
-        Route::post('/reservations/{reservation}/check-out', [ReservationController::class, 'checkOut'])->name('reservations.check-out');
+        Route::get('/front-desk', [FrontDeskController::class, 'index'])->name('front-desk.index');
+        Route::post('/reservations/{reservation}/check-in', [ReservationController::class, 'checkIn'])->whereNumber('reservation')->name('reservations.check-in');
+        Route::post('/reservations/{reservation}/check-out', [ReservationController::class, 'checkOut'])->whereNumber('reservation')->name('reservations.check-out');
         Route::post('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
         Route::post('/reservations/{reservation}/no-show', [ReservationController::class, 'noShow'])->name('reservations.no-show');
 
