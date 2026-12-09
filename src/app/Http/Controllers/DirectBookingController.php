@@ -372,7 +372,11 @@ class DirectBookingController extends Controller
                     primaryGuest: $guest,
                     checkIn: $checkIn,
                     checkOut: $checkOut,
-                    roomRequests: [['room_type_id' => $roomType->id, 'room_id' => $allocatedRoomId]],
+                    roomRequests: [[
+                        'room_type_id' => $roomType->id,
+                        'room_id' => $allocatedRoomId,
+                        'nightly_rates' => $nightlyRates,
+                    ]],
                     source: 'booking_engine',
                     notes: $data['notes'] ?? null,
                 );

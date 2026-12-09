@@ -277,7 +277,8 @@
             "ota": "OTA",
             "agent": "Agen perjalanan",
             "corporate": "Korporat"
-        }
+        },
+        "locked_rate_hint": "Harga malam ini terkunci saat dipesan dan dipakai Night Audit."
     },
     "policy": {
         "title": "Kebijakan Pembatalan",

@@ -478,6 +478,23 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                                     )}
                                                 </td>
                                             </tr>
+                                            {room.nightly_rates?.length > 0 && (
+                                                <tr className="border-b border-[#F4F2EE] last:border-0">
+                                                    <td colSpan="6" className="pb-2">
+                                                        <div className="flex flex-wrap gap-1.5">
+                                                            {room.nightly_rates.map((night) => (
+                                                                <span
+                                                                    key={night.date}
+                                                                    title={t('reservation_detail.locked_rate_hint')}
+                                                                    className="px-1.5 py-0.5 rounded border border-[#ECEAE4] bg-[#FAFAF8] font-mono text-[10px] text-zinc-600"
+                                                                >
+                                                                    {night.date.slice(5)} · {formatMoney(night.rate_minor, currency)}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            )}
                                             {movingRoomId === room.id && (
                                                 <tr>
                                                     <td colSpan="6">
