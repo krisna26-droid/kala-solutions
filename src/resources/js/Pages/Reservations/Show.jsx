@@ -140,6 +140,7 @@ function DetailsForm({ reservation, sourceOptions, canEditOccupancy, t, onDone }
         children: reservation.children,
         source: reservation.source,
         notes: reservation.notes ?? '',
+        group_name: reservation.group_name ?? '',
     });
 
     const submit = (e) => {
@@ -171,12 +172,18 @@ function DetailsForm({ reservation, sourceOptions, canEditOccupancy, t, onDone }
                 </div>
             </div>
             <div>
+                <label htmlFor="group_name" className={label}>{t('reservation_detail.group_name')}</label>
+                <input id="group_name" maxLength={120} value={form.data.group_name} disabled={!canEditOccupancy}
+                    placeholder={t('reservation_detail.group_name_placeholder')}
+                    onChange={(e) => form.setData('group_name', e.target.value)} className={inputBase} />
+            </div>
+            <div>
                 <label htmlFor="notes" className={label}>{t('reservation_detail.notes')}</label>
                 <textarea id="notes" rows={3} maxLength={2000} value={form.data.notes}
                     onChange={(e) => form.setData('notes', e.target.value)} className={inputBase} />
             </div>
             {!canEditOccupancy && <p className="text-[11px] text-zinc-500">{t('reservation_detail.closed_notes_only')}</p>}
-            <FirstError errors={form.errors} keys={['details', 'adults', 'children', 'source', 'notes']} />
+            <FirstError errors={form.errors} keys={['details', 'adults', 'children', 'source', 'group_name', 'notes']} />
             <div className="flex gap-2">
                 <button type="submit" disabled={form.processing} className={primaryBtn}>{t('reservation_detail.save')}</button>
                 <button type="button" onClick={onDone} className={secondaryBtn}>{t('common.cancel')}</button>
@@ -213,6 +220,92 @@ function GuestForm({ url, initial, submitLabel, t, onDone }) {
             <FirstError errors={form.errors} keys={['guests', 'first_name', 'last_name', 'email', 'phone']} />
             <div className="flex gap-2">
                 <button type="submit" disabled={form.processing} className={primaryBtn}>{submitLabel}</button>
+                <button type="button" onClick={onDone} className={secondaryBtn}>{t('common.cancel')}</button>
+            </div>
+        </form>
+    );
+}
+
+/** Adds a room for the whole stay; a custom nightly price is offered only to rate managers. */
+function AddRoomForm({ reservationId, options, canSetRate, currency, t, onDone }) {
+    const firstAvailable = options.find((o) => o.available > 0);
+    const form = useForm({ room_type_id: firstAvailable?.room_type_id ?? '', room_id: '', rate_minor: '' });
+    const selected = options.find((o) => String(o.room_type_id) === String(form.data.room_type_id));
+
+    const submit = (e) => {
+        e.preventDefault();
+        form.transform((data) => ({
+            room_type_id: data.room_type_id,
+            room_id: data.room_id || null,
+            rate_minor: canSetRate && data.rate_minor !== '' ? data.rate_minor : null,
+        }));
+        form.post(`/reservations/${reservationId}/rooms`, { preserveScroll: true, onSuccess: onDone });
+    };
+
+    return (
+        <form onSubmit={submit} className="mt-3 p-3 rounded-md border border-[#E7E5E0] bg-[#FAFAF8] space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                    <label htmlFor="add_room_type" className={label}>{t('reservation_detail.room_type')}</label>
+                    <select id="add_room_type" value={form.data.room_type_id} required
+                        onChange={(e) => form.setData({ ...form.data, room_type_id: e.target.value, room_id: '' })} className={inputBase}>
+                        {options.map((o) => (
+                            <option key={o.room_type_id} value={o.room_type_id} disabled={o.available === 0}>
+                                {o.room_type} · {t('reservation_detail.available_units').replace(':count', o.available)}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <div>
+                    <label htmlFor="add_room_id" className={label}>{t('reservation_detail.room')}</label>
+                    <select id="add_room_id" value={form.data.room_id} onChange={(e) => form.setData('room_id', e.target.value)} className={inputBase}>
+                        <option value="">{t('reservation_detail.unassigned')}</option>
+                        {(selected?.free_rooms ?? []).map((r) => (
+                            <option key={r.id} value={r.id}>{r.room_number}</option>
+                        ))}
+                    </select>
+                </div>
+                {canSetRate && (
+                    <div>
+                        <label htmlFor="add_rate" className={label}>{t('reservation_detail.group_rate')}</label>
+                        <input id="add_rate" type="number" min="0" value={form.data.rate_minor}
+                            placeholder={selected ? String(selected.base_rate_minor) : ''}
+                            onChange={(e) => form.setData('rate_minor', e.target.value)} className={`${inputBase} font-mono`} />
+                    </div>
+                )}
+            </div>
+            <p className="text-[11px] text-zinc-500">
+                {t('reservation_detail.add_room_hint').replace(':currency', currency)}
+            </p>
+            <FirstError errors={form.errors} keys={['rooms', 'room_type_id', 'room_id', 'rate_minor']} />
+            <div className="flex gap-2">
+                <button type="submit" disabled={form.processing || !form.data.room_type_id} className={primaryBtn}>{t('reservation_detail.add_room')}</button>
+                <button type="button" onClick={onDone} className={secondaryBtn}>{t('common.cancel')}</button>
+            </div>
+        </form>
+    );
+}
+
+function ReleaseRoomForm({ reservationId, room, t, onDone }) {
+    const form = useForm({ reason: '' });
+
+    const submit = (e) => {
+        e.preventDefault();
+        form.post(`/reservations/${reservationId}/rooms/${room.id}/release`, { preserveScroll: true, onSuccess: onDone });
+    };
+
+    return (
+        <form onSubmit={submit} className="my-2 p-3 rounded-md border border-rose-200 bg-rose-50 space-y-2">
+            <p className="text-[11px] text-rose-900">
+                {t('reservation_detail.release_room_confirm').replace(':room', room.room_number ?? room.room_type)}
+            </p>
+            <input value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} maxLength={250} required
+                placeholder={t('reservation_detail.reason_placeholder')} className={inputBase} />
+            <FirstError errors={form.errors} keys={['rooms', 'reason']} />
+            <div className="flex gap-2">
+                <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-medium disabled:opacity-50">
+                    {t('reservation_detail.release_room')}
+                </button>
                 <button type="button" onClick={onDone} className={secondaryBtn}>{t('common.cancel')}</button>
             </div>
         </form>
@@ -338,12 +431,14 @@ function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
     );
 }
 
-export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null, deposit = null }) {
+export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null, deposit = null, add_room_options = [] }) {
     const [editingDates, setEditingDates] = useState(false);
     const [editingDetails, setEditingDetails] = useState(false);
     const [editingGuest, setEditingGuest] = useState(false);
     const [addingGuest, setAddingGuest] = useState(false);
     const [movingRoomId, setMovingRoomId] = useState(null);
+    const [releasingRoomId, setReleasingRoomId] = useState(null);
+    const [addingRoom, setAddingRoom] = useState(false);
     const { t, locale } = useI18n();
     const currency = reservation.currency_code || 'IDR';
     const totalBalance = folios.reduce((sum, f) => sum + Number(f.balance_minor || 0), 0);
@@ -414,6 +509,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                             <Field name={t('reservation_detail.check_out')}><span className="font-mono">{reservation.check_out_date}</span></Field>
                             <Field name={t('reservation_detail.nights')}>{reservation.nights}</Field>
                             <Field name={t('reservation_detail.source')}><span className="capitalize">{String(reservation.source).replace(/_/g, ' ')}</span></Field>
+                            {reservation.group_name && <Field name={t('reservation_detail.group_name')}>{reservation.group_name}</Field>}
                             <Field name={t('reservation_detail.occupancy')}>
                                 {reservation.adults} {t('reservation_detail.adults').toLowerCase()} · {reservation.children} {t('reservation_detail.children').toLowerCase()}
                             </Field>
@@ -476,6 +572,15 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                                             {t('reservation_detail.move_room')}
                                                         </button>
                                                     )}
+                                                    {actions.can_release_rooms && room.status === 'active' && releasingRoomId !== room.id && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setReleasingRoomId(room.id)}
+                                                            className="ml-1.5 px-2 py-0.5 rounded-md border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[11px] font-medium"
+                                                        >
+                                                            {t('reservation_detail.release_room')}
+                                                        </button>
+                                                    )}
                                                 </td>
                                             </tr>
                                             {room.nightly_rates?.length > 0 && (
@@ -502,11 +607,34 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                                     </td>
                                                 </tr>
                                             )}
+                                            {releasingRoomId === room.id && (
+                                                <tr>
+                                                    <td colSpan="6">
+                                                        <ReleaseRoomForm reservationId={reservation.id} room={room} t={t} onDone={() => setReleasingRoomId(null)} />
+                                                    </td>
+                                                </tr>
+                                            )}
                                         </React.Fragment>
                                     ))}
                                 </tbody>
                             </table>
                         </div>
+                        {actions.can_add_rooms && (
+                            addingRoom ? (
+                                <AddRoomForm
+                                    reservationId={reservation.id}
+                                    options={add_room_options}
+                                    canSetRate={actions.can_set_room_rate}
+                                    currency={currency}
+                                    t={t}
+                                    onDone={() => setAddingRoom(false)}
+                                />
+                            ) : (
+                                <button type="button" onClick={() => setAddingRoom(true)} className="mt-3 text-[11px] text-zinc-700 hover:text-zinc-900 underline underline-offset-2">
+                                    + {t('reservation_detail.add_room')}
+                                </button>
+                            )
+                        )}
                     </section>
 
                     <section className={card}>

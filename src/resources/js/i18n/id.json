@@ -242,7 +242,9 @@
             "details_updated": "Detail diperbarui",
             "guest_updated": "Data tamu diperbarui",
             "guest_added": "Tamu pendamping ditambahkan",
-            "guest_removed": "Tamu pendamping dihapus"
+            "guest_removed": "Tamu pendamping dihapus",
+            "room_added": "Kamar ditambahkan",
+            "room_released": "Kamar dilepas"
         },
         "change_dates": "Ubah Tanggal",
         "save_dates": "Simpan Tanggal",
@@ -278,7 +280,15 @@
             "agent": "Agen perjalanan",
             "corporate": "Korporat"
         },
-        "locked_rate_hint": "Harga malam ini terkunci saat dipesan dan dipakai Night Audit."
+        "locked_rate_hint": "Harga malam ini terkunci saat dipesan dan dipakai Night Audit.",
+        "group_name": "Nama grup",
+        "group_name_placeholder": "Misalnya: Pernikahan Sanjaya",
+        "add_room": "Tambah Kamar",
+        "available_units": ":count tersedia",
+        "group_rate": "Harga grup per malam",
+        "add_room_hint": "Kamar ditambahkan untuk seluruh masa menginap. Tanpa harga grup, tiap malam memakai tarif harian (:currency).",
+        "release_room": "Lepas Kamar",
+        "release_room_confirm": "Lepas kamar :room dari reservasi ini? Inventarisnya dibebaskan dan total berkurang."
     },
     "policy": {
         "title": "Kebijakan Pembatalan",

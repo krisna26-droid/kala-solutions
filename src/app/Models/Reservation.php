@@ -27,6 +27,7 @@ class Reservation extends Model
         'estimated_total_minor',
         'source',
         'notes',
+        'group_name',
         'booking_policy_id',
         'policy_snapshot',
     ];

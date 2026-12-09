@@ -18,6 +18,7 @@ use App\Models\ReservationRoom;
 use App\Models\Room;
 use App\Models\RoomNight;
 use App\Models\RoomType;
+use App\Models\RoomTypeDailyInventory;
 use App\Models\User;
 use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\InventoryHorizonService;
@@ -184,11 +185,16 @@ class ReservationController extends Controller
             'children' => ['required', 'integer', 'min:0', 'max:20'],
             'source' => ['required', 'string', Rule::in(array_values(array_unique(array_merge(Reservation::SOURCE_OPTIONS, [(string) $model->source]))))],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'group_name' => ['nullable', 'string', 'max:120'],
         ]);
         $data['notes'] = filled($data['notes'] ?? null) ? trim((string) $data['notes']) : null;
+        // Older forms do not send the group name: leave it as it is.
+        $data['group_name'] = $request->has('group_name')
+            ? (filled($data['group_name'] ?? null) ? trim((string) $data['group_name']) : null)
+            : $model->group_name;
 
         $changes = [];
-        foreach (['adults', 'children', 'source', 'notes'] as $field) {
+        foreach (['adults', 'children', 'source', 'group_name', 'notes'] as $field) {
             $before = $field === 'adults' || $field === 'children' ? (int) $model->{$field} : $model->{$field};
             $after = $field === 'adults' || $field === 'children' ? (int) $data[$field] : $data[$field];
             if ($before !== $after) {
@@ -221,6 +227,7 @@ class ReservationController extends Controller
             'adults' => (int) $data['adults'],
             'children' => (int) $data['children'],
             'source' => $data['source'],
+            'group_name' => $data['group_name'],
             'notes' => $data['notes'],
         ])->save();
 
@@ -345,6 +352,149 @@ class ReservationController extends Controller
         ]);
     }
 
+    /**
+     * Adds a room to the reservation for its whole stay (group bookings, C1.6b). A custom nightly
+     * price (group rate) is a revenue decision and needs manage_rates.
+     */
+    public function addRoom(int $reservation, Request $request, ReservationBookingService $booking): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
+        $data = $request->validate([
+            'room_type_id' => ['required', 'integer', 'min:1'],
+            'room_id' => ['nullable', 'integer', 'min:1'],
+            'rate_minor' => ['nullable', 'integer', 'min:0', 'max:1000000000000'],
+        ]);
+
+        if (! $this->canMoveRooms($model, $property)) {
+            return back()->withErrors(['rooms' => 'Kamar hanya dapat ditambahkan pada reservasi terkonfirmasi atau tamu yang tiba hari ini.']);
+        }
+
+        $roomType = RoomType::query()->where('property_id', $property->id)->find((int) $data['room_type_id']);
+        if ($roomType === null) {
+            return back()->withErrors(['rooms' => 'Tipe kamar tidak ditemukan di properti ini.']);
+        }
+
+        $price = isset($data['rate_minor']) ? (int) $data['rate_minor'] : null;
+        if ($price !== null && ! $this->canSetRoomRates($request->user())) {
+            return back()->withErrors(['rate_minor' => 'Hanya peran yang mengelola tarif (owner, manager) yang dapat memberi harga khusus.']);
+        }
+
+        $before = (int) $model->estimated_total_minor;
+
+        try {
+            $added = $booking->addRoom($model, $roomType->id, isset($data['room_id']) ? (int) $data['room_id'] : null, $price);
+        } catch (BookingConflictException|BookingHorizonException $e) {
+            return back()->withErrors(['rooms' => $e->getMessage()]);
+        }
+
+        $this->auditReservation($model, $request, 'reservation.room_added', [
+            'room_type' => $roomType->name,
+            'room_number' => $added->room?->room_number,
+            'rate_minor' => $price,
+            'estimated_total_minor' => ['from' => $before, 'to' => (int) $model->fresh()->estimated_total_minor],
+        ]);
+
+        return back()->with('success', "Kamar {$roomType->name} ditambahkan ke reservasi {$model->confirmation_code}.");
+    }
+
+    /** Releases one room of a confirmed multi-room reservation; the rest of the booking stays. */
+    public function releaseRoom(int $reservation, int $reservationRoom, Request $request, ReservationBookingService $booking): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+        /** @var ReservationRoom $roomStay */
+        $roomStay = ReservationRoom::query()->with(['room', 'roomType'])->where('reservation_id', $model->id)->findOrFail($reservationRoom);
+
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:250']]);
+
+        if ($model->status !== 'confirmed') {
+            return back()->withErrors(['rooms' => 'Kamar hanya dapat dilepas dari reservasi yang belum check-in.']);
+        }
+
+        $before = (int) $model->estimated_total_minor;
+
+        try {
+            $booking->releaseRoom($roomStay);
+        } catch (\DomainException $e) {
+            return back()->withErrors(['rooms' => $e->getMessage()]);
+        }
+
+        $this->auditReservation($model, $request, 'reservation.room_released', [
+            'room_type' => $roomStay->roomType?->name,
+            'room_number' => $roomStay->room?->room_number,
+            'reason' => filled($data['reason'] ?? null) ? trim((string) $data['reason']) : null,
+            'estimated_total_minor' => ['from' => $before, 'to' => (int) $model->fresh()->estimated_total_minor],
+        ]);
+
+        return back()->with('success', "Satu kamar dilepas dari reservasi {$model->confirmation_code}.");
+    }
+
+    private function canSetRoomRates(?User $user): bool
+    {
+        return $user !== null && ((bool) $user->is_platform_admin || $user->can('manage_rates'));
+    }
+
+    /**
+     * Room types the reservation could gain for its whole stay, with how many units are free on
+     * every night and which physical rooms are free on all of them.
+     *
+     * @return list<array{room_type_id: int, room_type: string, base_rate_minor: int, available: int, free_rooms: list<array{id: int, room_number: string}>}>
+     */
+    private function addRoomOptions(Reservation $reservation, Property $property): array
+    {
+        $nights = app(InventoryHorizonService::class)->expandNights(
+            CarbonImmutable::parse($reservation->check_in_date),
+            CarbonImmutable::parse($reservation->check_out_date),
+        );
+
+        $inventory = RoomTypeDailyInventory::query()
+            ->where('property_id', $property->id)
+            ->whereIn('stay_date', $nights)
+            ->get()
+            ->groupBy('room_type_id');
+
+        $busy = RoomNight::query()
+            ->where('property_id', $property->id)
+            ->whereIn('stay_date', $nights)
+            ->pluck('room_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->all();
+
+        $freeRooms = Room::query()
+            ->where('property_id', $property->id)
+            ->where('is_active', true)
+            ->whereNotIn('id', $busy)
+            ->orderBy('room_number')
+            ->get(['id', 'room_number', 'room_type_id'])
+            ->groupBy('room_type_id');
+
+        return RoomType::query()
+            ->where('property_id', $property->id)
+            ->orderBy('id')
+            ->get()
+            ->map(function (RoomType $type) use ($inventory, $freeRooms, $nights): array {
+                $rows = $inventory->get($type->id, collect());
+                $available = $rows->count() === count($nights)
+                    ? max(0, (int) $rows->min(fn ($row) => $row->total_rooms - $row->ooo_rooms - $row->booked_count))
+                    : 0;
+
+                return [
+                    'room_type_id' => $type->id,
+                    'room_type' => $type->name,
+                    'base_rate_minor' => (int) $type->base_rate_minor,
+                    'available' => $available,
+                    'free_rooms' => $available > 0
+                        ? $freeRooms->get($type->id, collect())->map(fn (Room $room): array => ['id' => $room->id, 'room_number' => $room->room_number])->values()->all()
+                        : [],
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
     private function canMoveRooms(Reservation $reservation, Property $property): bool
     {
         return $reservation->status === 'confirmed'
@@ -455,6 +605,7 @@ class ReservationController extends Controller
                 'check_in_date' => $model->check_in_date->toDateString(),
                 'check_out_date' => $model->check_out_date->toDateString(),
                 'nights' => $nights,
+                'group_name' => $model->group_name,
                 'adults' => (int) $model->adults,
                 'children' => (int) $model->children,
                 'currency_code' => $model->currency_code,
@@ -540,10 +691,15 @@ class ReservationController extends Controller
                 'no_show' => ['amount_minor' => $policyService->noShowFee($model)],
             ] : null,
             'business_date' => $this->businessDate($property)->toDateString(),
+            'add_room_options' => $canMoveRooms ? $this->addRoomOptions($model, $property) : [],
             'source_options' => array_values(array_unique(array_merge(Reservation::SOURCE_OPTIONS, [(string) $model->source]))),
             'actions' => [
                 'can_change_dates' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
                 'can_move_rooms' => $canMoveRooms,
+                'can_add_rooms' => $canMoveRooms,
+                'can_release_rooms' => $model->status === 'confirmed'
+                    && $model->reservationRooms->where('status', 'active')->count() > 1,
+                'can_set_room_rate' => $this->canSetRoomRates(request()->user()),
                 'can_edit_details' => true,
                 'can_edit_occupancy' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
                 'can_edit_guests' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
@@ -574,6 +730,8 @@ class ReservationController extends Controller
                 return [
                     'id' => $r->id,
                     'confirmation_code' => $r->confirmation_code,
+                    'group_name' => $r->group_name,
+                    'rooms_count' => $r->reservationRooms->where('status', 'active')->count(),
                     'guest_name' => trim($r->primaryGuest->first_name . ' ' . $r->primaryGuest->last_name),
                     'status' => $r->status,
                     'check_in_date' => $r->check_in_date->toDateString(),

@@ -393,6 +393,143 @@ final class ReservationBookingService
         });
     }
 
+    /**
+     * Adds one room to an existing reservation for its full stay (group bookings).
+     * Books room-type inventory, blocks the room when one is given, and locks each night at
+     * `nightlyPrice` (a negotiated group price) or the daily rate.
+     *
+     * @throws BookingConflictException  when the room type is sold out or the room is taken
+     * @throws BookingHorizonException   when a night is outside the inventory horizon
+     */
+    public function addRoom(Reservation $reservation, int $roomTypeId, ?int $roomId = null, ?int $nightlyPrice = null): ReservationRoom
+    {
+        return ReadCommittedTransaction::run(function () use ($reservation, $roomTypeId, $roomId, $nightlyPrice): ReservationRoom {
+            /** @var Reservation $locked */
+            $locked = Reservation::query()->whereKey($reservation->id)->lockForUpdate()->firstOrFail();
+            $nights = $this->inventory->expandNights(
+                CarbonImmutable::parse($locked->check_in_date),
+                CarbonImmutable::parse($locked->check_out_date),
+            );
+
+            $rows = RoomTypeDailyInventory::query()
+                ->where('property_id', $locked->property_id)
+                ->where('room_type_id', $roomTypeId)
+                ->whereIn('stay_date', $nights)
+                ->orderBy('stay_date')
+                ->lockForUpdate()
+                ->get();
+
+            if ($rows->count() !== count($nights)) {
+                throw new BookingHorizonException('The stay falls outside the booking horizon for this room type.');
+            }
+
+            foreach ($rows as $row) {
+                if (($row->total_rooms - $row->ooo_rooms - $row->booked_count) < 1) {
+                    throw new BookingConflictException("No room of this type is available on {$row->stay_date->toDateString()}.");
+                }
+                $row->booked_count += 1;
+                $row->save();
+            }
+
+            if ($roomId !== null) {
+                $room = Room::query()
+                    ->where('property_id', $locked->property_id)
+                    ->where('room_type_id', $roomTypeId)
+                    ->where('is_active', true)
+                    ->find($roomId);
+
+                if ($room === null) {
+                    throw new BookingConflictException('The selected room is not an active room of this type.');
+                }
+            }
+
+            $roomStay = ReservationRoom::create([
+                'tenant_id' => $locked->tenant_id,
+                'property_id' => $locked->property_id,
+                'reservation_id' => $locked->id,
+                'room_type_id' => $roomTypeId,
+                'room_id' => $roomId,
+                'check_in_date' => CarbonImmutable::parse($locked->check_in_date)->toDateString(),
+                'check_out_date' => CarbonImmutable::parse($locked->check_out_date)->toDateString(),
+                'status' => 'active',
+            ]);
+
+            if ($roomId !== null) {
+                // The unique room/night guard turns a taken room into a BookingConflictException.
+                foreach ($nights as $night) {
+                    RoomNight::create([
+                        'tenant_id' => $locked->tenant_id,
+                        'property_id' => $locked->property_id,
+                        'room_id' => $roomId,
+                        'stay_date' => $night,
+                        'block_type' => 'reservation',
+                        'reservation_room_id' => $roomStay->id,
+                    ]);
+                }
+            }
+
+            $this->lockRates($roomStay, $nights, $nightlyPrice !== null ? array_fill_keys($nights, $nightlyPrice) : null);
+
+            $locked->estimated_total_minor = $this->lockedTotal($locked);
+            $locked->save();
+
+            return $roomStay->fresh(['room', 'roomType']);
+        });
+    }
+
+    /**
+     * Releases one room of a multi-room reservation: frees its inventory and room blocks and drops
+     * it from the total. The reservation itself stays; its last active room cannot be released.
+     */
+    public function releaseRoom(ReservationRoom $roomStay): ReservationRoom
+    {
+        return ReadCommittedTransaction::run(function () use ($roomStay): ReservationRoom {
+            /** @var Reservation $locked */
+            $locked = Reservation::query()->whereKey($roomStay->reservation_id)->lockForUpdate()->firstOrFail();
+
+            /** @var ReservationRoom $current */
+            $current = ReservationRoom::query()->whereKey($roomStay->id)->lockForUpdate()->firstOrFail();
+            if ($current->status !== 'active') {
+                throw new \DomainException('This room is no longer active on the reservation.');
+            }
+
+            $activeCount = ReservationRoom::query()
+                ->where('reservation_id', $locked->id)
+                ->where('status', 'active')
+                ->count();
+            if ($activeCount <= 1) {
+                throw new \DomainException('The last room of a reservation cannot be released. Cancel the reservation instead.');
+            }
+
+            $nights = $this->inventory->expandNights(
+                CarbonImmutable::parse($current->check_in_date),
+                CarbonImmutable::parse($current->check_out_date),
+            );
+
+            $rows = RoomTypeDailyInventory::query()
+                ->where('property_id', $current->property_id)
+                ->where('room_type_id', $current->room_type_id)
+                ->whereIn('stay_date', $nights)
+                ->orderBy('stay_date')
+                ->lockForUpdate()
+                ->get();
+            foreach ($rows as $row) {
+                $row->booked_count = max(0, (int) $row->booked_count - 1);
+                $row->save();
+            }
+
+            RoomNight::query()->where('reservation_room_id', $current->id)->delete();
+
+            $current->status = 'cancelled';
+            $current->save();
+
+            $locked->estimated_total_minor = $this->lockedTotal($locked);
+            $locked->save();
+
+            return $current;
+        });
+    }
+
     /** Re-locks every active room's nights at today's daily rates (a paid upgrade) and updates the total. */
     public function repriceFromDailyRates(Reservation $reservation): Reservation
     {
