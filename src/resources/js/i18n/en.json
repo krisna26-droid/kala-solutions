@@ -20,7 +20,8 @@
         "settings": "Property Settings",
         "admin": "Platform Admin",
         "logout": "Sign Out",
-        "account_security": "Account Security"
+        "account_security": "Account Security",
+        "front_desk": "Front Desk"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -349,5 +350,32 @@
         "remove_line": "Remove line",
         "add_line": "Add room type",
         "summary": ":rooms rooms · sleeps :capacity"
+    },
+    "front_desk": {
+        "title": "Front Desk",
+        "tabs": {
+            "arrivals": "Arrivals today",
+            "departures": "Departures today",
+            "in_house": "In-house guests"
+        },
+        "business_date": "Business date",
+        "search": "Search code, guest, group, room...",
+        "guest": "Guest",
+        "settle_first": "Settle folio first",
+        "empty": {
+            "arrivals": "No arrivals waiting for check-in.",
+            "departures": "No departures today.",
+            "in_house": "No in-house guests yet."
+        },
+        "blockers": {
+            "unassigned": "Room not assigned",
+            "room_not_clean": "Room not clean"
+        },
+        "hk": {
+            "clean": "Clean",
+            "inspected": "Inspected",
+            "dirty": "Dirty",
+            "out_of_order": "Out of order"
+        }
     }
 }

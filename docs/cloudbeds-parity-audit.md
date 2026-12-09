@@ -46,7 +46,7 @@ Setiap butir adalah satu PR, ditulis test-first. Urutan mengikuti pemakaian hari
 6. Booking grup (satu master, banyak kamar, satu atau banyak folio). **Selesai:** nama grup, tambah kamar (dengan harga grup per malam untuk peran tarif) dan lepas kamar pada reservasi yang sudah ada. Folio per kamar: tiap kamar dapat folio sendiri dan Night Audit memposting ke sana, folio induk tetap untuk tagihan bersama. Form reservasi baru memesan beberapa tipe dan jumlah kamar sekaligus, dengan nama grup, jumlah tamu, sumber, catatan, dan harga grup.
 
 **C2. Front desk harian**
-1. Daftar kerja arrivals, departures, in-house dengan aksi cepat.
+1. Daftar kerja arrivals, departures, in-house dengan aksi cepat. **Selesai:** halaman Front Desk per tanggal bisnis dengan kesiapan kamar dan saldo semua folio; check-in tidak bisa sebelum tanggal kedatangan; check-out mewajibkan semua folio lunas lalu menutup semuanya; check-in dan check-out dibatasi ke properti aktif.
 2. Wizard check-in (verifikasi identitas, assign kamar bersih, deposit atau card hold).
 3. Check-out dengan settle folio, kuitansi, early/late check-out.
 4. UI card hold di folio (mode simulasi).

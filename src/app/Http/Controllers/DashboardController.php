@@ -51,7 +51,7 @@ class DashboardController extends Controller
             ->get()
             ->map(fn (Reservation $r) => [
                 'id' => $r->id,
-                'code' => $r->reservation_code ?? ('#'.$r->id),
+                'code' => $r->confirmation_code,
                 'guest_name' => $r->primaryGuest
                     ? trim($r->primaryGuest->first_name.' '.$r->primaryGuest->last_name)
                     : 'Guest #'.$r->id,
@@ -70,13 +70,25 @@ class DashboardController extends Controller
             ->get()
             ->map(fn (Reservation $r) => [
                 'id' => $r->id,
-                'code' => $r->reservation_code ?? ('#'.$r->id),
+                'code' => $r->confirmation_code,
                 'guest_name' => $r->primaryGuest
                     ? trim($r->primaryGuest->first_name.' '.$r->primaryGuest->last_name)
                     : 'Guest #'.$r->id,
                 'room_number' => $r->reservationRooms->first()?->room?->room_number ?? 'Unassigned',
                 'status' => $r->status,
             ]);
+
+        // KPI counts cover the whole day; the lists above only show the first ten.
+        $arrivalsToday = Reservation::query()
+            ->where('property_id', $property->id)
+            ->whereDate('check_in_date', $businessDate)
+            ->whereIn('status', ['confirmed', 'pending', 'checked_in'])
+            ->count();
+        $departuresToday = Reservation::query()
+            ->where('property_id', $property->id)
+            ->whereDate('check_out_date', $businessDate)
+            ->whereIn('status', ['checked_in', 'checked_out'])
+            ->count();
 
         $occupancyRate = $totalRooms > 0
             ? round(($inHouseCount / $totalRooms) * 100, 1)
@@ -88,8 +100,8 @@ class DashboardController extends Controller
                 'total_rooms' => $totalRooms,
                 'in_house' => $inHouseCount,
                 'occupancy_rate' => $occupancyRate,
-                'arrivals_today' => $arrivals->count(),
-                'departures_today' => $departures->count(),
+                'arrivals_today' => $arrivalsToday,
+                'departures_today' => $departuresToday,
                 'ooo_rooms' => $hkCounts['out_of_order'],
             ],
             'housekeeping' => $hkCounts,

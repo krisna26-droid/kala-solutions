@@ -98,6 +98,7 @@ class AllRoutesSmokeTest extends TestCase
         // Authenticated PMS routes
         $routes = [
             '/dashboard',
+            '/front-desk',
             '/tape-chart',
             '/calendar',
             '/reservations',

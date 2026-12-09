@@ -19,6 +19,8 @@ function NavIcon({ name }) {
     switch (name) {
         case 'dashboard':
             return <svg {...props}><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>;
+        case 'frontdesk':
+            return <svg {...props}><path d="M3 21h18M5 21V10l7-5 7 5v11" /><path d="M9 21v-6h6v6" /></svg>;
         case 'tape':
             return <svg {...props}><path d="M3 6h18M3 12h18M3 18h18" /><rect x="6" y="4" width="6" height="4" rx="1" fill="currentColor" fillOpacity="0.25" /><rect x="11" y="10" width="8" height="4" rx="1" fill="currentColor" fillOpacity="0.25" /></svg>;
         case 'calendar':
@@ -54,7 +56,9 @@ export default function AppLayout({ title, children }) {
     }, [mobileNavOpen]);
     const { url, props } = usePage();
     const { t } = useI18n();
-    const { auth, activeProperty, properties = [], flash, impersonation } = props;
+    const { auth, activeProperty, properties = [], flash, impersonation, errors = {} } = props;
+    // Status errors from actions like check-in or check-out come back as validation errors; show them like flash errors.
+    const bannerFlash = errors.status && !flash?.error ? { ...flash, error: errors.status } : flash;
     const user = auth?.user;
     // Fail-closed: a missing or empty permission list shows only items without a permission.
     const perms = Array.isArray(user?.permissions) ? user.permissions : [];
@@ -65,6 +69,7 @@ export default function AppLayout({ title, children }) {
             heading: t('nav.group_operations'),
             items: [
                 { href: '/dashboard', label: t('nav.dashboard'), icon: 'dashboard', perm: 'view_dashboard' },
+                { href: '/front-desk', label: t('nav.front_desk'), icon: 'frontdesk', perm: 'manage_operations' },
                 { href: '/tape-chart', label: t('nav.tape_chart'), icon: 'tape', perm: 'manage_operations' },
                 { href: '/calendar', label: t('nav.calendar'), icon: 'calendar', perm: 'manage_operations' },
                 { href: '/reservations', label: t('nav.reservations'), icon: 'reservations', perm: 'manage_operations' },
@@ -239,7 +244,7 @@ export default function AppLayout({ title, children }) {
                 </header>
 
                 <main className="p-6 flex-1 overflow-x-auto max-w-[1600px] w-full mx-auto">
-                    <FlashBanner flash={flash} />
+                    <FlashBanner flash={bannerFlash} />
                     {children}
                 </main>
             </div>
