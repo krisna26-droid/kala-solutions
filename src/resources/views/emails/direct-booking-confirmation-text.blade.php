@@ -5,6 +5,16 @@ Guest: {{ trim(($reservation->primaryGuest?->first_name ?? '') . ' ' . ($reserva
 Check-in: {{ $reservation->check_in_date->toDateString() }}
 Check-out: {{ $reservation->check_out_date->toDateString() }}
 Total (incl. taxes): {{ $property->currency_code ?? 'IDR' }} {{ number_format($totalMinor) }}
+@if ($depositMinor > 0)
+Due now: {{ $property->currency_code ?? 'IDR' }} {{ number_format($depositMinor) }}
+@else
+Payment: pay at the property
+@endif
+@if ($policy)
+
+Cancellation policy: {{ $policy['name'] ?? '' }}
+@include('emails.partials.booking-policy-lines', ['policy' => $policy, 'plain' => true])
+@endif
 
 @if ($payment && $payment->checkout_url)
 Payment Link: {{ $payment->checkout_url }}

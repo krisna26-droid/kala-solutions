@@ -16,6 +16,9 @@ class FolioEntry extends Model
 {
     use BelongsToTenant;
 
+    /** Ledger lines that move guest money: payments (negative) and online refunds (positive). */
+    public const PAYMENT_TYPES = ['payment_cash', 'payment_edc', 'payment_online', 'refund_online'];
+
     public const UPDATED_AT = null;
 
     protected $fillable = [

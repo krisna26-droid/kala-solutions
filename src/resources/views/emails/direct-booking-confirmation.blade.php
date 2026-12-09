@@ -33,7 +33,24 @@
                         {{ $property->currency_code ?? 'IDR' }} {{ number_format($totalMinor) }}
                     </td>
                 </tr>
+                <tr>
+                    <td style="padding: 6px 0; color: #71717a;">{{ $depositMinor > 0 ? 'Due now' : 'Payment' }}</td>
+                    <td style="padding: 6px 0; font-family: monospace; text-align: right;">
+                        @if ($depositMinor > 0)
+                            {{ $property->currency_code ?? 'IDR' }} {{ number_format($depositMinor) }}
+                        @else
+                            Pay at the property
+                        @endif
+                    </td>
+                </tr>
             </table>
+
+            @if ($policy)
+                <div style="margin: 16px 0; padding: 12px 14px; background: #fafaf8; border: 1px solid #eceae4; border-radius: 8px; font-size: 12px;">
+                    <div style="font-weight: 600; margin-bottom: 4px;">Cancellation policy: {{ $policy['name'] ?? '' }}</div>
+                    @include('emails.partials.booking-policy-lines', ['policy' => $policy])
+                </div>
+            @endif
 
             @if ($payment && $payment->checkout_url)
                 <p style="margin: 20px 0;">

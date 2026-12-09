@@ -306,6 +306,14 @@
         "waive_fee": "Bebaskan biaya",
         "waive_reason": "Alasan pembebasan biaya",
         "fee_posted": "Biaya ke folio",
-        "fee_waived": "Biaya dibebaskan"
+        "fee_waived": "Biaya dibebaskan",
+        "deposit": "Deposit saat booking",
+        "deposit_paid": "Terbayar",
+        "deposit_types": {
+            "none": "Bayar di properti (tanpa deposit)",
+            "first_night": "Tarif malam pertama",
+            "percent": "Persentase dari total menginap",
+            "full_stay": "Seluruh masa menginap"
+        }
     }
 }

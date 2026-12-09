@@ -338,15 +338,7 @@ class RatesAndSettingsController extends Controller
             ],
             'paymentGateways' => $paymentGateways,
             'staff' => $staff,
-            'bookingPolicy' => BookingPolicy::defaultFor($property)?->only([
-                'name',
-                'description',
-                'free_cancellation_days',
-                'cancellation_penalty_type',
-                'cancellation_penalty_percent',
-                'no_show_penalty_type',
-                'no_show_penalty_percent',
-            ]),
+            'bookingPolicy' => BookingPolicy::defaultFor($property)?->only(BookingPolicy::PUBLIC_FIELDS),
         ]);
     }
 
@@ -366,7 +358,10 @@ class RatesAndSettingsController extends Controller
             'cancellation_penalty_percent' => ['nullable', 'required_if:cancellation_penalty_type,percent', 'integer', 'min:1', 'max:100'],
             'no_show_penalty_type' => ['required', Rule::in(BookingPolicy::PENALTY_TYPES)],
             'no_show_penalty_percent' => ['nullable', 'required_if:no_show_penalty_type,percent', 'integer', 'min:1', 'max:100'],
+            'deposit_type' => ['nullable', Rule::in(BookingPolicy::DEPOSIT_TYPES)],
+            'deposit_percent' => ['nullable', 'required_if:deposit_type,percent', 'integer', 'min:1', 'max:100'],
         ]);
+        $depositType = $data['deposit_type'] ?? 'full_stay';
 
         $attributes = [
             'name' => trim($data['name']),
@@ -376,6 +371,8 @@ class RatesAndSettingsController extends Controller
             'cancellation_penalty_percent' => $data['cancellation_penalty_type'] === 'percent' ? (int) $data['cancellation_penalty_percent'] : null,
             'no_show_penalty_type' => $data['no_show_penalty_type'],
             'no_show_penalty_percent' => $data['no_show_penalty_type'] === 'percent' ? (int) $data['no_show_penalty_percent'] : null,
+            'deposit_type' => $depositType,
+            'deposit_percent' => $depositType === 'percent' ? (int) $data['deposit_percent'] : null,
         ];
 
         $policy = DB::transaction(function () use ($property, $attributes): BookingPolicy {

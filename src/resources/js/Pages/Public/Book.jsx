@@ -4,13 +4,14 @@ import Modal from '../../Components/Modal';
 import FlashBanner from '../../Components/FlashBanner';
 import FormErrors from '../../Components/FormErrors';
 import LanguageSwitcher from '../../Components/LanguageSwitcher';
+import PublicPolicySummary from '../../Components/PublicPolicySummary';
 
 function fmtMoney(minor, currency = 'IDR') {
     const num = Number(minor || 0);
     return `${currency} ${num.toLocaleString('en-US')}`;
 }
 
-export default function PublicBook({ property, search, offers = [] }) {
+export default function PublicBook({ property, search, offers = [], policy = null }) {
     const [checkIn, setCheckIn] = useState(search.check_in);
     const [checkOut, setCheckOut] = useState(search.check_out);
     const [adults, setAdults] = useState(search.adults);
@@ -175,6 +176,13 @@ export default function PublicBook({ property, search, offers = [] }) {
                                                     <div className="text-[10px] text-zinc-500 font-mono">
                                                         Total incl. taxes ({search.nights}n)
                                                     </div>
+                                                    {policy && plan.bookable && plan.deposit_due_minor !== plan.total_minor && (
+                                                        <div className="text-[10px] text-emerald-700 font-mono">
+                                                            {plan.deposit_due_minor > 0
+                                                                ? `Due now ${fmtMoney(plan.deposit_due_minor, property.currency_code)}`
+                                                                : 'Pay at the property'}
+                                                        </div>
+                                                    )}
                                                 </div>
                                                 <button
                                                     type="button"
@@ -198,10 +206,10 @@ export default function PublicBook({ property, search, offers = [] }) {
             <Modal
                 open={!!selectedOffer}
                 onClose={() => setSelectedOffer(null)}
-                title={selectedOffer ? `Complete Reservation ? ${selectedOffer.roomType.name}` : 'Complete Reservation'}
+                title={selectedOffer ? `Complete Reservation · ${selectedOffer.roomType.name}` : 'Complete Reservation'}
                 subtitle={
                     selectedOffer
-                        ? `${selectedOffer.plan.name} ? ${search.check_in} to ${search.check_out} (${search.nights} night(s)) ? Total ${fmtMoney(selectedOffer.plan.total_minor, property.currency_code)}`
+                        ? `${selectedOffer.plan.name} · ${search.check_in} to ${search.check_out} (${search.nights} night(s)) · Total ${fmtMoney(selectedOffer.plan.total_minor, property.currency_code)}`
                         : ''
                 }
             >
@@ -237,12 +245,17 @@ export default function PublicBook({ property, search, offers = [] }) {
                             <input type="text" placeholder="Airport pickup, late check-in..." value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} className={inputCls} />
                         </div>
                     </div>
+                    <PublicPolicySummary policy={policy} />
                     <div className="pt-2 flex justify-end gap-2">
                         <button type="button" onClick={() => setSelectedOffer(null)} className="px-3.5 py-2 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                             Cancel
                         </button>
                         <button type="submit" disabled={form.processing} className="px-4 py-2 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                            {form.processing ? 'Securing Room...' : 'Confirm & Proceed to Payment'}
+                            {form.processing
+                                ? 'Securing Room...'
+                                : selectedOffer && selectedOffer.plan.deposit_due_minor === 0
+                                    ? 'Confirm Reservation'
+                                    : `Confirm & Pay ${fmtMoney(selectedOffer?.plan.deposit_due_minor ?? selectedOffer?.plan.total_minor, property.currency_code)}`}
                         </button>
                     </div>
                 </form>

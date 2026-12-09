@@ -42,7 +42,7 @@ Setiap butir adalah satu PR, ditulis test-first. Urutan mengikuti pemakaian hari
 2. Ubah tanggal dan kamar dengan cek ketersediaan dan hitung ulang charge kamar. **Selesai** (pindah kamar di tengah masa inap/split stay belum).
 3. Ubah tamu (utama dan tambahan), jumlah dewasa/anak, catatan internal. **Selesai.**
 4. Sumber dan segmen booking (walk-in, telepon, email, OTA, website). **Sebagian:** sumber booking bisa diubah dari daftar tetap; segmen pasar belum.
-5. Kebijakan pembatalan dan deposit per rate plan; biaya batal dan no-show otomatis ke folio. **Sebagian:** kebijakan default per properti, ketentuan disalin ke tiap booking, biaya batal dan no-show otomatis ke folio (termasuk Night Audit), pembebasan biaya oleh peran keuangan. Belum: deposit, kebijakan per rate plan, tampilan kebijakan di booking engine.
+5. Kebijakan pembatalan dan deposit per rate plan; biaya batal dan no-show otomatis ke folio. **Sebagian:** kebijakan default per properti, ketentuan disalin ke tiap booking, biaya batal dan no-show otomatis ke folio (termasuk Night Audit), pembebasan biaya oleh peran keuangan. Deposit saat booking (tanpa deposit, malam pertama, persen, atau penuh) ditagih booking engine sesuai kebijakan, dan ketentuan tampil ke tamu sebelum membayar, di halaman konfirmasi, dan di email. Belum: kebijakan per rate plan (menunggu C3).
 6. Booking grup (satu master, banyak kamar, satu atau banyak folio).
 
 **C2. Front desk harian**

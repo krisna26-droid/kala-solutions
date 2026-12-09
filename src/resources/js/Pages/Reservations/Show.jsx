@@ -28,7 +28,7 @@ function penaltyText(type, percent, t) {
     return t(`policy.penalty_types.${type || 'none'}`);
 }
 
-function PolicySummary({ policy, t }) {
+function PolicySummary({ policy, deposit, currency, t }) {
     if (!policy) {
         return <p className="text-[11px] text-zinc-500">{t('policy.no_terms')}</p>;
     }
@@ -48,6 +48,11 @@ function PolicySummary({ policy, t }) {
             <div className="text-[11px] text-zinc-600">
                 {t('policy.no_show_penalty')}: {penaltyText(policy.no_show_penalty_type, policy.no_show_penalty_percent, t)}
             </div>
+            {deposit && (
+                <div className={`mt-2 text-[11px] px-2.5 py-1.5 rounded-md border ${deposit.is_met ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+                    {t('policy.deposit')}: {formatMoney(deposit.required_minor, currency)} · {t('policy.deposit_paid')}: {formatMoney(deposit.paid_minor, currency)}
+                </div>
+            )}
         </div>
     );
 }
@@ -333,7 +338,7 @@ function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
     );
 }
 
-export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null }) {
+export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null, deposit = null }) {
     const [editingDates, setEditingDates] = useState(false);
     const [editingDetails, setEditingDetails] = useState(false);
     const [editingGuest, setEditingGuest] = useState(false);
@@ -637,7 +642,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
 
                     <section className={card}>
                         <h2 className={cardTitle}>{t('policy.title')}</h2>
-                        <PolicySummary policy={policy} t={t} />
+                        <PolicySummary policy={policy} deposit={deposit} currency={currency} t={t} />
                     </section>
 
                     {(actions.can_cancel || actions.can_no_show) && (

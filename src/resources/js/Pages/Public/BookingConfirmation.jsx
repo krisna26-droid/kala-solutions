@@ -1,17 +1,26 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import FlashBanner from '../../Components/FlashBanner';
+import PublicPolicySummary from '../../Components/PublicPolicySummary';
 
 function fmtMoney(minor, currency = 'IDR') {
     return `${currency} ${Number(minor || 0).toLocaleString('en-US')}`;
 }
 
-export default function BookingConfirmation({ property, booking, payment }) {
-    const isPaid = booking.is_paid || payment?.status === 'paid';
+export default function BookingConfirmation({ property, booking, payment, policy = null }) {
+    const isPaid = booking.is_paid;
+    const depositMet = booking.deposit_minor > 0 && booking.paid_minor >= booking.deposit_minor;
+    const badge = isPaid
+        ? { text: 'Paid in Full', tone: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
+        : depositMet
+            ? { text: 'Deposit Paid', tone: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
+            : booking.deposit_minor === 0
+                ? { text: 'Pay at Property', tone: 'bg-zinc-50 text-zinc-700 border-zinc-200' }
+                : { text: 'Awaiting Payment', tone: 'bg-amber-50 text-amber-800 border-amber-200' };
 
     return (
         <div className="min-h-screen bg-[#F6F5F1] text-zinc-900">
-            <Head title={`Confirmation ${booking.confirmation_code} ? ${property.name}`} />
+            <Head title={`Confirmation ${booking.confirmation_code} · ${property.name}`} />
 
             <header className="bg-[#14171A] text-white border-b border-zinc-800">
                 <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -42,13 +51,9 @@ export default function BookingConfirmation({ property, booking, payment }) {
                             </div>
                         </div>
                         <span
-                            className={`px-3 py-1 rounded-md border font-mono text-xs font-semibold uppercase ${
-                                isPaid
-                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                    : 'bg-amber-50 text-amber-800 border-amber-200'
-                            }`}
+                            className={`px-3 py-1 rounded-md border font-mono text-xs font-semibold uppercase ${badge.tone}`}
                         >
-                            {isPaid ? 'Paid in Full' : 'Awaiting Payment'}
+                            {badge.text}
                         </span>
                     </div>
 
@@ -90,6 +95,12 @@ export default function BookingConfirmation({ property, booking, payment }) {
                                 <span>Grand Total</span>
                                 <span>{fmtMoney(booking.total_minor, property.currency_code)}</span>
                             </div>
+                            {booking.deposit_minor !== booking.total_minor && (
+                                <div className="flex justify-between text-zinc-600">
+                                    <span>Due when booking</span>
+                                    <span>{fmtMoney(booking.deposit_minor, property.currency_code)}</span>
+                                </div>
+                            )}
                             <div className="flex justify-between text-emerald-700">
                                 <span>Paid</span>
                                 <span>{fmtMoney(booking.paid_minor, property.currency_code)}</span>
@@ -101,7 +112,9 @@ export default function BookingConfirmation({ property, booking, payment }) {
                         </div>
 
                         {/* Payment CTA */}
-                        {!isPaid && payment?.checkout_url && (
+                        <PublicPolicySummary policy={policy} />
+
+                        {!isPaid && payment?.checkout_url && payment.status !== 'paid' && (
                             <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                                 <div className="text-[11px] text-zinc-500">
                                     Ref: <span className="font-mono text-zinc-700">{payment.external_reference}</span>

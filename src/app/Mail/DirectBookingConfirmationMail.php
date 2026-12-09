@@ -23,12 +23,15 @@ class DirectBookingConfirmationMail extends Mailable
         public readonly int $totalMinor,
         public readonly ?PaymentTransaction $payment = null,
         public readonly string $confirmationUrl = '',
+        public readonly int $depositMinor = 0,
+        /** Terms copied onto the booking, or null when none apply. */
+        public readonly ?array $policy = null,
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Booking Confirmation {$this->reservation->confirmation_code} ? {$this->property->name}",
+            subject: "Booking Confirmation {$this->reservation->confirmation_code} - {$this->property->name}",
         );
     }
 
