@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import ReservationStatus from '../../Components/ReservationStatus';
 import { formatMoney, useI18n } from '../../i18n';
@@ -439,6 +439,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
     const [movingRoomId, setMovingRoomId] = useState(null);
     const [releasingRoomId, setReleasingRoomId] = useState(null);
     const [addingRoom, setAddingRoom] = useState(false);
+    const { errors = {} } = usePage().props;
     const { t, locale } = useI18n();
     const currency = reservation.currency_code || 'IDR';
     const totalBalance = folios.reduce((sum, f) => sum + Number(f.balance_minor || 0), 0);
@@ -647,7 +648,14 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                     <li key={folio.id} className="py-2 flex items-center justify-between gap-3">
                                         <div>
                                             <div className="font-mono text-xs text-zinc-900">{folio.folio_number}</div>
-                                            <div className="text-[11px] text-zinc-500 capitalize">{folio.status}</div>
+                                            <div className="text-[11px] text-zinc-500">
+                                                {folio.room_number
+                                                    ? t('reservation_detail.room_folio').replace(':room', folio.room_number)
+                                                    : folios.some((f) => f.room_number)
+                                                        ? t('reservation_detail.master_folio')
+                                                        : null}
+                                                <span className="capitalize ml-1">{folio.status}</span>
+                                            </div>
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <span className={`font-mono text-xs font-medium tabular-nums ${folio.balance_minor > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
@@ -663,6 +671,19 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                     </li>
                                 ))}
                             </ul>
+                        )}
+                        {actions.can_split_folios_per_room && (
+                            <div className="mt-3 pt-3 border-t border-[#F4F2EE]">
+                                <p className="text-[11px] text-zinc-500 mb-2">{t('reservation_detail.split_per_room_hint')}</p>
+                                <button
+                                    type="button"
+                                    onClick={() => router.post(`/reservations/${reservation.id}/folios/per-room`, {}, { preserveScroll: true })}
+                                    className="px-2.5 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                >
+                                    {t('reservation_detail.split_per_room')}
+                                </button>
+                                {errors?.folios && <div className="mt-1 text-[11px] text-rose-600" role="alert">{errors.folios}</div>}
+                            </div>
                         )}
                     </section>
 

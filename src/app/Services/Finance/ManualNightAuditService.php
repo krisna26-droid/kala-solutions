@@ -51,12 +51,11 @@ final class ManualNightAuditService
                 ->get();
 
             foreach ($inHouse as $reservation) {
-                $folio = $this->folioService->getOrCreatePrimaryFolio($reservation);
-
                 foreach ($reservation->reservationRooms as $resRoom) {
                     if ($resRoom->status !== 'active') {
                         continue;
                     }
+                    $folio = $this->folioService->folioForRoom($reservation, $resRoom);
                     // The price the night was sold at; stays booked before rate locking use today's daily rate.
                     $rate = ReservationRoomRate::query()
                         ->where('reservation_room_id', $resRoom->id)

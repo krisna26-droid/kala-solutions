@@ -16,12 +16,17 @@ final class FolioService
 {
     public function __construct(private readonly TaxCalculatorService $taxCalculator) {}
 
+    /**
+     * The reservation's master folio: the oldest folio not dedicated to a single room.
+     * Shared charges (add-ons, fees, deposits) go here.
+     */
     public function getOrCreatePrimaryFolio(Reservation $reservation): Folio
     {
-        return Folio::query()->firstOrCreate(
+        return Folio::query()->orderBy('id')->firstOrCreate(
             [
                 'property_id' => $reservation->property_id,
                 'reservation_id' => $reservation->id,
+                'reservation_room_id' => null,
             ],
             [
                 'tenant_id' => $reservation->tenant_id,
@@ -32,8 +37,68 @@ final class FolioService
         );
     }
 
+    /** Where a room's nightly charges go: its own folio when the group is billed per room, else the master. */
+    public function folioForRoom(Reservation $reservation, ReservationRoom $roomStay): Folio
+    {
+        return Folio::query()
+            ->where('reservation_id', $reservation->id)
+            ->where('reservation_room_id', $roomStay->id)
+            ->orderBy('id')
+            ->first()
+            ?? $this->getOrCreatePrimaryFolio($reservation);
+    }
+
+    public function isBilledPerRoom(Reservation $reservation): bool
+    {
+        return Folio::query()
+            ->where('reservation_id', $reservation->id)
+            ->whereNotNull('reservation_room_id')
+            ->exists();
+    }
+
+    /**
+     * Gives every active room of the reservation its own folio (idempotent). The master folio is
+     * created first if needed and keeps everything already posted.
+     *
+     * @return list<Folio> the folios created by this call
+     */
+    public function createRoomFolios(Reservation $reservation): array
+    {
+        $this->getOrCreatePrimaryFolio($reservation);
+
+        $created = [];
+        $rooms = ReservationRoom::query()
+            ->where('reservation_id', $reservation->id)
+            ->where('status', 'active')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($rooms as $roomStay) {
+            $folio = Folio::query()->firstOrCreate(
+                [
+                    'property_id' => $reservation->property_id,
+                    'reservation_id' => $reservation->id,
+                    'reservation_room_id' => $roomStay->id,
+                ],
+                [
+                    'tenant_id' => $reservation->tenant_id,
+                    'folio_number' => "FOL-{$reservation->confirmation_code}-RM{$roomStay->id}",
+                    'currency_code' => $reservation->currency_code,
+                    'status' => 'open',
+                ]
+            );
+
+            if ($folio->wasRecentlyCreated) {
+                $created[] = $folio;
+            }
+        }
+
+        return $created;
+    }
+
     /**
      * Post a single night room charge + configured property taxes idempotently.
+     * A night is posted once per reservation, whichever of its folios holds it.
      *
      * @return list<FolioEntry>
      */
@@ -46,7 +111,8 @@ final class FolioService
     ): array {
         $baseKey = "night:{$resRoom->id}:{$businessDate}:room";
 
-        if (FolioEntry::query()->where('folio_id', $folio->id)->where('idempotency_key', $baseKey)->exists()) {
+        $reservationFolios = Folio::query()->where('reservation_id', $folio->reservation_id)->select('id');
+        if (FolioEntry::query()->whereIn('folio_id', $reservationFolios)->where('idempotency_key', $baseKey)->exists()) {
             return [];
         }
 
