@@ -21,6 +21,7 @@ class Folio extends Model
         'tenant_id',
         'property_id',
         'reservation_id',
+        'reservation_room_id',
         'folio_number',
         'currency_code',
         'status',
@@ -29,6 +30,11 @@ class Folio extends Model
     public function reservation(): BelongsTo
     {
         return $this->belongsTo(Reservation::class);
+    }
+
+    public function reservationRoom(): BelongsTo
+    {
+        return $this->belongsTo(ReservationRoom::class);
     }
 
     public function entries(): HasMany

@@ -356,7 +356,7 @@ class ReservationController extends Controller
      * Adds a room to the reservation for its whole stay (group bookings, C1.6b). A custom nightly
      * price (group rate) is a revenue decision and needs manage_rates.
      */
-    public function addRoom(int $reservation, Request $request, ReservationBookingService $booking): RedirectResponse
+    public function addRoom(int $reservation, Request $request, ReservationBookingService $booking, FolioService $folioService): RedirectResponse
     {
         $property = Property::activeOrFail();
         $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
@@ -387,6 +387,11 @@ class ReservationController extends Controller
             $added = $booking->addRoom($model, $roomType->id, isset($data['room_id']) ? (int) $data['room_id'] : null, $price);
         } catch (BookingConflictException|BookingHorizonException $e) {
             return back()->withErrors(['rooms' => $e->getMessage()]);
+        }
+
+        // A group billed per room keeps billing per room: the new room gets its own folio too.
+        if ($folioService->isBilledPerRoom($model)) {
+            $folioService->createRoomFolios($model);
         }
 
         $this->auditReservation($model, $request, 'reservation.room_added', [
@@ -429,6 +434,37 @@ class ReservationController extends Controller
         ]);
 
         return back()->with('success', "Satu kamar dilepas dari reservasi {$model->confirmation_code}.");
+    }
+
+    /**
+     * Bills a multi-room reservation per room (C1.6c): each active room gets its own folio and
+     * Night Audit posts its nights there. Charges already posted stay on the master folio.
+     */
+    public function splitFoliosPerRoom(int $reservation, Request $request, FolioService $folioService): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
+        if (! in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true)) {
+            return back()->withErrors(['folios' => 'Folio per kamar hanya untuk reservasi terkonfirmasi atau in-house.']);
+        }
+
+        $activeRooms = ReservationRoom::query()->where('reservation_id', $model->id)->where('status', 'active')->count();
+        if ($activeRooms < 2) {
+            return back()->withErrors(['folios' => 'Folio per kamar hanya untuk reservasi dengan lebih dari satu kamar.']);
+        }
+
+        $created = DB::transaction(fn (): array => $folioService->createRoomFolios($model));
+
+        if ($created === []) {
+            return back()->with('success', 'Setiap kamar sudah memiliki folio sendiri.');
+        }
+
+        $this->auditReservation($model, $request, 'reservation.folios_split', [
+            'folio_numbers' => array_map(fn (Folio $folio): string => $folio->folio_number, $created),
+        ]);
+
+        return back()->with('success', 'Setiap kamar kini memiliki folio sendiri. Tagihan kamar berikutnya masuk ke folio masing-masing.');
     }
 
     private function canSetRoomRates(?User $user): bool
@@ -644,6 +680,10 @@ class ReservationController extends Controller
             'folios' => $folios->map(fn (Folio $folio): array => [
                 'id' => $folio->id,
                 'folio_number' => $folio->folio_number,
+                'room_number' => $folio->reservation_room_id
+                    ? ($model->reservationRooms->firstWhere('id', $folio->reservation_room_id)?->room?->room_number
+                        ?? $model->reservationRooms->firstWhere('id', $folio->reservation_room_id)?->roomType?->name)
+                    : null,
                 'status' => $folio->status,
                 'currency_code' => $folio->currency_code,
                 'balance_minor' => $folio->balanceMinor(),
@@ -700,6 +740,9 @@ class ReservationController extends Controller
                 'can_release_rooms' => $model->status === 'confirmed'
                     && $model->reservationRooms->where('status', 'active')->count() > 1,
                 'can_set_room_rate' => $this->canSetRoomRates(request()->user()),
+                'can_split_folios_per_room' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true)
+                    && $model->reservationRooms->where('status', 'active')->count() > 1
+                    && $folios->whereNotNull('reservation_room_id')->isEmpty(),
                 'can_edit_details' => true,
                 'can_edit_occupancy' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
                 'can_edit_guests' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),

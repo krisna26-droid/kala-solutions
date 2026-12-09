@@ -244,7 +244,8 @@
             "guest_added": "Accompanying guest added",
             "guest_removed": "Accompanying guest removed",
             "room_added": "Room added",
-            "room_released": "Room released"
+            "room_released": "Room released",
+            "folios_split": "Folio split per room"
         },
         "change_dates": "Change Dates",
         "save_dates": "Save Dates",
@@ -288,7 +289,11 @@
         "group_rate": "Group price per night",
         "add_room_hint": "The room is added for the whole stay. Without a group price, each night uses the daily rate (:currency).",
         "release_room": "Release Room",
-        "release_room_confirm": "Release room :room from this reservation? Its inventory is freed and the total goes down."
+        "release_room_confirm": "Release room :room from this reservation? Its inventory is freed and the total goes down.",
+        "room_folio": "Room :room folio",
+        "master_folio": "Master folio (shared charges)",
+        "split_per_room": "Split Folio per Room",
+        "split_per_room_hint": "Each room gets its own folio and its next nightly charges go there. Charges already posted stay on the master folio."
     },
     "policy": {
         "title": "Cancellation Policy",

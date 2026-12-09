@@ -244,7 +244,8 @@
             "guest_added": "Tamu pendamping ditambahkan",
             "guest_removed": "Tamu pendamping dihapus",
             "room_added": "Kamar ditambahkan",
-            "room_released": "Kamar dilepas"
+            "room_released": "Kamar dilepas",
+            "folios_split": "Folio dipisah per kamar"
         },
         "change_dates": "Ubah Tanggal",
         "save_dates": "Simpan Tanggal",
@@ -288,7 +289,11 @@
         "group_rate": "Harga grup per malam",
         "add_room_hint": "Kamar ditambahkan untuk seluruh masa menginap. Tanpa harga grup, tiap malam memakai tarif harian (:currency).",
         "release_room": "Lepas Kamar",
-        "release_room_confirm": "Lepas kamar :room dari reservasi ini? Inventarisnya dibebaskan dan total berkurang."
+        "release_room_confirm": "Lepas kamar :room dari reservasi ini? Inventarisnya dibebaskan dan total berkurang.",
+        "room_folio": "Folio kamar :room",
+        "master_folio": "Folio induk (tagihan bersama)",
+        "split_per_room": "Pisah Folio per Kamar",
+        "split_per_room_hint": "Setiap kamar mendapat folio sendiri dan tagihan malam berikutnya masuk ke folio kamarnya. Tagihan yang sudah ada tetap di folio induk."
     },
     "policy": {
         "title": "Kebijakan Pembatalan",
