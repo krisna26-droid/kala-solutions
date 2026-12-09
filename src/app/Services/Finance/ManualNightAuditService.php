@@ -9,6 +9,7 @@ use App\Models\DailyRate;
 use App\Models\NightAuditRun;
 use App\Models\Property;
 use App\Models\Reservation;
+use App\Models\ReservationRoomRate;
 use App\Models\RoomNight;
 use App\Models\RoomTypeDailyInventory;
 use App\Services\Booking\BookingPolicyService;
@@ -56,11 +57,16 @@ final class ManualNightAuditService
                     if ($resRoom->status !== 'active') {
                         continue;
                     }
-                    $rate = DailyRate::query()
-                        ->where('property_id', $lockedProp->id)
-                        ->where('room_type_id', $resRoom->room_type_id)
+                    // The price the night was sold at; stays booked before rate locking use today's daily rate.
+                    $rate = ReservationRoomRate::query()
+                        ->where('reservation_room_id', $resRoom->id)
                         ->where('stay_date', $bizDate)
-                        ->value('rate_minor');
+                        ->value('rate_minor')
+                        ?? DailyRate::query()
+                            ->where('property_id', $lockedProp->id)
+                            ->where('room_type_id', $resRoom->room_type_id)
+                            ->where('stay_date', $bizDate)
+                            ->value('rate_minor');
 
                     $rateMinor = $rate !== null ? (int) $rate : (int) $resRoom->roomType->base_rate_minor;
                     $created = $this->folioService->postRoomNightWithTaxes($folio, $resRoom, $bizDate, $rateMinor, $userId);

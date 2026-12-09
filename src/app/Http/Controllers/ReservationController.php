@@ -404,7 +404,7 @@ class ReservationController extends Controller
         /** @var Reservation $model */
         $model = Reservation::query()
             ->where('property_id', $property->id)
-            ->with(['primaryGuest', 'reservationRooms.room', 'reservationRooms.roomType', 'reservationGuests.guest'])
+            ->with(['primaryGuest', 'reservationRooms.room', 'reservationRooms.roomType', 'reservationRooms.rates', 'reservationGuests.guest'])
             ->findOrFail($reservation);
 
         $nights = (int) $model->check_in_date->diffInDays($model->check_out_date);
@@ -485,6 +485,10 @@ class ReservationController extends Controller
                 'check_in_date' => $rr->check_in_date?->toDateString(),
                 'check_out_date' => $rr->check_out_date?->toDateString(),
                 'nights' => $rr->check_in_date && $rr->check_out_date ? (int) $rr->check_in_date->diffInDays($rr->check_out_date) : 0,
+                'nightly_rates' => $rr->rates->map(fn ($rate): array => [
+                    'date' => $rate->stay_date->toDateString(),
+                    'rate_minor' => (int) $rate->rate_minor,
+                ])->values(),
             ])->values(),
             'folios' => $folios->map(fn (Folio $folio): array => [
                 'id' => $folio->id,

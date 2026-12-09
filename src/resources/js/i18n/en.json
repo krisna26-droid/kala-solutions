@@ -277,7 +277,8 @@
             "ota": "OTA",
             "agent": "Travel agent",
             "corporate": "Corporate"
-        }
+        },
+        "locked_rate_hint": "This night's price was locked when booked and is what Night Audit posts."
     },
     "policy": {
         "title": "Cancellation Policy",

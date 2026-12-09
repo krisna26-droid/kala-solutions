@@ -13,6 +13,7 @@ use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\ReservationGuest;
 use App\Models\ReservationRoom;
+use App\Models\ReservationRoomRate;
 use App\Models\Room;
 use App\Models\RoomNight;
 use App\Models\RoomTypeDailyInventory;
@@ -26,8 +27,10 @@ final class ReservationBookingService
 
     /**
      * Create a single-room or multi-room reservation (assigned room_id OR room-type-level unassigned).
+     * Each night is locked at its price: `nightly_rates` when given (rate plan quote or negotiated
+     * rate), otherwise the room type's daily rate.
      *
-     * @param array<int, array{room_type_id: int, room_id?: int|null}> $roomRequests
+     * @param array<int, array{room_type_id: int, room_id?: int|null, nightly_rates?: array<string, int>}> $roomRequests
      */
     public function createReservation(
         Property $property,
@@ -68,8 +71,6 @@ final class ReservationBookingService
             $notes,
             $applyPropertyPolicy
         ): Reservation {
-            $estimatedTotalMinor = 0;
-
             // 1. Lock room_type_daily_inventory in ascending (room_type_id, stay_date) order
             foreach ($neededPerType as $roomTypeId => $neededQty) {
                 $invRows = RoomTypeDailyInventory::query()
@@ -96,14 +97,6 @@ final class ReservationBookingService
                     $inv->booked_count += $neededQty;
                     $inv->save();
                 }
-
-                $rateSum = (int) DailyRate::query()
-                    ->where('property_id', $property->id)
-                    ->where('room_type_id', $roomTypeId)
-                    ->whereIn('stay_date', $dates)
-                    ->sum('rate_minor');
-
-                $estimatedTotalMinor += ($rateSum * $neededQty);
             }
 
             // 2. Create reservation header + primary guest link. Direct bookings carry the property's
@@ -119,15 +112,16 @@ final class ReservationBookingService
                 'check_in_date' => CarbonImmutable::parse($checkIn)->toDateString(),
                 'check_out_date' => CarbonImmutable::parse($checkOut)->toDateString(),
                 'currency_code' => $property->currency_code,
-                'estimated_total_minor' => $estimatedTotalMinor,
+                'estimated_total_minor' => 0,
                 'source' => $source,
                 'notes' => $notes,
                 'booking_policy_id' => $policy?->id,
                 'policy_snapshot' => $policy?->toSnapshot(),
             ]);
 
-            // 3. Create reservation_rooms + deterministic room_nights rows
+            // 3. Create reservation_rooms + deterministic room_nights rows + locked nightly prices
             $firstResRoomId = null;
+            $estimatedTotalMinor = 0;
             foreach ($roomRequests as $req) {
                 $roomId = isset($req['room_id']) ? (int) $req['room_id'] : null;
 
@@ -156,6 +150,7 @@ final class ReservationBookingService
                 ]);
 
                 $firstResRoomId ??= $resRoom->id;
+                $estimatedTotalMinor += $this->lockRates($resRoom, $dates, $req['nightly_rates'] ?? null);
 
                 if ($roomId !== null) {
                     foreach ($dates as $dateStr) {
@@ -178,6 +173,8 @@ final class ReservationBookingService
                 'guest_id' => $primaryGuest->id,
                 'is_primary' => true,
             ]);
+
+            $reservation->forceFill(['estimated_total_minor' => $estimatedTotalMinor])->save();
 
             return $reservation->load('reservationRooms');
         });
@@ -351,7 +348,6 @@ final class ReservationBookingService
                 }
             }
 
-            $estimatedTotal = 0;
             foreach ($plans as [$roomStay, $added, $dropped]) {
                 if ($roomStay->room_id !== null) {
                     if ($dropped !== []) {
@@ -378,46 +374,112 @@ final class ReservationBookingService
                 $roomStay->check_out_date = $newOut->toDateString();
                 $roomStay->save();
 
-                $estimatedTotal += (int) DailyRate::query()
-                    ->where('property_id', $roomStay->property_id)
-                    ->where('room_type_id', $roomStay->room_type_id)
-                    ->whereIn('stay_date', $newNights)
-                    ->sum('rate_minor');
+                // Nights kept from the old stay keep the price they were sold at; only new nights are priced now.
+                if ($dropped !== []) {
+                    ReservationRoomRate::query()
+                        ->where('reservation_room_id', $roomStay->id)
+                        ->whereIn('stay_date', $dropped)
+                        ->delete();
+                }
+                $this->lockRates($roomStay, $added);
             }
 
             $locked->check_in_date = $newIn->toDateString();
             $locked->check_out_date = $newOut->toDateString();
-            $locked->estimated_total_minor = $estimatedTotal;
+            $locked->estimated_total_minor = $this->lockedTotal($locked);
             $locked->save();
 
             return $locked->fresh();
         });
     }
 
-    /** Recomputes the estimated total from the daily rates of every active room's nights. */
+    /** Re-locks every active room's nights at today's daily rates (a paid upgrade) and updates the total. */
     public function repriceFromDailyRates(Reservation $reservation): Reservation
     {
-        $total = 0;
-
         $rooms = ReservationRoom::query()
             ->where('reservation_id', $reservation->id)
             ->where('status', 'active')
             ->get();
 
         foreach ($rooms as $roomStay) {
-            $total += (int) DailyRate::query()
-                ->where('property_id', $roomStay->property_id)
-                ->where('room_type_id', $roomStay->room_type_id)
-                ->whereIn('stay_date', $this->inventory->expandNights(
-                    CarbonImmutable::parse($roomStay->check_in_date),
-                    CarbonImmutable::parse($roomStay->check_out_date),
-                ))
-                ->sum('rate_minor');
+            ReservationRoomRate::query()->where('reservation_room_id', $roomStay->id)->delete();
+            $this->lockRates($roomStay, $this->inventory->expandNights(
+                CarbonImmutable::parse($roomStay->check_in_date),
+                CarbonImmutable::parse($roomStay->check_out_date),
+            ));
         }
 
-        $reservation->forceFill(['estimated_total_minor' => $total])->save();
+        $reservation->forceFill(['estimated_total_minor' => $this->lockedTotal($reservation)])->save();
 
         return $reservation;
+    }
+
+    /**
+     * Locks the price of the given nights for one booked room: an explicit price when given,
+     * otherwise the room type's daily rate, otherwise its base rate. Nights already locked are kept.
+     *
+     * @param  list<string>  $nights
+     * @param  array<string, int>|null  $prices
+     * @return int sum of the prices locked by this call
+     */
+    public function lockRates(ReservationRoom $roomStay, array $nights, ?array $prices = null): int
+    {
+        if ($nights === []) {
+            return 0;
+        }
+
+        $daily = DailyRate::query()
+            ->where('property_id', $roomStay->property_id)
+            ->where('room_type_id', $roomStay->room_type_id)
+            ->whereIn('stay_date', $nights)
+            ->get()
+            ->mapWithKeys(fn (DailyRate $rate): array => [CarbonImmutable::parse($rate->stay_date)->toDateString() => (int) $rate->rate_minor]);
+
+        $alreadyLocked = ReservationRoomRate::query()
+            ->where('reservation_room_id', $roomStay->id)
+            ->whereIn('stay_date', $nights)
+            ->pluck('stay_date')
+            ->map(fn ($date): string => CarbonImmutable::parse($date)->toDateString())
+            ->all();
+
+        $baseRate = null;
+        $sum = 0;
+        foreach ($nights as $night) {
+            if (in_array($night, $alreadyLocked, true)) {
+                continue;
+            }
+
+            if (isset($prices[$night])) {
+                $price = (int) $prices[$night];
+            } elseif ($daily->has($night)) {
+                $price = (int) $daily->get($night);
+            } else {
+                $baseRate ??= (int) $roomStay->roomType()->value('base_rate_minor');
+                $price = $baseRate;
+            }
+
+            ReservationRoomRate::create([
+                'tenant_id' => $roomStay->tenant_id,
+                'property_id' => $roomStay->property_id,
+                'reservation_room_id' => $roomStay->id,
+                'stay_date' => $night,
+                'rate_minor' => max(0, $price),
+            ]);
+            $sum += max(0, $price);
+        }
+
+        return $sum;
+    }
+
+    /** Sum of the locked nightly prices of every active room. */
+    public function lockedTotal(Reservation $reservation): int
+    {
+        return (int) ReservationRoomRate::query()
+            ->whereIn('reservation_room_id', ReservationRoom::query()
+                ->where('reservation_id', $reservation->id)
+                ->where('status', 'active')
+                ->select('id'))
+            ->sum('rate_minor');
     }
 
     public function extendStay(ReservationRoom $resRoom, CarbonInterface $newCheckOut): ReservationRoom
@@ -469,11 +531,7 @@ final class ReservationBookingService
                 }
             }
 
-            $extraRate = (int) DailyRate::query()
-                ->where('property_id', $resRoom->property_id)
-                ->where('room_type_id', $resRoom->room_type_id)
-                ->whereIn('stay_date', $extraDates)
-                ->sum('rate_minor');
+            $extraRate = $this->lockRates($resRoom, $extraDates);
 
             $resRoom->check_out_date = $newOut->toDateString();
             $resRoom->save();

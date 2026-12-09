@@ -44,6 +44,11 @@ class ReservationRoom extends Model
         return $this->belongsTo(Room::class);
     }
 
+    public function rates(): HasMany
+    {
+        return $this->hasMany(ReservationRoomRate::class)->orderBy('stay_date');
+    }
+
     public function roomNights(): HasMany
     {
         return $this->hasMany(RoomNight::class);
