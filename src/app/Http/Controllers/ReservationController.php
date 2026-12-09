@@ -796,42 +796,76 @@ class ReservationController extends Controller
             ->map(fn (Room $r): array => [
                 'id' => $r->id,
                 'room_type_id' => $r->room_type_id,
+                'room_number' => $r->room_number,
                 'label' => "{$r->room_number} — {$r->roomType->name}",
             ]);
 
         return Inertia::render('Reservations/Index', [
             'reservations' => $reservations,
             'rooms' => $rooms,
-            'roomTypes' => RoomType::query()->where('property_id', $property->id)->get(['id', 'name', 'base_rate_minor']),
+            'roomTypes' => RoomType::query()->where('property_id', $property->id)->orderBy('id')->get(['id', 'name', 'base_rate_minor', 'max_occupancy']),
+            'sourceOptions' => Reservation::SOURCE_OPTIONS,
+            'canSetRoomRate' => $this->canSetRoomRates(request()->user()),
         ]);
     }
 
+    /**
+     * Creates a reservation from the staff form (C1.6d). Rooms come as `lines` (room type, quantity,
+     * optional assigned rooms and, for rate managers, a group price per night) or, for older
+     * callers, as `room_id` / `room_ids`. Nothing is kept when the booking fails, not even the guest.
+     */
     public function store(Request $request, ReservationBookingService $booking): RedirectResponse
     {
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'email' => ['nullable', 'email'],
+            'phone' => ['nullable', 'string', 'max:40'],
             'doc_type' => ['nullable', 'string', 'max:32'],
             'issuing_country' => ['nullable', 'string', 'size:2'],
             'id_number' => ['nullable', 'string', 'max:64'],
-            'room_id' => ['nullable', 'integer', 'required_without:room_ids'],
+            'room_id' => ['nullable', 'integer', 'required_without_all:room_ids,lines'],
             'room_ids' => ['nullable', 'array', 'min:1'],
             'room_ids.*' => ['integer'],
+            'lines' => ['nullable', 'array', 'min:1', 'max:20'],
+            'lines.*.room_type_id' => ['required', 'integer'],
+            'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:50'],
+            'lines.*.room_ids' => ['nullable', 'array'],
+            'lines.*.room_ids.*' => ['integer'],
+            'lines.*.rate_minor' => ['nullable', 'integer', 'min:0', 'max:1000000000000'],
             'check_in_date' => ['required', 'date'],
             'check_out_date' => ['required', 'date', 'after:check_in_date'],
+            'adults' => ['nullable', 'integer', 'min:1', 'max:200'],
+            'children' => ['nullable', 'integer', 'min:0', 'max:200'],
+            'source' => ['nullable', 'string', Rule::in(Reservation::SOURCE_OPTIONS)],
+            'group_name' => ['nullable', 'string', 'max:120'],
+            'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $property = Property::activeOrFail();
-        $targetRoomIds = ! empty($data['room_ids']) ? $data['room_ids'] : [(int) $data['room_id']];
-        $rooms = Room::query()->where('property_id', $property->id)->whereIn('id', $targetRoomIds)->get();
-        abort_if($rooms->isEmpty(), 422, 'No valid rooms selected.');
-        $roomRequests = $rooms->map(fn (Room $r): array => ['room_type_id' => $r->room_type_id, 'room_id' => $r->id])->values()->all();
+        $checkIn = CarbonImmutable::parse($data['check_in_date']);
+        $checkOut = CarbonImmutable::parse($data['check_out_date']);
+
+        $roomRequests = $this->roomRequestsFrom($data, $property, $checkIn, $checkOut, $request->user());
+        if ($roomRequests instanceof RedirectResponse) {
+            return $roomRequests;
+        }
+
+        $adults = (int) ($data['adults'] ?? 2);
+        $children = (int) ($data['children'] ?? 0);
+        $occupancy = RoomType::query()->where('property_id', $property->id)->pluck('max_occupancy', 'id');
+        $capacity = array_sum(array_map(fn (array $req): int => (int) ($occupancy[$req['room_type_id']] ?? 0), $roomRequests));
+        // Older callers do not send guest counts: only check capacity when staff entered them.
+        $countsGiven = isset($data['adults']) || isset($data['children']);
+        if ($countsGiven && $capacity > 0 && $adults + $children > $capacity) {
+            return back()->withErrors(['adults' => "Jumlah tamu melebihi kapasitas kamar yang dipesan ({$capacity} orang)."])->withInput();
+        }
 
         $guest = Guest::create([
-            'first_name' => $data['first_name'],
-            'last_name' => $data['last_name'],
-            'email' => $data['email'] ?? null,
+            'first_name' => trim($data['first_name']),
+            'last_name' => trim($data['last_name']),
+            'email' => ($data['email'] ?? null) ?: null,
+            'phone' => ($data['phone'] ?? null) ?: null,
             'doc_type' => ($data['doc_type'] ?? null) ?: null,
             'issuing_country' => ($data['issuing_country'] ?? null) ?: null,
             'id_number_encrypted' => ($data['id_number'] ?? null) ?: null,
@@ -841,15 +875,103 @@ class ReservationController extends Controller
             $res = $booking->createReservation(
                 $property,
                 $guest,
-                CarbonImmutable::parse($data['check_in_date']),
-                CarbonImmutable::parse($data['check_out_date']),
-                $roomRequests
+                $checkIn,
+                $checkOut,
+                $roomRequests,
+                $data['source'] ?? 'direct',
+                filled($data['notes'] ?? null) ? trim((string) $data['notes']) : null,
             );
+        } catch (BookingConflictException|BookingHorizonException|\DomainException|\InvalidArgumentException $e) {
+            // The guest was created only for this booking: do not leave an orphan profile behind.
+            $guest->delete();
 
-            return redirect()->route('reservations.index')->with('success', "Reservasi {$res->confirmation_code} berhasil dibuat.");
-        } catch (\Throwable $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->withErrors(['booking' => $e->getMessage()])->withInput();
         }
+
+        $res->forceFill([
+            'adults' => $adults,
+            'children' => $children,
+            'group_name' => filled($data['group_name'] ?? null) ? trim((string) $data['group_name']) : null,
+        ])->save();
+
+        return redirect("/reservations/{$res->id}")->with('success', "Reservasi {$res->confirmation_code} berhasil dibuat.");
+    }
+
+    /**
+     * Turns the form input into createReservation() room requests, or a redirect with errors.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<array{room_type_id: int, room_id?: int, nightly_rates?: array<string, int>}>|RedirectResponse
+     */
+    private function roomRequestsFrom(array $data, Property $property, CarbonImmutable $checkIn, CarbonImmutable $checkOut, ?User $user): array|RedirectResponse
+    {
+        $fail = fn (string $key, string $message): RedirectResponse => back()->withErrors([$key => $message])->withInput();
+
+        if (empty($data['lines'])) {
+            $ids = ! empty($data['room_ids']) ? $data['room_ids'] : [(int) $data['room_id']];
+            $rooms = Room::query()->where('property_id', $property->id)->whereIn('id', $ids)->get();
+            if ($rooms->isEmpty()) {
+                return $fail('booking', 'Tidak ada kamar valid yang dipilih.');
+            }
+
+            return $rooms->map(fn (Room $r): array => ['room_type_id' => $r->room_type_id, 'room_id' => $r->id])->values()->all();
+        }
+
+        $types = RoomType::query()->where('property_id', $property->id)->get()->keyBy('id');
+        $nights = app(InventoryHorizonService::class)->expandNights($checkIn, $checkOut);
+        $requests = [];
+        $assigned = [];
+
+        foreach ($data['lines'] as $line) {
+            $type = $types->get((int) $line['room_type_id']);
+            if ($type === null) {
+                return $fail('lines', 'Tipe kamar tidak ditemukan di properti ini.');
+            }
+
+            $quantity = (int) $line['quantity'];
+            $roomIds = array_values(array_unique(array_map('intval', $line['room_ids'] ?? [])));
+            if (count($roomIds) > $quantity) {
+                return $fail('lines', "Kamar {$type->name} yang dipilih lebih banyak dari jumlah yang dipesan.");
+            }
+
+            if ($roomIds !== []) {
+                $valid = Room::query()
+                    ->where('property_id', $property->id)
+                    ->where('room_type_id', $type->id)
+                    ->where('is_active', true)
+                    ->whereIn('id', $roomIds)
+                    ->count();
+                if ($valid !== count($roomIds) || array_intersect($roomIds, $assigned) !== []) {
+                    return $fail('lines', "Kamar yang dipilih untuk {$type->name} harus kamar aktif dari tipe tersebut dan tidak dipilih dua kali.");
+                }
+                $assigned = array_merge($assigned, $roomIds);
+            }
+
+            $prices = null;
+            if (isset($line['rate_minor']) && $line['rate_minor'] !== '') {
+                if (! $this->canSetRoomRates($user)) {
+                    return $fail('rate_minor', 'Hanya peran yang mengelola tarif (owner, manager) yang dapat memberi harga khusus.');
+                }
+                $prices = array_fill_keys($nights, (int) $line['rate_minor']);
+            }
+
+            for ($i = 0; $i < $quantity; $i++) {
+                $req = ['room_type_id' => $type->id];
+                if (isset($roomIds[$i])) {
+                    $req['room_id'] = $roomIds[$i];
+                }
+                if ($prices !== null) {
+                    $req['nightly_rates'] = $prices;
+                }
+                $requests[] = $req;
+            }
+        }
+
+        if (count($requests) > 50) {
+            return $fail('lines', 'Satu reservasi maksimal 50 kamar.');
+        }
+
+        return $requests;
     }
 
     public function checkIn(Reservation $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
