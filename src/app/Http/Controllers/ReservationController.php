@@ -974,20 +974,6 @@ class ReservationController extends Controller
         return $requests;
     }
 
-    public function checkOut(int $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
-    {
-        $property = Property::activeOrFail();
-        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
-
-        try {
-            $frontDesk->checkOut($model, (int) $request->user()->id);
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['status' => $e->getMessage()]);
-        }
-
-        return back()->with('success', "Check-out {$model->confirmation_code} selesai. Kamar otomatis ditandai Dirty.");
-    }
-
     public function cancel(int $reservation, Request $request, FrontDeskService $frontDesk): RedirectResponse
     {
         return $this->closeWithPolicy($reservation, $request, 'cancelled', function (Reservation $model, array $input) use ($frontDesk, $request): string {

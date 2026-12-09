@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Mail\FolioReceiptMail;
+use App\Models\AuditLog;
+use App\Models\CashShift;
 use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Guest;
@@ -14,13 +17,19 @@ use App\Models\Room;
 use App\Models\RoomNight;
 use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\InventoryHorizonService;
+use App\Services\Booking\ReservationBookingService;
+use App\Services\Finance\FolioService;
+use App\Support\FolioInvoiceData;
 use App\Services\Operations\FrontDeskService;
 use App\Services\Operations\TapeChartService;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -236,6 +245,223 @@ class FrontDeskController extends Controller
         }
 
         return redirect("/reservations/{$model->id}")->with('success', "Check-in {$model->confirmation_code} berhasil.");
+    }
+
+    /**
+     * Check-out screen (C2.3): every folio with its balance, payment and late-fee actions, and whether
+     * this is an early departure.
+     */
+    public function checkOutPage(int $reservation, Request $request): Response|RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()
+            ->where('property_id', $property->id)
+            ->with(['primaryGuest', 'reservationRooms.room'])
+            ->findOrFail($reservation);
+
+        if ($model->status !== 'checked_in') {
+            return redirect("/reservations/{$model->id}")->withErrors(['status' => 'Hanya tamu in-house yang dapat check-out.']);
+        }
+
+        $businessDate = CarbonImmutable::parse($property->current_business_date)->toDateString();
+        $folios = Folio::query()->where('reservation_id', $model->id)->orderBy('id')->get();
+        $sums = FolioEntry::query()
+            ->whereIn('folio_id', $folios->pluck('id'))
+            ->groupBy('folio_id')
+            ->selectRaw('folio_id, SUM(CASE WHEN amount_minor > 0 THEN amount_minor ELSE 0 END) as charges, SUM(CASE WHEN amount_minor < 0 THEN -amount_minor ELSE 0 END) as payments')
+            ->get()
+            ->keyBy('folio_id');
+
+        $rows = $folios->map(function (Folio $folio) use ($sums, $model): array {
+            $charges = (int) ($sums[$folio->id]->charges ?? 0);
+            $payments = (int) ($sums[$folio->id]->payments ?? 0);
+
+            return [
+                'id' => $folio->id,
+                'folio_number' => $folio->folio_number,
+                'room_number' => $folio->reservation_room_id
+                    ? $model->reservationRooms->firstWhere('id', $folio->reservation_room_id)?->room?->room_number
+                    : null,
+                'status' => $folio->status,
+                'charges_minor' => $charges,
+                'payments_minor' => $payments,
+                'balance_minor' => $charges - $payments,
+            ];
+        })->values();
+
+        return Inertia::render('FrontDesk/CheckOut', [
+            'business_date' => $businessDate,
+            'reservation' => [
+                'id' => $model->id,
+                'confirmation_code' => $model->confirmation_code,
+                'group_name' => $model->group_name,
+                'check_in_date' => $model->check_in_date->toDateString(),
+                'check_out_date' => $model->check_out_date->toDateString(),
+                'currency_code' => $model->currency_code,
+            ],
+            'guest' => [
+                'full_name' => trim(($model->primaryGuest->first_name ?? '') . ' ' . ($model->primaryGuest->last_name ?? '')),
+                'email' => $model->primaryGuest?->email,
+            ],
+            'early_departure' => $model->check_out_date->toDateString() > $businessDate,
+            'arrived_today' => $model->check_in_date->toDateString() >= $businessDate,
+            'folios' => $rows,
+            'balance_minor' => (int) $rows->sum('balance_minor'),
+            'cash_shift_open' => CashShift::query()
+                ->where('property_id', $property->id)
+                ->where('user_id', $request->user()->id)
+                ->where('status', 'open')
+                ->exists(),
+        ]);
+    }
+
+    /** Takes a cash or EDC payment on one of this stay's folios, never more than its balance. */
+    public function takePayment(int $reservation, Request $request, FolioService $folioService): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
+        $data = $request->validate([
+            'folio_id' => ['required', 'integer'],
+            'method' => ['required', 'in:cash,edc'],
+            'amount_minor' => ['required', 'integer', 'min:1'],
+            'note' => ['nullable', 'string', 'max:180'],
+        ]);
+
+        $folio = Folio::query()->where('reservation_id', $model->id)->where('property_id', $property->id)->findOrFail((int) $data['folio_id']);
+
+        if ((int) $data['amount_minor'] > $folio->balanceMinor()) {
+            return back()->withErrors(['amount_minor' => 'Jumlah melebihi saldo folio. Lebih bayar tidak dicatat di sini.']);
+        }
+
+        $shift = $data['method'] === 'cash'
+            ? CashShift::query()->where('property_id', $property->id)->where('user_id', $request->user()->id)->where('status', 'open')->first()
+            : null;
+
+        try {
+            $folioService->recordPayment(
+                $folio,
+                $data['method'],
+                (int) $data['amount_minor'],
+                CarbonImmutable::parse($property->current_business_date)->toDateString(),
+                $shift,
+                (int) $request->user()->id,
+                $data['note'] ?? null,
+            );
+        } catch (\RuntimeException|\InvalidArgumentException $e) {
+            return back()->withErrors(['payment' => $data['method'] === 'cash' && $shift === null
+                ? 'Pembayaran tunai butuh shift kas yang terbuka. Buka shift di menu Kas & Audit.'
+                : $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Pembayaran dicatat ke folio.');
+    }
+
+    /** Adds a late check-out fee (taxed like other charges) to the master folio. */
+    public function lateCheckOutFee(int $reservation, Request $request, FolioService $folioService): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
+        $data = $request->validate(['amount_minor' => ['required', 'integer', 'min:1', 'max:1000000000000']]);
+
+        if ($model->status !== 'checked_in') {
+            return back()->withErrors(['status' => 'Biaya late check-out hanya untuk tamu in-house.']);
+        }
+
+        $businessDate = CarbonImmutable::parse($property->current_business_date)->toDateString();
+        $folioService->postAddonCharge(
+            $folioService->getOrCreatePrimaryFolio($model),
+            "Late check-out ({$businessDate})",
+            (int) $data['amount_minor'],
+            $businessDate,
+            true,
+            (int) $request->user()->id,
+        );
+
+        AuditLog::create([
+            'tenant_id' => $model->tenant_id,
+            'actor_id' => $request->user()->id,
+            'action' => 'reservation.late_check_out_fee',
+            'auditable_type' => Reservation::class,
+            'auditable_id' => $model->id,
+            'metadata' => ['amount_minor' => (int) $data['amount_minor']],
+        ]);
+
+        return back()->with('success', 'Biaya late check-out ditambahkan ke folio.');
+    }
+
+    /**
+     * Checks the guest out. Before the booked departure date it must be confirmed as an early
+     * departure: the unused nights are released first. Every folio must be settled.
+     */
+    public function checkOut(int $reservation, Request $request, FrontDeskService $frontDesk, ReservationBookingService $booking): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->with('primaryGuest')->findOrFail($reservation);
+
+        $data = $request->validate([
+            'early_departure' => ['sometimes', 'boolean'],
+            'email_receipt' => ['sometimes', 'boolean'],
+        ]);
+
+        if ($model->status !== 'checked_in') {
+            return back()->withErrors(['status' => "Hanya tamu in-house yang dapat check-out (status: {$model->status})."]);
+        }
+
+        $businessDate = CarbonImmutable::parse($property->current_business_date)->startOfDay();
+        $bookedOut = $model->check_out_date->toDateString();
+        $early = $bookedOut > $businessDate->toDateString();
+
+        if ($early) {
+            if (! ($data['early_departure'] ?? false)) {
+                return back()->withErrors(['status' => "Tamu dijadwalkan check-out {$bookedOut}. Konfirmasi early check-out untuk melepas malam yang tersisa."]);
+            }
+            if ($model->check_in_date->toDateString() >= $businessDate->toDateString()) {
+                return back()->withErrors(['status' => 'Tamu baru tiba hari ini: ubah tanggal atau batalkan reservasi alih-alih early check-out.']);
+            }
+
+            // Settle first: never shorten a stay that cannot be checked out afterwards.
+            $unsettled = Folio::query()->where('reservation_id', $model->id)->get()->sum(fn (Folio $f): int => $f->balanceMinor());
+            if ($unsettled !== 0) {
+                return back()->withErrors(['status' => 'Lunasi semua folio sebelum early check-out.']);
+            }
+
+            $booking->changeDates($model, CarbonImmutable::parse($model->check_in_date), $businessDate);
+        }
+
+        try {
+            $frontDesk->checkOut($model->fresh(), (int) $request->user()->id, $early
+                ? ['early_departure' => true, 'booked_check_out_date' => $bookedOut]
+                : []);
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['status' => $e->getMessage()]);
+        }
+
+        $sent = false;
+        if (($data['email_receipt'] ?? false) && filled($model->primaryGuest?->email)) {
+            try {
+                Folio::query()->where('reservation_id', $model->id)->orderBy('id')->get()
+                    ->each(fn (Folio $folio) => Mail::to($model->primaryGuest->email)->send(new FolioReceiptMail($folio)));
+                $sent = true;
+            } catch (\Throwable $e) {
+                // A mail outage must not undo a completed check-out; staff can resend from the receipt page.
+                Log::warning('Check-out receipt email failed', ['reservation_id' => $model->id, 'error' => $e->getMessage()]);
+            }
+        }
+
+        return redirect("/reservations/{$model->id}")->with('success', "Check-out {$model->confirmation_code} selesai." . ($sent ? ' Kuitansi dikirim ke email tamu.' : ''));
+    }
+
+    /** Printable receipt for one folio of this stay, for staff without finance access. */
+    public function receipt(int $reservation, int $folio): View
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
+        return view('invoices.folio', FolioInvoiceData::for(
+            Folio::query()->where('reservation_id', $model->id)->findOrFail($folio)
+        ));
     }
 
     /**

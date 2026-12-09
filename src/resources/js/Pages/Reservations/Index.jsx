@@ -349,13 +349,12 @@ export default function ReservationsIndex({ reservations, rooms, roomTypes = [],
                                                         </Link>
                                                     )}
                                                     {r.status === 'checked_in' && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => router.post(`/reservations/${r.id}/check-out`)}
+                                                        <Link
+                                                            href={`/reservations/${r.id}/check-out`}
                                                             className="px-2 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-medium"
                                                         >
                                                             {t('reservations.check_out')}
-                                                        </button>
+                                                        </Link>
                                                     )}
                                                     <Link
                                                         href={`/folios/${r.folio_id}`}

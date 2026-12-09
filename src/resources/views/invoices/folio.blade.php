@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Tax Invoice ? {{ $folio->folio_number }}</title>
+    <title>Tax Invoice · {{ $folio->folio_number }}</title>
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; color: #1e293b; margin: 0; padding: 32px; background: #f8fafc; }
         .sheet { max-width: 800px; margin: 0 auto; background: #fff; padding: 40px; border: 1px solid #e2e8f0; border-radius: 8px; }
@@ -34,7 +34,7 @@
         <div class="header">
             <div>
                 <div class="brand">{{ $property->name }}</div>
-                <div style="font-size: 12px; color: #64748b; margin-top: 4px;">Property Code: {{ $property->code }} ? {{ $property->timezone }}</div>
+                <div style="font-size: 12px; color: #64748b; margin-top: 4px;">Property Code: {{ $property->code }} · {{ $property->timezone }}</div>
             </div>
             <div class="meta">
                 <div style="font-size: 16px; font-weight: 700; color: #0f2942;">TAX INVOICE / FOLIO</div>
@@ -53,7 +53,7 @@
             <div style="text-align: right;">
                 <div style="color: #64748b; font-size: 11px; text-transform: uppercase;">Reservation Details</div>
                 <div>Confirmation: <strong>{{ $reservation->confirmation_code }}</strong></div>
-                <div>Stay: {{ $reservation->check_in_date->toDateString() }} ? {{ $reservation->check_out_date->toDateString() }}</div>
+                <div>Stay: {{ $reservation->check_in_date->toDateString() }} &rarr; {{ $reservation->check_out_date->toDateString() }}</div>
             </div>
         </div>
 

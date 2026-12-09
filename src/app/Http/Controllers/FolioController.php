@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CashShift;
 use App\Models\Folio;
+use App\Support\FolioInvoiceData;
 use App\Models\FolioEntry;
 use App\Models\Property;
 use App\Models\PaymentTransaction;
@@ -176,23 +177,7 @@ class FolioController extends Controller
 
     public function invoice(int $folio): View
     {
-        $folio = Folio::query()->findOrFail($folio);
-        $folio->load(['reservation.primaryGuest', 'reservation.reservationRooms.room', 'entries']);
-        $property = Property::query()->findOrFail($folio->property_id);
-
-        $totalCharges = $folio->entries->where('amount_minor', '>', 0)->sum('amount_minor');
-        $totalPayments = abs((int) $folio->entries->where('amount_minor', '<', 0)->sum('amount_minor'));
-
-        return view('invoices.folio', [
-            'property' => $property,
-            'folio' => $folio,
-            'reservation' => $folio->reservation,
-            'guest' => $folio->reservation->primaryGuest,
-            'entries' => $folio->entries,
-            'totalCharges' => $totalCharges,
-            'totalPayments' => $totalPayments,
-            'balanceMinor' => $folio->balanceMinor(),
-        ]);
+        return view('invoices.folio', FolioInvoiceData::for(Folio::query()->findOrFail($folio)));
     }
 
     public function createPaymentLink(int $folio, Request $request, PaymentGatewayService $gateway): RedirectResponse
