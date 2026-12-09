@@ -331,5 +331,23 @@
             "percent": "Persentase dari total menginap",
             "full_stay": "Seluruh masa menginap"
         }
+    },
+    "new_booking": {
+        "subtitle": "Walk-in / langsung / grup",
+        "first_name": "Nama depan",
+        "last_name": "Nama belakang",
+        "email": "Email tamu",
+        "phone": "Telepon",
+        "id_type": "Jenis ID",
+        "id_number": "Nomor dokumen",
+        "rooms": "Kamar",
+        "room_type": "Tipe kamar",
+        "quantity": "Jumlah",
+        "group_rate": "Harga grup/malam",
+        "daily_rate": "Tarif harian",
+        "assign_rooms": "Pilih kamar (opsional)",
+        "remove_line": "Hapus baris",
+        "add_line": "Tambah tipe kamar",
+        "summary": ":rooms kamar · kapasitas :capacity orang"
     }
 }

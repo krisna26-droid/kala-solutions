@@ -5,7 +5,69 @@ import ReservationStatus from '../../Components/ReservationStatus';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
-export default function ReservationsIndex({ reservations, rooms }) {
+const inputCls =
+    'w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+const labelCls = 'block text-[11px] text-zinc-500 mb-1';
+
+/** One booking line: a room type, how many rooms, optional specific rooms and an optional group price. */
+function BookingLine({ line, index, roomTypes, rooms, canSetRate, onChange, onRemove, removable, t }) {
+    const typeRooms = rooms.filter((r) => String(r.room_type_id) === String(line.room_type_id));
+    const toggleRoom = (id) => {
+        const selected = line.room_ids.includes(id) ? line.room_ids.filter((x) => x !== id) : [...line.room_ids, id];
+        onChange({ ...line, room_ids: selected.slice(0, Number(line.quantity) || 1) });
+    };
+
+    return (
+        <div className="p-2.5 rounded-md border border-[#ECEAE4] bg-[#FAFAF8] space-y-2">
+            <div className="grid grid-cols-6 gap-2 items-end">
+                <div className="col-span-3">
+                    <label htmlFor={`line_type_${index}`} className={labelCls}>{t('new_booking.room_type')}</label>
+                    <select id={`line_type_${index}`} value={line.room_type_id} className={inputCls}
+                        onChange={(e) => onChange({ ...line, room_type_id: e.target.value, room_ids: [] })}>
+                        {roomTypes.map((rt) => (
+                            <option key={rt.id} value={rt.id}>{rt.name}</option>
+                        ))}
+                    </select>
+                </div>
+                <div className="col-span-1">
+                    <label htmlFor={`line_qty_${index}`} className={labelCls}>{t('new_booking.quantity')}</label>
+                    <input id={`line_qty_${index}`} type="number" min="1" max="50" value={line.quantity} className={`${inputCls} font-mono`}
+                        onChange={(e) => onChange({ ...line, quantity: e.target.value, room_ids: line.room_ids.slice(0, Number(e.target.value) || 1) })} />
+                </div>
+                {canSetRate ? (
+                    <div className="col-span-2">
+                        <label htmlFor={`line_rate_${index}`} className={labelCls}>{t('new_booking.group_rate')}</label>
+                        <input id={`line_rate_${index}`} type="number" min="0" value={line.rate_minor} placeholder={t('new_booking.daily_rate')}
+                            className={`${inputCls} font-mono`} onChange={(e) => onChange({ ...line, rate_minor: e.target.value })} />
+                    </div>
+                ) : (
+                    <div className="col-span-2" />
+                )}
+            </div>
+            {typeRooms.length > 0 && (
+                <div>
+                    <div className={labelCls}>{t('new_booking.assign_rooms')}</div>
+                    <div className="flex flex-wrap gap-1.5">
+                        {typeRooms.map((room) => {
+                            const active = line.room_ids.includes(room.id);
+                            return (
+                                <button key={room.id} type="button" onClick={() => toggleRoom(room.id)} aria-pressed={active}
+                                    className={`px-2 py-0.5 rounded border font-mono text-[11px] ${active ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-[#DCD9D0] hover:bg-zinc-50'}`}>
+                                    {room.room_number}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+            {removable && (
+                <button type="button" onClick={onRemove} className="text-[11px] text-rose-700 hover:underline">{t('new_booking.remove_line')}</button>
+            )}
+        </div>
+    );
+}
+
+export default function ReservationsIndex({ reservations, rooms, roomTypes = [], sourceOptions = [], canSetRoomRate = false }) {
     const { t } = useI18n();
     const [query, setQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
@@ -13,17 +75,24 @@ export default function ReservationsIndex({ reservations, rooms }) {
     const { activeProperty } = usePage().props;
     const defaultIn = activeProperty?.current_business_date || new Date().toISOString().slice(0, 10);
     const defaultOut = (() => { const d = new Date(`${defaultIn}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 2); return d.toISOString().slice(0, 10); })();
+    const emptyLine = () => ({ room_type_id: roomTypes[0]?.id ?? '', quantity: 1, room_ids: [], rate_minor: '' });
 
-    const { data, setData, post, processing, reset, errors } = useForm({
+    const { data, setData, post, processing, reset, errors, transform } = useForm({
         first_name: '',
         last_name: '',
         email: '',
+        phone: '',
         doc_type: 'PASSPORT',
         issuing_country: 'ID',
         id_number: '',
-        room_id: rooms[0]?.id || '',
         check_in_date: defaultIn,
         check_out_date: defaultOut,
+        adults: 2,
+        children: 0,
+        source: 'direct',
+        group_name: '',
+        notes: '',
+        lines: [emptyLine()],
     });
 
     const filtered = useMemo(() => {
@@ -34,85 +103,153 @@ export default function ReservationsIndex({ reservations, rooms }) {
             return (
                 String(r.confirmation_code || '').toLowerCase().includes(q) ||
                 String(r.guest_name || '').toLowerCase().includes(q) ||
+                String(r.group_name || '').toLowerCase().includes(q) ||
                 String(r.room_number || '').toLowerCase().includes(q)
             );
         });
     }, [reservations, query, statusFilter]);
 
+    const roomCount = data.lines.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0);
+    const capacity = data.lines.reduce((sum, line) => {
+        const type = roomTypes.find((rt) => String(rt.id) === String(line.room_type_id));
+        return sum + (Number(line.quantity) || 0) * (Number(type?.max_occupancy) || 0);
+    }, 0);
+
+    const updateLine = (index, line) => setData('lines', data.lines.map((l, i) => (i === index ? line : l)));
+
     const submit = (e) => {
         e.preventDefault();
-        post('/reservations', { onSuccess: () => reset('first_name', 'last_name', 'email', 'id_number') });
+        transform((d) => ({
+            ...d,
+            lines: d.lines.map((l) => ({
+                room_type_id: l.room_type_id,
+                quantity: l.quantity,
+                room_ids: l.room_ids,
+                rate_minor: canSetRoomRate && l.rate_minor !== '' ? l.rate_minor : null,
+            })),
+        }));
+        post('/reservations', { onSuccess: () => reset() });
     };
-
-    const inputCls =
-        'w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
     return (
         <AppLayout title={t('reservations.title')}>
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-                {/* New Booking Drawer Card */}
+                {/* New Booking */}
                 <div className="xl:col-span-4 bg-white rounded-lg border border-[#E7E5E0] p-5">
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-800">
                             {t('reservations.new_booking')}
                         </h2>
-                        <span className="text-[11px] text-zinc-400">Walk-in / Direct</span>
+                        <span className="text-[11px] text-zinc-400">{t('new_booking.subtitle')}</span>
                     </div>
                     <form onSubmit={submit} className="space-y-3 text-xs">
                         <FormErrors errors={errors} />
                         <div className="grid grid-cols-2 gap-2">
                             <div>
-                                <label className="block text-[11px] text-zinc-500 mb-1">First Name</label>
-                                <input placeholder="e.g. Putu" value={data.first_name} onChange={(e) => setData('first_name', e.target.value)} className={inputCls} required />
+                                <label htmlFor="nb_first" className={labelCls}>{t('new_booking.first_name')}</label>
+                                <input id="nb_first" placeholder="Putu" value={data.first_name} onChange={(e) => setData('first_name', e.target.value)} className={inputCls} required maxLength={100} />
                             </div>
                             <div>
-                                <label className="block text-[11px] text-zinc-500 mb-1">Last Name</label>
-                                <input placeholder="e.g. Mahendra" value={data.last_name} onChange={(e) => setData('last_name', e.target.value)} className={inputCls} required />
+                                <label htmlFor="nb_last" className={labelCls}>{t('new_booking.last_name')}</label>
+                                <input id="nb_last" placeholder="Mahendra" value={data.last_name} onChange={(e) => setData('last_name', e.target.value)} className={inputCls} required maxLength={100} />
                             </div>
                         </div>
-                        <div>
-                            <label className="block text-[11px] text-zinc-500 mb-1">Guest Email</label>
-                            <input type="email" placeholder="guest@domain.com (optional)" value={data.email} onChange={(e) => setData('email', e.target.value)} className={inputCls} />
+                        <div className="grid grid-cols-2 gap-2">
+                            <div>
+                                <label htmlFor="nb_email" className={labelCls}>{t('new_booking.email')}</label>
+                                <input id="nb_email" type="email" value={data.email} onChange={(e) => setData('email', e.target.value)} className={inputCls} />
+                            </div>
+                            <div>
+                                <label htmlFor="nb_phone" className={labelCls}>{t('new_booking.phone')}</label>
+                                <input id="nb_phone" value={data.phone} onChange={(e) => setData('phone', e.target.value)} className={inputCls} maxLength={40} />
+                            </div>
                         </div>
                         <div className="grid grid-cols-3 gap-2">
                             <div>
-                                <label className="block text-[11px] text-zinc-500 mb-1">ID Type</label>
-                                <select value={data.doc_type} onChange={(e) => setData('doc_type', e.target.value)} className={inputCls}>
+                                <label htmlFor="nb_doc" className={labelCls}>{t('new_booking.id_type')}</label>
+                                <select id="nb_doc" value={data.doc_type} onChange={(e) => setData('doc_type', e.target.value)} className={inputCls}>
                                     <option value="PASSPORT">PASSPORT</option>
                                     <option value="KTP">KTP</option>
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-[11px] text-zinc-500 mb-1">ISO2</label>
-                                <input placeholder="ID" maxLength={2} value={data.issuing_country} onChange={(e) => setData('issuing_country', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
+                                <label htmlFor="nb_country" className={labelCls}>ISO2</label>
+                                <input id="nb_country" placeholder="ID" maxLength={2} value={data.issuing_country} onChange={(e) => setData('issuing_country', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
                             </div>
                             <div>
-                                <label className="block text-[11px] text-zinc-500 mb-1">Doc Number</label>
-                                <input placeholder="Encrypted" value={data.id_number} onChange={(e) => setData('id_number', e.target.value)} className={`${inputCls} font-mono`} />
+                                <label htmlFor="nb_idnum" className={labelCls}>{t('new_booking.id_number')}</label>
+                                <input id="nb_idnum" value={data.id_number} onChange={(e) => setData('id_number', e.target.value)} className={`${inputCls} font-mono`} />
                             </div>
-                        </div>
-                        <div>
-                            <label className="block text-[11px] text-zinc-500 mb-1">Assign Room</label>
-                            <select value={data.room_id} onChange={(e) => setData('room_id', e.target.value)} className={inputCls}>
-                                {rooms.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-                            </select>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                             <div>
-                                <label className="block text-[11px] text-zinc-500 mb-1">Check-in</label>
-                                <input type="date" value={data.check_in_date} onChange={(e) => setData('check_in_date', e.target.value)} className={`${inputCls} font-mono`} required />
+                                <label htmlFor="nb_in" className={labelCls}>Check-in</label>
+                                <input id="nb_in" type="date" value={data.check_in_date} onChange={(e) => setData('check_in_date', e.target.value)} className={`${inputCls} font-mono`} required />
                             </div>
                             <div>
-                                <label className="block text-[11px] text-zinc-500 mb-1">Check-out</label>
-                                <input type="date" value={data.check_out_date} onChange={(e) => setData('check_out_date', e.target.value)} className={`${inputCls} font-mono`} required />
+                                <label htmlFor="nb_out" className={labelCls}>Check-out</label>
+                                <input id="nb_out" type="date" value={data.check_out_date} onChange={(e) => setData('check_out_date', e.target.value)} className={`${inputCls} font-mono`} required />
                             </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                                <span className={labelCls}>{t('new_booking.rooms')}</span>
+                                <span className="text-[11px] text-zinc-500">{t('new_booking.summary').replace(':rooms', roomCount).replace(':capacity', capacity)}</span>
+                            </div>
+                            {data.lines.map((line, index) => (
+                                <BookingLine
+                                    key={index}
+                                    line={line}
+                                    index={index}
+                                    roomTypes={roomTypes}
+                                    rooms={rooms}
+                                    canSetRate={canSetRoomRate}
+                                    removable={data.lines.length > 1}
+                                    onChange={(next) => updateLine(index, next)}
+                                    onRemove={() => setData('lines', data.lines.filter((_, i) => i !== index))}
+                                    t={t}
+                                />
+                            ))}
+                            <button type="button" onClick={() => setData('lines', [...data.lines, emptyLine()])}
+                                className="text-[11px] text-zinc-700 hover:text-zinc-900 underline underline-offset-2">
+                                + {t('new_booking.add_line')}
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2">
+                            <div>
+                                <label htmlFor="nb_adults" className={labelCls}>{t('reservation_detail.adults')}</label>
+                                <input id="nb_adults" type="number" min="1" value={data.adults} onChange={(e) => setData('adults', e.target.value)} className={`${inputCls} font-mono`} required />
+                            </div>
+                            <div>
+                                <label htmlFor="nb_children" className={labelCls}>{t('reservation_detail.children')}</label>
+                                <input id="nb_children" type="number" min="0" value={data.children} onChange={(e) => setData('children', e.target.value)} className={`${inputCls} font-mono`} required />
+                            </div>
+                            <div>
+                                <label htmlFor="nb_source" className={labelCls}>{t('reservation_detail.source')}</label>
+                                <select id="nb_source" value={data.source} onChange={(e) => setData('source', e.target.value)} className={inputCls}>
+                                    {sourceOptions.map((option) => (
+                                        <option key={option} value={option}>{t(`reservation_detail.sources.${option}`)}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label htmlFor="nb_group" className={labelCls}>{t('reservation_detail.group_name')}</label>
+                            <input id="nb_group" value={data.group_name} onChange={(e) => setData('group_name', e.target.value)} className={inputCls}
+                                placeholder={t('reservation_detail.group_name_placeholder')} maxLength={120} />
+                        </div>
+                        <div>
+                            <label htmlFor="nb_notes" className={labelCls}>{t('reservation_detail.notes')}</label>
+                            <textarea id="nb_notes" rows={2} value={data.notes} onChange={(e) => setData('notes', e.target.value)} className={inputCls} maxLength={2000} />
                         </div>
                         <button
                             type="submit"
-                            disabled={processing}
+                            disabled={processing || roomCount === 0}
                             className="w-full py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition-colors disabled:opacity-50"
                         >
-                            Create Reservation
+                            {t('reservations.create')}
                         </button>
                     </form>
                 </div>

@@ -331,5 +331,23 @@
             "percent": "Percentage of the stay total",
             "full_stay": "Full stay"
         }
+    },
+    "new_booking": {
+        "subtitle": "Walk-in / direct / group",
+        "first_name": "First name",
+        "last_name": "Last name",
+        "email": "Guest email",
+        "phone": "Phone",
+        "id_type": "ID type",
+        "id_number": "Document number",
+        "rooms": "Rooms",
+        "room_type": "Room type",
+        "quantity": "Qty",
+        "group_rate": "Group price/night",
+        "daily_rate": "Daily rate",
+        "assign_rooms": "Assign rooms (optional)",
+        "remove_line": "Remove line",
+        "add_line": "Add room type",
+        "summary": ":rooms rooms · sleeps :capacity"
     }
 }
