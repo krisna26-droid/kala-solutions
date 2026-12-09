@@ -341,13 +341,12 @@ export default function ReservationsIndex({ reservations, rooms, roomTypes = [],
                                             <td className="px-4 py-2.5 text-right whitespace-nowrap">
                                                 <div className="inline-flex items-center gap-1.5">
                                                     {r.status === 'confirmed' && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => router.post(`/reservations/${r.id}/check-in`)}
+                                                        <Link
+                                                            href={`/reservations/${r.id}/check-in`}
                                                             className="px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium"
                                                         >
                                                             {t('reservations.check_in')}
-                                                        </button>
+                                                        </Link>
                                                     )}
                                                     {r.status === 'checked_in' && (
                                                         <button

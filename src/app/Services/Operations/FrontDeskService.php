@@ -25,9 +25,10 @@ final class FrontDeskService
         private readonly BookingPolicyService $policies,
     ) {}
 
-    public function checkIn(Reservation $reservation, int $actorId): Reservation
+    /** @param  array<string, mixed>  $auditDetails  extra, non-personal details for the check-in audit entry */
+    public function checkIn(Reservation $reservation, int $actorId, array $auditDetails = []): Reservation
     {
-        return ReadCommittedTransaction::run(function () use ($reservation, $actorId): Reservation {
+        return ReadCommittedTransaction::run(function () use ($reservation, $actorId, $auditDetails): Reservation {
             $locked = Reservation::query()
                 ->with('reservationRooms.room')
                 ->whereKey($reservation->id)
@@ -70,7 +71,7 @@ final class FrontDeskService
                 'action' => 'reservation.checked_in',
                 'auditable_type' => Reservation::class,
                 'auditable_id' => $locked->id,
-                'metadata' => ['confirmation_code' => $locked->confirmation_code],
+                'metadata' => ['confirmation_code' => $locked->confirmation_code] + $auditDetails,
             ]);
 
             return $locked->fresh(['reservationRooms.room']);

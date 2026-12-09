@@ -127,7 +127,9 @@
         "save_property": "Save Property Settings",
         "add_staff": "Add Staff Account",
         "create_staff": "Create Staff Account",
-        "team": "Property Team"
+        "team": "Property Team",
+        "require_id": "Require a guest identity document at check-in",
+        "require_id_hint": "Recommended for guest reporting compliance (APOA and PDP law)."
     },
     "common": {
         "close": "Close",
@@ -369,13 +371,34 @@
         },
         "blockers": {
             "unassigned": "Room not assigned",
-            "room_not_clean": "Room not clean"
+            "room_not_clean": "Room not clean",
+            "missing_id": "ID missing"
         },
         "hk": {
             "clean": "Clean",
             "inspected": "Inspected",
             "dirty": "Dirty",
             "out_of_order": "Out of order"
-        }
+        },
+        "open_wizard": "Open"
+    },
+    "check_in": {
+        "title": "Check-In",
+        "step_rooms": "Rooms",
+        "step_identity": "Guest identity",
+        "step_payment": "Payment",
+        "assign_room": "Choose a room for :type",
+        "no_clean_room": "No clean free room of this type",
+        "room_not_ready": "A room is not clean yet. Ask housekeeping to mark it clean or move the room.",
+        "id_required": "Required at this property",
+        "id_optional": "Optional",
+        "id_on_file": "Document on file (:doc). Enter a new number only to replace it.",
+        "country": "Issuing country",
+        "replace_id": "Leave empty to keep the one on file",
+        "id_privacy": "The document number is stored encrypted and never shown again.",
+        "stay_total": "Stay total",
+        "deposit_short": "The policy deposit is not covered yet. Collect it or place a card hold before handing over the key.",
+        "payment_hint": "Take payments or card holds on the folio. Check-in can still go ahead; the balance must be settled before check-out.",
+        "confirm": "Confirm Check-In"
     }
 }

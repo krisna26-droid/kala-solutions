@@ -334,6 +334,7 @@ class RatesAndSettingsController extends Controller
                 'currency_code' => $property->currency_code,
                 'current_business_date' => $property->current_business_date?->toDateString(),
                 'night_audit_hour' => $property->night_audit_hour,
+                'require_id_at_check_in' => (bool) $property->require_id_at_check_in,
                 'direct_booking_url' => url("/book/{$property->code}"),
             ],
             'paymentGateways' => $paymentGateways,
@@ -417,14 +418,17 @@ class RatesAndSettingsController extends Controller
             'timezone' => ['required', 'string', 'max:60'],
             'currency_code' => ['required', 'string', 'size:3'],
             'night_audit_hour' => ['required', 'integer', 'min:0', 'max:23'],
+            'require_id_at_check_in' => ['sometimes', 'boolean'],
         ]);
 
-        $property->update([
+        $property->update(array_merge([
             'name' => trim($data['name']),
             'timezone' => $data['timezone'],
             'currency_code' => strtoupper($data['currency_code']),
             'night_audit_hour' => $data['night_audit_hour'],
-        ]);
+        ], array_key_exists('require_id_at_check_in', $data)
+            ? ['require_id_at_check_in' => (bool) $data['require_id_at_check_in']]
+            : []));
 
         return back()->with('success', 'Property settings updated.');
     }

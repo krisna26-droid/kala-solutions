@@ -459,13 +459,12 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     {actions.can_check_in && (
-                        <button
-                            type="button"
-                            onClick={() => router.post(`/reservations/${reservation.id}/check-in`, {}, { preserveScroll: true })}
+                        <Link
+                            href={`/reservations/${reservation.id}/check-in`}
                             className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium"
                         >
                             {t('reservations.check_in')}
-                        </button>
+                        </Link>
                     )}
                     {actions.can_check_out && (
                         <button

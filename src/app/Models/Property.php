@@ -27,11 +27,13 @@ class Property extends Model
         'currency_code',
         'current_business_date',
         'night_audit_hour',
+        'require_id_at_check_in',
     ];
 
     protected $casts = [
         'current_business_date' => 'date',
         'night_audit_hour' => 'integer',
+        'require_id_at_check_in' => 'boolean',
     ];
 
     /**

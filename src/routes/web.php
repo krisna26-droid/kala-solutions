@@ -81,7 +81,8 @@ Route::middleware(['auth'])->group(function (): void {
             ->whereNumber(['reservation', 'guest'])
             ->name('reservations.guests.remove');
         Route::get('/front-desk', [FrontDeskController::class, 'index'])->name('front-desk.index');
-        Route::post('/reservations/{reservation}/check-in', [ReservationController::class, 'checkIn'])->whereNumber('reservation')->name('reservations.check-in');
+        Route::get('/reservations/{reservation}/check-in', [FrontDeskController::class, 'checkInWizard'])->whereNumber('reservation')->name('reservations.check-in.wizard');
+        Route::post('/reservations/{reservation}/check-in', [FrontDeskController::class, 'checkIn'])->whereNumber('reservation')->name('reservations.check-in');
         Route::post('/reservations/{reservation}/check-out', [ReservationController::class, 'checkOut'])->whereNumber('reservation')->name('reservations.check-out');
         Route::post('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
         Route::post('/reservations/{reservation}/no-show', [ReservationController::class, 'noShow'])->name('reservations.no-show');
