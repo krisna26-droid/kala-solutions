@@ -8,6 +8,7 @@ use App\Exceptions\BookingConflictException;
 use App\Exceptions\BookingHorizonException;
 use App\Models\AuditLog;
 use App\Models\Folio;
+use App\Models\FolioEntry;
 use App\Models\Guest;
 use App\Models\PaymentTransaction;
 use App\Models\Property;
@@ -517,6 +518,16 @@ class ReservationController extends Controller
                 'no_show_penalty_type' => $model->policy_snapshot['no_show_penalty_type'] ?? 'none',
                 'no_show_penalty_percent' => $model->policy_snapshot['no_show_penalty_percent'] ?? null,
             ] : null,
+            'deposit' => is_array($model->policy_snapshot) ? (function () use ($model, $folios, $policyService): array {
+                $required = $policyService->depositDueFor($model);
+                // Payments are negative ledger lines; online refunds give money back.
+                $paid = $folios->isEmpty() ? 0 : max(0, -(int) FolioEntry::query()
+                    ->whereIn('folio_id', $folios->pluck('id'))
+                    ->whereIn('entry_type', FolioEntry::PAYMENT_TYPES)
+                    ->sum('amount_minor'));
+
+                return ['required_minor' => $required, 'paid_minor' => $paid, 'is_met' => $paid >= $required];
+            })() : null,
             'fees' => $model->status === 'confirmed' ? [
                 'cancellation' => array_intersect_key(
                     $policyService->cancellationFee($model, $this->businessDate($property)),

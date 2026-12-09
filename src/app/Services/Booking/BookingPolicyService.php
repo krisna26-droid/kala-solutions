@@ -57,10 +57,40 @@ final class BookingPolicyService
         );
     }
 
-    private function penalty(string $type, mixed $percent, Reservation $reservation): int
+    /**
+     * Amount the guest pays when booking. Terms without deposit fields (or no terms at all) keep the
+     * original behaviour of collecting the whole stay.
+     *
+     * @param  array<string, mixed>|null  $terms
+     */
+    public function depositDue(?array $terms, int $totalMinor, int $nights): int
     {
-        $total = max(0, (int) $reservation->estimated_total_minor);
-        $nights = max(1, (int) $reservation->check_in_date->diffInDays($reservation->check_out_date));
+        if (! is_array($terms)) {
+            return max(0, $totalMinor);
+        }
+
+        return $this->amountFor(
+            (string) ($terms['deposit_type'] ?? 'full_stay'),
+            $terms['deposit_percent'] ?? null,
+            $totalMinor,
+            $nights,
+        );
+    }
+
+    public function depositDueFor(Reservation $reservation): int
+    {
+        return $this->depositDue(
+            is_array($reservation->policy_snapshot) ? $reservation->policy_snapshot : null,
+            (int) $reservation->estimated_total_minor,
+            (int) $reservation->check_in_date->diffInDays($reservation->check_out_date),
+        );
+    }
+
+    /** One rule for fees and deposits: none, average first night, percentage or the whole stay. */
+    public function amountFor(string $type, mixed $percent, int $totalMinor, int $nights): int
+    {
+        $total = max(0, $totalMinor);
+        $nights = max(1, $nights);
 
         $amount = match ($type) {
             'first_night' => intdiv($total, $nights),
@@ -70,5 +100,15 @@ final class BookingPolicyService
         };
 
         return min($amount, $total);
+    }
+
+    private function penalty(string $type, mixed $percent, Reservation $reservation): int
+    {
+        return $this->amountFor(
+            $type,
+            $percent,
+            (int) $reservation->estimated_total_minor,
+            (int) $reservation->check_in_date->diffInDays($reservation->check_out_date),
+        );
     }
 }

@@ -9,17 +9,19 @@ const inputCls =
     'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
 
-function PenaltyFields({ form, prefix, t }) {
-    const typeKey = `${prefix}_penalty_type`;
-    const percentKey = `${prefix}_penalty_percent`;
+function PenaltyFields({ form, prefix, t, deposit = false }) {
+    const typeKey = deposit ? 'deposit_type' : `${prefix}_penalty_type`;
+    const percentKey = deposit ? 'deposit_percent' : `${prefix}_penalty_percent`;
+    const labelKey = deposit ? 'policy.deposit' : `policy.${prefix}_penalty`;
+    const optionKey = deposit ? 'policy.deposit_types' : 'policy.penalty_types';
 
     return (
         <div className="grid grid-cols-3 gap-2.5">
             <div className="col-span-2">
-                <label htmlFor={typeKey} className={labelCls}>{t(`policy.${prefix}_penalty`)}</label>
+                <label htmlFor={typeKey} className={labelCls}>{t(labelKey)}</label>
                 <select id={typeKey} value={form.data[typeKey]} onChange={(e) => form.setData(typeKey, e.target.value)} className={inputCls}>
                     {PENALTY_TYPES.map((type) => (
-                        <option key={type} value={type}>{t(`policy.penalty_types.${type}`)}</option>
+                        <option key={type} value={type}>{t(`${optionKey}.${type}`)}</option>
                     ))}
                 </select>
             </div>
@@ -54,6 +56,8 @@ export default function BookingPolicyForm({ policy }) {
         cancellation_penalty_percent: policy?.cancellation_penalty_percent ?? '',
         no_show_penalty_type: policy?.no_show_penalty_type ?? 'first_night',
         no_show_penalty_percent: policy?.no_show_penalty_percent ?? '',
+        deposit_type: policy?.deposit_type ?? 'full_stay',
+        deposit_percent: policy?.deposit_percent ?? '',
     });
 
     const submit = (e) => {
@@ -63,6 +67,7 @@ export default function BookingPolicyForm({ policy }) {
             free_cancellation_days: data.non_refundable ? null : data.free_cancellation_days,
             cancellation_penalty_percent: data.cancellation_penalty_type === 'percent' ? data.cancellation_penalty_percent : null,
             no_show_penalty_percent: data.no_show_penalty_type === 'percent' ? data.no_show_penalty_percent : null,
+            deposit_percent: data.deposit_type === 'percent' ? data.deposit_percent : null,
         }));
         form.post('/settings/booking-policy', { preserveScroll: true });
     };
@@ -108,6 +113,7 @@ export default function BookingPolicyForm({ policy }) {
 
             <PenaltyFields form={form} prefix="cancellation" t={t} />
             <PenaltyFields form={form} prefix="no_show" t={t} />
+            <PenaltyFields form={form} prefix="deposit" t={t} deposit />
 
             <p className="text-[11px] text-zinc-500">{t('policy.fee_note')}</p>
 

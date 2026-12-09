@@ -7,7 +7,9 @@ namespace App\Http\Controllers;
 use App\Events\TapeChartUpdated;
 use App\Mail\DirectBookingConfirmationMail;
 use App\Exceptions\BookingConflictException;
+use App\Models\BookingPolicy;
 use App\Models\Folio;
+use App\Models\FolioEntry;
 use App\Models\Guest;
 use App\Models\PaymentTransaction;
 use App\Models\Property;
@@ -18,6 +20,7 @@ use App\Models\RoomType;
 use App\Models\RoomTypeDailyInventory;
 use App\Models\TaxRule;
 use App\Models\Tenant;
+use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReservationBookingService;
 use App\Services\Finance\FolioService;
@@ -212,6 +215,18 @@ class DirectBookingController extends Controller
                 ];
             })->values()->all();
 
+            // Terms a new booking would carry, and what the guest pays now under them.
+            $policy = BookingPolicy::defaultFor($property);
+            $terms = $policy?->toSnapshot();
+            $policyService = app(BookingPolicyService::class);
+            foreach ($offers as &$offer) {
+                foreach ($offer['plans'] as &$plan) {
+                    $plan['deposit_due_minor'] = $policyService->depositDue($terms, (int) $plan['total_minor'], $nights);
+                }
+                unset($plan);
+            }
+            unset($offer);
+
             return Inertia::render('Public/Book', [
                 'property' => [
                     'id' => $property->id,
@@ -228,6 +243,7 @@ class DirectBookingController extends Controller
                     'adults' => $adults,
                 ],
                 'offers' => $offers,
+                'policy' => $policy?->only(BookingPolicy::PUBLIC_FIELDS),
             ]);
         });
     }
@@ -240,7 +256,8 @@ class DirectBookingController extends Controller
         ReservationBookingService $bookingService,
         RateRestrictionService $rateService,
         FolioService $folioService,
-        PaymentGatewayService $paymentGateway
+        PaymentGatewayService $paymentGateway,
+        BookingPolicyService $policyService
     ): RedirectResponse {
         [$tenant, $property] = $this->resolveActivePublicProperty($propertyCode);
 
@@ -265,7 +282,8 @@ class DirectBookingController extends Controller
             $bookingService,
             $rateService,
             $folioService,
-            $paymentGateway
+            $paymentGateway,
+            $policyService
         ): RedirectResponse {
             $roomType = RoomType::query()
                 ->where('property_id', $property->id)
@@ -380,16 +398,19 @@ class DirectBookingController extends Controller
 
             $paymentTx = null;
             $grandTotalMinor = $folio->balanceMinor();
+            $depositMinor = 0;
             if ($grandTotalMinor > 0) {
                 $reservation->update(['estimated_total_minor' => $grandTotalMinor]);
+                $depositMinor = $policyService->depositDueFor($reservation);
+            }
 
-                // 6. Generate per-property Xendit payment link
-                $paymentTx = null;
+            // 6. Collect what the booking's terms ask for now; the rest stays open on the folio.
+            if ($depositMinor > 0) {
                 try {
                     $paymentTx = $paymentGateway->createInvoice(
                         property: $property,
                         provider: 'xendit',
-                        amountMinor: $grandTotalMinor,
+                        amountMinor: $depositMinor,
                         currency: $property->currency_code ?: 'IDR',
                         folioId: $folio->id,
                         customer: [
@@ -427,6 +448,8 @@ class DirectBookingController extends Controller
                     totalMinor: max($grandTotalMinor, (int) $reservation->estimated_total_minor),
                     payment: $paymentTx,
                     confirmationUrl: $confirmationUrl,
+                    depositMinor: $depositMinor,
+                    policy: is_array($reservation->policy_snapshot) ? $reservation->policy_snapshot : null,
                 ));
             }
 
@@ -439,11 +462,12 @@ class DirectBookingController extends Controller
         string $propertyCode,
         string $confirmationCode,
         TenantContext $tenantContext,
-        FolioService $folioService
+        FolioService $folioService,
+        BookingPolicyService $policyService
     ): Response {
         [$tenant, $property] = $this->resolveActivePublicProperty($propertyCode);
 
-        return $tenantContext->runAs($tenant, function () use ($property, $confirmationCode, $folioService): Response {
+        return $tenantContext->runAs($tenant, function () use ($property, $confirmationCode, $folioService, $policyService): Response {
             $reservation = Reservation::query()
                 ->with(['primaryGuest', 'reservationRooms.roomType', 'reservationRooms.room'])
                 ->where('property_id', $property->id)
@@ -463,7 +487,7 @@ class DirectBookingController extends Controller
             $resRoom = $reservation->reservationRooms->first();
             $chargesMinor = (int) $entries->whereIn('entry_type', ['room_charge', 'addon'])->sum('amount_minor');
             $taxesMinor = (int) $entries->whereIn('entry_type', ['tax', 'service_charge'])->sum('amount_minor');
-            $paidMinor = (int) abs($entries->whereIn('entry_type', ['payment', 'payment_online'])->sum('amount_minor'));
+            $paidMinor = max(0, -(int) $entries->whereIn('entry_type', FolioEntry::PAYMENT_TYPES)->sum('amount_minor'));
 
             return Inertia::render('Public/BookingConfirmation', [
                 'property' => [
@@ -488,7 +512,11 @@ class DirectBookingController extends Controller
                     'paid_minor' => $paidMinor,
                     'balance_minor' => $balanceMinor,
                     'is_paid' => $balanceMinor <= 0 && ($chargesMinor + $taxesMinor) > 0,
+                    'deposit_minor' => $policyService->depositDueFor($reservation),
                 ],
+                'policy' => is_array($reservation->policy_snapshot)
+                    ? array_intersect_key($reservation->policy_snapshot, array_flip(BookingPolicy::PUBLIC_FIELDS))
+                    : null,
                 'payment' => $latestTx ? [
                     'provider' => $latestTx->provider,
                     'external_reference' => $latestTx->external_reference,

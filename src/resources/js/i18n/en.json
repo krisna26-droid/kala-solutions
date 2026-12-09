@@ -306,6 +306,14 @@
         "waive_fee": "Waive the fee",
         "waive_reason": "Reason for waiving the fee",
         "fee_posted": "Fee to folio",
-        "fee_waived": "Fee waived"
+        "fee_waived": "Fee waived",
+        "deposit": "Deposit when booking",
+        "deposit_paid": "Paid",
+        "deposit_types": {
+            "none": "Pay at the property (no deposit)",
+            "first_night": "First night rate",
+            "percent": "Percentage of the stay total",
+            "full_stay": "Full stay"
+        }
     }
 }
