@@ -28,12 +28,20 @@ final class ManualNightAuditService
      * 1) Post room charges + taxes for all checked_in reservations covering current_business_date
      * 2) Mark unarrived confirmed reservations (check_in_date <= current_business_date) as no_show and release future inventory
      * 3) Advance property.current_business_date by +1 day
+     *
+     * When $expectedBusinessDate is given (staff confirmed a date on screen) the audit only runs if the
+     * property is still on that date, checked under the row lock: a repeated or concurrent submit must
+     * not silently audit the following day as well.
      */
-    public function run(Property $property, ?int $userId = null): NightAuditRun
+    public function run(Property $property, ?int $userId = null, ?string $expectedBusinessDate = null): NightAuditRun
     {
-        return ReadCommittedTransaction::run(function () use ($property, $userId): NightAuditRun {
+        return ReadCommittedTransaction::run(function () use ($property, $userId, $expectedBusinessDate): NightAuditRun {
             $lockedProp = Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
             $bizDate = $lockedProp->current_business_date->toDateString();
+
+            if ($expectedBusinessDate !== null && $expectedBusinessDate !== $bizDate) {
+                throw new BusinessDateMismatchException($expectedBusinessDate, $bizDate);
+            }
 
             if (NightAuditRun::query()->where('property_id', $lockedProp->id)->where('business_date', $bizDate)->exists()) {
                 throw new \RuntimeException("Night Audit already completed for {$bizDate}.");

@@ -21,7 +21,9 @@ final class FolioInvoiceData
             'folio' => $folio,
             'reservation' => $folio->reservation,
             'guest' => $folio->reservation->primaryGuest,
-            'entries' => $folio->entries,
+            // Room charges arrive with the night audit, after charges and payments of later days,
+            // so list by business date (then posting order) rather than by id.
+            'entries' => $folio->entries->sortBy([['business_date', 'asc'], ['id', 'asc']])->values(),
             'totalCharges' => (int) $folio->entries->where('amount_minor', '>', 0)->sum('amount_minor'),
             'totalPayments' => abs((int) $folio->entries->where('amount_minor', '<', 0)->sum('amount_minor')),
             'balanceMinor' => $folio->balanceMinor(),

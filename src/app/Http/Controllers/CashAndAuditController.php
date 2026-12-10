@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\CashShift;
 use App\Models\NightAuditRun;
 use App\Models\Property;
+use App\Services\Finance\BusinessDateMismatchException;
 use App\Services\Finance\CashShiftService;
 use App\Services\Finance\ManualNightAuditService;
 use Illuminate\Http\RedirectResponse;
@@ -42,6 +43,7 @@ class CashAndAuditController extends Controller
             'openShift' => $openShift,
             'recentShifts' => $recentShifts,
             'auditRuns' => $auditRuns,
+            'businessDate' => $property->current_business_date->toDateString(),
         ]);
     }
 
@@ -76,10 +78,13 @@ class CashAndAuditController extends Controller
     public function runNightAudit(Request $request, ManualNightAuditService $service): RedirectResponse
     {
         $property = Property::activeOrFail();
+        $data = $request->validate(['business_date' => ['required', 'date_format:Y-m-d']]);
 
         try {
-            $run = $service->run($property, (int) $request->user()->id);
+            $run = $service->run($property, (int) $request->user()->id, $data['business_date']);
             return back()->with('success', "Night Audit {$run->business_date->toDateString()} selesai ({$run->room_nights_posted} malam diposting, {$run->no_shows_marked} no-show).");
+        } catch (BusinessDateMismatchException $e) {
+            return back()->withErrors(['business_date' => $e->getMessage()]);
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }

@@ -91,7 +91,10 @@
         "night_audit": "Manual Night Audit",
         "run_audit": "Run Night Audit",
         "shift_history": "Cash Shift History",
-        "audit_history": "Night Audit History"
+        "audit_history": "Night Audit History",
+        "confirm_audit": "Close business date :date? Room charges post for in-house guests, unarrived bookings become no-shows, and the business date moves forward one day. This cannot be undone.",
+        "confirm_run": "Yes, run for :date",
+        "cancel": "Cancel"
     },
     "calendar": {
         "title": "Room Calendar",

@@ -21,7 +21,7 @@ class DashboardController extends Controller
         }
 
         $property = Property::activeOrFail();
-        $businessDate = (string) $property->current_business_date;
+        $businessDate = $property->current_business_date->toDateString();
 
         $rooms = Room::query()
             ->where('property_id', $property->id)

@@ -91,7 +91,10 @@
         "night_audit": "Night Audit Manual",
         "run_audit": "Jalankan Night Audit",
         "shift_history": "Riwayat Shift Kasir",
-        "audit_history": "Riwayat Night Audit"
+        "audit_history": "Riwayat Night Audit",
+        "confirm_audit": "Tutup tanggal bisnis :date? Tarif kamar tamu in-house diposting, kedatangan yang tidak datang ditandai no-show, lalu tanggal bisnis maju satu hari. Langkah ini tidak bisa dibatalkan.",
+        "confirm_run": "Ya, jalankan untuk :date",
+        "cancel": "Batal"
     },
     "calendar": {
         "title": "Kalender Kamar",

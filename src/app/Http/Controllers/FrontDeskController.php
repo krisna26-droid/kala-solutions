@@ -450,7 +450,15 @@ class FrontDeskController extends Controller
             }
         }
 
-        return redirect("/reservations/{$model->id}")->with('success', "Check-out {$model->confirmation_code} selesai." . ($sent ? ' Kuitansi dikirim ke email tamu.' : ''));
+        $note = '';
+        if ($sent) {
+            // The log mailer only writes the message to the server log: nothing reaches the guest.
+            $note = config('mail.default') === 'log'
+                ? ' Kuitansi belum terkirim ke tamu: pengiriman email belum dikonfigurasi.'
+                : ' Kuitansi dikirim ke email tamu.';
+        }
+
+        return redirect("/reservations/{$model->id}")->with('success', "Check-out {$model->confirmation_code} selesai.{$note}");
     }
 
     /** Printable receipt for one folio of this stay, for staff without finance access. */

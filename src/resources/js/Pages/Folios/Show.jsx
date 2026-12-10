@@ -293,7 +293,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                         <td className="px-4 py-2 text-right">
                                             {tx.checkout_url ? (
                                                 <a href={tx.checkout_url} target="_blank" rel="noreferrer" className="text-zinc-800 underline decoration-zinc-300 hover:decoration-zinc-900 font-medium">
-                                                    Open Checkout &nearr;
+                                                    Open Checkout ↗
                                                 </a>
                                             ) : '-'}
                                         </td>

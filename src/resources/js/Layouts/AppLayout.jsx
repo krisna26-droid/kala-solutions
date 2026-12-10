@@ -207,7 +207,8 @@ export default function AppLayout({ title, children }) {
 
                 <header className="h-14 bg-white/90 backdrop-blur border-b border-[#E7E5E0] px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
                     <div className="flex items-center gap-3 min-w-0">
-                        <button type="button" onClick={() => setMobileNavOpen(true)} aria-label="Open menu" className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-md border border-[#DCD9D0] text-zinc-700 hover:bg-zinc-50"><svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>\n                        <h1 className="text-[15px] font-semibold tracking-tight text-zinc-900 truncate">{title}</h1>
+                        <button type="button" onClick={() => setMobileNavOpen(true)} aria-label="Open menu" className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-md border border-[#DCD9D0] text-zinc-700 hover:bg-zinc-50"><svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>
+                        <h1 className="text-[15px] font-semibold tracking-tight text-zinc-900 truncate">{title}</h1>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                         {activeProperty && (
