@@ -75,4 +75,21 @@ class PlatformAdminTest extends TestCase
         $this->assertSame('suspended', $tenant->fresh()->status);
         $this->actingAs($owner)->get('/dashboard')->assertForbidden();
     }
+
+    public function test_tenant_list_counts_each_tenants_properties_and_staff(): void
+    {
+        $admin = User::factory()->create(['tenant_id' => null, 'is_platform_admin' => true]);
+        $this->enableTwoFactor($admin);
+
+        $tenant = Tenant::create(['name' => 'Kala QA', 'slug' => 'kala-qa']);
+        Property::create(['tenant_id' => $tenant->id, 'name' => 'Kala QA Hotel', 'code' => 'KQA', 'current_business_date' => '2026-12-09']);
+        User::factory()->create(['tenant_id' => $tenant->id, 'is_platform_admin' => false]);
+
+        $this->actingAs($admin)->get('/admin')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Admin/Index')
+                ->where('kpis.total_properties', 1)
+                ->where('tenants.0.properties_count', 1)
+                ->where('tenants.0.users_count', 1));
+    }
 }

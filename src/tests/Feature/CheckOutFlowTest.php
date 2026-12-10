@@ -298,4 +298,17 @@ class CheckOutFlowTest extends TestCase
         $this->assertSame('checked_out', $reservation->fresh()->status);
         Mail::assertNothingSent();
     }
+
+    public function test_check_out_does_not_claim_a_receipt_was_emailed_when_mail_only_goes_to_the_log(): void
+    {
+        config(['mail.default' => 'log']);
+        $reservation = $this->inHouse();
+
+        $response = $this->submit("/reservations/{$reservation->id}/check-out", ['email_receipt' => true])->assertSessionHasNoErrors();
+
+        $this->assertSame('checked_out', $reservation->fresh()->status);
+        $message = (string) $response->getSession()->get('success');
+        $this->assertStringNotContainsString('Kuitansi dikirim', $message);
+        $this->assertStringContainsString('belum terkirim', $message);
+    }
 }

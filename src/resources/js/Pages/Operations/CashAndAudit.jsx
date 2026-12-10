@@ -1,10 +1,18 @@
-import React from 'react';
-import { router, useForm } from '@inertiajs/react';
+import React, { useState } from 'react';
+import { useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
-export default function CashAndAudit({ openShift, recentShifts, auditRuns }) {
+export default function CashAndAudit({ openShift, recentShifts, auditRuns, businessDate }) {
     const { t } = useI18n();
+    // Night Audit cannot be undone, so it takes a second, explicit click that names the date.
+    // The date is sent along and checked by the server, so a double submit cannot audit two days.
+    const [confirmingAudit, setConfirmingAudit] = useState(false);
+    const auditForm = useForm({ business_date: businessDate });
+    const runAudit = () => auditForm.post('/night-audit/run', {
+        preserveScroll: true,
+        onFinish: () => setConfirmingAudit(false),
+    });
     const openForm = useForm({ opening_cash_minor: 500000 });
     const closeForm = useForm({
         actual_cash_minor: openShift?.expected_cash_minor ?? openShift?.opening_cash_minor ?? 500000,
@@ -102,15 +110,46 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns }) {
                                 Posts nightly room charges plus compound Service Charge &amp; PB1 tax for all In-House reservations, marks unarrived bookings as No-Show, and rolls the property Business Date forward by one day.
                             </p>
                         </div>
-                        <div className="mt-5 pt-4 border-t border-[#ECEAE4] flex items-center justify-between gap-3">
-                            <span className="text-[11px] text-zinc-400">Idempotent per business date</span>
-                            <button
-                                type="button"
-                                onClick={() => router.post('/night-audit/run')}
-                                className="px-4 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium"
-                            >
-                                {t('cash_audit.run_audit')}
-                            </button>
+                        <div className="mt-5 pt-4 border-t border-[#ECEAE4] space-y-3">
+                            {auditForm.errors.business_date && (
+                                <p className="text-xs text-rose-700">{auditForm.errors.business_date}</p>
+                            )}
+                            {confirmingAudit ? (
+                                <div className="space-y-3">
+                                    <p className="text-xs text-zinc-700 leading-relaxed">
+                                        {t('cash_audit.confirm_audit').replace(':date', businessDate)}
+                                    </p>
+                                    <div className="flex items-center justify-end gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setConfirmingAudit(false)}
+                                            disabled={auditForm.processing}
+                                            className="px-3 py-2 rounded-md border border-[#DCD9D0] text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                                        >
+                                            {t('cash_audit.cancel')}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={runAudit}
+                                            disabled={auditForm.processing}
+                                            className="px-4 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 disabled:opacity-60 text-white text-xs font-medium"
+                                        >
+                                            {t('cash_audit.confirm_run').replace(':date', businessDate)}
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="flex items-center justify-between gap-3">
+                                    <span className="text-[11px] text-zinc-500 font-mono">BD {businessDate}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setConfirmingAudit(true)}
+                                        className="px-4 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium"
+                                    >
+                                        {t('cash_audit.run_audit')}
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

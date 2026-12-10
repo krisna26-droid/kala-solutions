@@ -26,7 +26,9 @@ class PlatformAdminController extends Controller
     public function index(): Response
     {
         $tenants = Tenant::query()
-            ->withCount(['properties'])
+            // Property is tenant-scoped and fails closed outside a tenant context, so count it
+            // without the scope; the tenant id in the relation already confines the count.
+            ->withCount(['properties' => fn ($query) => $query->withoutGlobalScopes()])
             ->orderByDesc('id')
             ->get()
             ->map(function (Tenant $t): array {

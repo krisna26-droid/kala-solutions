@@ -97,3 +97,98 @@ Setiap butir adalah satu PR, ditulis test-first. Urutan mengikuti pemakaian hari
 Xendit live (aktivasi Cards dan manual capture), jaminan booking dengan tokenisasi kartu,
 multi-currency Flywire, integrasi Channex, dan pengaman yang menolak link pembayaran
 simulasi di produksi.
+
+## Temuan dari eksplorasi Cloudbeds langsung (2026-12-10)
+
+Dijelajahi dalam mode baca saja dari akun milik Kala (properti Kala Surf Camp, Cloudbeds 8.383).
+Tidak ada data yang dibuat atau diubah. Data tamu tidak dicatat. Yang dicatat hanya struktur fitur.
+Halaman Taxes and Fees tidak bisa dibuka karena role akun dibatasi, jadi rincian form pajak belum terlihat.
+
+**Pajak dan biaya (C4.4, prioritas berikutnya)**
+- Pajak dan biaya dikelola di satu halaman pusat. Setelah itu ditempelkan ke tiap sumber reservasi
+  (Website, Walk-In, Phone, Email, OTA). Contoh di properti ini: "10% Tax (Inclusive); 6% Service Charge (Inclusive)".
+- Pajak bisa bersifat inklusif (sudah termasuk dalam harga) atau eksklusif.
+- Item dan layanan (POS) punya pilihan "Apply Tax or Fee" per item.
+- Kebijakan deposit punya opsi "sertakan pajak dan biaya dalam deposit".
+- Gap Kala: belum ada UI. Tenant baru tidak punya aturan pajak sama sekali. Pajak berlaku untuk semua
+  sumber, belum bisa dibedakan per sumber atau per item.
+
+**Kebijakan (C1.5, C10.2)**
+- Deposit: persentase, nominal tetap per kamar per malam, harga malam pertama, atau tanpa deposit. Ada opsi
+  simpan kartu untuk dijaminkan dan opsi sertakan pajak. Gap Kala: nominal tetap dan opsi sertakan pajak.
+- Pembatalan: bisa teks bebas atau aturan standar berjenjang. Tiap jenjang berisi tingkat biaya (penuh,
+  sebagian, tanpa biaya), dasar perhitungan (deposit penuh, seluruh masa inap, persen deposit, persen masa
+  inap, malam pertama), nominal, dan batas waktu "jika dibatalkan dalam ...". Bisa punya banyak kebijakan,
+  lalu kebijakan dipilih per rate plan. Gap Kala: satu jenjang saja, belum ada dasar "persen deposit", dan
+  belum per rate plan.
+- Kedatangan dan keberangkatan: jam check-in dan check-out standar, jam late check-out, biaya late
+  check-out (persen tarif malam atau nominal tetap). Gap Kala: jam belum ada, dan biaya late check-out
+  masih diketik manual.
+- Status default reservasi langsung (Confirmed atau Confirmation Pending), dengan opsi otomatis Confirmed
+  saat pembayaran masuk. Gap Kala: belum ada status pending.
+- Syarat dan ketentuan serta kebijakan privasi berupa teks multibahasa.
+
+**Rate plan dan paket (C3)**
+- Nama publik dan nama internal. Malam atau day use. Bisa turunan dari Base Rates atau dari paket lain
+  (persen atau nominal).
+- Kode promo dan link promo. Add-on yang termasuk dalam paket. Segmen pasar. Sumber yang boleh memakai.
+  Kebijakan pembatalan. Deskripsi isi paket dan gambar.
+- Interval bernama berisi tipe kamar, rentang tanggal, hari dalam minggu, min dan max LOS, cut-off,
+  last minute booking, CTA, CTD, harga per tipe kamar, dan harga tamu tambahan (dewasa dan anak).
+- Base Rates (BAR) dikelola sebagai interval bernama per tipe kamar, dengan fitur salin interval.
+
+**Folio dan pembayaran (C2.4, C4)**
+- Konfigurasi folio per sumber: banyak folio per reservasi dengan routing jenis transaksi ke folio
+  tertentu (misalnya tarif kamar ke folio rahasia agen).
+- Aksi pembayaran: otorisasi kartu, capture, alokasi pembayaran ke tagihan, void, refund, kuitansi atau
+  invoice dengan Bill To (nama, Tax ID, alamat), dan catat pembayaran lama tanpa menagih kartu.
+- Dokumen: Invoice, Pro Forma, Credit Note, Receipt. Logo kop, bahasa default, dan buat invoice otomatis
+  atau manual.
+- Cash drawer ganda (buat, buka, tutup, akses drawer terbuka) dan House Accounts.
+
+**Produk (C4.1)**
+- Item dan layanan (SKU, jenis, kode, kategori, harga, stok, titik reorder) dan kategori item.
+- Add-on dengan jenis biaya per reservasi, per tamu, per tamu per malam, atau per kuantitas, ditampilkan
+  saat booking manual dan di booking engine.
+
+**Tamu (C5)**
+- Status tamu (kategori internal), custom field (reservasi atau profil; tampil di booking, booking engine,
+  kartu registrasi, invoice; wajib atau tidak; tanda PII), kartu registrasi yang bisa dicetak dengan field
+  pilihan dan tanda tangan.
+
+**Housekeeping (C6)**
+- Daftar per kamar: kondisi (bersih atau kotor), terisi atau kosong, jam kedatangan, status front desk
+  (stayover, turnover, check-out), petugas, do not disturb, catatan, filter, dan aksi massal (assign
+  petugas, ubah kondisi).
+
+**Laporan (C7)**
+- Kelompok harian: rekonsiliasi user, perpindahan kamar, assignment kamar, rekonsiliasi pembayaran,
+  no-show, in-house, departures, daily revenue, cashier, cancellation, arrivals, account balances,
+  room rate. Ada juga laporan per sumber, segmen, rate plan, booking window, forecast in-house 14 hari,
+  ringkasan housekeeping, dan dashboard performa. Ada langganan laporan terjadwal.
+
+**Lainnya**
+- Segmen pasar dengan kode dan grup, ditautkan ke rate plan.
+- Penjadwalan email: kirim saat reservasi baru atau status berubah, atau N hari sebelum atau sesudah
+  check-in dan check-out pada jam tertentu, dengan log pengiriman (C9).
+- Distribusi: closeout, allotment, dan pemetaan mata uang per channel.
+- Log aktivitas dan log organisasi (C10.3). Tiket internal dengan aturan eskalasi.
+
+## Temuan pengujian produksi (tenant Kala QA, 2026-12-09)
+
+Satu alur penuh berhasil diuji di produksi: reservasi, check-in, charge, pembayaran, Night Audit, early check-out, dan kuitansi.
+Bug kecil dari pengujian ini diperbaiki di PR perbaikan QA:
+- teks `\n` di header;
+- tanggal bisnis yang tampil dengan jam;
+- hitungan properti di panel admin;
+- tombol payment link;
+- urutan baris kuitansi;
+- konfirmasi Night Audit dengan tanggal yang dikunci di server;
+- pesan kuitansi yang jujur saat mailer masih `log`.
+
+Sisa temuan yang masuk backlog:
+- **Syarat go-live.** Email produksi belum aktif (`MAIL_MAILER=log`) dan menunggu akun Resend atas nama email perusahaan. Reply-To email tamu harus mengarah ke email properti masing-masing tenant.
+- **C4.4.** UI pengaturan pajak dan service charge. Tenant baru belum punya aturan pajak sama sekali.
+- **C2.5.** Payment link yang masih pending harus di-expire saat check-out dan saat folio ditutup. Langkah ini termasuk memanggil API expire invoice di gateway. Pembayaran yang masuk ke folio yang sudah tertutup juga harus ditangani.
+- **C1.5.** Nominal deposit di kartu kebijakan masih dihitung ulang dari total terkini. Seharusnya yang ditampilkan adalah deposit saat booking dibuat.
+- **Kecil.** Link "kembali" di halaman folio, label yang masih berbahasa Inggris, dan judul kuitansi.
