@@ -2,6 +2,7 @@
 
 namespace App\Services\Payments;
 
+use App\Models\AuditLog;
 use App\Models\Folio;
 use App\Models\PaymentTransaction;
 use App\Models\PaymentWebhookEvent;
@@ -202,6 +203,11 @@ class PaymentGatewayService
                 throw new DomainException("Unsupported webhook status: {$newStatus}");
             }
 
+            // A link canceled when the stay ended can still be paid if the guest had the page open
+            // (or the gateway could not close it). The money is real: record it, and flag it.
+            $wasClosed = in_array($tx->status, [PaymentTransaction::STATUS_CANCELED, PaymentTransaction::STATUS_EXPIRED], true);
+            $previousStatus = $tx->status;
+
             $updates = ['status' => $newStatus];
             if ($newStatus === 'paid' && ! $tx->paid_at) {
                 $updates['paid_at'] = now();
@@ -247,6 +253,24 @@ class PaymentGatewayService
 
                     $folioEntryId = $entry->id;
                     $meta['folio_entry_id'] = $entry->id;
+
+                    if ($wasClosed || $folio->status === 'closed') {
+                        $meta['late_payment'] = true;
+                        AuditLog::create([
+                            'tenant_id' => $tx->tenant_id,
+                            'actor_id' => null,
+                            'action' => 'payment.received_after_close',
+                            'auditable_type' => PaymentTransaction::class,
+                            'auditable_id' => $tx->id,
+                            'metadata' => [
+                                'external_reference' => $tx->external_reference,
+                                'folio_id' => $folio->id,
+                                'folio_status' => $folio->status,
+                                'previous_status' => $previousStatus,
+                                'amount_minor' => (int) ($payload['paid_amount'] ?? $tx->amount_minor),
+                            ],
+                        ]);
+                    }
                 }
             }
 

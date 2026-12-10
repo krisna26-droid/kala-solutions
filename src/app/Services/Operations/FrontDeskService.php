@@ -16,6 +16,7 @@ use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReadCommittedTransaction;
 use App\Services\Finance\FolioService;
+use App\Services\Payments\PaymentLinkCanceller;
 use Carbon\CarbonImmutable;
 
 final class FrontDeskService
@@ -23,6 +24,7 @@ final class FrontDeskService
     public function __construct(
         private readonly FolioService $folioService,
         private readonly BookingPolicyService $policies,
+        private readonly PaymentLinkCanceller $paymentLinks,
     ) {}
 
     /** @param  array<string, mixed>  $auditDetails  extra, non-personal details for the check-in audit entry */
@@ -81,7 +83,7 @@ final class FrontDeskService
     /** @param  array<string, mixed>  $auditDetails  extra details for the check-out audit entry */
     public function checkOut(Reservation $reservation, int $actorId, array $auditDetails = []): Reservation
     {
-        return ReadCommittedTransaction::run(function () use ($reservation, $actorId, $auditDetails): Reservation {
+        $checkedOut = ReadCommittedTransaction::run(function () use ($reservation, $actorId, $auditDetails): Reservation {
             $locked = Reservation::query()
                 ->with('reservationRooms.room')
                 ->whereKey($reservation->id)
@@ -146,6 +148,12 @@ final class FrontDeskService
 
             return $locked->fresh(['reservationRooms.room']);
         });
+
+        // After the commit: the gateway is called outside the stay's locks, and a refusal there
+        // must not undo the check-out (links still open are reported to staff by the caller).
+        $this->paymentLinks->cancelPendingForReservation($checkedOut, 'checked_out', $actorId);
+
+        return $checkedOut;
     }
 
     /**
@@ -159,7 +167,10 @@ final class FrontDeskService
         bool $waiveFee = false,
         ?string $waiveReason = null
     ): Reservation {
-        return $this->releaseAndTransition($reservation, 'cancelled', $actorId, $reason, $waiveFee, $waiveReason);
+        $cancelled = $this->releaseAndTransition($reservation, 'cancelled', $actorId, $reason, $waiveFee, $waiveReason);
+        $this->paymentLinks->cancelPendingForReservation($cancelled, 'cancelled', $actorId);
+
+        return $cancelled;
     }
 
     public function markNoShow(
@@ -169,7 +180,10 @@ final class FrontDeskService
         bool $waiveFee = false,
         ?string $waiveReason = null
     ): Reservation {
-        return $this->releaseAndTransition($reservation, 'no_show', $actorId, $reason, $waiveFee, $waiveReason);
+        $noShow = $this->releaseAndTransition($reservation, 'no_show', $actorId, $reason, $waiveFee, $waiveReason);
+        $this->paymentLinks->cancelPendingForReservation($noShow, 'no_show', $actorId);
+
+        return $noShow;
     }
 
     private function releaseAndTransition(

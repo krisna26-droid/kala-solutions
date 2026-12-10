@@ -50,6 +50,7 @@ Setiap butir adalah satu PR, ditulis test-first. Urutan mengikuti pemakaian hari
 2. Wizard check-in (verifikasi identitas, assign kamar bersih, deposit atau card hold). **Selesai:** wizard tiga langkah (kamar bersih sesuai tipe, dokumen identitas terenkripsi, ringkasan saldo dan deposit); properti bisa mewajibkan identitas; semua divalidasi sebelum ada perubahan. Pemasangan card hold dari wizard menunggu C2.4.
 3. Check-out dengan settle folio, kuitansi, early/late check-out. **Selesai:** halaman check-out dengan pembayaran tunai/EDC per folio oleh front desk (tanpa lebih bayar), biaya late check-out, early check-out yang melepas malam sisa setelah dikonfirmasi, kuitansi cetak dan email.
 4. UI card hold di folio (mode simulasi).
+5. Tutup link pembayaran saat menginap berakhir. **Selesai:** check-out, pembatalan, dan no-show membatalkan semua link pembayaran yang masih pending pada folio reservasi, termasuk meng-expire invoice di Xendit (Flywire live dilaporkan ke staf untuk ditutup di portal Flywire). Jika gateway menolak, check-out tetap selesai dan staf mendapat peringatan berisi nomor link. Pembayaran yang tetap masuk setelah folio ditutup dicatat sebagai kredit di folio, folio tetap tertutup, dan tercatat di audit log untuk refund. Card hold tidak tersentuh. Belum: no-show otomatis dari Night Audit belum membatalkan link (pembayaran yang masuk tetap tertangkap sebagai pembayaran terlambat).
 
 **C3. Kamar, tarif, dan ketersediaan**
 1. Edit dan nonaktifkan tipe kamar dan rate plan; deskripsi dan foto kamar.
@@ -189,6 +190,6 @@ Bug kecil dari pengujian ini diperbaiki di PR perbaikan QA:
 Sisa temuan yang masuk backlog:
 - **Syarat go-live.** Email produksi belum aktif (`MAIL_MAILER=log`) dan menunggu akun Resend atas nama email perusahaan. Reply-To email tamu harus mengarah ke email properti masing-masing tenant.
 - **C4.4.** UI pengaturan pajak dan service charge. Tenant baru belum punya aturan pajak sama sekali.
-- **C2.5.** Payment link yang masih pending harus di-expire saat check-out dan saat folio ditutup. Langkah ini termasuk memanggil API expire invoice di gateway. Pembayaran yang masuk ke folio yang sudah tertutup juga harus ditangani.
+- **C2.5.** Payment link yang masih pending harus di-expire saat check-out dan saat folio ditutup. **Selesai** (lihat C2.5 di backlog).
 - **C1.5.** Nominal deposit di kartu kebijakan masih dihitung ulang dari total terkini. Seharusnya yang ditampilkan adalah deposit saat booking dibuat.
 - **Kecil.** Link "kembali" di halaman folio, label yang masih berbahasa Inggris, dan judul kuitansi.

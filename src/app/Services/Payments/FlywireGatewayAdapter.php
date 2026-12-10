@@ -84,6 +84,27 @@ class FlywireGatewayAdapter implements PaymentGatewayInterface
         ];
     }
 
+    /**
+     * Flywire has no API here to withdraw a payment request, so a live one must be closed in the
+     * Flywire portal; the caller reports it to staff. Simulated requests have nothing to close.
+     */
+    public function expirePaymentLink(PaymentTransaction $transaction): void
+    {
+        $gateway = PropertyPaymentGateway::withoutGlobalScopes()
+            ->where('property_id', $transaction->property_id)
+            ->where('provider', 'flywire')
+            ->where('is_active', true)
+            ->first();
+
+        $apiKey = trim((string) ($gateway?->secret_key_encrypted ?: config('services.flywire.api_key', '')));
+
+        if ($gateway?->mode === 'simulated' || $apiKey === '') {
+            return;
+        }
+
+        throw new DomainException("Flywire payment request {$transaction->external_reference} must be cancelled in the Flywire portal.");
+    }
+
     public function verifyWebhookSignature(string $rawPayload, array $headers): bool
     {
         return $this->verifyWebhookSignatureWithSecret($rawPayload, $headers, null);

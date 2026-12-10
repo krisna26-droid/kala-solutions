@@ -95,6 +95,41 @@ class XenditGatewayAdapter implements PaymentGatewayInterface
      * @param  array<string, mixed>  $customer
      * @return array{session_id: string, checkout_url: string, expires_at: Carbon}
      */
+    /** Expires the invoice at Xendit (legacy Invoice API), the counterpart of createPaymentLink. */
+    public function expirePaymentLink(PaymentTransaction $transaction): void
+    {
+        $gateway = PropertyPaymentGateway::withoutGlobalScopes()
+            ->where('property_id', $transaction->property_id)
+            ->where('provider', 'xendit')
+            ->where('is_active', true)
+            ->first();
+
+        $secretKey = trim((string) ($gateway?->secret_key_encrypted ?: config('services.xendit.secret_key', '')));
+
+        // Same rule as createPaymentLink: a simulated link never existed at Xendit.
+        if ($gateway?->mode === 'simulated' || $secretKey === '') {
+            return;
+        }
+
+        $invoiceId = trim((string) $transaction->provider_payment_id);
+        if ($invoiceId === '') {
+            throw new DomainException("Xendit invoice id is missing for {$transaction->external_reference}.");
+        }
+
+        $this->send(
+            [
+                'secret' => $secretKey,
+                'base_url' => rtrim((string) ($gateway?->base_url ?: config('services.xendit.base_url', 'https://api.xendit.co')), '/'),
+            ],
+            'post',
+            '/invoices/' . rawurlencode($invoiceId) . '/expire!',
+            [],
+            'Xendit expire invoice',
+            null,
+            false,
+        );
+    }
+
     public function createHoldSession(PaymentTransaction $transaction, array $customer = []): array
     {
         $credentials = $this->holdCredentials($transaction);
