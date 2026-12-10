@@ -338,6 +338,41 @@
             "full_stay": "Seluruh masa menginap"
         }
     },
+    "tax": {
+        "title": "Pajak & Service Charge",
+        "applies_to_new": "Perubahan berlaku untuk tagihan yang diposting setelah ini. Tagihan yang sudah ada di folio tidak berubah.",
+        "mode": "Harga kamar dan layanan",
+        "mode_plus": "Belum termasuk pajak (++): pajak dan service charge ditambahkan di atas harga.",
+        "mode_nett": "Sudah termasuk pajak (nett): harga yang dibayar tamu sudah memuat pajak dan service charge.",
+        "save_mode": "Simpan Mode Harga",
+        "none_yet": "Belum ada pajak. Tagihan diposting tanpa pajak dan service charge.",
+        "bali_preset": "Pakai standar Bali: Service Charge 10% + PB1 10%",
+        "code": "Kode",
+        "name": "Nama",
+        "kind": "Jenis",
+        "kinds": {
+            "service_charge": "Service Charge",
+            "tax": "Pajak"
+        },
+        "rate": "Tarif (%)",
+        "order": "Urutan hitung",
+        "order_short": "#",
+        "compound": "Compound (dihitung di atas pajak sebelumnya)",
+        "compound_short": "compound",
+        "compound_hint": "Compound berarti tarif dihitung dari harga ditambah pajak dengan urutan lebih kecil, seperti PB1 yang dikenakan pada harga plus service charge.",
+        "inactive": "nonaktif",
+        "edit": "Ubah",
+        "activate": "Aktifkan",
+        "deactivate": "Nonaktifkan",
+        "cancel": "Batal",
+        "save_rule": "Simpan",
+        "add": "Tambah pajak atau service charge",
+        "add_button": "Tambah",
+        "example_plus": "Contoh: tarif :amount, pajak ditambahkan",
+        "example_nett": "Contoh: tamu membayar :amount, pajak sudah di dalamnya",
+        "example_base": "Tarif dasar",
+        "example_total": "Total dibayar tamu"
+    },
     "new_booking": {
         "subtitle": "Walk-in / langsung / grup",
         "first_name": "Nama depan",

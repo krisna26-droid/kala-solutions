@@ -25,7 +25,7 @@ go-live; selama pembangunan semua pembayaran dan OTA berjalan di mode simulasi.
 | Maintenance | Sebagian | Buat dan selesaikan tiket OOO (dengan sinkron inventaris) | Daftar dan riwayat tiket; prioritas; penugasan; OOS (out of service) tanpa memblok inventaris |
 | Kas dan night audit | Ada | Buka/tutup shift kas, night audit manual | Night audit otomatis terjadwal dengan checklist; laporan selisih kas |
 | Laporan | Sebagian | Analytics (occupancy, ADR, RevPAR) dan export CSV | Manager's report harian; laporan arrivals, departures, in-house; laporan keuangan per metode bayar; laporan pajak dan service charge; laporan sumber booking; forecast |
-| Pajak dan biaya | Sebagian | Kalkulasi pajak Bali compound (inklusif/eksklusif) | UI pengaturan pajak dan service charge per properti |
+| Pajak dan biaya | Sebagian | Kalkulasi pajak Bali compound; pengaturan pajak dan service charge per properti (nett atau ++, preset Bali, contoh perhitungan) | Pajak per sumber reservasi dan per item; biaya nominal tetap (per malam, per tamu); opsi pajak ikut deposit |
 | Booking engine | Sebagian | Pencarian ketersediaan, checkout, konfirmasi, email konfirmasi, rate limit | Pilihan rate plan; add-on; kode promo; galeri dan deskripsi kamar; tamu ubah atau batalkan booking; widget untuk website hotel |
 | Channel manager | Sebagian | Koneksi, mapping, push ARI, webhook masuk teruji (simulasi) | Log sinkronisasi yang bisa dibaca staf; status per channel (integrasi Channex menyusul) |
 | Komunikasi tamu | Belum | Email konfirmasi booking engine | Template email (konfirmasi, pra-kedatangan, pasca-menginap); pengiriman otomatis terjadwal; log email |
@@ -61,7 +61,7 @@ Setiap butir adalah satu PR, ditulis test-first. Urutan mengikuti pemakaian hari
 1. Katalog item dan add-on (POS sederhana) per properti.
 2. Diskon (persen atau nominal) dengan alasan dan izin.
 3. Invoice dan kuitansi PDF dengan identitas properti.
-4. UI pengaturan pajak dan service charge.
+4. UI pengaturan pajak dan service charge. **Sebagian (C4.4a):** daftar pajak dan service charge per properti (jenis, tarif persen dengan desimal, urutan, compound, aktif atau nonaktif; kode tetap, tidak bisa dihapus), mode harga nett atau ++ untuk seluruh properti, preset Bali (Service 10% lalu PB1 10% compound), contoh perhitungan di halaman pengaturan, audit log. Jenis baris folio diambil dari jenis aturan, bukan tebakan dari kode. Belum: pajak per sumber dan per item (C4.4b, setelah katalog item C4.1), biaya nominal tetap, opsi pajak ikut dihitung dalam deposit.
 
 **C5. Profil tamu**
 1. Halaman profil dan edit tamu, pencarian.
