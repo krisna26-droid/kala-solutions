@@ -25,6 +25,7 @@ use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReservationBookingService;
 use App\Services\Finance\FolioService;
 use App\Services\Operations\FrontDeskService;
+use App\Services\Payments\PaymentLinkCanceller;
 use App\Services\Operations\TapeChartService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -1024,6 +1025,7 @@ class ReservationController extends Controller
                 'waive_fee' => $waive,
                 'waive_reason' => $waive ? trim((string) $data['waive_reason']) : null,
             ]);
+            $message .= PaymentLinkCanceller::openLinksWarning(app(PaymentLinkCanceller::class)->pendingReferences($model));
 
             return back()->with('success', $message);
         } catch (\RuntimeException $e) {

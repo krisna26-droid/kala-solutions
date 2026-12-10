@@ -284,14 +284,17 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                             <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium uppercase ${
                                                 tx.status === 'paid'
                                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                                                    : tx.status === 'pending'
+                                                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                                        : 'bg-zinc-50 text-zinc-500 border-zinc-200'
                                             }`}>
-                                                <span className={`w-1.5 h-1.5 rounded-full ${tx.status === 'paid' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                                                <span className={`w-1.5 h-1.5 rounded-full ${tx.status === 'paid' ? 'bg-emerald-500' : tx.status === 'pending' ? 'bg-amber-500' : 'bg-zinc-400'}`} />
                                                 {tx.status}
                                             </span>
                                         </td>
                                         <td className="px-4 py-2 text-right">
-                                            {tx.checkout_url ? (
+                                            {/* Only an open link may be handed to a guest; canceled or expired ones lead nowhere. */}
+                                            {tx.checkout_url && tx.status === 'pending' ? (
                                                 <a href={tx.checkout_url} target="_blank" rel="noreferrer" className="text-zinc-800 underline decoration-zinc-300 hover:decoration-zinc-900 font-medium">
                                                     Open Checkout ↗
                                                 </a>

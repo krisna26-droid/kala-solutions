@@ -21,6 +21,7 @@ use App\Services\Booking\ReservationBookingService;
 use App\Services\Finance\FolioService;
 use App\Support\FolioInvoiceData;
 use App\Services\Operations\FrontDeskService;
+use App\Services\Payments\PaymentLinkCanceller;
 use App\Services\Operations\TapeChartService;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -395,7 +396,7 @@ class FrontDeskController extends Controller
      * Checks the guest out. Before the booked departure date it must be confirmed as an early
      * departure: the unused nights are released first. Every folio must be settled.
      */
-    public function checkOut(int $reservation, Request $request, FrontDeskService $frontDesk, ReservationBookingService $booking): RedirectResponse
+    public function checkOut(int $reservation, Request $request, FrontDeskService $frontDesk, ReservationBookingService $booking, PaymentLinkCanceller $paymentLinks): RedirectResponse
     {
         $property = Property::activeOrFail();
         $model = Reservation::query()->where('property_id', $property->id)->with('primaryGuest')->findOrFail($reservation);
@@ -457,6 +458,8 @@ class FrontDeskController extends Controller
                 ? ' Kuitansi belum terkirim ke tamu: pengiriman email belum dikonfigurasi.'
                 : ' Kuitansi dikirim ke email tamu.';
         }
+
+        $note .= PaymentLinkCanceller::openLinksWarning($paymentLinks->pendingReferences($model));
 
         return redirect("/reservations/{$model->id}")->with('success', "Check-out {$model->confirmation_code} selesai.{$note}");
     }

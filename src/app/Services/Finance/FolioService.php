@@ -540,7 +540,8 @@ final class FolioService
             ->where('folio_id', $folio->id)
             ->sum('amount_minor');
 
-        if ($balance <= 0 && $folio->status !== 'settled') {
+        // A closed folio stays closed: a late payment shows as a credit for staff to refund.
+        if ($balance <= 0 && ! in_array($folio->status, ['settled', 'closed'], true)) {
             Folio::withoutGlobalScopes()
                 ->where('id', $folio->id)
                 ->update([
