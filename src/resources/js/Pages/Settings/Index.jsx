@@ -4,6 +4,7 @@ import AppLayout from '../../Layouts/AppLayout';
 import Modal from '../../Components/Modal';
 import FormErrors from '../../Components/FormErrors';
 import BookingPolicyForm from '../../Components/BookingPolicyForm';
+import TaxSettingsForm from '../../Components/TaxSettingsForm';
 import { useI18n } from '../../i18n';
 
 const ROLES = [
@@ -14,7 +15,7 @@ const ROLES = [
     { value: 'finance', label: 'Finance' },
 ];
 
-export default function SettingsIndex({ property, paymentGateways = [], staff, bookingPolicy = null }) {
+export default function SettingsIndex({ property, paymentGateways = [], staff, bookingPolicy = null, taxSettings = null }) {
     const { t } = useI18n();
     const { properties = [] } = usePage().props;
     const [showBranchModal, setShowBranchModal] = useState(false);
@@ -180,6 +181,8 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                         </form>
 
                         <BookingPolicyForm policy={bookingPolicy} />
+
+                        <TaxSettingsForm settings={taxSettings} />
 
                         {/* Per-Property Xendit Gateway Credentials */}
                         <form

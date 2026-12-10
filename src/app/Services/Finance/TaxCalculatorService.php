@@ -55,7 +55,7 @@ final class TaxCalculatorService
             $lines[] = [
                 'code' => $rule->code,
                 'name' => $rule->name,
-                'entry_type' => str_contains(strtolower($rule->code), 'svc') ? 'service_charge' : 'tax',
+                'entry_type' => $rule->entryType(),
                 'amount_minor' => $taxAmount,
             ];
         }

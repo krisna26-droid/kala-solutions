@@ -16,6 +16,7 @@ use App\Models\RoomType;
 use App\Models\User;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReadCommittedTransaction;
+use App\Services\Finance\TaxCalculatorService;
 use App\Services\Security\RbacSetupService;
 use Illuminate\Support\Facades\DB;
 use Carbon\CarbonPeriod;
@@ -288,7 +289,7 @@ class RatesAndSettingsController extends Controller
         return back()->with('success', "Rate restrictions applied for {$daysApplied} day(s).");
     }
 
-    public function settingsIndex(): Response
+    public function settingsIndex(TaxCalculatorService $taxCalculator): Response
     {
         $property = Property::activeOrFail();
 
@@ -340,6 +341,7 @@ class RatesAndSettingsController extends Controller
             'paymentGateways' => $paymentGateways,
             'staff' => $staff,
             'bookingPolicy' => BookingPolicy::defaultFor($property)?->only(BookingPolicy::PUBLIC_FIELDS),
+            'taxSettings' => TaxRuleController::settingsData($property, $taxCalculator),
         ]);
     }
 

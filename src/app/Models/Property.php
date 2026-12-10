@@ -28,12 +28,14 @@ class Property extends Model
         'current_business_date',
         'night_audit_hour',
         'require_id_at_check_in',
+        'prices_include_tax',
     ];
 
     protected $casts = [
         'current_business_date' => 'date',
         'night_audit_hour' => 'integer',
         'require_id_at_check_in' => 'boolean',
+        'prices_include_tax' => 'boolean',
     ];
 
     /**

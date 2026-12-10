@@ -338,6 +338,41 @@
             "full_stay": "Full stay"
         }
     },
+    "tax": {
+        "title": "Taxes & Service Charge",
+        "applies_to_new": "Changes apply to charges posted from now on. Charges already on a folio stay as they are.",
+        "mode": "Room and service prices",
+        "mode_plus": "Exclude tax (++): taxes and service charge are added on top of the price.",
+        "mode_nett": "Include tax (nett): the price the guest pays already contains taxes and service charge.",
+        "save_mode": "Save Price Mode",
+        "none_yet": "No taxes yet. Charges post without tax or service charge.",
+        "bali_preset": "Use the Bali standard: Service Charge 10% + PB1 10%",
+        "code": "Code",
+        "name": "Name",
+        "kind": "Type",
+        "kinds": {
+            "service_charge": "Service Charge",
+            "tax": "Tax"
+        },
+        "rate": "Rate (%)",
+        "order": "Calculation order",
+        "order_short": "#",
+        "compound": "Compound (charged on top of earlier taxes)",
+        "compound_hint": "Compound means the rate applies to the price plus the taxes earlier in the order, like PB1 charged on price plus service charge.",
+        "compound_short": "compound",
+        "inactive": "inactive",
+        "edit": "Edit",
+        "activate": "Activate",
+        "deactivate": "Deactivate",
+        "cancel": "Cancel",
+        "save_rule": "Save",
+        "add": "Add a tax or service charge",
+        "add_button": "Add",
+        "example_plus": "Example: rate of :amount, taxes added",
+        "example_nett": "Example: guest pays :amount, taxes included",
+        "example_base": "Base rate",
+        "example_total": "Total the guest pays"
+    },
     "new_booking": {
         "subtitle": "Walk-in / direct / group",
         "first_name": "First name",
