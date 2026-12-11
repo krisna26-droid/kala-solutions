@@ -151,7 +151,11 @@
         "record_payment": "Simpan Pembayaran",
         "online_link": "Tautan Pembayaran Online",
         "generate_link": "Buat Payment Link",
-        "ledger_entries": "Entri Ledger"
+        "ledger_entries": "Entri Ledger",
+        "cancel_link": "Batalkan",
+        "cancel_link_confirm": "Batalkan link ini? Tamu tidak bisa lagi membayar lewatnya.",
+        "cancel_link_yes": "Ya, batalkan",
+        "cancel_link_no": "Tidak"
     },
     "admin": {
         "title": "Panel Kontrol Platform",

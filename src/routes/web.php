@@ -107,6 +107,9 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/folios/entries/{entry}/transfer', [FolioController::class, 'transfer'])->name('folios.entries.transfer');
         Route::get('/folios/{folio}/invoice', [FolioController::class, 'invoice'])->name('folios.invoice');
         Route::post('/folios/{folio}/payment-links', [FolioController::class, 'createPaymentLink'])->name('folios.payment-links.store');
+        Route::post('/folios/{folio}/payment-links/{transaction}/cancel', [FolioController::class, 'cancelPaymentLink'])
+            ->whereNumber(['folio', 'transaction'])
+            ->name('folios.payment-links.cancel');
         Route::post('/operations/payments', [OperationsHubController::class, 'createPaymentLink'])->name('operations.payments.store');
 
         Route::get('/reports/analytics', [AnalyticsController::class, 'index'])->name('reports.analytics');

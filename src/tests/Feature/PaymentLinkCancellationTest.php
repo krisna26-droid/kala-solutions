@@ -284,4 +284,151 @@ class PaymentLinkCancellationTest extends TestCase
         $this->assertSame('closed', $folio->fresh()->status);
         $this->assertSame(1, AuditLog::withoutGlobalScopes()->where('action', 'payment.received_after_close')->count());
     }
+
+    private function staffWith(string $role): User
+    {
+        $user = new User;
+        $user->forceFill([
+            'tenant_id' => $this->tenant->id,
+            'name' => ucfirst($role),
+            'email' => $role . '.' . Str::random(6) . '@kala.test',
+            'password' => Hash::make('password'),
+        ])->save();
+
+        return $this->grantRole($user, $role);
+    }
+
+    private function cancelLink(Folio $folio, PaymentTransaction $tx, ?User $as = null)
+    {
+        return $this->actingAs($as ?? $this->owner)
+            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->property->id])
+            ->post("/folios/{$folio->id}/payment-links/{$tx->id}/cancel", ['_token' => self::TOKEN], ['X-CSRF-TOKEN' => self::TOKEN]);
+    }
+
+    public function test_staff_cancel_a_link_left_open_on_a_closed_folio(): void
+    {
+        // As on production: the stay was checked out before links were closed automatically.
+        $reservation = $this->stay('2026-12-08', '2026-12-10', 'checked_in', $this->rooms['101']);
+        $folio = $this->folio($reservation);
+        $link = $this->link($folio);
+        $reservation->forceFill(['status' => 'checked_out'])->save();
+        $folio->forceFill(['status' => 'closed'])->save();
+
+        $this->cancelLink($folio, $link)->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $this->assertSame('canceled', $this->tx($link)->status);
+        $this->assertSame('staff', $this->tx($link)->metadata['canceled_reason'] ?? null);
+        $log = AuditLog::withoutGlobalScopes()->where('action', 'payment.link_canceled')->firstOrFail();
+        $this->assertSame($this->owner->id, (int) $log->actor_id);
+    }
+
+    public function test_only_open_links_can_be_cancelled(): void
+    {
+        $reservation = $this->stay('2026-12-08', '2026-12-10', 'checked_in', $this->rooms['101']);
+        $folio = $this->folio($reservation);
+        $paid = $this->link($folio);
+        PaymentTransaction::withoutGlobalScopes()->whereKey($paid->id)->update(['status' => 'paid']);
+
+        $this->cancelLink($folio, $paid)->assertSessionHasErrors('payment_link');
+
+        $this->assertSame('paid', $this->tx($paid)->status);
+    }
+
+    public function test_card_holds_and_links_of_other_folios_are_not_found(): void
+    {
+        $reservation = $this->stay('2026-12-08', '2026-12-10', 'checked_in', $this->rooms['101']);
+        $folio = $this->folio($reservation);
+        $hold = PaymentTransaction::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id,
+            'property_id' => $this->property->id,
+            'folio_id' => $folio->id,
+            'provider' => 'xendit',
+            'external_reference' => 'LK-HOLD-' . Str::upper(Str::random(6)),
+            'amount_minor' => 500_000,
+            'currency' => 'IDR',
+            'status' => 'pending',
+            'capture_method' => 'manual',
+            'purpose' => 'deposit',
+        ]);
+        $this->cancelLink($folio, $hold)->assertNotFound();
+
+        // A link addressed through another folio of the same property.
+        $other = $this->stay('2026-12-08', '2026-12-10', 'checked_in', $this->rooms['102']);
+        $link = $this->link($this->folio($other));
+        $this->cancelLink($folio, $link)->assertNotFound();
+
+        // A folio of another property of the same tenant.
+        $branch = Property::create(['tenant_id' => $this->tenant->id, 'name' => 'Kala Branch', 'code' => 'LB' . Str::upper(Str::random(3)), 'current_business_date' => '2026-12-10']);
+        $foreignFolio = Folio::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id,
+            'property_id' => $branch->id,
+            'reservation_id' => $other->id,
+            'folio_number' => 'FOL-BRANCH-' . Str::upper(Str::random(4)),
+            'currency_code' => 'IDR',
+            'status' => 'open',
+        ]);
+        $foreignLink = PaymentTransaction::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id,
+            'property_id' => $branch->id,
+            'folio_id' => $foreignFolio->id,
+            'provider' => 'xendit',
+            'external_reference' => 'LB-LINK-' . Str::upper(Str::random(6)),
+            'amount_minor' => 100_000,
+            'currency' => 'IDR',
+            'status' => 'pending',
+        ]);
+        $this->cancelLink($foreignFolio, $foreignLink)->assertNotFound();
+
+        $this->assertSame('pending', $this->tx($hold)->status);
+        $this->assertSame('pending', $this->tx($link)->status);
+        $this->assertSame('pending', $this->tx($foreignLink)->status);
+    }
+
+    public function test_a_gateway_refusal_keeps_the_link_open_and_says_so(): void
+    {
+        $this->gateway('sandbox');
+        Http::fake([
+            'https://api.xendit.co/v2/invoices' => Http::response(['id' => 'inv_live_789', 'invoice_url' => 'https://checkout.xendit.co/web/inv_live_789', 'expiry_date' => '2026-12-11T10:00:00.000Z', 'status' => 'PENDING'], 200),
+            'https://api.xendit.co/invoices/inv_live_789/expire!' => Http::response(['error_code' => 'SERVER_ERROR', 'message' => 'Temporary failure'], 500),
+        ]);
+        $reservation = $this->stay('2026-12-08', '2026-12-10', 'checked_in', $this->rooms['101']);
+        $folio = $this->folio($reservation);
+        $link = $this->link($folio);
+
+        $this->cancelLink($folio, $link)->assertSessionHasErrors('payment_link');
+
+        $this->assertSame('pending', $this->tx($link)->status);
+        $this->assertSame(1, AuditLog::withoutGlobalScopes()->where('action', 'payment.link_cancel_failed')->count());
+    }
+
+    public function test_staff_without_finance_access_cannot_cancel_links(): void
+    {
+        $reservation = $this->stay('2026-12-08', '2026-12-10', 'checked_in', $this->rooms['101']);
+        $folio = $this->folio($reservation);
+        $link = $this->link($folio);
+
+        $this->cancelLink($folio, $link, $this->staffWith('housekeeping'))->assertForbidden();
+
+        $this->assertSame('pending', $this->tx($link)->status);
+    }
+
+    public function test_folio_page_offers_cancel_only_for_open_links(): void
+    {
+        $reservation = $this->stay('2026-12-08', '2026-12-10', 'checked_in', $this->rooms['101']);
+        $folio = $this->folio($reservation);
+        $open = $this->link($folio);
+        $paid = $this->link($folio, 90_000);
+        PaymentTransaction::withoutGlobalScopes()->whereKey($paid->id)->update(['status' => 'paid']);
+
+        $this->actingAs($this->owner)
+            ->withSession(['active_property_id' => $this->property->id])
+            ->get("/folios/{$folio->id}")
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->component('Folios/Show')
+                ->where('paymentLinks.0.id', $paid->id)
+                ->where('paymentLinks.0.can_cancel', false)
+                ->where('paymentLinks.1.id', $open->id)
+                ->where('paymentLinks.1.can_cancel', true));
+    }
 }

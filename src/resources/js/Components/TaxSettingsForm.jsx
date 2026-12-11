@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { router, useForm, usePage } from '@inertiajs/react';
 import FormErrors from './FormErrors';
 import { formatMoney, useI18n } from '../i18n';
@@ -82,7 +82,15 @@ export default function TaxSettingsForm({ settings }) {
     const inclusive = Boolean(settings?.prices_include_tax);
 
     const modeForm = useForm({ prices_include_tax: inclusive });
-    const addForm = useForm({ code: '', name: '', kind: 'tax', rate_percent: '', calculation_order: rules.length + 1, is_compound: false });
+    // Next free position in the calculation order, kept current when rules are added (e.g. by the preset).
+    const nextOrder = rules.reduce((max, rule) => Math.max(max, Number(rule.calculation_order) || 0), 0) + 1;
+    const addForm = useForm({ code: '', name: '', kind: 'tax', rate_percent: '', calculation_order: nextOrder, is_compound: false });
+    useEffect(() => {
+        if (!addForm.data.code && !addForm.data.name) {
+            addForm.setData('calculation_order', nextOrder);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [nextOrder]);
 
     const saveMode = (e) => {
         e.preventDefault();
@@ -142,9 +150,12 @@ export default function TaxSettingsForm({ settings }) {
                                         <td className="py-2">
                                             <div className="font-medium">{rule.name} <span className="font-mono text-[10px] text-zinc-400">{rule.code}</span></div>
                                             <div className="text-[10px] text-zinc-500">
-                                                {t(`tax.kinds.${rule.kind}`)}
-                                                {rule.is_compound ? ` · ${t('tax.compound_short')}` : ''}
-                                                {rule.is_active ? '' : ` · ${t('tax.inactive')}`}
+                                                {/* Skip the type when the name already says it, e.g. "Service Charge". */}
+                                                {[
+                                                    rule.name.trim().toLowerCase() === t(`tax.kinds.${rule.kind}`).toLowerCase() ? null : t(`tax.kinds.${rule.kind}`),
+                                                    rule.is_compound ? t('tax.compound_short') : null,
+                                                    rule.is_active ? null : t('tax.inactive'),
+                                                ].filter(Boolean).join(' · ')}
                                             </div>
                                         </td>
                                         <td className="py-2 text-right font-mono">{rule.rate_percent}%</td>

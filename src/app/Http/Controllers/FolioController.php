@@ -12,6 +12,7 @@ use App\Models\Property;
 use App\Models\PaymentTransaction;
 use App\Services\Finance\FolioService;
 use App\Services\Payments\PaymentGatewayService;
+use App\Services\Payments\PaymentLinkCanceller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -72,6 +73,7 @@ class FolioController extends Controller
                 'currency' => $tx->currency,
                 'status' => $tx->status,
                 'checkout_url' => $tx->checkout_url,
+                'can_cancel' => PaymentLinkCanceller::isOpenLink($tx),
             ])->values(),
         ]);
     }
@@ -209,5 +211,32 @@ class FolioController extends Controller
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    /**
+     * Closes one open payment link by hand, e.g. a link left behind on a stay that ended before
+     * links were closed automatically. Only links of a folio of the active property qualify;
+     * card holds have their own release flow.
+     */
+    public function cancelPaymentLink(int $folio, int $transaction, Request $request, PaymentLinkCanceller $paymentLinks): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $folioModel = Folio::query()->where('property_id', $property->id)->findOrFail($folio);
+        $tx = PaymentTransaction::query()
+            ->where('folio_id', $folioModel->id)
+            ->where(fn ($q) => $q->whereNull('capture_method')->orWhere('capture_method', '!=', 'manual'))
+            ->findOrFail($transaction);
+
+        if (! PaymentLinkCanceller::isOpenLink($tx)) {
+            return back()->withErrors(['payment_link' => "Link {$tx->external_reference} sudah {$tx->status}; hanya link yang masih pending yang bisa dibatalkan."]);
+        }
+
+        $outcome = $paymentLinks->cancelOne($tx->id, 'staff', (int) $request->user()->id);
+
+        return match ($outcome['status']) {
+            'canceled' => back()->with('success', "Link {$tx->external_reference} dibatalkan. Tamu tidak bisa lagi membayar lewat link ini."),
+            'skipped' => back()->withErrors(['payment_link' => "Link {$tx->external_reference} sudah tidak pending lagi. Muat ulang halaman."]),
+            default => back()->withErrors(['payment_link' => "Link {$tx->external_reference} belum bisa dibatalkan di gateway dan masih aktif. Coba lagi, atau batalkan dari dashboard gateway."]),
+        };
     }
 }
