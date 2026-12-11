@@ -115,10 +115,14 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/reports/analytics', [AnalyticsController::class, 'index'])->name('reports.analytics');
         Route::get('/reports/analytics/export', [AnalyticsController::class, 'exportCsv'])->name('reports.analytics.export');
 
+        Route::post('/night-audit/run', [CashAndAuditController::class, 'runNightAudit'])->name('night-audit.run');
+    });
+
+    // Cash drawers: front desk runs its own shift (cash at check-out needs one); finance oversees all.
+    Route::middleware(EnsureStaffPermission::class.':manage_operations|manage_finance')->group(function (): void {
         Route::get('/cash-audit', [CashAndAuditController::class, 'index'])->name('cash-audit.index');
         Route::post('/cash-shifts/open', [CashAndAuditController::class, 'openShift'])->name('cash-shifts.open');
-        Route::post('/cash-shifts/{shift}/close', [CashAndAuditController::class, 'closeShift'])->name('cash-shifts.close');
-        Route::post('/night-audit/run', [CashAndAuditController::class, 'runNightAudit'])->name('night-audit.run');
+        Route::post('/cash-shifts/{shift}/close', [CashAndAuditController::class, 'closeShift'])->whereNumber('shift')->name('cash-shifts.close');
     });
 
     Route::middleware(EnsureStaffPermission::class.':manage_guests')->group(function (): void {
@@ -134,7 +138,7 @@ Route::middleware(['auth'])->group(function (): void {
 
     Route::middleware(EnsureStaffPermission::class.':manage_housekeeping')->group(function (): void {
         Route::get('/housekeeping', [HousekeepingController::class, 'index'])->name('housekeeping.index');
-        Route::post('/housekeeping/rooms/{room}/status', [HousekeepingController::class, 'updateStatus'])->name('housekeeping.status');
+        Route::post('/housekeeping/rooms/{room}/status', [HousekeepingController::class, 'updateStatus'])->whereNumber('room')->name('housekeeping.status');
     });
 
     Route::middleware(EnsureStaffPermission::class.':manage_rates')->group(function (): void {
