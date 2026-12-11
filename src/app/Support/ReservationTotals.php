@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Models\Folio;
+use App\Models\FolioEntry;
+use App\Models\Reservation;
+use App\Models\ReservationRoom;
+use App\Models\ReservationRoomRate;
+use App\Models\TaxRule;
+use App\Services\Booking\InventoryHorizonService;
+use App\Services\Finance\TaxCalculatorService;
+
+/**
+ * What a stay costs and what is still owed, at any point of its life. Room nights reach the folio
+ * only at Night Audit, so before (and during) the stay the nights not yet posted are projected
+ * from their locked nightly prices with the property's current taxes. Posted entries (charges,
+ * fees, payments) count as they are. A cancelled or no-show stay projects nothing.
+ */
+final class ReservationTotals
+{
+    /** Entry types that are taxes or service charge lines. */
+    private const TAX_TYPES = TaxRule::KINDS;
+
+    /**
+     * @return array{charges_minor: int, taxes_minor: int, total_minor: int, paid_minor: int, balance_minor: int}
+     */
+    public static function for(Reservation $reservation): array
+    {
+        $folioIds = Folio::withoutGlobalScopes()->where('reservation_id', $reservation->id)->pluck('id');
+        $entries = $folioIds->isEmpty()
+            ? collect()
+            : FolioEntry::withoutGlobalScopes()->whereIn('folio_id', $folioIds)->get(['entry_type', 'amount_minor', 'idempotency_key']);
+
+        $payments = $entries->whereIn('entry_type', FolioEntry::PAYMENT_TYPES);
+        $charges = $entries->whereNotIn('entry_type', FolioEntry::PAYMENT_TYPES);
+        $postedTaxes = (int) $charges->whereIn('entry_type', self::TAX_TYPES)->sum('amount_minor');
+        $postedCharges = (int) $charges->sum('amount_minor') - $postedTaxes;
+        $postedKeys = $entries->pluck('idempotency_key')->filter()->flip();
+
+        [$projectedNet, $projectedTaxes] = self::projectUnpostedNights($reservation, $postedKeys->all());
+
+        $chargesMinor = $postedCharges + $projectedNet;
+        $taxesMinor = $postedTaxes + $projectedTaxes;
+
+        return [
+            'charges_minor' => $chargesMinor,
+            'taxes_minor' => $taxesMinor,
+            'total_minor' => $chargesMinor + $taxesMinor,
+            'paid_minor' => -(int) $payments->sum('amount_minor'),
+            'balance_minor' => (int) $entries->sum('amount_minor') + $projectedNet + $projectedTaxes,
+        ];
+    }
+
+    /**
+     * @param  array<string, int>  $postedKeys  idempotency keys already on the folios
+     * @return array{0: int, 1: int} net and taxes of the nights still to be posted
+     */
+    private static function projectUnpostedNights(Reservation $reservation, array $postedKeys): array
+    {
+        if (! in_array($reservation->status, ['confirmed', 'checked_in'], true)) {
+            return [0, 0];
+        }
+
+        $rules = TaxRule::withoutGlobalScopes()
+            ->where('property_id', $reservation->property_id)
+            ->where('is_active', true)
+            ->orderBy('calculation_order')
+            ->get();
+        $calculator = app(TaxCalculatorService::class);
+        $horizon = app(InventoryHorizonService::class);
+
+        $net = 0;
+        $taxes = 0;
+        $rooms = ReservationRoom::withoutGlobalScopes()
+            ->with('roomType')
+            ->where('reservation_id', $reservation->id)
+            ->where('status', 'active')
+            ->get();
+
+        foreach ($rooms as $room) {
+            $rates = ReservationRoomRate::withoutGlobalScopes()
+                ->where('reservation_room_id', $room->id)
+                ->get()
+                ->mapWithKeys(fn (ReservationRoomRate $rate): array => [$rate->stay_date->toDateString() => (int) $rate->rate_minor]);
+
+            foreach ($horizon->expandNights($room->check_in_date, $room->check_out_date) as $date) {
+                // Same key Night Audit posts under, so a night is never counted twice.
+                if (isset($postedKeys["night:{$room->id}:{$date}:room"])) {
+                    continue;
+                }
+                $calc = $calculator->calculate($rates[$date] ?? (int) ($room->roomType?->base_rate_minor ?? 0), $rules);
+                $net += (int) $calc['net_minor'];
+                $taxes += (int) $calc['total_minor'] - (int) $calc['net_minor'];
+            }
+        }
+
+        return [$net, $taxes];
+    }
+}

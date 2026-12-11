@@ -9,7 +9,6 @@ use App\Mail\DirectBookingConfirmationMail;
 use App\Exceptions\BookingConflictException;
 use App\Models\BookingPolicy;
 use App\Models\Folio;
-use App\Models\FolioEntry;
 use App\Models\Guest;
 use App\Models\PaymentTransaction;
 use App\Models\Property;
@@ -27,6 +26,7 @@ use App\Services\Finance\FolioService;
 use App\Services\Finance\TaxCalculatorService;
 use App\Services\Payments\PaymentGatewayService;
 use App\Services\Pricing\RateRestrictionService;
+use App\Support\ReservationTotals;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
@@ -40,6 +40,9 @@ use Inertia\Response;
 
 class DirectBookingController extends Controller
 {
+    /** Longest stay the public engine takes in one booking; longer stays go through the property. */
+    public const MAX_NIGHTS = 30;
+
     public function show(
         Request $request,
         string $propertyCode,
@@ -68,6 +71,14 @@ class DirectBookingController extends Controller
             if ($checkOutCarbon->lte($checkInCarbon)) {
                 $checkOutCarbon = $checkInCarbon->addDay();
             }
+
+            // Never offer nights before the property's business date; keep the asked length, capped.
+            $askedNights = min(self::MAX_NIGHTS, (int) $checkInCarbon->diffInDays($checkOutCarbon));
+            $earliest = CarbonImmutable::parse($defaultCheckIn);
+            if ($checkInCarbon->lt($earliest)) {
+                $checkInCarbon = $earliest;
+            }
+            $checkOutCarbon = $checkInCarbon->addDays(max(1, $askedNights));
 
             $adults = max(1, min((int) $request->query('adults', 2), 10));
             $checkIn = $checkInCarbon->toDateString();
@@ -261,11 +272,28 @@ class DirectBookingController extends Controller
     ): RedirectResponse {
         [$tenant, $property] = $this->resolveActivePublicProperty($propertyCode);
 
+        $earliestCheckIn = $property->current_business_date
+            ? $property->current_business_date->toDateString()
+            : now($property->timezone ?: 'Asia/Makassar')->toDateString();
+
         $data = $request->validate([
             'room_type_id' => ['required', 'integer'],
             'rate_plan_id' => ['nullable', 'integer'],
-            'check_in_date' => ['required', 'date_format:Y-m-d'],
-            'check_out_date' => ['required', 'date_format:Y-m-d', 'after:check_in_date'],
+            'check_in_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:' . $earliestCheckIn],
+            'check_out_date' => [
+                'required',
+                'date_format:Y-m-d',
+                'after:check_in_date',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                    $checkIn = (string) $request->input('check_in_date');
+                    if (! CarbonImmutable::hasFormat($checkIn, 'Y-m-d') || ! CarbonImmutable::hasFormat((string) $value, 'Y-m-d')) {
+                        return;
+                    }
+                    if (CarbonImmutable::parse($checkIn)->diffInDays(CarbonImmutable::parse((string) $value)) > self::MAX_NIGHTS) {
+                        $fail('Online bookings are limited to ' . self::MAX_NIGHTS . ' nights. Please contact the property for longer stays.');
+                    }
+                },
+            ],
             'adults' => ['required', 'integer', 'min:1', 'max:10'],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
@@ -386,30 +414,22 @@ class DirectBookingController extends Controller
                 return back()->with('error', $e->getMessage());
             }
 
-            // 5. Post room nights + Bali compound taxes into primary folio
-            $folio = $folioService->getOrCreatePrimaryFolio($reservation);
+            // 5. Room nights post at Night Audit like every other booking, so a cancelled or changed
+            // stay never carries charges for nights it no longer has. The guest's total (with taxes)
+            // is worked out from the locked nightly prices.
             $resRoom = $reservation->reservationRooms()->firstOrFail();
 
-            foreach ($stayDates as $date) {
-                $folioService->postRoomNightWithTaxes(
-                    folio: $folio,
-                    resRoom: $resRoom,
-                    businessDate: $date,
-                    rateMinor: $nightlyRates[$date] ?? (int) $roomType->base_rate_minor,
-                    userId: null
-                );
-            }
-
             $paymentTx = null;
-            $grandTotalMinor = $folio->balanceMinor();
+            $grandTotalMinor = ReservationTotals::for($reservation)['total_minor'];
             $depositMinor = 0;
             if ($grandTotalMinor > 0) {
                 $reservation->update(['estimated_total_minor' => $grandTotalMinor]);
                 $depositMinor = $policyService->depositDueFor($reservation);
             }
 
-            // 6. Collect what the booking's terms ask for now; the rest stays open on the folio.
+            // 6. Collect what the booking's terms ask for now; the rest is settled at the property.
             if ($depositMinor > 0) {
+                $folio = $folioService->getOrCreatePrimaryFolio($reservation);
                 try {
                     $paymentTx = $paymentGateway->createInvoice(
                         property: $property,
@@ -466,32 +486,29 @@ class DirectBookingController extends Controller
         string $propertyCode,
         string $confirmationCode,
         TenantContext $tenantContext,
-        FolioService $folioService,
         BookingPolicyService $policyService
     ): Response {
         [$tenant, $property] = $this->resolveActivePublicProperty($propertyCode);
 
-        return $tenantContext->runAs($tenant, function () use ($property, $confirmationCode, $folioService, $policyService): Response {
+        return $tenantContext->runAs($tenant, function () use ($property, $confirmationCode, $policyService): Response {
             $reservation = Reservation::query()
                 ->with(['primaryGuest', 'reservationRooms.roomType', 'reservationRooms.room'])
                 ->where('property_id', $property->id)
                 ->where('confirmation_code', $confirmationCode)
                 ->firstOrFail();
 
-            $folio = $folioService->getOrCreatePrimaryFolio($reservation);
-            $entries = $folio->entries()->orderBy('id')->get();
-            $balanceMinor = $folio->balanceMinor();
+            // Read-only: viewing the confirmation never opens a folio.
+            $totals = ReservationTotals::for($reservation);
+            $folioIds = Folio::query()->where('reservation_id', $reservation->id)->pluck('id');
 
-            $latestTx = PaymentTransaction::withoutGlobalScopes()
+            $latestTx = $folioIds->isEmpty() ? null : PaymentTransaction::withoutGlobalScopes()
                 ->where('property_id', $property->id)
-                ->where('folio_id', $folio->id)
+                ->whereIn('folio_id', $folioIds)
                 ->latest('id')
                 ->first();
 
             $resRoom = $reservation->reservationRooms->first();
-            $chargesMinor = (int) $entries->whereIn('entry_type', ['room_charge', 'addon'])->sum('amount_minor');
-            $taxesMinor = (int) $entries->whereIn('entry_type', ['tax', 'service_charge'])->sum('amount_minor');
-            $paidMinor = max(0, -(int) $entries->whereIn('entry_type', FolioEntry::PAYMENT_TYPES)->sum('amount_minor'));
+            $balanceMinor = $totals['balance_minor'];
 
             return Inertia::render('Public/BookingConfirmation', [
                 'property' => [
@@ -510,12 +527,12 @@ class DirectBookingController extends Controller
                     'guest_email' => $reservation->primaryGuest->email,
                     'room_type' => $resRoom?->roomType?->name ?? '-',
                     'room_number' => $resRoom?->room?->room_number ?? 'Assigned at Check-in',
-                    'charges_minor' => $chargesMinor,
-                    'taxes_minor' => $taxesMinor,
-                    'total_minor' => $chargesMinor + $taxesMinor,
-                    'paid_minor' => $paidMinor,
+                    'charges_minor' => $totals['charges_minor'],
+                    'taxes_minor' => $totals['taxes_minor'],
+                    'total_minor' => $totals['total_minor'],
+                    'paid_minor' => max(0, $totals['paid_minor']),
                     'balance_minor' => $balanceMinor,
-                    'is_paid' => $balanceMinor <= 0 && ($chargesMinor + $taxesMinor) > 0,
+                    'is_paid' => $balanceMinor <= 0 && $totals['total_minor'] > 0,
                     'deposit_minor' => $policyService->depositDueFor($reservation),
                 ],
                 'policy' => is_array($reservation->policy_snapshot)
