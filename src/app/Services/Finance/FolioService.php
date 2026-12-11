@@ -180,6 +180,7 @@ final class FolioService
         if ($amountMinor <= 0) {
             throw new \InvalidArgumentException('Payment amount must be positive.');
         }
+        ClosedFolioException::unlessOpen($folio);
 
         if (! in_array($method, ['cash', 'edc'], true)) {
             throw new \InvalidArgumentException("Unsupported Phase 1 payment method: {$method}");
@@ -271,6 +272,7 @@ final class FolioService
         if ($amountMinor <= 0) {
             throw new \InvalidArgumentException('Add-on charge amount must be positive.');
         }
+        ClosedFolioException::unlessOpen($folio);
 
         $entries = [];
 
@@ -383,6 +385,10 @@ final class FolioService
      */
     public function createSplitFolio(Reservation $reservation): Folio
     {
+        if ($reservation->status === 'checked_out') {
+            throw new \RuntimeException("Reservasi {$reservation->confirmation_code} sudah check-out; folionya sudah ditutup dan tidak bisa dipecah lagi.");
+        }
+
         $count = Folio::query()
             ->where('property_id', $reservation->property_id)
             ->where('reservation_id', $reservation->id)
@@ -415,6 +421,8 @@ final class FolioService
         if ($sourceFolio->reservation_id !== $targetFolio->reservation_id) {
             throw new \RuntimeException('Can only transfer entries between folios of the same reservation.');
         }
+        ClosedFolioException::unlessOpen($sourceFolio);
+        ClosedFolioException::unlessOpen($targetFolio);
 
         $out = FolioEntry::create([
             'tenant_id' => $entry->tenant_id,

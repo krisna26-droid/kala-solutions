@@ -158,7 +158,8 @@
         "cancel_link": "Batalkan",
         "cancel_link_confirm": "Batalkan link ini? Tamu tidak bisa lagi membayar lewatnya.",
         "cancel_link_yes": "Ya, batalkan",
-        "cancel_link_no": "Tidak"
+        "cancel_link_no": "Tidak",
+        "closed_notice": "Folio ini sudah ditutup saat check-out. Biaya, pembayaran, transfer, split, dan link pembayaran baru tidak bisa ditambahkan; koreksi hanya lewat reversal pada entri di bawah."
     },
     "admin": {
         "title": "Panel Kontrol Platform",

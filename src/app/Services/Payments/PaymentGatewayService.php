@@ -71,6 +71,12 @@ class PaymentGatewayService
             if (! $folioBelongsToProperty) {
                 throw new DomainException('Folio does not belong to this property.');
             }
+
+            // A link on a closed folio would let the guest pay a stay that is already settled.
+            $closed = Folio::withoutGlobalScopes()->whereKey($folioId)->where('status', 'closed')->value('folio_number');
+            if ($closed !== null) {
+                throw new DomainException("Folio {$closed} sudah ditutup saat check-out; link pembayaran baru tidak bisa dibuat.");
+            }
         }
 
         $externalRef = strtoupper($property->code) . '-' . now()->format('YmdHis') . '-' . Str::upper(Str::random(6));

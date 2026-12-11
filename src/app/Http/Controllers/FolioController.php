@@ -50,6 +50,8 @@ class FolioController extends Controller
                 'folio_number' => $folio->folio_number,
                 'currency_code' => $folio->currency_code,
                 'status' => $folio->status,
+                // Closed at check-out: only reversals are taken; the page hides the posting forms.
+                'can_post' => $folio->status !== 'closed',
                 'balance_minor' => $folio->balanceMinor(),
                 'reservation_code' => $folio->reservation->confirmation_code,
                 'guest_name' => trim($folio->reservation->primaryGuest->first_name . ' ' . $folio->reservation->primaryGuest->last_name),
@@ -139,7 +141,12 @@ class FolioController extends Controller
     public function split(int $folio, FolioService $folioService): RedirectResponse
     {
         $folio = $this->activeFolio($folio);
-        $newFolio = $folioService->createSplitFolio($folio->reservation);
+
+        try {
+            $newFolio = $folioService->createSplitFolio($folio->reservation);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('folios.show', $newFolio)->with('success', "Split folio {$newFolio->folio_number} berhasil dibuat.");
     }
