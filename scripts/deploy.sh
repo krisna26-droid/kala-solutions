@@ -38,7 +38,12 @@ echo "==> [4/5] Rebuilding Laravel production caches & recycling workers..."
 ${COMPOSE} exec -T app php artisan optimize:clear
 ${COMPOSE} exec -T app php artisan optimize
 ${COMPOSE} exec -T app php artisan queue:restart
-${COMPOSE} exec -T reverb php artisan reverb:restart || true
+# Reverb is recreated by "up" above and already runs the new code; the signal only matters for an
+# unchanged container. Never fail the deploy on it, but say so instead of hiding it.
+if ! ${COMPOSE} exec -T reverb php artisan reverb:restart; then
+    echo "WARNING: reverb:restart did not run (container may still be starting)."
+    echo "         Check it with: ${COMPOSE} ps reverb && ${COMPOSE} logs --tail=50 reverb"
+fi
 
 echo "==> [5/5] Verifying health endpoint..."
 sleep 2

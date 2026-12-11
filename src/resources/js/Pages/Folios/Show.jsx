@@ -1,9 +1,16 @@
 import React, { useState } from 'react';
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { useI18n } from '../../i18n';
 
 export default function Show({ folio, siblingFolios = [], entries = [], hasOpenShift, paymentLinks = [] }) {
+    const { errors = {} } = usePage().props;
+    // Cancelling a link cannot be undone, so it takes a second click (no browser dialog).
+    const [cancellingLink, setCancellingLink] = useState(null);
+    const cancelLink = (tx) => router.post(`/folios/${folio.id}/payment-links/${tx.id}/cancel`, {}, {
+        preserveScroll: true,
+        onFinish: () => setCancellingLink(null),
+    });
     const { t } = useI18n();
     const [transferTarget, setTransferTarget] = useState({});
     const [reverseReason, setReverseReason] = useState({});
@@ -262,6 +269,9 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                         <div className="border-b border-[#ECEAE4] px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-700">
                             Online Payment Links
                         </div>
+                        {errors.payment_link && (
+                            <p className="border-b border-[#ECEAE4] bg-rose-50 px-4 py-2 text-xs text-rose-700">{errors.payment_link}</p>
+                        )}
                         <table className="w-full text-left text-xs">
                             <thead className="border-b border-[#ECEAE4] bg-[#FAFAF8] text-[11px] font-medium text-zinc-500">
                                 <tr>
@@ -293,12 +303,33 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                             </span>
                                         </td>
                                         <td className="px-4 py-2 text-right">
-                                            {/* Only an open link may be handed to a guest; canceled or expired ones lead nowhere. */}
-                                            {tx.checkout_url && tx.status === 'pending' ? (
-                                                <a href={tx.checkout_url} target="_blank" rel="noreferrer" className="text-zinc-800 underline decoration-zinc-300 hover:decoration-zinc-900 font-medium">
-                                                    Open Checkout ↗
-                                                </a>
-                                            ) : '-'}
+                                            {cancellingLink === tx.id ? (
+                                                <div className="inline-flex flex-col items-end gap-1.5">
+                                                    <span className="text-[11px] text-zinc-600">{t('folios.cancel_link_confirm')}</span>
+                                                    <span className="inline-flex gap-1.5">
+                                                        <button type="button" onClick={() => setCancellingLink(null)} className="px-2 py-0.5 rounded border border-[#DCD9D0] text-[11px] text-zinc-700 hover:bg-zinc-50">
+                                                            {t('folios.cancel_link_no')}
+                                                        </button>
+                                                        <button type="button" onClick={() => cancelLink(tx)} className="px-2 py-0.5 rounded bg-rose-700 text-[11px] font-medium text-white hover:bg-rose-800">
+                                                            {t('folios.cancel_link_yes')}
+                                                        </button>
+                                                    </span>
+                                                </div>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-3">
+                                                    {/* Only an open link may be handed to a guest; canceled or expired ones lead nowhere. */}
+                                                    {tx.checkout_url && tx.status === 'pending' ? (
+                                                        <a href={tx.checkout_url} target="_blank" rel="noreferrer" className="text-zinc-800 underline decoration-zinc-300 hover:decoration-zinc-900 font-medium">
+                                                            Open Checkout ↗
+                                                        </a>
+                                                    ) : '-'}
+                                                    {tx.can_cancel && (
+                                                        <button type="button" onClick={() => setCancellingLink(tx.id)} className="text-[11px] font-medium text-rose-700 hover:text-rose-900">
+                                                            {t('folios.cancel_link')}
+                                                        </button>
+                                                    )}
+                                                </span>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

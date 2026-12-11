@@ -151,7 +151,11 @@
         "record_payment": "Record Payment",
         "online_link": "Online Payment Link",
         "generate_link": "Generate Payment Link",
-        "ledger_entries": "Ledger Entries"
+        "ledger_entries": "Ledger Entries",
+        "cancel_link": "Cancel",
+        "cancel_link_confirm": "Cancel this link? The guest can no longer pay through it.",
+        "cancel_link_yes": "Yes, cancel",
+        "cancel_link_no": "No"
     },
     "admin": {
         "title": "Platform Control Plane",

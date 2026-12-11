@@ -29,48 +29,73 @@ class PaymentLinkCanceller
         $result = ['canceled' => [], 'failed' => []];
 
         foreach ($this->pendingLinksQuery($reservation)->orderBy('id')->pluck('id') as $id) {
-            try {
-                $canceled = DB::transaction(function () use ($id, $reason, $actorId): ?string {
-                    // Lock the row: a webhook settling the same link waits, then sees it canceled or paid.
-                    $tx = PaymentTransaction::withoutGlobalScopes()->whereKey($id)->lockForUpdate()->first();
-                    if ($tx === null || $tx->status !== PaymentTransaction::STATUS_PENDING) {
-                        return null;
-                    }
+            $outcome = $this->cancelOne((int) $id, $reason, $actorId);
+            if ($outcome['status'] === 'canceled') {
+                $result['canceled'][] = $outcome['reference'];
+            } elseif ($outcome['status'] === 'failed') {
+                $result['failed'][] = $outcome['reference'];
+            }
+        }
 
-                    $this->gateways->adapter($tx->provider)->expirePaymentLink($tx);
+        return $result;
+    }
 
-                    $tx->assertCanTransitionTo(PaymentTransaction::STATUS_CANCELED);
-                    $tx->update([
-                        'status' => PaymentTransaction::STATUS_CANCELED,
-                        'metadata' => array_merge($tx->metadata ?? [], [
-                            'canceled_reason' => $reason,
-                            'canceled_at' => now()->toIso8601String(),
-                        ]),
-                    ]);
-                    $this->audit($tx, 'payment.link_canceled', $actorId, ['reason' => $reason]);
-
-                    return $tx->external_reference;
-                });
-
-                if ($canceled !== null) {
-                    $result['canceled'][] = $canceled;
+    /**
+     * Cancels one payment link if it is still open. "skipped" means it was paid, expired or
+     * cancelled meanwhile; "failed" means the gateway would not close it (it stays pending).
+     *
+     * @return array{status: 'canceled'|'skipped'|'failed', reference: string, error?: string}
+     */
+    public function cancelOne(int $transactionId, string $reason, ?int $actorId = null): array
+    {
+        try {
+            $reference = DB::transaction(function () use ($transactionId, $reason, $actorId): ?string {
+                // Lock the row: a webhook settling the same link waits, then sees it canceled or paid.
+                $tx = PaymentTransaction::withoutGlobalScopes()->whereKey($transactionId)->lockForUpdate()->first();
+                if ($tx === null || $tx->status !== PaymentTransaction::STATUS_PENDING) {
+                    return null;
                 }
-            } catch (\Throwable $e) {
-                $tx = PaymentTransaction::withoutGlobalScopes()->find($id);
-                if ($tx === null) {
-                    continue;
-                }
+
+                $this->gateways->adapter($tx->provider)->expirePaymentLink($tx);
+
+                $tx->assertCanTransitionTo(PaymentTransaction::STATUS_CANCELED);
+                $tx->update([
+                    'status' => PaymentTransaction::STATUS_CANCELED,
+                    'metadata' => array_merge($tx->metadata ?? [], [
+                        'canceled_reason' => $reason,
+                        'canceled_at' => now()->toIso8601String(),
+                    ]),
+                ]);
+                $this->audit($tx, 'payment.link_canceled', $actorId, ['reason' => $reason]);
+
+                return $tx->external_reference;
+            });
+        } catch (\Throwable $e) {
+            $tx = PaymentTransaction::withoutGlobalScopes()->find($transactionId);
+            $reference = (string) ($tx?->external_reference ?? '');
+            if ($tx !== null) {
                 Log::warning('Payment link could not be cancelled at the gateway.', [
                     'transaction_id' => $tx->id,
                     'provider' => $tx->provider,
                     'error' => $e->getMessage(),
                 ]);
                 $this->audit($tx, 'payment.link_cancel_failed', $actorId, ['reason' => $reason, 'error' => mb_substr($e->getMessage(), 0, 250)]);
-                $result['failed'][] = $tx->external_reference;
             }
+
+            return ['status' => 'failed', 'reference' => $reference, 'error' => $e->getMessage()];
         }
 
-        return $result;
+        if ($reference === null) {
+            return ['status' => 'skipped', 'reference' => (string) (PaymentTransaction::withoutGlobalScopes()->find($transactionId)?->external_reference ?? '')];
+        }
+
+        return ['status' => 'canceled', 'reference' => $reference];
+    }
+
+    /** A payment link (not a card hold) that the guest can still pay. */
+    public static function isOpenLink(PaymentTransaction $tx): bool
+    {
+        return $tx->status === PaymentTransaction::STATUS_PENDING && $tx->capture_method !== 'manual';
     }
 
     /** Staff-facing note for links the gateway would not close; empty when there are none. */
