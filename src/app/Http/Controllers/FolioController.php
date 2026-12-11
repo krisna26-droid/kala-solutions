@@ -11,10 +11,12 @@ use App\Models\FolioEntry;
 use App\Models\Property;
 use App\Models\PaymentTransaction;
 use App\Services\Finance\FolioService;
+use App\Services\Finance\RefundExceedsCreditException;
 use App\Services\Payments\PaymentGatewayService;
 use App\Services\Payments\PaymentLinkCanceller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -53,6 +55,8 @@ class FolioController extends Controller
                 // Closed at check-out: only reversals are taken; the page hides the posting forms.
                 'can_post' => $folio->status !== 'closed',
                 'balance_minor' => $folio->balanceMinor(),
+                // What the guest is owed back (also on a closed folio, e.g. a late online payment).
+                'credit_minor' => max(0, -$folio->balanceMinor()),
                 'reservation_code' => $folio->reservation->confirmation_code,
                 'guest_name' => trim($folio->reservation->primaryGuest->first_name . ' ' . $folio->reservation->primaryGuest->last_name),
             ],
@@ -109,6 +113,39 @@ class FolioController extends Controller
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    public function recordRefund(int $folio, Request $request, FolioService $folioService): RedirectResponse
+    {
+        $folio = $this->activeFolio($folio);
+        $data = $request->validate([
+            'method' => ['required', Rule::in(FolioEntry::REFUND_METHODS)],
+            'amount_minor' => ['required', 'integer', 'min:1'],
+            'note' => ['required', 'string', 'min:3', 'max:150'],
+        ]);
+
+        $property = Property::query()->findOrFail($folio->property_id);
+        $shift = $data['method'] === 'cash'
+            ? CashShift::query()->where('property_id', $property->id)->where('user_id', $request->user()->id)->where('status', 'open')->first()
+            : null;
+
+        try {
+            $folioService->recordRefund(
+                $folio,
+                $data['method'],
+                (int) $data['amount_minor'],
+                $property->current_business_date->toDateString(),
+                $shift,
+                (int) $request->user()->id,
+                $data['note'],
+            );
+        } catch (RefundExceedsCreditException $e) {
+            return back()->withErrors(['amount_minor' => $e->getMessage()]);
+        } catch (\RuntimeException|\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Refund berhasil dicatat ke folio.');
     }
 
     public function addCharge(int $folio, Request $request, FolioService $folioService): RedirectResponse

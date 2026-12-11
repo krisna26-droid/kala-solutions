@@ -17,7 +17,11 @@ class FolioEntry extends Model
     use BelongsToTenant;
 
     /** Ledger lines that move guest money: payments (negative) and online refunds (positive). */
-    public const PAYMENT_TYPES = ['payment_cash', 'payment_edc', 'payment_online', 'refund_online'];
+    /** Money in and out: payments and the refunds that hand part of them back. */
+    public const PAYMENT_TYPES = ['payment_cash', 'payment_edc', 'payment_online', 'refund_online', 'refund_cash', 'refund_edc', 'refund_transfer'];
+
+    /** How staff hand a guest's credit back at the property. */
+    public const REFUND_METHODS = ['cash', 'edc', 'transfer'];
 
     public const UPDATED_AT = null;
 

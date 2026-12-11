@@ -100,9 +100,16 @@ final class FrontDeskService
             $unsettled = $folios->filter(fn (Folio $f): bool => $f->balanceMinor() !== 0);
 
             if ($unsettled->isNotEmpty()) {
-                $balance = $unsettled->sum(fn (Folio $f): int => $f->balanceMinor());
+                $owed = $unsettled->filter(fn (Folio $f): bool => $f->balanceMinor() > 0);
+                if ($owed->isNotEmpty()) {
+                    $balance = $owed->sum(fn (Folio $f): int => $f->balanceMinor());
+                    $numbers = $owed->pluck('folio_number')->implode(', ');
+                    throw new \RuntimeException("Cannot check out with unpaid folio balance ({$locked->currency_code} {$balance} on {$numbers}).");
+                }
+                // Only credits left: the guest is owed money, which must be handed back first.
+                $credit = -$unsettled->sum(fn (Folio $f): int => $f->balanceMinor());
                 $numbers = $unsettled->pluck('folio_number')->implode(', ');
-                throw new \RuntimeException("Cannot check out with unpaid folio balance ({$locked->currency_code} {$balance} on {$numbers}).");
+                throw new \RuntimeException("Tamu masih punya kredit {$locked->currency_code} {$credit} di folio {$numbers}. Kembalikan dulu lewat Refund di halaman folio, lalu check-out.");
             }
 
             $property = Property::query()->findOrFail($locked->property_id);

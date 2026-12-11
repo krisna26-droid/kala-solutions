@@ -11,6 +11,7 @@ use App\Models\FolioEntry;
 use App\Models\Reservation;
 use App\Models\ReservationRoom;
 use App\Models\TaxRule;
+use App\Services\Booking\ReadCommittedTransaction;
 
 final class FolioService
 {
@@ -464,6 +465,52 @@ final class FolioService
         ]);
 
         return ['out' => $out, 'in' => $in];
+    }
+
+    /**
+     * Money handed back to the guest at the property (cash from the user's own drawer, EDC or bank
+     * transfer), never more than the folio's credit. A closed folio still takes it: a late online
+     * payment after check-out is a credit that has to go back to the guest.
+     */
+    public function recordRefund(
+        Folio $folio,
+        string $method,
+        int $amountMinor,
+        string $businessDate,
+        ?CashShift $cashShift,
+        int $userId,
+        string $note
+    ): FolioEntry {
+        if ($amountMinor <= 0) {
+            throw new \InvalidArgumentException('Refund amount must be positive.');
+        }
+        if (! in_array($method, FolioEntry::REFUND_METHODS, true)) {
+            throw new \InvalidArgumentException("Unsupported refund method: {$method}");
+        }
+        if ($method === 'cash' && ($cashShift === null || $cashShift->status !== 'open')) {
+            throw new \RuntimeException('Refund tunai membutuhkan shift kas yang terbuka atas nama Anda.');
+        }
+
+        return ReadCommittedTransaction::run(function () use ($folio, $method, $amountMinor, $businessDate, $cashShift, $userId, $note): FolioEntry {
+            $locked = Folio::query()->whereKey($folio->id)->lockForUpdate()->firstOrFail();
+            $creditMinor = max(0, -$locked->balanceMinor());
+            if ($amountMinor > $creditMinor) {
+                throw new RefundExceedsCreditException($creditMinor);
+            }
+
+            return FolioEntry::create([
+                'tenant_id' => $locked->tenant_id,
+                'property_id' => $locked->property_id,
+                'folio_id' => $locked->id,
+                'business_date' => $businessDate,
+                'entry_type' => 'refund_' . $method,
+                'description' => 'Refund ' . strtoupper($method) . ': ' . $note,
+                'amount_minor' => $amountMinor,
+                'currency_code' => $locked->currency_code,
+                'cash_shift_id' => $method === 'cash' ? $cashShift?->id : null,
+                'posted_by_user_id' => $userId,
+            ]);
+        });
     }
 
     /**
