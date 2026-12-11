@@ -193,3 +193,7 @@ Sisa temuan yang masuk backlog:
 - **C2.5.** Payment link yang masih pending harus di-expire saat check-out dan saat folio ditutup. **Selesai** (lihat C2.5 di backlog).
 - **C1.5.** Nominal deposit di kartu kebijakan masih dihitung ulang dari total terkini. Seharusnya yang ditampilkan adalah deposit saat booking dibuat.
 - **Kecil.** Link "kembali" di halaman folio, label yang masih berbahasa Inggris, dan judul kuitansi.
+
+## Perbaikan dari bug hunting (2026-12-11)
+
+- Daftar reservasi tidak lagi membuat folio setiap kali dibuka. Sebelumnya, setiap baris di daftar ikut membuat folio, termasuk untuk reservasi yang sudah batal. Saldo kini dijumlahkan dari semua folio menginap (termasuk folio per kamar), bukan hanya folio induk. Daftar dipaginasi 50 baris per halaman, dengan filter status dan pencarian (kode, nama tamu, nama grup, nomor kamar) yang berjalan di server.

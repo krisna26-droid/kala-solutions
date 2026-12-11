@@ -76,7 +76,10 @@
         "col_dates": "Tanggal Menginap",
         "col_status": "Status",
         "col_balance": "Saldo Folio",
-        "col_actions": "Aksi"
+        "col_actions": "Aksi",
+        "page_of": "Halaman :page dari :pages · :total reservasi",
+        "prev_page": "Sebelumnya",
+        "next_page": "Berikutnya"
     },
     "housekeeping": {
         "title": "Housekeeping",

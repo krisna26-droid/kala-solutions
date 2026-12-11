@@ -757,36 +757,79 @@ class ReservationController extends Controller
         ]);
     }
 
-    public function index(): Response
+    /** Rows per page of the reservations list. */
+    private const LIST_PAGE_SIZE = 50;
+
+    /** Status filters of the reservations list; anything else shows all. */
+    private const LIST_STATUSES = ['confirmed', 'checked_in', 'checked_out', 'cancelled', 'no_show'];
+
+    /**
+     * Reservations list. Read-only (it must not create folios), paged and filtered on the server so
+     * it stays fast as bookings accumulate, with each stay's balance summed over all of its folios.
+     */
+    public function index(Request $request): Response
     {
         $property = Property::activeOrFail();
-        $folioService = app(FolioService::class);
 
-        $reservations = Reservation::query()
+        $status = in_array($request->query('status'), self::LIST_STATUSES, true) ? (string) $request->query('status') : 'all';
+        $search = mb_substr(trim((string) $request->query('q', '')), 0, 100);
+
+        $page = Reservation::query()
             ->with(['primaryGuest', 'reservationRooms.room', 'reservationRooms.roomType'])
             ->where('property_id', $property->id)
+            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($search !== '', function ($q) use ($search): void {
+                $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
+                $q->where(function ($q) use ($like): void {
+                    $q->where('confirmation_code', 'like', $like)
+                        ->orWhere('group_name', 'like', $like)
+                        ->orWhereHas('primaryGuest', fn ($g) => $g
+                            ->where('first_name', 'like', $like)
+                            ->orWhere('last_name', 'like', $like)
+                            ->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [$like]))
+                        ->orWhereHas('reservationRooms.room', fn ($r) => $r->where('room_number', 'like', $like));
+                });
+            })
             ->latest('id')
-            ->get()
-            ->map(function (Reservation $r) use ($folioService): array {
-                $folio = $folioService->getOrCreatePrimaryFolio($r);
-                $rr = $r->reservationRooms->first();
+            ->paginate(self::LIST_PAGE_SIZE)
+            ->withQueryString();
 
-                return [
-                    'id' => $r->id,
-                    'confirmation_code' => $r->confirmation_code,
-                    'group_name' => $r->group_name,
-                    'rooms_count' => $r->reservationRooms->where('status', 'active')->count(),
-                    'guest_name' => trim($r->primaryGuest->first_name . ' ' . $r->primaryGuest->last_name),
-                    'status' => $r->status,
-                    'check_in_date' => $r->check_in_date->toDateString(),
-                    'check_out_date' => $r->check_out_date->toDateString(),
-                    'room_number' => $rr?->room?->room_number ?? 'Unassigned',
-                    'room_type' => $rr?->roomType?->name ?? '-',
-                    'estimated_total_minor' => $r->estimated_total_minor,
-                    'folio_id' => $folio->id,
-                    'balance_minor' => $folio->balanceMinor(),
-                ];
-            });
+        $ids = collect($page->items())->pluck('id');
+
+        // Two grouped queries for the whole page instead of one folio lookup (and write) per row.
+        $balances = FolioEntry::query()
+            ->join('folios', 'folios.id', '=', 'folio_entries.folio_id')
+            ->whereIn('folios.reservation_id', $ids)
+            ->groupBy('folios.reservation_id')
+            ->selectRaw('folios.reservation_id, SUM(folio_entries.amount_minor) AS balance')
+            ->pluck('balance', 'folios.reservation_id');
+        $masterFolios = Folio::query()
+            ->whereIn('reservation_id', $ids)
+            ->whereNull('reservation_room_id')
+            ->groupBy('reservation_id')
+            ->selectRaw('reservation_id, MIN(id) AS folio_id')
+            ->pluck('folio_id', 'reservation_id');
+
+        $reservations = collect($page->items())->map(function (Reservation $r) use ($balances, $masterFolios): array {
+            $rr = $r->reservationRooms->first();
+            $folioId = $masterFolios->get($r->id);
+
+            return [
+                'id' => $r->id,
+                'confirmation_code' => $r->confirmation_code,
+                'group_name' => $r->group_name,
+                'rooms_count' => $r->reservationRooms->where('status', 'active')->count(),
+                'guest_name' => trim($r->primaryGuest->first_name . ' ' . $r->primaryGuest->last_name),
+                'status' => $r->status,
+                'check_in_date' => $r->check_in_date->toDateString(),
+                'check_out_date' => $r->check_out_date->toDateString(),
+                'room_number' => $rr?->room?->room_number ?? 'Unassigned',
+                'room_type' => $rr?->roomType?->name ?? '-',
+                'estimated_total_minor' => $r->estimated_total_minor,
+                'folio_id' => $folioId === null ? null : (int) $folioId,
+                'balance_minor' => (int) $balances->get($r->id, 0),
+            ];
+        })->values();
 
         $rooms = Room::query()
             ->with('roomType')
@@ -803,6 +846,13 @@ class ReservationController extends Controller
 
         return Inertia::render('Reservations/Index', [
             'reservations' => $reservations,
+            'pagination' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'per_page' => $page->perPage(),
+                'total' => $page->total(),
+            ],
+            'filters' => ['status' => $status, 'q' => $search],
             'rooms' => $rooms,
             'roomTypes' => RoomType::query()->where('property_id', $property->id)->orderBy('id')->get(['id', 'name', 'base_rate_minor', 'max_occupancy']),
             'sourceOptions' => Reservation::SOURCE_OPTIONS,

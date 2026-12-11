@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import FormErrors from '../../Components/FormErrors';
 import ReservationStatus from '../../Components/ReservationStatus';
@@ -67,10 +67,32 @@ function BookingLine({ line, index, roomTypes, rooms, canSetRate, onChange, onRe
     );
 }
 
-export default function ReservationsIndex({ reservations, rooms, roomTypes = [], sourceOptions = [], canSetRoomRate = false }) {
+export default function ReservationsIndex({
+    reservations,
+    rooms,
+    roomTypes = [],
+    sourceOptions = [],
+    canSetRoomRate = false,
+    pagination = { current_page: 1, last_page: 1, total: 0 },
+    filters = { status: 'all', q: '' },
+}) {
     const { t } = useI18n();
-    const [query, setQuery] = useState('');
-    const [statusFilter, setStatusFilter] = useState('all');
+    // Filtering, search and paging run on the server, so the list stays fast as bookings pile up.
+    const [query, setQuery] = useState(filters.q ?? '');
+    const statusFilter = filters.status ?? 'all';
+    const visit = (params) => router.get('/reservations', params, { preserveState: true, preserveScroll: true, replace: true });
+    const setStatusFilter = (status) => visit({ status: status === 'all' ? undefined : status, q: query.trim() || undefined });
+    const goToPage = (page) => visit({ status: statusFilter === 'all' ? undefined : statusFilter, q: query.trim() || undefined, page });
+    const firstSearch = useRef(true);
+    useEffect(() => {
+        if (firstSearch.current) {
+            firstSearch.current = false;
+            return undefined;
+        }
+        const timer = setTimeout(() => setStatusFilter(statusFilter), 300);
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [query]);
 
     const { activeProperty } = usePage().props;
     const defaultIn = activeProperty?.current_business_date || new Date().toISOString().slice(0, 10);
@@ -95,19 +117,7 @@ export default function ReservationsIndex({ reservations, rooms, roomTypes = [],
         lines: [emptyLine()],
     });
 
-    const filtered = useMemo(() => {
-        const q = query.trim().toLowerCase();
-        return reservations.filter((r) => {
-            if (statusFilter !== 'all' && r.status !== statusFilter) return false;
-            if (!q) return true;
-            return (
-                String(r.confirmation_code || '').toLowerCase().includes(q) ||
-                String(r.guest_name || '').toLowerCase().includes(q) ||
-                String(r.group_name || '').toLowerCase().includes(q) ||
-                String(r.room_number || '').toLowerCase().includes(q)
-            );
-        });
-    }, [reservations, query, statusFilter]);
+    const filtered = reservations;
 
     const roomCount = data.lines.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0);
     const capacity = data.lines.reduce((sum, line) => {
@@ -356,8 +366,9 @@ export default function ReservationsIndex({ reservations, rooms, roomTypes = [],
                                                             {t('reservations.check_out')}
                                                         </Link>
                                                     )}
+                                                    {/* No folio yet (nothing charged or paid): the detail page is where one starts. */}
                                                     <Link
-                                                        href={`/folios/${r.folio_id}`}
+                                                        href={r.folio_id ? `/folios/${r.folio_id}` : `/reservations/${r.id}`}
                                                         className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
                                                     >
                                                         {t('reservations.folio')}
@@ -370,6 +381,34 @@ export default function ReservationsIndex({ reservations, rooms, roomTypes = [],
                             </tbody>
                         </table>
                     </div>
+                    {pagination.last_page > 1 && (
+                        <div className="flex items-center justify-between gap-3 border-t border-[#ECEAE4] px-4 py-2.5 text-[11px] text-zinc-500">
+                            <span>
+                                {t('reservations.page_of')
+                                    .replace(':page', pagination.current_page)
+                                    .replace(':pages', pagination.last_page)
+                                    .replace(':total', pagination.total)}
+                            </span>
+                            <span className="inline-flex gap-1.5">
+                                <button
+                                    type="button"
+                                    disabled={pagination.current_page <= 1}
+                                    onClick={() => goToPage(pagination.current_page - 1)}
+                                    className="px-2.5 py-1 rounded-md border border-[#DCD9D0] text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
+                                >
+                                    {t('reservations.prev_page')}
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={pagination.current_page >= pagination.last_page}
+                                    onClick={() => goToPage(pagination.current_page + 1)}
+                                    className="px-2.5 py-1 rounded-md border border-[#DCD9D0] text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
+                                >
+                                    {t('reservations.next_page')}
+                                </button>
+                            </span>
+                        </div>
+                    )}
                 </div>
             </div>
         </AppLayout>
