@@ -23,7 +23,7 @@ class FolioController extends Controller
 {
     public function show(int $folio, Request $request): Response
     {
-        $folio = Folio::query()->findOrFail($folio);
+        $folio = $this->activeFolio($folio);
         $folio->load(['reservation.primaryGuest', 'entries']);
         $openShift = CashShift::query()
             ->where('property_id', $folio->property_id)
@@ -80,7 +80,7 @@ class FolioController extends Controller
 
     public function recordPayment(int $folio, Request $request, FolioService $folioService): RedirectResponse
     {
-        $folio = Folio::query()->findOrFail($folio);
+        $folio = $this->activeFolio($folio);
         $data = $request->validate([
             'method' => ['required', 'in:cash,edc'],
             'amount_minor' => ['required', 'integer', 'min:1'],
@@ -111,7 +111,7 @@ class FolioController extends Controller
 
     public function addCharge(int $folio, Request $request, FolioService $folioService): RedirectResponse
     {
-        $folio = Folio::query()->findOrFail($folio);
+        $folio = $this->activeFolio($folio);
         $data = $request->validate([
             'description' => ['required', 'string', 'max:180'],
             'amount_minor' => ['required', 'integer', 'min:1'],
@@ -138,7 +138,7 @@ class FolioController extends Controller
 
     public function split(int $folio, FolioService $folioService): RedirectResponse
     {
-        $folio = Folio::query()->findOrFail($folio);
+        $folio = $this->activeFolio($folio);
         $newFolio = $folioService->createSplitFolio($folio->reservation);
 
         return redirect()->route('folios.show', $newFolio)->with('success', "Split folio {$newFolio->folio_number} berhasil dibuat.");
@@ -146,12 +146,12 @@ class FolioController extends Controller
 
     public function transfer(int $entry, Request $request, FolioService $folioService): RedirectResponse
     {
-        $entry = FolioEntry::query()->findOrFail($entry);
+        $entry = $this->activeEntry($entry);
         $data = $request->validate([
             'target_folio_id' => ['required', 'integer'],
         ]);
 
-        $targetFolio = Folio::query()->findOrFail((int) $data['target_folio_id']);
+        $targetFolio = $this->activeFolio((int) $data['target_folio_id']);
 
         try {
             $folioService->transferEntry($entry, $targetFolio, (int) $request->user()->id);
@@ -164,7 +164,7 @@ class FolioController extends Controller
 
     public function reverse(int $entry, Request $request, FolioService $folioService): RedirectResponse
     {
-        $entry = FolioEntry::query()->findOrFail($entry);
+        $entry = $this->activeEntry($entry);
         $data = $request->validate([
             'reason' => ['required', 'string', 'min:3', 'max:200'],
         ]);
@@ -179,12 +179,12 @@ class FolioController extends Controller
 
     public function invoice(int $folio): View
     {
-        return view('invoices.folio', FolioInvoiceData::for(Folio::query()->findOrFail($folio)));
+        return view('invoices.folio', FolioInvoiceData::for($this->activeFolio($folio)));
     }
 
     public function createPaymentLink(int $folio, Request $request, PaymentGatewayService $gateway): RedirectResponse
     {
-        $folioModel = Folio::query()->with('reservation.primaryGuest')->findOrFail($folio);
+        $folioModel = $this->activeFolio($folio)->load('reservation.primaryGuest');
 
         $data = $request->validate([
             'provider' => ['required', 'in:xendit,flywire'],
@@ -220,8 +220,7 @@ class FolioController extends Controller
      */
     public function cancelPaymentLink(int $folio, int $transaction, Request $request, PaymentLinkCanceller $paymentLinks): RedirectResponse
     {
-        $property = Property::activeOrFail();
-        $folioModel = Folio::query()->where('property_id', $property->id)->findOrFail($folio);
+        $folioModel = $this->activeFolio($folio);
         $tx = PaymentTransaction::query()
             ->where('folio_id', $folioModel->id)
             ->where(fn ($q) => $q->whereNull('capture_method')->orWhere('capture_method', '!=', 'manual'))
@@ -238,5 +237,19 @@ class FolioController extends Controller
             'skipped' => back()->withErrors(['payment_link' => "Link {$tx->external_reference} sudah tidak pending lagi. Muat ulang halaman."]),
             default => back()->withErrors(['payment_link' => "Link {$tx->external_reference} belum bisa dibatalkan di gateway dan masih aktif. Coba lagi, atau batalkan dari dashboard gateway."]),
         };
+    }
+
+    /**
+     * A folio of the active property. Staff of a multi-property tenant work in one property at a
+     * time; another property's folio is not found, whatever its id.
+     */
+    private function activeFolio(int $id): Folio
+    {
+        return Folio::query()->where('property_id', Property::activeOrFail()->id)->findOrFail($id);
+    }
+
+    private function activeEntry(int $id): FolioEntry
+    {
+        return FolioEntry::query()->where('property_id', Property::activeOrFail()->id)->findOrFail($id);
     }
 }
