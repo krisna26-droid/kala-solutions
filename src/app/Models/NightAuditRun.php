@@ -11,6 +11,13 @@ class NightAuditRun extends Model
 {
     use BelongsToTenant;
 
+    /**
+     * Not stored: payment links of the run's no-show stays that the gateway would not close.
+     *
+     * @var list<string>
+     */
+    public array $openLinkReferences = [];
+
     protected $fillable = [
         'tenant_id',
         'property_id',

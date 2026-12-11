@@ -431,4 +431,45 @@ class PaymentLinkCancellationTest extends TestCase
                 ->where('paymentLinks.1.id', $open->id)
                 ->where('paymentLinks.1.can_cancel', true));
     }
+
+    public function test_night_audit_no_show_cancels_the_pending_deposit_link(): void
+    {
+        $missed = $this->stay('2026-12-10', '2026-12-12', 'confirmed', $this->rooms['101']);
+        $later = $this->stay('2026-12-20', '2026-12-22', 'confirmed', $this->rooms['102']);
+        $missedDeposit = $this->link($this->folio($missed), 600_000);
+        $laterDeposit = $this->link($this->folio($later), 600_000);
+
+        $this->submit('/night-audit/run', ['business_date' => '2026-12-10'])->assertSessionHasNoErrors();
+
+        $this->assertSame('no_show', $missed->fresh()->status);
+        $this->assertSame('canceled', $this->tx($missedDeposit)->status);
+        $this->assertSame('no_show', $this->tx($missedDeposit)->metadata['canceled_reason'] ?? null);
+        // A guest still due to arrive keeps the link to pay the deposit.
+        $this->assertSame('pending', $this->tx($laterDeposit)->status);
+        $this->assertSame(
+            $this->owner->id,
+            AuditLog::withoutGlobalScopes()->where('action', 'payment.link_canceled')->value('actor_id'),
+        );
+    }
+
+    public function test_night_audit_completes_when_the_gateway_refuses_and_warns_staff(): void
+    {
+        $this->gateway('sandbox');
+        Http::fake([
+            'https://api.xendit.co/v2/invoices' => Http::response(['id' => 'inv_audit_789', 'invoice_url' => 'https://checkout.xendit.co/web/inv_audit_789', 'expiry_date' => '2026-12-11T10:00:00.000Z', 'status' => 'PENDING'], 200),
+            'https://api.xendit.co/invoices/inv_audit_789/expire!' => Http::response(['error_code' => 'SERVER_ERROR', 'message' => 'Temporary failure'], 500),
+        ]);
+        $missed = $this->stay('2026-12-10', '2026-12-12', 'confirmed', $this->rooms['101']);
+        $deposit = $this->link($this->folio($missed), 600_000);
+
+        $response = $this->submit('/night-audit/run', ['business_date' => '2026-12-10'])->assertSessionHasNoErrors();
+
+        $this->assertSame('no_show', $missed->fresh()->status);
+        $this->assertSame('2026-12-11', $this->property->fresh()->current_business_date->toDateString());
+        $this->assertSame('pending', $this->tx($deposit)->status);
+        $message = (string) $response->getSession()->get('success');
+        $this->assertStringContainsString('Night Audit 2026-12-10 selesai', $message);
+        $this->assertStringContainsString($deposit->external_reference, $message);
+        $this->assertStringContainsString('masih aktif', $message);
+    }
 }

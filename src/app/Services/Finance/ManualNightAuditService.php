@@ -14,6 +14,7 @@ use App\Models\RoomNight;
 use App\Models\RoomTypeDailyInventory;
 use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\ReadCommittedTransaction;
+use App\Services\Payments\PaymentLinkCanceller;
 use Carbon\CarbonImmutable;
 
 final class ManualNightAuditService
@@ -21,6 +22,7 @@ final class ManualNightAuditService
     public function __construct(
         private readonly FolioService $folioService,
         private readonly BookingPolicyService $policies,
+        private readonly PaymentLinkCanceller $paymentLinks,
     ) {}
 
     /**
@@ -28,6 +30,8 @@ final class ManualNightAuditService
      * 1) Post room charges + taxes for all checked_in reservations covering current_business_date
      * 2) Mark unarrived confirmed reservations (check_in_date <= current_business_date) as no_show and release future inventory
      * 3) Advance property.current_business_date by +1 day
+     * 4) After the commit, cancel the payment links still open on the stays marked no-show
+     *    (references the gateway would not close are left on $run->openLinkReferences)
      *
      * When $expectedBusinessDate is given (staff confirmed a date on screen) the audit only runs if the
      * property is still on that date, checked under the row lock: a repeated or concurrent submit must
@@ -35,7 +39,10 @@ final class ManualNightAuditService
      */
     public function run(Property $property, ?int $userId = null, ?string $expectedBusinessDate = null): NightAuditRun
     {
-        return ReadCommittedTransaction::run(function () use ($property, $userId, $expectedBusinessDate): NightAuditRun {
+        /** @var list<Reservation> $noShowStays */
+        $noShowStays = [];
+
+        $run = ReadCommittedTransaction::run(function () use ($property, $userId, $expectedBusinessDate, &$noShowStays): NightAuditRun {
             $lockedProp = Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
             $bizDate = $lockedProp->current_business_date->toDateString();
 
@@ -97,6 +104,7 @@ final class ManualNightAuditService
                 $res->status = 'no_show';
                 $res->save();
                 $noShowCount++;
+                $noShowStays[] = $res;
 
                 $posted = $fee > 0
                     ? $this->folioService->postPenaltyFee(
@@ -182,5 +190,14 @@ final class ManualNightAuditService
 
             return $run;
         });
+
+        // After the commit, as for a manual no-show: the gateway is called outside the audit's locks,
+        // and a refusal there must not undo the audit (links still open are reported to staff).
+        foreach ($noShowStays as $stay) {
+            $result = $this->paymentLinks->cancelPendingForReservation($stay, 'no_show', $userId);
+            array_push($run->openLinkReferences, ...$result['failed']);
+        }
+
+        return $run;
     }
 }

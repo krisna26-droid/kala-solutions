@@ -10,6 +10,7 @@ use App\Models\Property;
 use App\Services\Finance\BusinessDateMismatchException;
 use App\Services\Finance\CashShiftService;
 use App\Services\Finance\ManualNightAuditService;
+use App\Services\Payments\PaymentLinkCanceller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -94,7 +95,8 @@ class CashAndAuditController extends Controller
 
         try {
             $run = $service->run($property, (int) $request->user()->id, $data['business_date']);
-            return back()->with('success', "Night Audit {$run->business_date->toDateString()} selesai ({$run->room_nights_posted} malam diposting, {$run->no_shows_marked} no-show).");
+            return back()->with('success', "Night Audit {$run->business_date->toDateString()} selesai ({$run->room_nights_posted} malam diposting, {$run->no_shows_marked} no-show)."
+                . PaymentLinkCanceller::openLinksWarning($run->openLinkReferences));
         } catch (BusinessDateMismatchException $e) {
             return back()->withErrors(['business_date' => $e->getMessage()]);
         } catch (\Throwable $e) {
