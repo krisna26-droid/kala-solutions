@@ -17,13 +17,18 @@ use App\Models\ReservationRoomRate;
 use App\Models\Room;
 use App\Models\RoomNight;
 use App\Models\RoomTypeDailyInventory;
+use App\Models\TaxRule;
+use App\Services\Finance\TaxCalculatorService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 
 final class ReservationBookingService
 {
-    public function __construct(private readonly InventoryHorizonService $inventory) {}
+    public function __construct(
+        private readonly InventoryHorizonService $inventory,
+        private readonly TaxCalculatorService $taxes,
+    ) {}
 
     /**
      * Create a single-room or multi-room reservation (assigned room_id OR room-type-level unassigned).
@@ -121,7 +126,6 @@ final class ReservationBookingService
 
             // 3. Create reservation_rooms + deterministic room_nights rows + locked nightly prices
             $firstResRoomId = null;
-            $estimatedTotalMinor = 0;
             foreach ($roomRequests as $req) {
                 $roomId = isset($req['room_id']) ? (int) $req['room_id'] : null;
 
@@ -150,7 +154,7 @@ final class ReservationBookingService
                 ]);
 
                 $firstResRoomId ??= $resRoom->id;
-                $estimatedTotalMinor += $this->lockRates($resRoom, $dates, $req['nightly_rates'] ?? null);
+                $this->lockRates($resRoom, $dates, $req['nightly_rates'] ?? null);
 
                 if ($roomId !== null) {
                     foreach ($dates as $dateStr) {
@@ -174,7 +178,7 @@ final class ReservationBookingService
                 'is_primary' => true,
             ]);
 
-            $reservation->forceFill(['estimated_total_minor' => $estimatedTotalMinor])->save();
+            $reservation->forceFill(['estimated_total_minor' => $this->stayTotal($reservation)])->save();
 
             return $reservation->load('reservationRooms');
         });
@@ -386,7 +390,7 @@ final class ReservationBookingService
 
             $locked->check_in_date = $newIn->toDateString();
             $locked->check_out_date = $newOut->toDateString();
-            $locked->estimated_total_minor = $this->lockedTotal($locked);
+            $locked->estimated_total_minor = $this->stayTotal($locked);
             $locked->save();
 
             return $locked->fresh();
@@ -470,7 +474,7 @@ final class ReservationBookingService
 
             $this->lockRates($roomStay, $nights, $nightlyPrice !== null ? array_fill_keys($nights, $nightlyPrice) : null);
 
-            $locked->estimated_total_minor = $this->lockedTotal($locked);
+            $locked->estimated_total_minor = $this->stayTotal($locked);
             $locked->save();
 
             return $roomStay->fresh(['room', 'roomType']);
@@ -523,7 +527,7 @@ final class ReservationBookingService
             $current->status = 'cancelled';
             $current->save();
 
-            $locked->estimated_total_minor = $this->lockedTotal($locked);
+            $locked->estimated_total_minor = $this->stayTotal($locked);
             $locked->save();
 
             return $current;
@@ -546,7 +550,7 @@ final class ReservationBookingService
             ));
         }
 
-        $reservation->forceFill(['estimated_total_minor' => $this->lockedTotal($reservation)])->save();
+        $reservation->forceFill(['estimated_total_minor' => $this->stayTotal($reservation)])->save();
 
         return $reservation;
     }
@@ -609,6 +613,30 @@ final class ReservationBookingService
     }
 
     /** Sum of the locked nightly prices of every active room. */
+    /**
+     * What the stay costs the guest: every active room's locked nightly prices with the property's
+     * taxes and service, worked out per night exactly as Night Audit will post them. Cancellation
+     * and no-show fees and deposits are taken on this total, however the stay was booked.
+     */
+    public function stayTotal(Reservation $reservation): int
+    {
+        $rules = TaxRule::query()
+            ->where('property_id', $reservation->property_id)
+            ->where('is_active', true)
+            ->orderBy('calculation_order')
+            ->get();
+
+        $nightly = ReservationRoomRate::query()
+            ->whereIn('reservation_room_id', ReservationRoom::query()
+                ->where('reservation_id', $reservation->id)
+                ->where('status', 'active')
+                ->select('id'))
+            ->pluck('rate_minor');
+
+        return (int) $nightly->sum(fn ($rate): int => (int) $this->taxes->calculate((int) $rate, $rules)['total_minor']);
+    }
+
+    /** The locked room prices alone, without taxes or service. */
     public function lockedTotal(Reservation $reservation): int
     {
         return (int) ReservationRoomRate::query()
@@ -668,7 +696,7 @@ final class ReservationBookingService
                 }
             }
 
-            $extraRate = $this->lockRates($resRoom, $extraDates);
+            $this->lockRates($resRoom, $extraDates);
 
             $resRoom->check_out_date = $newOut->toDateString();
             $resRoom->save();
@@ -677,7 +705,7 @@ final class ReservationBookingService
             if ($newOut->gt($reservation->check_out_date)) {
                 $reservation->check_out_date = $newOut->toDateString();
             }
-            $reservation->estimated_total_minor += $extraRate;
+            $reservation->estimated_total_minor = $this->stayTotal($reservation);
             $reservation->save();
 
             return $resRoom->fresh();
