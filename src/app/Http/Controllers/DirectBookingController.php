@@ -408,10 +408,14 @@ class DirectBookingController extends Controller
                     source: 'booking_engine',
                     notes: $data['notes'] ?? null,
                 );
-            } catch (BookingConflictException $e) {
-                return back()->with('error', $e->getMessage());
             } catch (\Throwable $e) {
-                return back()->with('error', $e->getMessage());
+                // The guest was created only for this booking (the reservation rolled back): do not
+                // keep their name, email and phone without one.
+                $guest->delete();
+
+                return back()->with('error', $e instanceof BookingConflictException
+                    ? $e->getMessage()
+                    : 'Reservasi tidak dapat dibuat. Silakan coba lagi atau hubungi properti.');
             }
 
             // 5. Room nights post at Night Audit like every other booking, so a cancelled or changed

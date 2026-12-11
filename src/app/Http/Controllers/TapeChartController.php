@@ -148,6 +148,9 @@ class TapeChartController extends Controller
 
             return back()->with('success', "Quick booking {$res->confirmation_code} created for Room {$room->room_number}.");
         } catch (\Throwable $e) {
+            // The guest was created only for this booking: do not leave an orphan profile behind.
+            $guest->delete();
+
             return back()->with('error', $e->getMessage());
         }
     }
