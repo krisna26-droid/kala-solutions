@@ -197,3 +197,4 @@ Sisa temuan yang masuk backlog:
 ## Perbaikan dari bug hunting (2026-12-11)
 
 - Daftar reservasi tidak lagi membuat folio setiap kali dibuka. Sebelumnya, setiap baris di daftar ikut membuat folio, termasuk untuk reservasi yang sudah batal. Saldo kini dijumlahkan dari semua folio menginap (termasuk folio per kamar), bukan hanya folio induk. Daftar dipaginasi 50 baris per halaman, dengan filter status dan pencarian (kode, nama tamu, nama grup, nomor kamar) yang berjalan di server.
+- Halaman dan aksi folio kini dibatasi ke properti aktif: lihat, invoice, tambah charge, catat pembayaran, pisah folio, reversal, transfer entri, buat link pembayaran, dan batalkan link. Sebelumnya, staf yang sedang bekerja di satu properti pada tenant multi-properti bisa melakukan semua aksi itu pada folio properti lain hanya dengan mengetahui ID-nya.
