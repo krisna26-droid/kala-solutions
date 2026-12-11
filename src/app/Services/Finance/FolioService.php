@@ -158,6 +158,13 @@ final class FolioService
             ]);
         }
 
+        // A stay paid ahead (deposit or full prepayment) is settled while in credit; it owes again
+        // once its nights outgrow what was paid.
+        if ($folio->status === 'settled' && $folio->balanceMinor() > 0) {
+            $folio->status = 'open';
+            $folio->save();
+        }
+
         return $entries;
     }
 
