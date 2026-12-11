@@ -46,10 +46,11 @@ final class CashShiftService
                 throw new \RuntimeException('Cash shift is already closed.');
             }
 
-            // Cash payments are stored as negative amount_minor in folio_entries -> negate to get cash collected
+            // Cash payments are stored negative and cash refunds positive in folio_entries: negating
+            // their sum gives the cash the drawer gained (payments) less what it handed back (refunds).
             $cashCollectedMinor = -1 * (int) FolioEntry::query()
                 ->where('cash_shift_id', $locked->id)
-                ->where('entry_type', 'payment_cash')
+                ->whereIn('entry_type', ['payment_cash', 'refund_cash'])
                 ->sum('amount_minor');
 
             $expected = $locked->opening_cash_minor + $cashCollectedMinor;

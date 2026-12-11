@@ -101,6 +101,7 @@ Route::middleware(['auth'])->group(function (): void {
     Route::middleware(EnsureStaffPermission::class.':manage_finance')->group(function (): void {
         Route::get('/folios/{folio}', [FolioController::class, 'show'])->name('folios.show');
         Route::post('/folios/{folio}/payments', [FolioController::class, 'recordPayment'])->name('folios.payments');
+        Route::post('/folios/{folio}/refunds', [FolioController::class, 'recordRefund'])->name('folios.refunds');
         Route::post('/folio-entries/{entry}/reverse', [FolioController::class, 'reverse'])->name('folios.reverse');
         Route::post('/folios/{folio}/charges', [FolioController::class, 'addCharge'])->name('folios.charges.store');
         Route::post('/folios/{folio}/split', [FolioController::class, 'split'])->name('folios.split');

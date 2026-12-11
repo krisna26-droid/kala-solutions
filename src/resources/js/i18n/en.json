@@ -159,7 +159,16 @@
         "cancel_link_confirm": "Cancel this link? The guest can no longer pay through it.",
         "cancel_link_yes": "Yes, cancel",
         "cancel_link_no": "No",
-        "closed_notice": "This folio was closed at check-out. New charges, payments, transfers, splits and payment links are not accepted; corrections go through a reversal on the entries below."
+        "closed_notice": "This folio was closed at check-out. New charges, payments, transfers, splits and payment links are not accepted; corrections go through a reversal on the entries below.",
+        "refund_title": "Return the guest's credit",
+        "refund_credit": "Credit",
+        "refund_hint": "The guest has paid more than they owe. Record the money handed back; it cannot exceed the credit. A cash refund comes out of your own cash drawer.",
+        "refund_method_edc": "EDC / Card",
+        "refund_method_transfer": "Bank transfer",
+        "refund_method_cash": "Cash",
+        "refund_no_shift": "no shift open",
+        "refund_note": "Reason / reference",
+        "refund_submit": "Record refund"
     },
     "admin": {
         "title": "Platform Control Plane",

@@ -159,7 +159,16 @@
         "cancel_link_confirm": "Batalkan link ini? Tamu tidak bisa lagi membayar lewatnya.",
         "cancel_link_yes": "Ya, batalkan",
         "cancel_link_no": "Tidak",
-        "closed_notice": "Folio ini sudah ditutup saat check-out. Biaya, pembayaran, transfer, split, dan link pembayaran baru tidak bisa ditambahkan; koreksi hanya lewat reversal pada entri di bawah."
+        "closed_notice": "Folio ini sudah ditutup saat check-out. Biaya, pembayaran, transfer, split, dan link pembayaran baru tidak bisa ditambahkan; koreksi hanya lewat reversal pada entri di bawah.",
+        "refund_title": "Kembalikan kredit tamu",
+        "refund_credit": "Kredit",
+        "refund_hint": "Tamu sudah membayar lebih dari tagihannya. Catat uang yang dikembalikan; jumlahnya tidak bisa melebihi kredit. Refund tunai keluar dari laci shift kas Anda.",
+        "refund_method_edc": "EDC / Kartu",
+        "refund_method_transfer": "Transfer bank",
+        "refund_method_cash": "Tunai",
+        "refund_no_shift": "belum ada shift",
+        "refund_note": "Alasan / referensi",
+        "refund_submit": "Catat refund"
     },
     "admin": {
         "title": "Panel Kontrol Platform",

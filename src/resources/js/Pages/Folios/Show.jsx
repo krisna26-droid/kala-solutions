@@ -32,6 +32,21 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
         amount_minor: folio.balance_minor > 0 ? String(folio.balance_minor) : '',
     });
 
+    const creditMinor = Number(folio.credit_minor || 0);
+    const refundForm = useForm({
+        method: 'edc',
+        amount_minor: creditMinor > 0 ? String(creditMinor) : '',
+        note: '',
+    });
+
+    const submitRefund = (e) => {
+        e.preventDefault();
+        refundForm.post(`/folios/${folio.id}/refunds`, {
+            preserveScroll: true,
+            onSuccess: () => refundForm.reset('note'),
+        });
+    };
+
     const fmt = (val) => `${folio.currency_code} ${Number(val || 0).toLocaleString('id-ID')}`;
 
     const submitAddon = (e) => {
@@ -273,6 +288,55 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                     </form>
                     </>)}
                 </div>
+
+                {/* Guest credit: hand it back (also after check-out, e.g. a late online payment) */}
+                {creditMinor > 0 && (
+                    <form onSubmit={submitRefund} className="rounded-lg border border-amber-200 bg-amber-50/60 p-4 space-y-2.5">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <div className="text-xs font-semibold text-zinc-800">{t('folios.refund_title')}</div>
+                            <div className="text-xs font-mono text-amber-800">{t('folios.refund_credit')}: {fmt(creditMinor)}</div>
+                        </div>
+                        <p className="text-[11px] text-zinc-600 leading-relaxed">{t('folios.refund_hint')}</p>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr_2fr_auto]">
+                            <select
+                                value={refundForm.data.method}
+                                onChange={(e) => refundForm.setData('method', e.target.value)}
+                                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs text-zinc-800"
+                            >
+                                <option value="edc">{t('folios.refund_method_edc')}</option>
+                                <option value="transfer">{t('folios.refund_method_transfer')}</option>
+                                <option value="cash" disabled={!hasOpenShift}>
+                                    {t('folios.refund_method_cash')} {!hasOpenShift ? `(${t('folios.refund_no_shift')})` : ''}
+                                </option>
+                            </select>
+                            <input
+                                type="number"
+                                min="1"
+                                max={creditMinor}
+                                value={refundForm.data.amount_minor}
+                                onChange={(e) => refundForm.setData('amount_minor', e.target.value)}
+                                className={`${inputCls} font-mono`}
+                                required
+                            />
+                            <input
+                                type="text"
+                                placeholder={t('folios.refund_note')}
+                                value={refundForm.data.note}
+                                onChange={(e) => refundForm.setData('note', e.target.value)}
+                                className={inputCls}
+                                required
+                                minLength={3}
+                                maxLength={150}
+                            />
+                            <button type="submit" disabled={refundForm.processing} className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
+                                {t('folios.refund_submit')}
+                            </button>
+                        </div>
+                        {(refundForm.errors.amount_minor || refundForm.errors.note) && (
+                            <p className="text-xs text-rose-700">{refundForm.errors.amount_minor || refundForm.errors.note}</p>
+                        )}
+                    </form>
+                )}
 
                 {/* Online Payment Links Table */}
                 {paymentLinks.length > 0 && (
