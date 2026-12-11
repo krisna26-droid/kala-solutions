@@ -158,7 +158,8 @@
         "cancel_link": "Cancel",
         "cancel_link_confirm": "Cancel this link? The guest can no longer pay through it.",
         "cancel_link_yes": "Yes, cancel",
-        "cancel_link_no": "No"
+        "cancel_link_no": "No",
+        "closed_notice": "This folio was closed at check-out. New charges, payments, transfers, splits and payment links are not accepted; corrections go through a reversal on the entries below."
     },
     "admin": {
         "title": "Platform Control Plane",

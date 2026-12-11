@@ -71,7 +71,8 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
         router.post(`/folio-entries/${entryId}/reverse`, { reason }, { preserveScroll: true });
     };
 
-    const otherFolios = siblingFolios.filter((f) => f.id !== folio.id);
+    const canPost = folio.can_post !== false;
+    const otherFolios = siblingFolios.filter((f) => f.id !== folio.id && f.status !== 'closed');
     const isSettled = folio.status === 'settled' || folio.status === 'closed';
     const inputCls =
         'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
@@ -108,13 +109,15 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                         >
                             &larr; {t('folios.back_reservations')}
                         </Link>
-                        <button
-                            onClick={createSplit}
-                            type="button"
-                            className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-                        >
-                            {t('folios.split_folio')}
-                        </button>
+                        {canPost && (
+                            <button
+                                onClick={createSplit}
+                                type="button"
+                                className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                            >
+                                {t('folios.split_folio')}
+                            </button>
+                        )}
                         <a
                             href={`/folios/${folio.id}/invoice`}
                             target="_blank"
@@ -163,6 +166,13 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                         </p>
                     </div>
 
+                    {!canPost && (
+                        <div className="lg:col-span-3 rounded-lg border border-[#E7E5E0] bg-[#FAFAF8] p-4 text-xs text-zinc-600 leading-relaxed">
+                            {t('folios.closed_notice')}
+                        </div>
+                    )}
+
+                    {canPost && (<>
                     <form onSubmit={submitAddon} className="rounded-lg border border-[#E7E5E0] bg-white p-4 flex flex-col justify-between gap-2.5">
                         <div className="text-xs font-semibold text-zinc-800">{t('folios.post_addon')}</div>
                         <div className="space-y-2">
@@ -261,6 +271,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                             Generate Payment Link
                         </button>
                     </form>
+                    </>)}
                 </div>
 
                 {/* Online Payment Links Table */}
@@ -383,7 +394,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                     </td>
                                     <td className="px-4 py-2.5 text-right">
                                         <div className="flex flex-wrap items-center justify-end gap-2">
-                                            {otherFolios.length > 0 && e.amount_minor > 0 && e.entry_type !== 'reversal' && (
+                                            {canPost && otherFolios.length > 0 && e.amount_minor > 0 && e.entry_type !== 'reversal' && (
                                                 <div className="flex items-center gap-1">
                                                     <select
                                                         value={transferTarget[e.id] || ''}
