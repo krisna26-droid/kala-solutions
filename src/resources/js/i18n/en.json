@@ -76,7 +76,10 @@
         "col_dates": "Stay Dates",
         "col_status": "Status",
         "col_balance": "Folio Balance",
-        "col_actions": "Actions"
+        "col_actions": "Actions",
+        "page_of": "Page :page of :pages · :total reservations",
+        "prev_page": "Previous",
+        "next_page": "Next"
     },
     "housekeeping": {
         "title": "Housekeeping",
