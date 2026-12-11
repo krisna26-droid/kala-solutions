@@ -10,6 +10,7 @@ use App\Models\Property;
 use App\Exceptions\BookingConflictException;
 use App\Exceptions\BookingHorizonException;
 use App\Models\Guest;
+use App\Models\Reservation;
 use App\Models\RateRestriction;
 use App\Models\Room;
 use App\Models\RoomType;
@@ -18,6 +19,7 @@ use App\Models\Tenant;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReadCommittedTransaction;
 use App\Services\Booking\ReservationBookingService;
+use App\Services\Operations\FrontDeskService;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
@@ -32,6 +34,129 @@ class ChannelManagerService
         private readonly TenantContext $tenantContext,
         private readonly ChannelAdapterInterface $adapter = new StandardOtaChannelAdapter(),
     ) {}
+
+    /**
+     * The guest cancelled on the channel: cancel the stay here through the same path as a
+     * front-desk cancellation (rooms, nights and inventory released, open payment links closed;
+     * channel bookings carry no property policy, so no fee). Safe to replay. A stay that has
+     * already arrived is never cancelled from outside; staff handle it.
+     *
+     * @return array{status: string, external_booking_id: string, reservation_id: int, confirmation_code: string}
+     */
+    public function cancelReservation(Property $property, ChannelConnection $connection, string $externalBookingId): array
+    {
+        if (! $connection->is_active) {
+            throw new DomainException("Channel connection [{$connection->channel_code}] is inactive.");
+        }
+
+        $tenant = Tenant::query()->findOrFail($property->tenant_id);
+
+        $result = $this->tenantContext->runAs($tenant, function () use ($property, $connection, $externalBookingId): array {
+            $reservation = $this->reservationForChannelBooking($property, $connection, $externalBookingId);
+            if ($reservation === null) {
+                throw new OtaCancellationException("Unknown {$connection->channel_code} booking {$externalBookingId}.", 404);
+            }
+
+            $answer = [
+                'external_booking_id' => $externalBookingId,
+                'reservation_id' => (int) $reservation->id,
+                'confirmation_code' => (string) $reservation->confirmation_code,
+            ];
+
+            $alreadyLogged = ChannelSyncLog::query()
+                ->where('channel_connection_id', $connection->id)
+                ->where('direction', 'cancel_reservation')
+                ->where('external_event_id', $externalBookingId)
+                ->exists();
+            if ($alreadyLogged || $reservation->status === 'cancelled') {
+                $this->logCancellation($property, $connection, $externalBookingId, $reservation, 'duplicate_skipped');
+
+                return ['status' => 'already_cancelled'] + $answer;
+            }
+
+            if ($reservation->status !== 'confirmed') {
+                throw new OtaCancellationException(
+                    "Reservation {$reservation->confirmation_code} is {$reservation->status}; a channel cancellation is only applied before arrival.",
+                    409,
+                );
+            }
+
+            $released = $reservation->reservationRooms()->where('status', 'active')->whereNotNull('room_id')->first();
+            $dates = $this->horizonService->expandNights($reservation->check_in_date, $reservation->check_out_date);
+
+            app(FrontDeskService::class)->cancel(
+                $reservation,
+                null,
+                "Cancelled on {$connection->channel_code} (booking {$externalBookingId})",
+            );
+            $this->logCancellation($property, $connection, $externalBookingId, $reservation, 'success');
+
+            return ['status' => 'cancelled'] + $answer + ['_released' => $released === null ? null : [
+                'room_id' => (int) $released->room_id,
+                'reservation_room_id' => (int) $released->id,
+                'dates' => $dates,
+            ]];
+        });
+
+        $released = $result['_released'] ?? null;
+        unset($result['_released']);
+        if ($released !== null) {
+            // The tape chart frees the room live, as it shows a new channel booking live.
+            event(new TapeChartUpdated(
+                tenantId: $property->tenant_id,
+                propertyId: $property->id,
+                action: 'ota_booking_cancelled',
+                fromRoomId: $released['room_id'],
+                toRoomId: $released['room_id'],
+                reservationRoomId: $released['reservation_room_id'],
+                dates: $released['dates'],
+            ));
+        }
+
+        return $result;
+    }
+
+    private function reservationForChannelBooking(Property $property, ChannelConnection $connection, string $externalBookingId): ?Reservation
+    {
+        $ingest = ChannelSyncLog::query()
+            ->where('channel_connection_id', $connection->id)
+            ->where('direction', 'pull_reservation')
+            ->where('external_event_id', $externalBookingId)
+            ->first();
+        if ($ingest === null) {
+            return null;
+        }
+
+        $reservationId = (int) ($ingest->payload_snapshot['kala_reservation_id'] ?? 0);
+        $query = Reservation::query()->where('property_id', $property->id);
+
+        // Bookings ingested before the link was stored are found by the note written at ingest.
+        return $reservationId > 0
+            ? $query->whereKey($reservationId)->first()
+            : $query->where('source', $connection->channel_code)
+                ->where('notes', "OTA {$connection->channel_code} booking {$externalBookingId}")
+                ->latest('id')
+                ->first();
+    }
+
+    private function logCancellation(Property $property, ChannelConnection $connection, string $externalBookingId, Reservation $reservation, string $status): void
+    {
+        // One row per booking (unique per connection, direction and booking): a replay keeps the first.
+        ChannelSyncLog::query()->firstOrCreate(
+            [
+                'channel_connection_id' => $connection->id,
+                'direction' => 'cancel_reservation',
+                'external_event_id' => $externalBookingId,
+            ],
+            [
+                'tenant_id' => $property->tenant_id,
+                'property_id' => $property->id,
+                'status' => $status,
+                'payload_snapshot' => ['external_booking_id' => $externalBookingId, 'status' => 'cancelled', 'kala_reservation_id' => $reservation->id],
+                'processed_at' => now(),
+            ],
+        );
+    }
 
     /**
      * Compute real-time Availability, Rates, and Restrictions (ARI) per mapped OTA room/rate
@@ -304,7 +429,8 @@ class ChannelManagerService
                     'direction' => 'pull_reservation',
                     'external_event_id' => $externalBookingId,
                     'status' => 'success',
-                    'payload_snapshot' => $otaBooking,
+                    // Keeps the link to the stay, so a later cancellation from the channel finds it.
+                    'payload_snapshot' => $otaBooking + ['kala_reservation_id' => $reservation->id],
                     'processed_at' => now(),
                 ]);
 

@@ -169,7 +169,7 @@ final class FrontDeskService
      */
     public function cancel(
         Reservation $reservation,
-        int $actorId,
+        ?int $actorId,
         string $reason = 'Guest requested cancellation',
         bool $waiveFee = false,
         ?string $waiveReason = null
@@ -196,7 +196,7 @@ final class FrontDeskService
     private function releaseAndTransition(
         Reservation $reservation,
         string $targetStatus,
-        int $actorId,
+        ?int $actorId,
         string $reason,
         bool $waiveFee,
         ?string $waiveReason

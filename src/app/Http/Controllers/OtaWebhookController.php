@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\ChannelConnection;
 use App\Models\Property;
 use App\Services\Channels\ChannelManagerService;
+use App\Services\Channels\OtaCancellationException;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,6 +44,27 @@ class OtaWebhookController extends Controller
         $rawPayload = (string) $request->getContent();
         if (! $this->verifyRequestAuth($request, $rawPayload, $expectedSecret)) {
             return response()->json(['error' => 'Invalid OTA webhook signature.'], 401);
+        }
+
+        // A cancellation carries only the booking it cancels; anything else is a new booking.
+        $event = $request->validate([
+            'external_booking_id' => ['required', 'string', 'max:120'],
+            'status' => ['nullable', 'in:confirmed,cancelled'],
+        ]);
+        if (($event['status'] ?? 'confirmed') === 'cancelled') {
+            try {
+                $result = $channelManager->cancelReservation($property, $connection, $event['external_booking_id']);
+            } catch (OtaCancellationException $e) {
+                return response()->json(['error' => $e->getMessage()], $e->httpStatus);
+            } catch (DomainException $e) {
+                return response()->json(['error' => $e->getMessage()], 422);
+            }
+
+            if ($result['status'] === 'cancelled') {
+                $connection->update(['last_synced_at' => now()]);
+            }
+
+            return response()->json($result, 200);
         }
 
         $validated = $request->validate([
