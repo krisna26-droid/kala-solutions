@@ -62,7 +62,8 @@ export default function AppLayout({ title, children }) {
     const user = auth?.user;
     // Fail-closed: a missing or empty permission list shows only items without a permission.
     const perms = Array.isArray(user?.permissions) ? user.permissions : [];
-    const can = (perm) => !perm || perms.includes(perm);
+    // A list means any one of the permissions is enough.
+    const can = (perm) => !perm || (Array.isArray(perm) ? perm.some((p) => perms.includes(p)) : perms.includes(perm));
 
     const rawGroups = [
         {
@@ -80,7 +81,7 @@ export default function AppLayout({ title, children }) {
         {
             heading: t('nav.group_finance'),
             items: [
-                { href: '/cash-audit', label: t('nav.cash_audit'), icon: 'cash', perm: 'manage_finance' },
+                { href: '/cash-audit', label: t('nav.cash_audit'), icon: 'cash', perm: ['manage_operations', 'manage_finance'] },
                 { href: '/rates', label: t('nav.rates'), icon: 'rates', perm: 'manage_rates' },
                 { href: '/channels', label: t('nav.channels'), icon: 'channels', perm: 'manage_rates' },
                 { href: '/reports/analytics', label: t('nav.analytics'), icon: 'analytics', perm: 'manage_finance' },

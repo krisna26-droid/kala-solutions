@@ -25,7 +25,9 @@ final class EnsureStaffPermission
 
         // Fail-closed: staff must hold a role that grants the permission.
         // A user without any role has no permissions and is denied.
-        if (! $user->can($permission)) {
+        // "a|b" means any one of the listed permissions is enough.
+        $permissions = array_filter(explode('|', $permission));
+        if (! collect($permissions)->contains(fn (string $p): bool => $user->can($p))) {
             abort(403, "You do not have permission ({$permission}) to access this module.");
         }
 

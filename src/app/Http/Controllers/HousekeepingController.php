@@ -52,8 +52,9 @@ class HousekeepingController extends Controller
         ]);
     }
 
-    public function updateStatus(Room $room, Request $request, HousekeepingService $service): RedirectResponse
+    public function updateStatus(int $room, Request $request, HousekeepingService $service): RedirectResponse
     {
+        $room = Room::query()->where('property_id', Property::activeOrFail()->id)->findOrFail($room);
         $data = $request->validate(['status' => ['required', 'in:dirty,clean,inspected']]);
 
         $service->updateRoomStatus($room, $data['status'], (int) $request->user()->id);

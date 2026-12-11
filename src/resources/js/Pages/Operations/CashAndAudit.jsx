@@ -3,7 +3,7 @@ import { useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
-export default function CashAndAudit({ openShift, recentShifts, auditRuns, businessDate }) {
+export default function CashAndAudit({ openShift, recentShifts, auditRuns, businessDate, canRunAudit = true }) {
     const { t } = useI18n();
     // Night Audit cannot be undone, so it takes a second, explicit click that names the date.
     // The date is sent along and checked by the server, so a double submit cannot audit two days.
@@ -100,7 +100,9 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                         )}
                     </div>
 
-                    {/* Night Audit Control */}
+                    {/* Night Audit Control: finance only; front desk uses this page for its cash drawer. */}
+                    {canRunAudit && (
+                        <>
                     <div className="bg-white rounded-lg border border-[#E7E5E0] p-5 flex flex-col justify-between">
                         <div>
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-2">
@@ -152,6 +154,8 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                             )}
                         </div>
                     </div>
+                        </>
+                    )}
                 </div>
 
                 {/* History Tables */}
@@ -199,6 +203,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                         </div>
                     </div>
 
+                    {canRunAudit && (
                     <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
                         <div className="px-4 py-3 border-b border-[#ECEAE4] flex items-center justify-between">
                             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('cash_audit.audit_history')}</h3>
@@ -233,6 +238,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                             </table>
                         </div>
                     </div>
+                    )}
                 </div>
             </div>
         </AppLayout>

@@ -27,22 +27,26 @@ class CashAndAuditController extends Controller
             ->where('status', 'open')
             ->first();
 
+        // Other cashiers' drawers and variances are finance's business; staff see their own.
+        $canSeeAll = $request->user()->can('manage_finance') || (bool) $request->user()->is_platform_admin;
+        $canRunAudit = $canSeeAll;
+
         $recentShifts = CashShift::query()
             ->where('property_id', $property->id)
+            ->when(! $canSeeAll, fn ($q) => $q->where('user_id', $request->user()->id))
             ->latest('id')
             ->limit(10)
             ->get();
 
-        $auditRuns = NightAuditRun::query()
-            ->where('property_id', $property->id)
-            ->latest('id')
-            ->limit(10)
-            ->get();
+        $auditRuns = $canRunAudit
+            ? NightAuditRun::query()->where('property_id', $property->id)->latest('id')->limit(10)->get()
+            : collect();
 
         return Inertia::render('Operations/CashAndAudit', [
             'openShift' => $openShift,
             'recentShifts' => $recentShifts,
             'auditRuns' => $auditRuns,
+            'canRunAudit' => $canRunAudit,
             'businessDate' => $property->current_business_date->toDateString(),
         ]);
     }
@@ -60,8 +64,16 @@ class CashAndAuditController extends Controller
         }
     }
 
-    public function closeShift(CashShift $shift, Request $request, CashShiftService $service): RedirectResponse
+    public function closeShift(int $shift, Request $request, CashShiftService $service): RedirectResponse
     {
+        $shift = CashShift::query()->where('property_id', Property::activeOrFail()->id)->findOrFail($shift);
+        // A cashier closes their own drawer; closing someone else's is a supervisor's (finance) job.
+        abort_unless(
+            (int) $shift->user_id === (int) $request->user()->id || $request->user()->can('manage_finance') || (bool) $request->user()->is_platform_admin,
+            403,
+            'Hanya kasir pemilik shift atau staf keuangan yang dapat menutup shift ini.'
+        );
+
         $data = $request->validate([
             'actual_cash_minor' => ['required', 'integer', 'min:0'],
             'notes' => ['nullable', 'string', 'max:200'],
