@@ -30,23 +30,28 @@ use Inertia\Response;
 
 class RatesAndSettingsController extends Controller
 {
+    private const MEAL_PLANS = ['RO', 'BB', 'HB', 'FB', 'AI'];
+
     public function ratesIndex(): Response
     {
         $property = Property::activeOrFail();
 
         $roomTypes = RoomType::query()
             ->where('property_id', $property->id)
-            ->withCount('rooms')
+            ->withCount(['rooms', 'rooms as active_rooms_count' => fn ($q) => $q->where('is_active', true)])
             ->orderBy('code')
             ->get()
             ->map(fn (RoomType $rt) => [
                 'id' => $rt->id,
                 'code' => $rt->code,
                 'name' => $rt->name,
+                'description' => $rt->description,
                 'max_occupancy' => $rt->max_occupancy,
                 'base_rate_minor' => $rt->base_rate_minor,
                 'currency_code' => $rt->currency_code ?? $property->currency_code,
                 'rooms_count' => $rt->rooms_count,
+                'active_rooms_count' => (int) $rt->active_rooms_count,
+                'is_active' => (bool) $rt->is_active,
             ])->values();
 
         $rooms = Room::query()
@@ -115,21 +120,27 @@ class RatesAndSettingsController extends Controller
     {
         $property = Property::activeOrFail();
 
+        $this->normaliseCode($request);
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:20'],
+            'code' => ['required', 'string', 'max:20', Rule::unique('room_types', 'code')->where('property_id', $property->id)],
             'name' => ['required', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:1000'],
             'max_occupancy' => ['required', 'integer', 'min:1', 'max:20'],
             'base_rate_minor' => ['required', 'integer', 'min:0'],
+        ], [
+            'code.unique' => 'Kode tipe kamar ini sudah dipakai di properti ini.',
         ]);
 
         $roomType = RoomType::create([
             'tenant_id' => $property->tenant_id,
             'property_id' => $property->id,
-            'code' => strtoupper(trim($data['code'])),
+            'code' => $data['code'],
             'name' => trim($data['name']),
+            'description' => $this->cleanText($data['description'] ?? null),
             'max_occupancy' => $data['max_occupancy'],
             'base_rate_minor' => $data['base_rate_minor'],
             'currency_code' => $property->currency_code ?? 'IDR',
+            'is_active' => true,
         ]);
 
         // Bookable immediately: every booking path requires inventory rows for the stay dates.
@@ -138,19 +149,85 @@ class RatesAndSettingsController extends Controller
         return back()->with('success', 'Room type created successfully.');
     }
 
+    /**
+     * Name, capacity, default price and description can change; the code cannot, because OTA
+     * mappings, reports and staff habits refer to it.
+     */
+    public function updateRoomType(Request $request, int $roomType): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = RoomType::query()->where('property_id', $property->id)->findOrFail($roomType);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'max_occupancy' => ['required', 'integer', 'min:1', 'max:20'],
+            'base_rate_minor' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $before = $model->only(['name', 'description', 'max_occupancy', 'base_rate_minor']);
+        $model->update([
+            'name' => trim($data['name']),
+            'description' => $this->cleanText($data['description'] ?? null),
+            'max_occupancy' => (int) $data['max_occupancy'],
+            'base_rate_minor' => (int) $data['base_rate_minor'],
+        ]);
+
+        $this->audit($property, 'room_type.updated', $model, $before, $model->only(array_keys($before)));
+
+        return back()->with('success', "Tipe kamar {$model->code} diperbarui.");
+    }
+
+    /**
+     * A room type stops being sold everywhere once deactivated. Its rooms must be deactivated first,
+     * so nothing that is still in service (or still has bookings) disappears from the sale list.
+     */
+    public function toggleRoomType(int $roomType): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = RoomType::query()->where('property_id', $property->id)->findOrFail($roomType);
+        $deactivating = (bool) $model->is_active;
+
+        if ($deactivating) {
+            $activeRooms = Room::query()
+                ->where('property_id', $property->id)
+                ->where('room_type_id', $model->id)
+                ->where('is_active', true)
+                ->count();
+
+            if ($activeRooms > 0) {
+                return back()->withErrors(['room_type' => "Tipe kamar {$model->code} masih punya {$activeRooms} kamar aktif. Nonaktifkan kamarnya dulu."]);
+            }
+        }
+
+        $model->update(['is_active' => ! $deactivating]);
+        $this->audit($property, $deactivating ? 'room_type.deactivated' : 'room_type.activated', $model, ['is_active' => $deactivating], ['is_active' => ! $deactivating]);
+
+        return back()->with('success', $deactivating
+            ? "Tipe kamar {$model->code} dinonaktifkan dan tidak dijual lagi."
+            : "Tipe kamar {$model->code} aktif kembali.");
+    }
+
     public function storeRoom(Request $request, InventoryHorizonService $horizon): RedirectResponse
     {
         $property = Property::activeOrFail();
 
+        $request->merge(['room_number' => is_string($request->input('room_number')) ? trim($request->input('room_number')) : $request->input('room_number')]);
         $data = $request->validate([
             'room_type_id' => ['required', 'integer'],
-            'room_number' => ['required', 'string', 'max:20'],
+            'room_number' => ['required', 'string', 'max:20', Rule::unique('rooms', 'room_number')->where('property_id', $property->id)],
             'floor' => ['nullable', 'string', 'max:20'],
+        ], [
+            'room_number.unique' => 'Nomor kamar ini sudah ada di properti ini.',
         ]);
 
         $roomType = RoomType::query()
             ->where('property_id', $property->id)
             ->findOrFail($data['room_type_id']);
+
+        if (! $roomType->is_active) {
+            return back()->withErrors(['room_type_id' => "Tipe kamar {$roomType->code} tidak aktif. Aktifkan dulu sebelum menambah kamar."]);
+        }
 
         ReadCommittedTransaction::run(function () use ($property, $roomType, $data, $horizon): void {
             Room::create([
@@ -179,6 +256,10 @@ class RatesAndSettingsController extends Controller
         $roomType = RoomType::query()->where('property_id', $property->id)->findOrFail($model->room_type_id);
         $fromDate = $property->current_business_date;
         $deactivating = (bool) $model->is_active;
+
+        if (! $deactivating && ! $roomType->is_active) {
+            return back()->with('error', "Room {$model->room_number} belongs to inactive room type {$roomType->code}. Activate the room type first.");
+        }
 
         if ($deactivating) {
             $hasFutureBlocks = DB::table('room_nights')
@@ -213,25 +294,32 @@ class RatesAndSettingsController extends Controller
     {
         $property = Property::activeOrFail();
 
+        $this->normaliseCode($request);
         $data = $request->validate([
             'room_type_id' => ['required', 'integer'],
-            'code' => ['required', 'string', 'max:30'],
+            'code' => ['required', 'string', 'max:30', Rule::unique('rate_plans', 'code')->where('property_id', $property->id)],
             'name' => ['required', 'string', 'max:100'],
-            'meal_plan' => ['required', 'in:RO,BB,HB,FB,AI'],
+            'meal_plan' => ['required', 'in:'.implode(',', self::MEAL_PLANS)],
             'base_rate_minor' => ['required', 'integer', 'min:0'],
             'base_occupancy' => ['required', 'integer', 'min:1', 'max:20'],
             'extra_person_rate_minor' => ['required', 'integer', 'min:0'],
+        ], [
+            'code.unique' => 'Kode rate plan ini sudah dipakai di properti ini.',
         ]);
 
         $roomType = RoomType::query()
             ->where('property_id', $property->id)
             ->findOrFail($data['room_type_id']);
 
+        if (! $roomType->is_active) {
+            return back()->withErrors(['room_type_id' => "Tipe kamar {$roomType->code} tidak aktif."]);
+        }
+
         RatePlan::create([
             'tenant_id' => $property->tenant_id,
             'property_id' => $property->id,
             'room_type_id' => $roomType->id,
-            'code' => strtoupper(trim($data['code'])),
+            'code' => $data['code'],
             'name' => trim($data['name']),
             'meal_plan' => $data['meal_plan'],
             'base_rate_minor' => $data['base_rate_minor'],
@@ -241,6 +329,92 @@ class RatesAndSettingsController extends Controller
         ]);
 
         return back()->with('success', 'Rate plan created successfully.');
+    }
+
+    /**
+     * Prices and labels can change; the code and the room type cannot, because reservations,
+     * OTA mappings and restrictions already point at this plan.
+     */
+    public function updateRatePlan(Request $request, int $ratePlan): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = RatePlan::query()->where('property_id', $property->id)->findOrFail($ratePlan);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'meal_plan' => ['required', 'in:'.implode(',', self::MEAL_PLANS)],
+            'base_rate_minor' => ['required', 'integer', 'min:0'],
+            'base_occupancy' => ['required', 'integer', 'min:1', 'max:20'],
+            'extra_person_rate_minor' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $fields = ['name', 'meal_plan', 'base_rate_minor', 'base_occupancy', 'extra_person_rate_minor'];
+        $before = $model->only($fields);
+        $model->update([
+            'name' => trim($data['name']),
+            'meal_plan' => $data['meal_plan'],
+            'base_rate_minor' => (int) $data['base_rate_minor'],
+            'base_occupancy' => (int) $data['base_occupancy'],
+            'extra_person_rate_minor' => (int) $data['extra_person_rate_minor'],
+        ]);
+
+        $this->audit($property, 'rate_plan.updated', $model, $before, $model->only($fields));
+
+        return back()->with('success', "Rate plan {$model->code} diperbarui.");
+    }
+
+    /** An inactive plan is not quoted or sold; existing reservations keep the price they were booked at. */
+    public function toggleRatePlan(int $ratePlan): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = RatePlan::query()->where('property_id', $property->id)->findOrFail($ratePlan);
+        $deactivating = (bool) $model->is_active;
+
+        if (! $deactivating) {
+            $roomType = RoomType::query()->where('property_id', $property->id)->find($model->room_type_id);
+            if ($roomType === null || ! $roomType->is_active) {
+                return back()->withErrors(['rate_plan' => "Tipe kamar rate plan {$model->code} tidak aktif. Aktifkan tipe kamarnya dulu."]);
+            }
+        }
+
+        $model->update(['is_active' => ! $deactivating]);
+        $this->audit($property, $deactivating ? 'rate_plan.deactivated' : 'rate_plan.activated', $model, ['is_active' => $deactivating], ['is_active' => ! $deactivating]);
+
+        return back()->with('success', $deactivating
+            ? "Rate plan {$model->code} dinonaktifkan."
+            : "Rate plan {$model->code} aktif kembali.");
+    }
+
+    /** Codes are compared upper-cased, so "dlx" and "DLX" are the same code. */
+    private function normaliseCode(Request $request): void
+    {
+        $code = $request->input('code');
+        if (is_string($code)) {
+            $request->merge(['code' => strtoupper(trim($code))]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     */
+    private function audit(Property $property, string $action, RoomType|RatePlan $model, array $before, array $after): void
+    {
+        AuditLog::create([
+            'tenant_id' => $property->tenant_id,
+            'actor_id' => auth()->id(),
+            'action' => $action,
+            'auditable_type' => $model::class,
+            'auditable_id' => $model->id,
+            'metadata' => ['code' => $model->code, 'before' => $before, 'after' => $after],
+        ]);
+    }
+
+    private function cleanText(?string $value): ?string
+    {
+        $value = $value === null ? null : trim($value);
+
+        return $value === '' ? null : $value;
     }
 
     public function storeRestriction(Request $request): RedirectResponse

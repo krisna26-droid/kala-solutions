@@ -18,14 +18,21 @@ class RoomType extends Model
         'property_id',
         'code',
         'name',
+        'description',
         'max_occupancy',
         'base_rate_minor',
         'currency_code',
+        'is_active',
     ];
 
     protected $casts = [
         'max_occupancy' => 'integer',
         'base_rate_minor' => 'integer',
+        'is_active' => 'boolean',
+    ];
+
+    protected $attributes = [
+        'is_active' => true,
     ];
 
     public function property(): BelongsTo

@@ -376,6 +376,9 @@ class ReservationController extends Controller
         if ($roomType === null) {
             return back()->withErrors(['rooms' => 'Tipe kamar tidak ditemukan di properti ini.']);
         }
+        if (! $roomType->is_active) {
+            return back()->withErrors(['rooms' => "Tipe kamar {$roomType->name} tidak aktif dan tidak dijual."]);
+        }
 
         $price = isset($data['rate_minor']) ? (int) $data['rate_minor'] : null;
         if ($price !== null && ! $this->canSetRoomRates($request->user())) {
@@ -510,6 +513,7 @@ class ReservationController extends Controller
 
         return RoomType::query()
             ->where('property_id', $property->id)
+            ->where('is_active', true)
             ->orderBy('id')
             ->get()
             ->map(function (RoomType $type) use ($inventory, $freeRooms, $nights): array {
@@ -854,7 +858,7 @@ class ReservationController extends Controller
             ],
             'filters' => ['status' => $status, 'q' => $search],
             'rooms' => $rooms,
-            'roomTypes' => RoomType::query()->where('property_id', $property->id)->orderBy('id')->get(['id', 'name', 'base_rate_minor', 'max_occupancy']),
+            'roomTypes' => RoomType::query()->where('property_id', $property->id)->where('is_active', true)->orderBy('id')->get(['id', 'name', 'base_rate_minor', 'max_occupancy']),
             'sourceOptions' => Reservation::SOURCE_OPTIONS,
             'canSetRoomRate' => $this->canSetRoomRates(request()->user()),
         ]);
@@ -977,6 +981,9 @@ class ReservationController extends Controller
             $type = $types->get((int) $line['room_type_id']);
             if ($type === null) {
                 return $fail('lines', 'Tipe kamar tidak ditemukan di properti ini.');
+            }
+            if (! $type->is_active) {
+                return $fail('lines', "Tipe kamar {$type->name} tidak aktif dan tidak dijual.");
             }
 
             $quantity = (int) $line['quantity'];
