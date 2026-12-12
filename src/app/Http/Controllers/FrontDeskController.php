@@ -393,6 +393,28 @@ class FrontDeskController extends Controller
             'arrived_today' => $model->check_in_date->toDateString() >= $businessDate,
             'folios' => $rows,
             'balance_minor' => (int) $rows->sum('balance_minor'),
+            'card_holds' => $this->cardHolds($model)
+                ->filter(fn (PaymentTransaction $tx): bool => in_array($tx->status, [PaymentTransaction::STATUS_AUTHORIZED, PaymentTransaction::STATUS_PENDING], true))
+                ->map(function (PaymentTransaction $tx) use ($rows): array {
+                    $live = $tx->isLiveAuthorization();
+                    $folioBalance = (int) ($rows->firstWhere('id', $tx->folio_id)['balance_minor'] ?? 0);
+
+                    return [
+                        'id' => $tx->id,
+                        'reference' => $tx->external_reference,
+                        'purpose' => $tx->purpose,
+                        'status' => $tx->status,
+                        'currency' => $tx->currency,
+                        'amount_minor' => (int) $tx->amount_minor,
+                        'authorized_amount_minor' => (int) $tx->authorized_amount_minor,
+                        'authorization_expires_at' => $tx->authorization_expires_at?->toIso8601String(),
+                        'expired' => $tx->status === PaymentTransaction::STATUS_AUTHORIZED && ! $live,
+                        'folio_id' => $tx->folio_id,
+                        'max_capture_minor' => $live ? max(0, min((int) $tx->authorized_amount_minor, $folioBalance)) : 0,
+                        'can_capture' => $live && $folioBalance > 0,
+                        'can_release' => $live,
+                    ];
+                })->values(),
             'cash_shift_open' => CashShift::query()
                 ->where('property_id', $property->id)
                 ->where('user_id', $request->user()->id)
@@ -478,6 +500,82 @@ class FrontDeskController extends Controller
     }
 
     /**
+     * Charges the bill to the card held for this stay. Like any payment at the desk it can never
+     * exceed what the folio still owes, nor what the card authorized; capturing less releases the
+     * rest of the hold back to the guest.
+     */
+    public function captureHoldAtCheckOut(int $reservation, int $transaction, Request $request, CardHoldService $holds): RedirectResponse
+    {
+        [$model, $hold] = $this->departingHold($reservation, $transaction);
+        $data = $request->validate(['amount_minor' => ['required', 'integer', 'min:1', 'max:1000000000000']]);
+        $amount = (int) $data['amount_minor'];
+
+        if ($model->status !== 'checked_in') {
+            return back()->withErrors(['card_hold' => 'Card hold hanya bisa ditagih saat tamu masih in-house.']);
+        }
+        if (! $hold->isLiveAuthorization()) {
+            return back()->withErrors(['card_hold' => "Card hold {$hold->external_reference} tidak lagi terotorisasi atau sudah kedaluwarsa."]);
+        }
+        if ($amount > (int) $hold->authorized_amount_minor) {
+            return back()->withErrors(['amount_minor' => 'Jumlah melebihi dana yang diotorisasi kartu (' . (int) $hold->authorized_amount_minor . ').']);
+        }
+
+        $owed = Folio::query()->whereKey($hold->folio_id)->firstOrFail()->balanceMinor();
+        if ($amount > $owed) {
+            return back()->withErrors(['amount_minor' => "Jumlah melebihi saldo folio ({$owed}). Lepas sisa hold, jangan ditagih."]);
+        }
+
+        try {
+            $holds->capture($hold, $amount, (int) $request->user()->id);
+        } catch (DomainException $e) {
+            return back()->withErrors(['amount_minor' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            Log::warning('Check-out hold capture failed', ['transaction_id' => $hold->id, 'error' => $e->getMessage()]);
+
+            return back()->withErrors(['card_hold' => "Capture {$hold->external_reference} gagal di Xendit; hold tetap terotorisasi. " . $e->getMessage()]);
+        }
+
+        return back()->with('success', "Tagihan {$amount} ditagih ke kartu ({$hold->external_reference}) dan dicatat ke folio.");
+    }
+
+    /** Releases the card held for this stay; the blocked funds go back to the guest. */
+    public function releaseHoldAtCheckOut(int $reservation, int $transaction, Request $request, CardHoldService $holds): RedirectResponse
+    {
+        [$model, $hold] = $this->departingHold($reservation, $transaction);
+
+        if ($model->status !== 'checked_in') {
+            return back()->withErrors(['card_hold' => 'Lepas card hold untuk tamu yang sudah check-out dilakukan staf keuangan dari halaman folio.']);
+        }
+
+        try {
+            $holds->release($hold, (int) $request->user()->id);
+        } catch (DomainException $e) {
+            return back()->withErrors(['card_hold' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            Log::warning('Check-out hold release failed', ['transaction_id' => $hold->id, 'error' => $e->getMessage()]);
+
+            return back()->withErrors(['card_hold' => "Release {$hold->external_reference} gagal di Xendit; hold masih aktif. " . $e->getMessage()]);
+        }
+
+        return back()->with('success', "Card hold {$hold->external_reference} dilepas; dana dikembalikan ke kartu tamu.");
+    }
+
+    /**
+     * The reservation in the active property and one of its own card holds.
+     *
+     * @return array{0: Reservation, 1: PaymentTransaction}
+     */
+    private function departingHold(int $reservation, int $transaction): array
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+        $hold = $this->cardHolds($model)->firstWhere('id', $transaction);
+        abort_if($hold === null, 404);
+
+        return [$model, $hold];
+    }
+
+    /**
      * Checks the guest out. Before the booked departure date it must be confirmed as an early
      * departure: the unused nights are released first. Every folio must be settled.
      */
@@ -498,6 +596,12 @@ class FrontDeskController extends Controller
         $businessDate = CarbonImmutable::parse($property->current_business_date)->startOfDay();
         $bookedOut = $model->check_out_date->toDateString();
         $early = $bookedOut > $businessDate->toDateString();
+
+        // Checked again inside the check-out itself; here so an early departure is not shortened first.
+        $liveHold = $this->cardHolds($model)->first(fn (PaymentTransaction $tx): bool => $tx->isLiveAuthorization());
+        if ($liveHold !== null) {
+            return back()->withErrors(['status' => "Masih ada card hold terotorisasi ({$liveHold->external_reference}). Tagih tagihan ke kartu itu atau lepas hold-nya dulu, lalu check-out."]);
+        }
 
         if ($early) {
             if (! ($data['early_departure'] ?? false)) {

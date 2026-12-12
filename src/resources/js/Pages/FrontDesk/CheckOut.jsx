@@ -43,7 +43,77 @@ function PaymentForm({ reservationId, folio, cashShiftOpen, currency, t }) {
     );
 }
 
-export default function CheckOut({ business_date, reservation, guest, early_departure, arrived_today, folios, balance_minor, cash_shift_open }) {
+/** One card held for this stay: charge the bill to it (up to what the folio owes) or release it. */
+function HeldCard({ reservationId, hold, currency, t }) {
+    const capture = useForm({ amount_minor: hold.max_capture_minor });
+    const release = useForm({});
+    const base = `/reservations/${reservationId}/check-out/card-holds/${hold.id}`;
+    const money = (minor) => formatMoney(minor, hold.currency || currency);
+
+    const doRelease = () => {
+        if (!window.confirm(t('check_out.hold_release_confirm').replace(':amount', money(hold.authorized_amount_minor)))) return;
+        release.post(`${base}/release`, { preserveScroll: true });
+    };
+
+    if (hold.status === 'pending') {
+        return (
+            <li className="text-xs">
+                <span className="font-mono text-[11px] text-zinc-500">{hold.reference}</span>
+                <p className="mt-0.5 text-[11px] text-amber-700">{t('check_out.hold_pending').replace(':amount', money(hold.amount_minor))}</p>
+            </li>
+        );
+    }
+
+    if (hold.expired) {
+        return (
+            <li className="text-xs">
+                <span className="font-mono text-[11px] text-zinc-500">{hold.reference}</span>
+                <p className="mt-0.5 text-[11px] text-zinc-500">{t('check_out.hold_expired')}</p>
+            </li>
+        );
+    }
+
+    return (
+        <li className="text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2 py-0.5 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-800 text-[11px] font-medium">{t('check_out.hold_authorized')}</span>
+                <span className="font-mono text-zinc-900">{money(hold.authorized_amount_minor)}</span>
+                <span className="font-mono text-[11px] text-zinc-500">{hold.reference}</span>
+                {hold.authorization_expires_at && (
+                    <span className="text-[11px] text-zinc-500">{t('check_out.hold_valid_until').replace(':date', hold.authorization_expires_at.slice(0, 10))}</span>
+                )}
+            </div>
+            <div className="mt-2 flex flex-wrap items-end gap-2">
+                {hold.can_capture && (
+                    <form
+                        onSubmit={(e) => { e.preventDefault(); capture.post(`${base}/capture`, { preserveScroll: true }); }}
+                        className="flex flex-wrap items-end gap-2"
+                    >
+                        <div className="w-44">
+                            <label htmlFor={`hold_${hold.id}`} className={labelCls}>{t('check_out.hold_capture_amount')} ({currency})</label>
+                            <input id={`hold_${hold.id}`} type="number" min="1" max={hold.max_capture_minor} value={capture.data.amount_minor}
+                                onChange={(e) => capture.setData('amount_minor', e.target.value)} className={`${inputCls} font-mono`} required />
+                        </div>
+                        <button type="submit" disabled={capture.processing || release.processing}
+                            className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50">
+                            {t('check_out.hold_capture')}
+                        </button>
+                    </form>
+                )}
+                <button type="button" onClick={doRelease} disabled={capture.processing || release.processing}
+                    className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-[11px] font-medium disabled:opacity-50">
+                    {t('check_out.hold_release')}
+                </button>
+            </div>
+            <p className="mt-1 text-[11px] text-zinc-500">{hold.can_capture ? t('check_out.hold_capture_hint') : t('check_out.hold_nothing_owed')}</p>
+            {(capture.errors.amount_minor || capture.errors.card_hold || release.errors.card_hold) && (
+                <p className="mt-1 text-[11px] text-rose-600" role="alert">{capture.errors.amount_minor || capture.errors.card_hold || release.errors.card_hold}</p>
+            )}
+        </li>
+    );
+}
+
+export default function CheckOut({ business_date, reservation, guest, early_departure, arrived_today, folios, balance_minor, cash_shift_open, card_holds = [] }) {
     const { t } = useI18n();
     const currency = reservation.currency_code || 'IDR';
     const lateFee = useForm({ amount_minor: '' });
@@ -52,7 +122,8 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
     const [processing, setProcessing] = useState(false);
 
     const settled = balance_minor === 0;
-    const canCheckOut = settled && (!early_departure || (confirmEarly && !arrived_today));
+    const cardStillHeld = card_holds.some((hold) => hold.can_release);
+    const canCheckOut = settled && !cardStillHeld && (!early_departure || (confirmEarly && !arrived_today));
 
     const checkOut = () => {
         setProcessing(true);
@@ -87,6 +158,17 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
                             ? t('check_out.arrived_today')
                             : t('check_out.early_notice').replace(':date', reservation.check_out_date)}
                     </div>
+                )}
+
+                {card_holds.length > 0 && (
+                    <section className={card}>
+                        <h2 className={title}>{t('check_out.held_cards')}</h2>
+                        <ul className="space-y-4">
+                            {card_holds.map((hold) => (
+                                <HeldCard key={hold.id} reservationId={reservation.id} hold={hold} currency={currency} t={t} />
+                            ))}
+                        </ul>
+                    </section>
                 )}
 
                 <section className={card}>
@@ -144,6 +226,7 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
                         <div className={settled ? 'text-emerald-700' : 'text-rose-700'}>
                             {settled ? t('check_out.all_settled') : t('check_out.outstanding').replace(':amount', formatMoney(balance_minor, currency))}
                         </div>
+                        {cardStillHeld && <div className="text-rose-700">{t('check_out.hold_blocks')}</div>}
                         {early_departure && !arrived_today && (
                             <label className="flex items-center gap-2">
                                 <input type="checkbox" checked={confirmEarly} onChange={(e) => setConfirmEarly(e.target.checked)} />

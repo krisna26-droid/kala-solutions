@@ -111,6 +111,14 @@ class PaymentTransaction extends Model
         return $this->capture_method === 'manual';
     }
 
+    /** A card hold whose funds are still blocked on the guest's card and can still be captured. */
+    public function isLiveAuthorization(): bool
+    {
+        return $this->isManualCapture()
+            && $this->status === self::STATUS_AUTHORIZED
+            && ($this->authorization_expires_at === null || $this->authorization_expires_at->isFuture());
+    }
+
     /** Amount actually collected from the guest (captured hold or paid invoice). */
     public function collectedAmountMinor(): int
     {

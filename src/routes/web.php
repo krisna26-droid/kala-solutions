@@ -90,6 +90,10 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/reservations/{reservation}/check-out', [FrontDeskController::class, 'checkOut'])->whereNumber('reservation')->name('reservations.check-out');
         Route::post('/reservations/{reservation}/check-out/payments', [FrontDeskController::class, 'takePayment'])->whereNumber('reservation')->name('reservations.check-out.payments');
         Route::post('/reservations/{reservation}/check-out/late-fee', [FrontDeskController::class, 'lateCheckOutFee'])->whereNumber('reservation')->name('reservations.check-out.late-fee');
+        Route::post('/reservations/{reservation}/check-out/card-holds/{transaction}/capture', [FrontDeskController::class, 'captureHoldAtCheckOut'])
+            ->whereNumber(['reservation', 'transaction'])->name('reservations.check-out.card-holds.capture');
+        Route::post('/reservations/{reservation}/check-out/card-holds/{transaction}/release', [FrontDeskController::class, 'releaseHoldAtCheckOut'])
+            ->whereNumber(['reservation', 'transaction'])->name('reservations.check-out.card-holds.release');
         Route::get('/reservations/{reservation}/folios/{folio}/receipt', [FrontDeskController::class, 'receipt'])
             ->whereNumber(['reservation', 'folio'])
             ->name('reservations.folios.receipt');
