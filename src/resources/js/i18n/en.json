@@ -581,6 +581,18 @@
         "arrived_today": "The guest arrived today. To leave today, change the dates or cancel from the reservation page.",
         "email_receipt": "Email the receipt to :email",
         "no_email": "The guest has no email; the receipt can be printed.",
-        "confirm": "Confirm Check-Out"
+        "confirm": "Confirm Check-Out",
+        "held_cards": "Held cards",
+        "hold_authorized": "Authorized",
+        "hold_valid_until": "valid until :date",
+        "hold_capture_amount": "Amount to charge",
+        "hold_capture": "Charge to card",
+        "hold_capture_hint": "Up to the folio balance. Whatever is not charged goes back to the guest's card automatically.",
+        "hold_nothing_owed": "The folio is settled: release the hold so the guest's funds are not left blocked.",
+        "hold_release": "Release hold",
+        "hold_release_confirm": "Release the :amount card hold? The funds go back to the guest's card and can no longer be charged.",
+        "hold_pending": "The :amount card hold link has not been used by the guest. It expires on its own; if the guest still authorizes it after check-out, finance releases it from the folio page.",
+        "hold_expired": "The card authorization has expired and no longer blocks funds; it does not hold up check-out.",
+        "hold_blocks": "Charge or release the card hold above before checking out."
     }
 }

@@ -7,6 +7,7 @@ namespace App\Services\Operations;
 use App\Models\AuditLog;
 use App\Models\Folio;
 use App\Models\HousekeepingTask;
+use App\Models\PaymentTransaction;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\Room;
@@ -97,6 +98,20 @@ final class FrontDeskService
             // Every folio of the stay must be settled: the master and, for groups billed per room, each room folio.
             $this->folioService->getOrCreatePrimaryFolio($locked);
             $folios = Folio::query()->where('reservation_id', $locked->id)->orderBy('id')->lockForUpdate()->get();
+
+            // A card still held for this stay must be charged or released before the folio closes,
+            // or the guest's money stays blocked and a later capture lands on a closed folio.
+            $liveHolds = PaymentTransaction::query()
+                ->whereIn('folio_id', $folios->pluck('id'))
+                ->where('capture_method', 'manual')
+                ->where('status', PaymentTransaction::STATUS_AUTHORIZED)
+                ->get()
+                ->filter(fn (PaymentTransaction $tx): bool => $tx->isLiveAuthorization());
+            if ($liveHolds->isNotEmpty()) {
+                $references = $liveHolds->pluck('external_reference')->implode(', ');
+                throw new \RuntimeException("Masih ada card hold terotorisasi ({$references}). Tagih tagihan ke kartu itu atau lepas hold-nya dulu, lalu check-out.");
+            }
+
             $unsettled = $folios->filter(fn (Folio $f): bool => $f->balanceMinor() !== 0);
 
             if ($unsettled->isNotEmpty()) {

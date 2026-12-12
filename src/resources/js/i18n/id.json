@@ -581,6 +581,18 @@
         "arrived_today": "Tamu baru tiba hari ini. Untuk pulang hari ini, ubah tanggal atau batalkan reservasi dari halaman reservasi.",
         "email_receipt": "Kirim kuitansi ke :email",
         "no_email": "Tamu tidak punya email; kuitansi bisa dicetak.",
-        "confirm": "Konfirmasi Check-Out"
+        "confirm": "Konfirmasi Check-Out",
+        "held_cards": "Kartu yang ditahan",
+        "hold_authorized": "Terotorisasi",
+        "hold_valid_until": "berlaku sampai :date",
+        "hold_capture_amount": "Jumlah ditagih",
+        "hold_capture": "Tagih ke kartu",
+        "hold_capture_hint": "Maksimal sebesar saldo folio. Sisa dana yang tidak ditagih otomatis dikembalikan ke kartu tamu.",
+        "hold_nothing_owed": "Folio sudah lunas: lepas hold agar dana tamu tidak tertahan.",
+        "hold_release": "Lepas hold",
+        "hold_release_confirm": "Lepas card hold :amount? Dana dikembalikan ke kartu tamu dan tidak bisa ditagih lagi.",
+        "hold_pending": "Link card hold :amount belum dipakai tamu. Link akan kedaluwarsa sendiri; bila tamu masih mengotorisasinya setelah check-out, staf keuangan melepasnya dari halaman folio.",
+        "hold_expired": "Otorisasi kartu sudah kedaluwarsa dan tidak lagi menahan dana; tidak menghalangi check-out.",
+        "hold_blocks": "Tagih atau lepas card hold di atas sebelum check-out."
     }
 }
