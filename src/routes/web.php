@@ -22,6 +22,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OperationsHubController;
 use App\Http\Controllers\OtaWebhookController;
 use App\Http\Controllers\PaymentWebhookController;
+use App\Http\Controllers\RateCalendarController;
 use App\Http\Controllers\RatesAndSettingsController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\TapeChartController;
@@ -171,6 +172,8 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/rates/plans/{ratePlan}', [RatesAndSettingsController::class, 'updateRatePlan'])->whereNumber('ratePlan')->name('rates.plans.update');
         Route::post('/rates/plans/{ratePlan}/toggle', [RatesAndSettingsController::class, 'toggleRatePlan'])->whereNumber('ratePlan')->name('rates.plans.toggle');
         Route::post('/rates/restrictions', [RatesAndSettingsController::class, 'storeRestriction'])->name('rates.restrictions.store');
+        Route::get('/rates/calendar', [RateCalendarController::class, 'index'])->name('rates.calendar');
+        Route::post('/rates/calendar/bulk', [RateCalendarController::class, 'bulk'])->name('rates.calendar.bulk');
 
         Route::get('/channels', [ChannelManagerController::class, 'index'])->name('channels.index');
         Route::post('/channels', [ChannelManagerController::class, 'storeConnection'])->name('channels.store');
