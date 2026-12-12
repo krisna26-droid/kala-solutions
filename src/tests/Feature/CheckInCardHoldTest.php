@@ -220,6 +220,21 @@ class CheckInCardHoldTest extends TestCase
         $this->assertCount(2, $this->holdsOf($reservation));
     }
 
+    public function test_an_expired_authorization_does_not_block_a_new_hold(): void
+    {
+        $reservation = $this->arrival();
+        $this->requestHold($reservation)->assertSessionHasNoErrors();
+        $hold = $this->holdsOf($reservation)->first();
+        $this->asTenant(fn () => app(CardHoldService::class)->markAuthorized($hold, 'py-' . Str::random(10), 'pr-' . Str::random(10), 500_000));
+
+        // Xendit's expiry webhook never arrived: the row still says authorized, but the card is free again.
+        $hold->refresh()->forceFill(['authorization_expires_at' => now()->subHour()])->save();
+
+        $this->wizard($reservation)->assertInertia(fn (AssertableInertia $page) => $page->where('payment.can_request_hold', true));
+        $this->requestHold($reservation)->assertSessionHasNoErrors();
+        $this->assertCount(2, $this->holdsOf($reservation));
+    }
+
     public function test_invalid_amounts_and_closed_stays_are_refused(): void
     {
         $reservation = $this->arrival();
