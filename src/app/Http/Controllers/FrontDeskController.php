@@ -10,6 +10,7 @@ use App\Models\CashShift;
 use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Guest;
+use App\Models\PaymentTransaction;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\ReservationRoom;
@@ -21,6 +22,7 @@ use App\Services\Booking\ReservationBookingService;
 use App\Services\Finance\FolioService;
 use App\Support\FolioInvoiceData;
 use App\Services\Operations\FrontDeskService;
+use App\Services\Payments\CardHoldService;
 use App\Services\Payments\PaymentLinkCanceller;
 use App\Services\Operations\TapeChartService;
 use Carbon\CarbonImmutable;
@@ -35,8 +37,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The front desk's day (C2.1): arrivals, departures and in-house guests for the business date.
- * Read-only: it never creates folios or changes data.
+ * The front desk's day (C2.1): arrivals, departures and in-house guests for the business date,
+ * plus the check-in (C2.2, with an incidentals card hold) and check-out (C2.3) flows.
  */
 class FrontDeskController extends Controller
 {
@@ -132,6 +134,7 @@ class FrontDeskController extends Controller
         $rooms = $model->reservationRooms->where('status', 'active')->values();
         $balances = $this->balances(collect([$model]));
         $guest = $model->primaryGuest;
+        $holds = $this->cardHolds($model);
 
         return Inertia::render('FrontDesk/CheckIn', [
             'business_date' => CarbonImmutable::parse($property->current_business_date)->toDateString(),
@@ -166,8 +169,90 @@ class FrontDeskController extends Controller
                 'balance_minor' => $balances[$model->id] ?? 0,
                 'deposit_required_minor' => is_array($model->policy_snapshot) ? $policies->depositDueFor($model) : null,
                 'folio_ids' => Folio::query()->where('reservation_id', $model->id)->orderBy('id')->pluck('id'),
+                'card_holds' => $holds->map(fn (PaymentTransaction $tx): array => [
+                    'id' => $tx->id,
+                    'reference' => $tx->external_reference,
+                    'purpose' => $tx->purpose,
+                    'status' => $tx->status,
+                    'amount_minor' => (int) $tx->amount_minor,
+                    'authorized_amount_minor' => (int) $tx->authorized_amount_minor,
+                    'currency' => $tx->currency,
+                    // The link is only worth handing to the guest while it can still be used.
+                    'checkout_url' => self::isOpenHoldLink($tx) ? $tx->checkout_url : null,
+                    'link_expires_at' => self::isOpenHoldLink($tx) ? $tx->expires_at?->toIso8601String() : null,
+                    'authorization_expires_at' => $tx->authorization_expires_at?->toIso8601String(),
+                ])->values(),
+                'can_request_hold' => $holds->first(fn (PaymentTransaction $tx): bool => self::blocksNewHold($tx)) === null,
             ],
         ]);
+    }
+
+    /**
+     * Asks the guest's card to be authorized for incidentals while they check in. The hold lands on
+     * the reservation's main folio; only one hold may be open at a time so a double click or a
+     * second clerk does not send the guest two links. Capture and release stay with finance.
+     */
+    public function requestCheckInHold(int $reservation, Request $request, FolioService $folios, CardHoldService $holds): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->with('primaryGuest')->findOrFail($reservation);
+
+        $data = $request->validate([
+            'amount_minor' => ['required', 'integer', 'min:1', 'max:1000000000000'],
+        ]);
+
+        if (! in_array($model->status, ['confirmed', 'checked_in'], true)) {
+            return back()->withErrors(['card_hold' => "Card hold hanya untuk reservasi terkonfirmasi atau tamu in-house (status: {$model->status})."]);
+        }
+
+        if ($this->cardHolds($model)->contains(fn (PaymentTransaction $tx): bool => self::blocksNewHold($tx))) {
+            return back()->withErrors(['card_hold' => 'Reservasi ini sudah punya card hold yang masih terbuka. Tunggu tamu mengotorisasi kartunya atau sampai link kedaluwarsa.']);
+        }
+
+        $guest = $model->primaryGuest;
+
+        try {
+            $hold = $holds->requestHold(
+                $folios->getOrCreatePrimaryFolio($model),
+                (int) $data['amount_minor'],
+                'incidentals',
+                array_filter([
+                    'name' => trim(($guest?->first_name ?? '') . ' ' . ($guest?->last_name ?? '')),
+                    'email' => $guest?->email,
+                ]),
+                (int) $request->user()->id,
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Check-in card hold failed', ['reservation_id' => $model->id, 'error' => $e->getMessage()]);
+
+            return back()->withErrors(['card_hold' => 'Card hold tidak bisa dibuat: ' . $e->getMessage()]);
+        }
+
+        return back()->with('success', "Card hold {$hold->external_reference} dibuat. Minta tamu membuka link dan mengotorisasi kartunya.");
+    }
+
+    /** @return Collection<int, PaymentTransaction> */
+    private function cardHolds(Reservation $reservation): Collection
+    {
+        $folioIds = Folio::query()->where('reservation_id', $reservation->id)->pluck('id');
+
+        return PaymentTransaction::query()
+            ->whereIn('folio_id', $folioIds)
+            ->where('capture_method', 'manual')
+            ->orderBy('id')
+            ->get();
+    }
+
+    private static function isOpenHoldLink(PaymentTransaction $tx): bool
+    {
+        return $tx->status === PaymentTransaction::STATUS_PENDING
+            && ($tx->expires_at === null || $tx->expires_at->isFuture());
+    }
+
+    /** An unused link that can still be opened, or a card that is authorized and not yet settled. */
+    private static function blocksNewHold(PaymentTransaction $tx): bool
+    {
+        return self::isOpenHoldLink($tx) || $tx->status === PaymentTransaction::STATUS_AUTHORIZED;
     }
 
     /**

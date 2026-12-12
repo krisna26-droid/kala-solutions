@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link, useForm } from '@inertiajs/react';
+import React, { useState } from 'react';
+import { Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
@@ -18,6 +18,108 @@ function StepBadge({ n, done }) {
 
 function FieldError({ message }) {
     return message ? <p className="mt-1 text-[11px] text-rose-600" role="alert">{message}</p> : null;
+}
+
+const HOLD_STATUS_STYLE = {
+    pending: 'bg-amber-50 text-amber-800 border-amber-200',
+    authorized: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    captured: 'bg-sky-50 text-sky-800 border-sky-200',
+};
+
+/**
+ * Incidentals card hold (C2.4). Lives inside step 3 but posts on its own, so it never submits or
+ * resets the check-in form; nothing here is required to check the guest in.
+ */
+function CardHoldPanel({ reservation, payment, currency, t }) {
+    const nightly = reservation.nights > 0 ? payment.estimated_total_minor / reservation.nights : payment.estimated_total_minor;
+    const suggested = Math.max(100000, Math.round(nightly / 1000) * 1000);
+    const holdForm = useForm({ amount_minor: suggested });
+    const [copied, setCopied] = useState(null);
+    const holds = payment.card_holds || [];
+
+    const request = () => {
+        if (holdForm.processing) return;
+        holdForm.post(`/reservations/${reservation.id}/check-in/card-hold`, { preserveScroll: true });
+    };
+
+    const copy = async (hold) => {
+        try {
+            await navigator.clipboard.writeText(hold.checkout_url);
+            setCopied(hold.id);
+        } catch {
+            setCopied(null);
+        }
+    };
+
+    const statusLabel = (hold) => {
+        const key = `check_in.hold_status_${hold.status}`;
+        const label = t(key);
+        return label === key ? hold.status : label;
+    };
+
+    return (
+        <div className="mt-4 border-t border-[#F1EFEA] pt-4">
+            <h3 className="text-[11px] font-semibold text-zinc-700">{t('check_in.hold_title')}</h3>
+            <p className="mt-0.5 text-[11px] text-zinc-500">{t('check_in.hold_hint')}</p>
+
+            {holds.length > 0 && (
+                <ul className="mt-3 space-y-2">
+                    {holds.map((hold) => (
+                        <li key={hold.id} className="rounded-md border border-[#E7E5E0] p-3 text-xs">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${HOLD_STATUS_STYLE[hold.status] || 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
+                                    {statusLabel(hold)}
+                                </span>
+                                <span className="font-mono text-zinc-900">{formatMoney(hold.status === 'pending' ? hold.amount_minor : hold.authorized_amount_minor || hold.amount_minor, hold.currency || currency)}</span>
+                                <span className="font-mono text-[11px] text-zinc-500">{hold.reference}</span>
+                                {hold.status === 'authorized' && hold.authorization_expires_at && (
+                                    <span className="text-[11px] text-zinc-500">
+                                        {t('check_in.hold_valid_until').replace(':date', hold.authorization_expires_at.slice(0, 10))}
+                                    </span>
+                                )}
+                            </div>
+                            {hold.checkout_url && (
+                                <div className="mt-2 space-y-1.5">
+                                    <p className="text-[11px] text-zinc-600">{t('check_in.hold_link_hint')}</p>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        <input readOnly value={hold.checkout_url} onFocus={(e) => e.target.select()} aria-label={t('check_in.hold_link')}
+                                            className={`${inputCls} flex-1 min-w-[12rem] font-mono text-[11px]`} />
+                                        <button type="button" onClick={() => copy(hold)} className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-[11px]">
+                                            {copied === hold.id ? t('check_in.hold_copied') : t('check_in.hold_copy')}
+                                        </button>
+                                        <a href={hold.checkout_url} target="_blank" rel="noopener noreferrer" className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-[11px]">
+                                            {t('check_in.hold_open')}
+                                        </a>
+                                        <button type="button" onClick={() => router.reload({ only: ['payment'], preserveScroll: true })}
+                                            className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-[11px]">
+                                            {t('check_in.hold_refresh')}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {payment.can_request_hold && (
+                <div className="mt-3 flex flex-wrap items-end gap-2">
+                    <div>
+                        <label htmlFor="ci_hold_amount" className={labelCls}>{t('check_in.hold_amount')} ({currency})</label>
+                        <input id="ci_hold_amount" type="number" min={1} step={1000} value={holdForm.data.amount_minor}
+                            onChange={(e) => holdForm.setData('amount_minor', e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); request(); } }}
+                            className={`${inputCls} w-40 font-mono`} />
+                    </div>
+                    <button type="button" onClick={request} disabled={holdForm.processing || !(Number(holdForm.data.amount_minor) > 0)}
+                        className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium disabled:opacity-50">
+                        {t('check_in.hold_request')}
+                    </button>
+                </div>
+            )}
+            <FieldError message={holdForm.errors.card_hold || holdForm.errors.amount_minor} />
+        </div>
+    );
 }
 
 export default function CheckIn({ business_date, reservation, guest, id_required, doc_types, rooms, payment }) {
@@ -164,6 +266,7 @@ export default function CheckIn({ business_date, reservation, guest, id_required
                             ))}
                         </div>
                     )}
+                    <CardHoldPanel reservation={reservation} payment={payment} currency={currency} t={t} />
                 </section>
 
                 <FieldError message={form.errors.status} />
