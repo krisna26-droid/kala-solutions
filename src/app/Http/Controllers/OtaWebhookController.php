@@ -7,7 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\ChannelConnection;
 use App\Models\Property;
 use App\Services\Channels\ChannelManagerService;
-use App\Services\Channels\OtaCancellationException;
+use App\Services\Channels\OtaEventRejectedException;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,12 +49,12 @@ class OtaWebhookController extends Controller
         // A cancellation carries only the booking it cancels; anything else is a new booking.
         $event = $request->validate([
             'external_booking_id' => ['required', 'string', 'max:120'],
-            'status' => ['nullable', 'in:confirmed,cancelled'],
+            'status' => ['nullable', 'in:confirmed,modified,cancelled'],
         ]);
         if (($event['status'] ?? 'confirmed') === 'cancelled') {
             try {
                 $result = $channelManager->cancelReservation($property, $connection, $event['external_booking_id']);
-            } catch (OtaCancellationException $e) {
+            } catch (OtaEventRejectedException $e) {
                 return response()->json(['error' => $e->getMessage()], $e->httpStatus);
             } catch (DomainException $e) {
                 return response()->json(['error' => $e->getMessage()], 422);
@@ -84,6 +84,22 @@ class OtaWebhookController extends Controller
             'guest.phone' => ['nullable', 'string', 'max:40'],
             'guest.nationality_code' => ['nullable', 'string', 'max:3'],
         ]);
+
+        if (($event['status'] ?? 'confirmed') === 'modified') {
+            try {
+                $result = $channelManager->modifyReservation($property, $connection, $validated);
+            } catch (OtaEventRejectedException $e) {
+                return response()->json(['error' => $e->getMessage()], $e->httpStatus);
+            } catch (DomainException $e) {
+                return response()->json(['error' => $e->getMessage()], 422);
+            }
+
+            if ($result['status'] === 'modified') {
+                $connection->update(['last_synced_at' => now()]);
+            }
+
+            return response()->json($result, 200);
+        }
 
         try {
             $result = $channelManager->ingestReservation($property, $connection, $validated);
