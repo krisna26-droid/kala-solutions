@@ -249,10 +249,13 @@ class FrontDeskController extends Controller
             && ($tx->expires_at === null || $tx->expires_at->isFuture());
     }
 
-    /** An unused link that can still be opened, or a card that is authorized and not yet settled. */
+    /**
+     * An unused link that can still be opened, or a card that is still held. An authorization past
+     * its expiry no longer holds anything, even when Xendit's expiry webhook has not arrived yet.
+     */
     private static function blocksNewHold(PaymentTransaction $tx): bool
     {
-        return self::isOpenHoldLink($tx) || $tx->status === PaymentTransaction::STATUS_AUTHORIZED;
+        return self::isOpenHoldLink($tx) || $tx->isLiveAuthorization();
     }
 
     /**

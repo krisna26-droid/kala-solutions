@@ -165,7 +165,7 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
                         <h2 className={title}>{t('check_out.held_cards')}</h2>
                         <ul className="space-y-4">
                             {card_holds.map((hold) => (
-                                <HeldCard key={hold.id} reservationId={reservation.id} hold={hold} currency={currency} t={t} />
+                                <HeldCard key={`${hold.id}-${hold.status}-${hold.max_capture_minor}`} reservationId={reservation.id} hold={hold} currency={currency} t={t} />
                             ))}
                         </ul>
                     </section>
@@ -194,7 +194,7 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
                                     </div>
                                 </div>
                                 {folio.balance_minor > 0 && (
-                                    <PaymentForm reservationId={reservation.id} folio={folio} cashShiftOpen={cash_shift_open} currency={currency} t={t} />
+                                    <PaymentForm key={`${folio.id}-${folio.balance_minor}`} reservationId={reservation.id} folio={folio} cashShiftOpen={cash_shift_open} currency={currency} t={t} />
                                 )}
                                 {folio.balance_minor < 0 && <p className="mt-1 text-[11px] text-amber-700">{t('check_out.credit_balance')}</p>}
                             </li>

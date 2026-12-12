@@ -508,7 +508,12 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('rates.create_plan')}</h2>
                             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                                 <Field label={t('rates.col_type')} error={rpForm.errors.room_type_id}>
-                                    <select required value={rpForm.data.room_type_id} onChange={(e) => rpForm.setData({ ...rpForm.data, room_type_id: e.target.value, parent_rate_plan_id: '' })} className={inputCls}>
+                                    <select required value={rpForm.data.room_type_id} onChange={(e) => rpForm.setData({
+                                        ...rpForm.data,
+                                        room_type_id: e.target.value,
+                                        parent_rate_plan_id: '',
+                                        pricing_mode: parentsFor(e.target.value).length > 0 ? rpForm.data.pricing_mode : 'fixed',
+                                    })} className={inputCls}>
                                         <option value="">{t('rates.select_type')}</option>
                                         {activeTypes.map((rt) => (
                                             <option key={rt.id} value={rt.id}>{rt.code} - {rt.name}</option>
