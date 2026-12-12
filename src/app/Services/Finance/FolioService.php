@@ -6,6 +6,7 @@ namespace App\Services\Finance;
 
 use App\Models\AuditLog;
 use App\Models\CashShift;
+use App\Models\CatalogItem;
 use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Reservation;
@@ -268,11 +269,15 @@ final class FolioService
         int $amountMinor,
         string $businessDate,
         bool $applyTaxes = true,
-        ?int $userId = null
+        ?int $userId = null,
+        ?CatalogItem $item = null,
+        ?int $quantity = null
     ): array {
         if ($amountMinor <= 0) {
             throw new \InvalidArgumentException('Add-on charge amount must be positive.');
         }
+        // A catalog sale records what was sold and how many on the charge line itself.
+        $sold = $item === null ? [] : ['catalog_item_id' => $item->id, 'quantity' => $quantity];
         ClosedFolioException::unlessOpen($folio);
 
         $entries = [];
@@ -296,7 +301,7 @@ final class FolioService
                 'amount_minor' => $calc['net_minor'],
                 'currency_code' => $folio->currency_code,
                 'posted_by_user_id' => $userId,
-            ]);
+            ] + $sold);
 
             foreach ($calc['lines'] as $line) {
                 if ($line['amount_minor'] === 0) {
@@ -325,7 +330,7 @@ final class FolioService
                 'amount_minor' => $amountMinor,
                 'currency_code' => $folio->currency_code,
                 'posted_by_user_id' => $userId,
-            ]);
+            ] + $sold);
         }
 
         if ($folio->status === 'settled' && $folio->balanceMinor() > 0) {

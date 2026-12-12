@@ -65,7 +65,66 @@ function OnlinePaymentActions({ tx, folioId, t }) {
     );
 }
 
-export default function Show({ folio, siblingFolios = [], entries = [], hasOpenShift, paymentLinks = [], can_request_hold: canRequestHold = false }) {
+/** C4.1: sells a catalog item; the server takes price and tax treatment from the catalog. */
+function ItemSaleForm({ folio, items, t }) {
+    const form = useForm({ catalog_item_id: items[0]?.id ?? '', quantity: 1 });
+    const item = items.find((i) => String(i.id) === String(form.data.catalog_item_id));
+    const quantity = Number(form.data.quantity) || 0;
+    const total = item ? item.price_minor * quantity : 0;
+    const money = (minor) => `${folio.currency_code} ${Number(minor || 0).toLocaleString('id-ID')}`;
+    const categories = [...new Set(items.map((i) => i.category))];
+
+    const submit = (e) => {
+        e.preventDefault();
+        form.post(`/folios/${folio.id}/items`, { preserveScroll: true, onSuccess: () => form.setData('quantity', 1) });
+    };
+
+    return (
+        <form onSubmit={submit} className="rounded-lg border border-[#E7E5E0] bg-white p-4 flex flex-col justify-between gap-2.5">
+            <div className="text-xs font-semibold text-zinc-800">{t('folios.sell_item')}</div>
+            {items.length === 0 ? (
+                <p className="text-[11px] text-zinc-500 leading-relaxed">
+                    {t('folios.no_catalog')} <a href="/items" className="underline">{t('folios.open_catalog')}</a>
+                </p>
+            ) : (
+                <>
+                    <div className="space-y-2">
+                        <select
+                            value={form.data.catalog_item_id}
+                            onChange={(e) => form.setData('catalog_item_id', e.target.value)}
+                            className="w-full rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs text-zinc-800"
+                            aria-label={t('folios.sell_item')}
+                        >
+                            {categories.map((category) => (
+                                <optgroup key={category} label={t(`items.categories.${category}`)}>
+                                    {items.filter((i) => i.category === category).map((i) => (
+                                        <option key={i.id} value={i.id}>{i.name} · {money(i.price_minor)}</option>
+                                    ))}
+                                </optgroup>
+                            ))}
+                        </select>
+                        <div className="flex items-center gap-2">
+                            <label htmlFor="sell_qty" className="text-[11px] text-zinc-600">{t('folios.quantity')}</label>
+                            <input id="sell_qty" type="number" min="1" max="999" required value={form.data.quantity}
+                                onChange={(e) => form.setData('quantity', e.target.value)}
+                                className="w-20 rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs font-mono" />
+                            <span className="ml-auto font-mono text-xs text-zinc-900">{money(total)}</span>
+                        </div>
+                        <p className="text-[11px] text-zinc-500">{item?.apply_taxes ? t('folios.item_plus_tax') : t('folios.item_no_tax')}</p>
+                        {(form.errors.catalog_item_id || form.errors.quantity) && (
+                            <p className="text-[11px] text-rose-600" role="alert">{form.errors.catalog_item_id || form.errors.quantity}</p>
+                        )}
+                    </div>
+                    <button type="submit" disabled={form.processing || !item || quantity < 1} className="w-full rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
+                        {t('folios.sell_submit')}
+                    </button>
+                </>
+            )}
+        </form>
+    );
+}
+
+export default function Show({ folio, siblingFolios = [], entries = [], hasOpenShift, paymentLinks = [], catalogItems = [], can_request_hold: canRequestHold = false }) {
     const { errors = {} } = usePage().props;
     // Cancelling a link cannot be undone, so it takes a second click (no browser dialog).
     const [cancellingLink, setCancellingLink] = useState(null);
@@ -259,6 +318,8 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                     )}
 
                     {canPost && (<>
+                    <ItemSaleForm folio={folio} items={catalogItems} t={t} />
+
                     <form onSubmit={submitAddon} className="rounded-lg border border-[#E7E5E0] bg-white p-4 flex flex-col justify-between gap-2.5">
                         <div className="text-xs font-semibold text-zinc-800">{t('folios.post_addon')}</div>
                         <div className="space-y-2">

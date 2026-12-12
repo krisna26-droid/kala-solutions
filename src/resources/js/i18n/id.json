@@ -15,6 +15,7 @@
         "housekeeping": "Housekeeping",
         "cash_audit": "Shift Kasir & Audit",
         "rates": "Tarif & Inventori",
+        "items": "Katalog Item",
         "channels": "Channel Manager",
         "analytics": "Analitik & Laporan",
         "settings": "Pengaturan Properti",
@@ -235,6 +236,33 @@
         "apply": "Terapkan",
         "confirm": "Ubah :plans rate plan untuk :nights malam? Booking engine langsung memakai perubahan ini; untuk OTA, kirim ARI dari halaman Channel Manager."
     },
+    "items": {
+        "title": "Katalog Item",
+        "add": "Tambah item",
+        "hint": "Barang dan layanan yang dijual properti dengan harga tetap: minibar, makanan & minuman, laundry, transportasi, spa, aktivitas. Harga diambil dari katalog saat dijual ke folio.",
+        "code_ph": "Kode (mis. BINTANG)",
+        "name_ph": "Nama (mis. Bintang 330ml)",
+        "name": "Nama",
+        "category": "Kategori",
+        "price": "Harga",
+        "tax": "Pajak",
+        "apply_taxes": "Kena pajak & service",
+        "taxed": "Kena pajak",
+        "untaxed": "Tanpa pajak",
+        "create": "Simpan item",
+        "empty": "Katalog masih kosong.",
+        "edit_hint": "Harga baru berlaku untuk penjualan berikutnya; baris folio yang sudah ada tidak berubah. Kode tidak bisa diubah.",
+        "deactivate_confirm": "Hentikan penjualan item ini? Item tidak bisa dipilih lagi di folio; riwayat penjualan tetap ada.",
+        "categories": {
+            "food_beverage": "Makanan & minuman",
+            "minibar": "Minibar",
+            "laundry": "Laundry",
+            "transport": "Transportasi",
+            "spa": "Spa",
+            "activity": "Aktivitas",
+            "other": "Lainnya"
+        }
+    },
     "channels": {
         "title": "Channel Manager (Sinkronisasi ARI OTA)",
         "connected": "Kanal OTA Terhubung",
@@ -305,7 +333,14 @@
         "hold_release_confirm": "Lepas hold ini? Dana kembali ke kartu tamu.",
         "hold_back": "Batal",
         "online_refund": "Refund",
-        "refund_reason": "Alasan refund"
+        "refund_reason": "Alasan refund",
+        "sell_item": "Jual item katalog",
+        "no_catalog": "Katalog item masih kosong.",
+        "open_catalog": "Buka katalog",
+        "quantity": "Jumlah",
+        "item_plus_tax": "Harga katalog, ditambah pajak & service.",
+        "item_no_tax": "Harga katalog, tanpa pajak.",
+        "sell_submit": "Tambahkan ke folio"
     },
     "admin": {
         "title": "Panel Kontrol Platform",

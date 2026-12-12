@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\CashShift;
+use App\Models\CatalogItem;
 use App\Models\Folio;
 use App\Support\FolioInvoiceData;
 use App\Models\FolioEntry;
@@ -71,6 +72,22 @@ class FolioController extends Controller
                 'reason' => $e->reason,
             ]),
             'hasOpenShift' => $openShift !== null,
+            // What can be sold from the catalog onto this folio (C4.1).
+            'catalogItems' => CatalogItem::query()
+                ->where('property_id', $folio->property_id)
+                ->where('is_active', true)
+                ->orderBy('category')
+                ->orderBy('name')
+                ->get(['id', 'code', 'name', 'category', 'price_minor', 'apply_taxes'])
+                ->map(fn (CatalogItem $item): array => [
+                    'id' => $item->id,
+                    'code' => $item->code,
+                    'name' => $item->name,
+                    'category' => $item->category,
+                    'price_minor' => (int) $item->price_minor,
+                    'apply_taxes' => (bool) $item->apply_taxes,
+                ])
+                ->values(),
             // A card hold can be asked for while the folio still takes postings.
             'can_request_hold' => $folio->status !== 'closed',
             'paymentLinks' => PaymentTransaction::query()->with('refunds')->where('folio_id', $folio->id)->latest('id')->get()->map(fn (PaymentTransaction $tx): array => [
@@ -175,6 +192,48 @@ class FolioController extends Controller
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    /**
+     * Sells a catalog item onto the folio. Price and tax treatment come from the catalog, never
+     * from the request; the line records the item and the quantity.
+     */
+    public function postItem(int $folio, Request $request, FolioService $folioService): RedirectResponse
+    {
+        $folio = $this->activeFolio($folio);
+        $data = $request->validate([
+            'catalog_item_id' => ['required', 'integer'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:999'],
+        ]);
+
+        $item = CatalogItem::query()
+            ->where('property_id', $folio->property_id)
+            ->where('is_active', true)
+            ->find((int) $data['catalog_item_id']);
+        if ($item === null) {
+            return back()->withErrors(['catalog_item_id' => 'Item tidak ada di katalog properti ini atau sedang tidak dijual.']);
+        }
+
+        $quantity = (int) $data['quantity'];
+        $description = $quantity > 1 ? "{$item->name} × {$quantity}" : $item->name;
+        $property = Property::query()->findOrFail($folio->property_id);
+
+        try {
+            $folioService->postAddonCharge(
+                $folio,
+                $description,
+                (int) $item->price_minor * $quantity,
+                $property->current_business_date->toDateString(),
+                (bool) $item->apply_taxes,
+                (int) $request->user()->id,
+                $item,
+                $quantity,
+            );
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "{$description} ditambahkan ke folio.");
     }
 
     public function split(int $folio, FolioService $folioService): RedirectResponse
