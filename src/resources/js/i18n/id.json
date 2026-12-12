@@ -680,6 +680,11 @@
         "hold_release_confirm": "Lepas card hold :amount? Dana dikembalikan ke kartu tamu dan tidak bisa ditagih lagi.",
         "hold_pending": "Link card hold :amount belum dipakai tamu. Link akan kedaluwarsa sendiri; bila tamu masih mengotorisasinya setelah check-out, staf keuangan melepasnya dari halaman folio.",
         "hold_expired": "Otorisasi kartu sudah kedaluwarsa dan tidak lagi menahan dana; tidak menghalangi check-out.",
-        "hold_blocks": "Tagih atau lepas card hold di atas sebelum check-out."
+        "hold_blocks": "Tagih atau lepas card hold di atas sebelum check-out.",
+        "extras": "Minibar & tambahan",
+        "extras_item": "Item",
+        "extras_folio": "Ke folio",
+        "extras_add": "Tambahkan",
+        "extras_empty": "Belum ada item di katalog (atau tidak ada folio terbuka). Minta manajer mengisi Katalog Item."
     }
 }

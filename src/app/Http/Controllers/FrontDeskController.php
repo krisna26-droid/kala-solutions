@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Mail\FolioReceiptMail;
 use App\Models\AuditLog;
 use App\Models\CashShift;
+use App\Models\CatalogItem;
 use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Guest;
@@ -423,7 +424,70 @@ class FrontDeskController extends Controller
                 ->where('user_id', $request->user()->id)
                 ->where('status', 'open')
                 ->exists(),
+            // Minibar and other extras front desk may sell at the catalog price (C4.1).
+            'catalog_items' => CatalogItem::query()
+                ->where('property_id', $property->id)
+                ->where('is_active', true)
+                ->orderBy('category')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (CatalogItem $item): array => [
+                    'id' => $item->id,
+                    'code' => $item->code,
+                    'name' => $item->name,
+                    'category' => $item->category,
+                    'price_minor' => (int) $item->price_minor,
+                    'apply_taxes' => (bool) $item->apply_taxes,
+                ])
+                ->values(),
         ]);
+    }
+
+    /**
+     * Sells a catalog item (minibar, laundry, ...) onto an open folio of this in-house stay. Front
+     * desk only chooses the item and the quantity: the price and taxes come from the catalog.
+     */
+    public function sellItemAtCheckOut(int $reservation, Request $request, FolioService $folioService): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
+
+        $data = $request->validate([
+            'folio_id' => ['required', 'integer'],
+            'catalog_item_id' => ['required', 'integer'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:999'],
+        ]);
+
+        if ($model->status !== 'checked_in') {
+            return back()->withErrors(['status' => 'Item hanya bisa dijual ke tamu in-house.']);
+        }
+
+        $folio = Folio::query()->where('reservation_id', $model->id)->find((int) $data['folio_id']);
+        if ($folio === null || $folio->status === 'closed') {
+            return back()->withErrors(['folio_id' => 'Folio tidak ditemukan pada menginap ini atau sudah ditutup.']);
+        }
+
+        $item = CatalogItem::query()
+            ->where('property_id', $property->id)
+            ->where('is_active', true)
+            ->find((int) $data['catalog_item_id']);
+        if ($item === null) {
+            return back()->withErrors(['catalog_item_id' => 'Item tidak ada di katalog properti ini atau sedang tidak dijual.']);
+        }
+
+        try {
+            $line = $folioService->sellCatalogItem(
+                $folio,
+                $item,
+                (int) $data['quantity'],
+                CarbonImmutable::parse($property->current_business_date)->toDateString(),
+                (int) $request->user()->id,
+            )[0];
+        } catch (\Throwable $e) {
+            return back()->withErrors(['folio_id' => $e->getMessage()]);
+        }
+
+        return back()->with('success', "{$line->description} ditambahkan ke folio {$folio->folio_number}.");
     }
 
     /** Takes a cash or EDC payment on one of this stay's folios, never more than its balance. */

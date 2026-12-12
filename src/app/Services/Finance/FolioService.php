@@ -342,6 +342,31 @@ final class FolioService
     }
 
     /**
+     * Sells a catalog item (C4.1): the catalog's price times the quantity, taxed as the item says,
+     * recorded with the item and the quantity. Callers check the item is active and belongs to the
+     * folio's property.
+     *
+     * @return list<FolioEntry>
+     */
+    public function sellCatalogItem(Folio $folio, CatalogItem $item, int $quantity, string $businessDate, ?int $userId = null): array
+    {
+        if ($quantity < 1) {
+            throw new \InvalidArgumentException('Quantity must be at least 1.');
+        }
+
+        return $this->postAddonCharge(
+            $folio,
+            $quantity > 1 ? "{$item->name} × {$quantity}" : $item->name,
+            (int) $item->price_minor * $quantity,
+            $businessDate,
+            (bool) $item->apply_taxes,
+            $userId,
+            $item,
+            $quantity,
+        );
+    }
+
+    /**
      * Post a cancellation or no-show fee. Untaxed room revenue, posted at most once per reservation and type.
      */
     public function postPenaltyFee(

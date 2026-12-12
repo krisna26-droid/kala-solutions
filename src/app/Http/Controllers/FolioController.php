@@ -214,26 +214,21 @@ class FolioController extends Controller
             return back()->withErrors(['catalog_item_id' => 'Item tidak ada di katalog properti ini atau sedang tidak dijual.']);
         }
 
-        $quantity = (int) $data['quantity'];
-        $description = $quantity > 1 ? "{$item->name} × {$quantity}" : $item->name;
         $property = Property::query()->findOrFail($folio->property_id);
 
         try {
-            $folioService->postAddonCharge(
+            $line = $folioService->sellCatalogItem(
                 $folio,
-                $description,
-                (int) $item->price_minor * $quantity,
-                $property->current_business_date->toDateString(),
-                (bool) $item->apply_taxes,
-                (int) $request->user()->id,
                 $item,
-                $quantity,
-            );
+                (int) $data['quantity'],
+                $property->current_business_date->toDateString(),
+                (int) $request->user()->id,
+            )[0];
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "{$description} ditambahkan ke folio.");
+        return back()->with('success', "{$line->description} ditambahkan ke folio.");
     }
 
     public function split(int $folio, FolioService $folioService): RedirectResponse
