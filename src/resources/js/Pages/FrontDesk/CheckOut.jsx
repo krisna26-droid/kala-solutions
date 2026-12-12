@@ -113,7 +113,67 @@ function HeldCard({ reservationId, hold, currency, t }) {
     );
 }
 
-export default function CheckOut({ business_date, reservation, guest, early_departure, arrived_today, folios, balance_minor, cash_shift_open, card_holds = [] }) {
+/** Minibar and other extras at the catalog price (C4.1): front desk picks item and quantity only. */
+function ExtrasForm({ reservationId, folios, items, currency, t }) {
+    const openFolios = folios.filter((f) => f.status !== 'closed');
+    const form = useForm({ folio_id: openFolios[0]?.id ?? '', catalog_item_id: items[0]?.id ?? '', quantity: 1 });
+    const item = items.find((i) => String(i.id) === String(form.data.catalog_item_id));
+    const quantity = Number(form.data.quantity) || 0;
+    const categories = [...new Set(items.map((i) => i.category))];
+
+    if (items.length === 0 || openFolios.length === 0) {
+        return <p className="text-[11px] text-zinc-500">{t('check_out.extras_empty')}</p>;
+    }
+
+    const submit = (e) => {
+        e.preventDefault();
+        form.post(`/reservations/${reservationId}/check-out/items`, { preserveScroll: true, onSuccess: () => form.setData('quantity', 1) });
+    };
+    const error = form.errors.catalog_item_id || form.errors.quantity || form.errors.folio_id || form.errors.status;
+
+    return (
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
+            <div className="min-w-[14rem] flex-1">
+                <label htmlFor="extra_item" className={labelCls}>{t('check_out.extras_item')}</label>
+                <select id="extra_item" value={form.data.catalog_item_id} onChange={(e) => form.setData('catalog_item_id', e.target.value)} className={inputCls}>
+                    {categories.map((category) => (
+                        <optgroup key={category} label={t(`items.categories.${category}`)}>
+                            {items.filter((i) => i.category === category).map((i) => (
+                                <option key={i.id} value={i.id}>{i.name} · {formatMoney(i.price_minor, currency)}</option>
+                            ))}
+                        </optgroup>
+                    ))}
+                </select>
+            </div>
+            <div className="w-20">
+                <label htmlFor="extra_qty" className={labelCls}>{t('folios.quantity')}</label>
+                <input id="extra_qty" type="number" min="1" max="999" required value={form.data.quantity}
+                    onChange={(e) => form.setData('quantity', e.target.value)} className={`${inputCls} font-mono`} />
+            </div>
+            {openFolios.length > 1 && (
+                <div className="w-40">
+                    <label htmlFor="extra_folio" className={labelCls}>{t('check_out.extras_folio')}</label>
+                    <select id="extra_folio" value={form.data.folio_id} onChange={(e) => form.setData('folio_id', e.target.value)} className={inputCls}>
+                        {openFolios.map((f) => (
+                            <option key={f.id} value={f.id}>
+                                {f.room_number ? t('reservation_detail.room_folio').replace(':room', f.room_number) : t('reservation_detail.master_folio')}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
+            <span className="pb-1.5 font-mono text-xs text-zinc-900">{formatMoney(item ? item.price_minor * quantity : 0, currency)}</span>
+            <button type="submit" disabled={form.processing || !item || quantity < 1}
+                className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50">
+                {t('check_out.extras_add')}
+            </button>
+            <p className="w-full text-[11px] text-zinc-500">{item?.apply_taxes ? t('folios.item_plus_tax') : t('folios.item_no_tax')}</p>
+            {error && <p className="w-full text-[11px] text-rose-600" role="alert">{error}</p>}
+        </form>
+    );
+}
+
+export default function CheckOut({ business_date, reservation, guest, early_departure, arrived_today, folios, balance_minor, cash_shift_open, card_holds = [], catalog_items = [] }) {
     const { t } = useI18n();
     const currency = reservation.currency_code || 'IDR';
     const lateFee = useForm({ amount_minor: '' });
@@ -170,6 +230,11 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
                         </ul>
                     </section>
                 )}
+
+                <section className={card}>
+                    <h2 className={title}>{t('check_out.extras')}</h2>
+                    <ExtrasForm reservationId={reservation.id} folios={folios} items={catalog_items} currency={currency} t={t} />
+                </section>
 
                 <section className={card}>
                     <h2 className={title}>{t('reservation_detail.folios')}</h2>
