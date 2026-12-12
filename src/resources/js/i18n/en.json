@@ -168,7 +168,22 @@
         "refund_method_cash": "Cash",
         "refund_no_shift": "no shift open",
         "refund_note": "Reason / reference",
-        "refund_submit": "Record refund"
+        "refund_submit": "Record refund",
+        "hold_title": "Card hold (card authorization)",
+        "hold_hint": "The guest authorizes this amount on their card through a Xendit link; the funds are held, not charged. Capture part or all of it at check-out, or release it if unused. Authorizations last 7 days and are never captured automatically.",
+        "hold_purpose_deposit": "Deposit",
+        "hold_purpose_guarantee": "Booking guarantee",
+        "hold_request": "Request card hold",
+        "hold_badge": "Card hold",
+        "hold_captured": "Captured",
+        "hold_expires": "Valid until",
+        "hold_expires_soon": "Expires soon",
+        "hold_capture": "Capture",
+        "hold_release": "Release hold",
+        "hold_release_confirm": "Release this hold? The funds go back to the guest's card.",
+        "hold_back": "Cancel",
+        "online_refund": "Refund",
+        "refund_reason": "Refund reason"
     },
     "admin": {
         "title": "Platform Control Plane",

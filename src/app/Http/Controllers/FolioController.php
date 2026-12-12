@@ -71,7 +71,9 @@ class FolioController extends Controller
                 'reason' => $e->reason,
             ]),
             'hasOpenShift' => $openShift !== null,
-            'paymentLinks' => PaymentTransaction::query()->where('folio_id', $folio->id)->latest('id')->get()->map(fn (PaymentTransaction $tx): array => [
+            // A card hold can be asked for while the folio still takes postings.
+            'can_request_hold' => $folio->status !== 'closed',
+            'paymentLinks' => PaymentTransaction::query()->with('refunds')->where('folio_id', $folio->id)->latest('id')->get()->map(fn (PaymentTransaction $tx): array => [
                 'id' => $tx->id,
                 'provider' => $tx->provider,
                 'external_reference' => $tx->external_reference,
@@ -80,7 +82,7 @@ class FolioController extends Controller
                 'status' => $tx->status,
                 'checkout_url' => $tx->checkout_url,
                 'can_cancel' => PaymentLinkCanceller::isOpenLink($tx),
-            ])->values(),
+            ] + $this->holdAndRefundState($tx))->values(),
         ]);
     }
 
@@ -281,6 +283,35 @@ class FolioController extends Controller
             'skipped' => back()->withErrors(['payment_link' => "Link {$tx->external_reference} sudah tidak pending lagi. Muat ulang halaman."]),
             default => back()->withErrors(['payment_link' => "Link {$tx->external_reference} belum bisa dibatalkan di gateway dan masih aktif. Coba lagi, atau batalkan dari dashboard gateway."]),
         };
+    }
+
+    /**
+     * What the folio page needs to offer capture, release and refund, and to warn about a hold
+     * about to expire (holds are never captured automatically).
+     *
+     * @return array<string, mixed>
+     */
+    private function holdAndRefundState(PaymentTransaction $tx): array
+    {
+        $authorized = $tx->status === PaymentTransaction::STATUS_AUTHORIZED;
+        $expiresAt = $tx->authorization_expires_at;
+        $expired = $expiresAt !== null && $expiresAt->isPast();
+        $reserved = (int) $tx->refunds->whereIn('status', ['pending', 'succeeded'])->sum('amount_minor');
+        $refundable = in_array($tx->status, [PaymentTransaction::STATUS_PAID, PaymentTransaction::STATUS_CAPTURED, PaymentTransaction::STATUS_PARTIALLY_REFUNDED], true)
+            ? max(0, $tx->collectedAmountMinor() - $reserved)
+            : 0;
+
+        return [
+            'is_hold' => $tx->isManualCapture(),
+            'purpose' => $tx->purpose,
+            'authorized_amount_minor' => (int) $tx->authorized_amount_minor,
+            'captured_amount_minor' => (int) $tx->captured_amount_minor,
+            'authorization_expires_at' => $expiresAt?->toIso8601String(),
+            'expires_soon' => $authorized && ! $expired && $expiresAt !== null && $expiresAt->lte(now()->addDay()),
+            'can_capture' => $tx->isManualCapture() && $authorized && ! $expired,
+            'can_release' => $tx->isManualCapture() && $authorized,
+            'refundable_minor' => $refundable,
+        ];
     }
 
     /**
