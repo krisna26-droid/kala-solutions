@@ -3,6 +3,7 @@
 namespace App\Services\Channels;
 
 use App\Events\TapeChartUpdated;
+use App\Models\AuditLog;
 use App\Models\ChannelConnection;
 use App\Models\ChannelRoomMapping;
 use App\Models\ChannelSyncLog;
@@ -54,7 +55,7 @@ class ChannelManagerService
         $result = $this->tenantContext->runAs($tenant, function () use ($property, $connection, $externalBookingId): array {
             $reservation = $this->reservationForChannelBooking($property, $connection, $externalBookingId);
             if ($reservation === null) {
-                throw new OtaCancellationException("Unknown {$connection->channel_code} booking {$externalBookingId}.", 404);
+                throw new OtaEventRejectedException("Unknown {$connection->channel_code} booking {$externalBookingId}.", 404);
             }
 
             $answer = [
@@ -75,7 +76,7 @@ class ChannelManagerService
             }
 
             if ($reservation->status !== 'confirmed') {
-                throw new OtaCancellationException(
+                throw new OtaEventRejectedException(
                     "Reservation {$reservation->confirmation_code} is {$reservation->status}; a channel cancellation is only applied before arrival.",
                     409,
                 );
@@ -114,6 +115,179 @@ class ChannelManagerService
         }
 
         return $result;
+    }
+
+    /**
+     * The guest changed their booking on the channel: move the stay to the channel's dates (only
+     * when every new night is free; otherwise nothing changes), take the corrected guest details
+     * and the channel's total. A change of room type is refused for staff to handle. Each distinct
+     * change is applied once; a replay is acknowledged as already applied.
+     *
+     * @param  array<string, mixed>  $otaBooking  the full booking as the channel now has it
+     * @return array{status: string, external_booking_id: string, reservation_id: int, confirmation_code: string}
+     */
+    public function modifyReservation(Property $property, ChannelConnection $connection, array $otaBooking): array
+    {
+        if (! $connection->is_active) {
+            throw new DomainException("Channel connection [{$connection->channel_code}] is inactive.");
+        }
+
+        $externalBookingId = (string) ($otaBooking['external_booking_id'] ?? '');
+        $tenant = Tenant::query()->findOrFail($property->tenant_id);
+
+        $result = $this->tenantContext->runAs($tenant, function () use ($property, $connection, $otaBooking, $externalBookingId): array {
+            $reservation = $this->reservationForChannelBooking($property, $connection, $externalBookingId);
+            if ($reservation === null) {
+                throw new OtaEventRejectedException("Unknown {$connection->channel_code} booking {$externalBookingId}.", 404);
+            }
+
+            $answer = [
+                'external_booking_id' => $externalBookingId,
+                'reservation_id' => (int) $reservation->id,
+                'confirmation_code' => (string) $reservation->confirmation_code,
+            ];
+
+            // One log row per distinct version of the booking: the same change sent twice is applied once.
+            $eventKey = hash('sha256', $externalBookingId . '|' . json_encode($this->normalised($otaBooking)));
+            $alreadyApplied = ChannelSyncLog::query()
+                ->where('channel_connection_id', $connection->id)
+                ->where('direction', 'modify_reservation')
+                ->where('external_event_id', $eventKey)
+                ->exists();
+            if ($alreadyApplied) {
+                return ['status' => 'already_applied'] + $answer;
+            }
+
+            if ($reservation->status !== 'confirmed') {
+                throw new OtaEventRejectedException(
+                    "Reservation {$reservation->confirmation_code} is {$reservation->status}; a channel change is only applied to a confirmed stay before arrival.",
+                    409,
+                );
+            }
+
+            $roomType = $this->mappedRoomType($property, $connection, $otaBooking);
+            $stays = $reservation->reservationRooms()->where('status', 'active')->get();
+            if ($stays->isEmpty() || $stays->contains(fn ($stay): bool => (int) $stay->room_type_id !== (int) $roomType->id)) {
+                throw new OtaEventRejectedException(
+                    "The channel moved {$reservation->confirmation_code} to another room type; staff need to move the room from the reservation page.",
+                    409,
+                );
+            }
+
+            $checkIn = CarbonImmutable::parse((string) $otaBooking['check_in'])->startOfDay();
+            $checkOut = CarbonImmutable::parse((string) $otaBooking['check_out'])->startOfDay();
+            $from = ['check_in' => $reservation->check_in_date->toDateString(), 'check_out' => $reservation->check_out_date->toDateString()];
+            $datesChanged = $from['check_in'] !== $checkIn->toDateString() || $from['check_out'] !== $checkOut->toDateString();
+
+            if ($datesChanged) {
+                $this->ensureInventoryHorizon($property, $roomType, $checkIn, $this->horizonService->expandNights($checkIn, $checkOut));
+                try {
+                    $this->bookingService->changeDates($reservation, $checkIn, $checkOut);
+                } catch (BookingConflictException|BookingHorizonException $e) {
+                    throw new OtaEventRejectedException("Cannot move {$reservation->confirmation_code} to the channel's new dates: {$e->getMessage()}", 409);
+                }
+            }
+
+            $guestData = array_filter((array) ($otaBooking['guest'] ?? []), fn ($value): bool => $value !== null && $value !== '');
+            $guest = Guest::query()->find($reservation->primary_guest_id);
+            if ($guest !== null) {
+                $guest->fill(array_intersect_key($guestData, array_flip(['first_name', 'last_name', 'email', 'phone'])))->save();
+            }
+
+            $reservation->refresh();
+            $otaCurrency = strtoupper((string) ($otaBooking['currency'] ?? $property->currency_code));
+            if ($otaCurrency === strtoupper((string) $property->currency_code) && isset($otaBooking['total_minor'])) {
+                $reservation->forceFill(['estimated_total_minor' => (int) $otaBooking['total_minor']])->save();
+            }
+
+            ChannelSyncLog::query()->create([
+                'tenant_id' => $property->tenant_id,
+                'property_id' => $property->id,
+                'channel_connection_id' => $connection->id,
+                'direction' => 'modify_reservation',
+                'external_event_id' => $eventKey,
+                'status' => 'success',
+                'payload_snapshot' => $otaBooking + ['kala_reservation_id' => $reservation->id],
+                'processed_at' => now(),
+            ]);
+            AuditLog::create([
+                'tenant_id' => $reservation->tenant_id,
+                'actor_id' => null,
+                'action' => 'reservation.modified_by_channel',
+                'auditable_type' => Reservation::class,
+                'auditable_id' => $reservation->id,
+                'metadata' => [
+                    'channel' => $connection->channel_code,
+                    'external_booking_id' => $externalBookingId,
+                    'dates' => ['from' => $from, 'to' => ['check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString()]],
+                    'estimated_total_minor' => (int) $reservation->estimated_total_minor,
+                ],
+            ]);
+
+            $room = $datesChanged ? $reservation->reservationRooms()->where('status', 'active')->whereNotNull('room_id')->first() : null;
+
+            return ['status' => 'modified'] + $answer + ['_moved' => $room === null ? null : [
+                'room_id' => (int) $room->room_id,
+                'reservation_room_id' => (int) $room->id,
+                'dates' => $this->horizonService->expandNights($checkIn, $checkOut),
+            ]];
+        });
+
+        $moved = $result['_moved'] ?? null;
+        unset($result['_moved']);
+        if ($moved !== null) {
+            event(new TapeChartUpdated(
+                tenantId: $property->tenant_id,
+                propertyId: $property->id,
+                action: 'ota_booking_modified',
+                fromRoomId: $moved['room_id'],
+                toRoomId: $moved['room_id'],
+                reservationRoomId: $moved['reservation_room_id'],
+                dates: $moved['dates'],
+            ));
+        }
+
+        return $result;
+    }
+
+    /** @param  array<string, mixed>  $otaBooking */
+    private function mappedRoomType(Property $property, ChannelConnection $connection, array $otaBooking): RoomType
+    {
+        $mapping = ChannelRoomMapping::query()
+            ->where('property_id', $property->id)
+            ->where('channel_connection_id', $connection->id)
+            ->where('external_room_id', (string) ($otaBooking['external_room_id'] ?? ''))
+            ->where('external_rate_id', (string) ($otaBooking['external_rate_id'] ?? ''))
+            ->where('is_active', true)
+            ->first();
+        if ($mapping === null) {
+            throw new DomainException(sprintf(
+                'Unmapped OTA room/rate (%s / %s) for %s.',
+                $otaBooking['external_room_id'] ?? '',
+                $otaBooking['external_rate_id'] ?? '',
+                $connection->channel_code
+            ));
+        }
+
+        return RoomType::query()->where('property_id', $property->id)->findOrFail($mapping->room_type_id);
+    }
+
+    /**
+     * The booking with keys sorted at every level, so the same content always hashes the same.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function normalised(array $data): array
+    {
+        ksort($data);
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = $this->normalised($value);
+            }
+        }
+
+        return $data;
     }
 
     private function reservationForChannelBooking(Property $property, ChannelConnection $connection, string $externalBookingId): ?Reservation
