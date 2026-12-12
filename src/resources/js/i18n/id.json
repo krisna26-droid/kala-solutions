@@ -340,7 +340,14 @@
         "quantity": "Jumlah",
         "item_plus_tax": "Harga katalog, ditambah pajak & service.",
         "item_no_tax": "Harga katalog, tanpa pajak.",
-        "sell_submit": "Tambahkan ke folio"
+        "sell_submit": "Tambahkan ke folio",
+        "discount": "Diskon",
+        "discount_cancel": "Batal diskon",
+        "discount_type": "Jenis diskon",
+        "discount_value": "Besar diskon",
+        "discount_reason": "Alasan diskon (wajib)",
+        "discount_apply": "Terapkan diskon",
+        "discount_hint": "Sisa baris yang bisa didiskon: :left. Persen dihitung dari harga baris. Service charge dan pajak baris ini ikut dipotong sebanding. Untuk membatalkan, reverse baris diskonnya."
     },
     "admin": {
         "title": "Panel Kontrol Platform",

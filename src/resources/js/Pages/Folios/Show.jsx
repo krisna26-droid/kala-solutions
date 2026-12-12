@@ -65,6 +65,53 @@ function OnlinePaymentActions({ tx, folioId, t }) {
     );
 }
 
+/** C4.2: discount one charge line by % or amount, with a reason; its service charge and tax follow. */
+function DiscountRow({ entry, currency, onDone, t }) {
+    const form = useForm({ type: 'percent', value: '', reason: '' });
+    const raw = Number(form.data.value);
+    const amount = !Number.isFinite(raw) || raw <= 0
+        ? 0
+        : form.data.type === 'percent' ? Math.round(entry.amount_minor * raw / 100) : Math.round(raw);
+    const tooMuch = amount > entry.discountable_minor;
+    const money = (minor) => `${currency} ${Number(minor || 0).toLocaleString('id-ID')}`;
+
+    const submit = (e) => {
+        e.preventDefault();
+        form.post(`/folio-entries/${entry.id}/discount`, { preserveScroll: true, onSuccess: onDone });
+    };
+    const error = form.errors.value || form.errors.reason || form.errors.type || form.errors.entry;
+
+    return (
+        <tr className="bg-[#FAFAF8]">
+            <td colSpan="5" className="px-4 py-3">
+                <form onSubmit={submit} className="flex flex-wrap items-end gap-2 text-xs">
+                    <select value={form.data.type} onChange={(e) => form.setData('type', e.target.value)}
+                        className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs" aria-label={t('folios.discount_type')}>
+                        <option value="percent">%</option>
+                        <option value="amount">{currency}</option>
+                    </select>
+                    <input type="number" required min={form.data.type === 'percent' ? '0.01' : '1'} max={form.data.type === 'percent' ? '100' : entry.discountable_minor}
+                        step={form.data.type === 'percent' ? '0.01' : '1'} value={form.data.value} onChange={(e) => form.setData('value', e.target.value)}
+                        placeholder={form.data.type === 'percent' ? '10' : '100000'} aria-label={t('folios.discount_value')}
+                        className="w-28 rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs font-mono" />
+                    <input type="text" required minLength={3} maxLength={200} value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)}
+                        placeholder={t('folios.discount_reason')} aria-label={t('folios.discount_reason')}
+                        className="min-w-[14rem] flex-1 rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs" />
+                    <span className={`font-mono ${tooMuch ? 'text-rose-700' : 'text-zinc-700'}`}>−{money(amount)}</span>
+                    <button type="submit" disabled={form.processing || amount < 1 || tooMuch || form.data.reason.trim().length < 3}
+                        className="rounded-md bg-zinc-900 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
+                        {t('folios.discount_apply')}
+                    </button>
+                    <p className="w-full text-[11px] text-zinc-500">
+                        {t('folios.discount_hint').replace(':left', money(entry.discountable_minor))}
+                    </p>
+                    {error && <p className="w-full text-[11px] text-rose-600" role="alert">{error}</p>}
+                </form>
+            </td>
+        </tr>
+    );
+}
+
 /** C4.1: sells a catalog item; the server takes price and tax treatment from the catalog. */
 function ItemSaleForm({ folio, items, t }) {
     const form = useForm({ catalog_item_id: items[0]?.id ?? '', quantity: 1 });
@@ -135,6 +182,10 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
     const { t } = useI18n();
     const [transferTarget, setTransferTarget] = useState({});
     const [reverseReason, setReverseReason] = useState({});
+    const [discountFor, setDiscountFor] = useState(null);
+    // A discount's service charge and tax cuts are undone with the discount, never on their own.
+    const discountIds = new Set(entries.filter((x) => x.entry_type === 'discount').map((x) => x.id));
+    const discountCutIds = new Set(entries.filter((x) => discountIds.has(x.parent_entry_id)).map((x) => x.id));
 
     const addonForm = useForm({
         description: '',
@@ -619,7 +670,8 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                 </tr>
                             )}
                             {entries.map((e) => (
-                                <tr key={e.id} className="hover:bg-[#FAFAF8]">
+                                <React.Fragment key={e.id}>
+                                <tr className="hover:bg-[#FAFAF8]">
                                     <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600 whitespace-nowrap tabular-nums">
                                         {e.business_date}
                                     </td>
@@ -660,7 +712,16 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                                     </button>
                                                 </div>
                                             )}
-                                            {e.entry_type !== 'reversal' && !e.reversed_entry_id && (
+                                            {canPost && e.discountable_minor > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setDiscountFor(discountFor === e.id ? null : e.id)}
+                                                    className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100"
+                                                >
+                                                    {discountFor === e.id ? t('folios.discount_cancel') : t('folios.discount')}
+                                                </button>
+                                            )}
+                                            {e.entry_type !== 'reversal' && !e.reversed_entry_id && !discountCutIds.has(e.id) && (
                                                 <div className="flex items-center gap-1">
                                                     <input
                                                         type="text"
@@ -681,6 +742,10 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                         </div>
                                     </td>
                                 </tr>
+                                {discountFor === e.id && e.discountable_minor > 0 && (
+                                    <DiscountRow entry={e} currency={folio.currency_code} onDone={() => setDiscountFor(null)} t={t} />
+                                )}
+                                </React.Fragment>
                             ))}
                         </tbody>
                     </table>

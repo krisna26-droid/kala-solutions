@@ -11,6 +11,9 @@ use App\Support\FolioInvoiceData;
 use App\Models\FolioEntry;
 use App\Models\Property;
 use App\Models\PaymentTransaction;
+use App\Services\Finance\ClosedFolioException;
+use App\Services\Finance\DiscountNotAllowedException;
+use App\Services\Finance\DiscountTooLargeException;
 use App\Services\Finance\FolioService;
 use App\Services\Finance\RefundExceedsCreditException;
 use App\Services\Payments\PaymentGatewayService;
@@ -24,7 +27,7 @@ use Inertia\Response;
 
 class FolioController extends Controller
 {
-    public function show(int $folio, Request $request): Response
+    public function show(int $folio, Request $request, FolioService $folioService): Response
     {
         $folio = $this->activeFolio($folio);
         $folio->load(['reservation.primaryGuest', 'entries']);
@@ -62,14 +65,17 @@ class FolioController extends Controller
                 'guest_name' => trim($folio->reservation->primaryGuest->first_name . ' ' . $folio->reservation->primaryGuest->last_name),
             ],
             'siblingFolios' => $siblingFolios,
-            'entries' => $folio->entries->map(fn (FolioEntry $e): array => [
+            'entries' => $folio->entries->sortBy('id')->values()->map(fn (FolioEntry $e): array => [
                 'id' => $e->id,
                 'business_date' => $e->business_date->toDateString(),
                 'entry_type' => $e->entry_type,
                 'description' => $e->description,
                 'amount_minor' => $e->amount_minor,
                 'reversed_entry_id' => $e->reversed_entry_id,
+                'parent_entry_id' => $e->parent_entry_id,
                 'reason' => $e->reason,
+                // What a discount may still take off this line; null when it cannot be discounted.
+                'discountable_minor' => $folio->status === 'closed' ? null : $folioService->discountableMinor($e, $folio->entries),
             ]),
             'hasOpenShift' => $openShift !== null,
             // What can be sold from the catalog onto this folio (C4.1).
@@ -229,6 +235,46 @@ class FolioController extends Controller
         }
 
         return back()->with('success', "{$line->description} ditambahkan ke folio.");
+    }
+
+    /**
+     * C4.2: discounts a charge line by a percentage or an amount, with a mandatory reason. Staff
+     * with finance permission only (owner, manager, finance).
+     */
+    public function discount(int $entry, Request $request, FolioService $folioService): RedirectResponse
+    {
+        $entry = $this->activeEntry($entry);
+        $data = $request->validate([
+            'type' => ['required', 'in:percent,amount'],
+            'value' => ['required', 'numeric'],
+            'reason' => ['required', 'string', 'min:3', 'max:200'],
+        ], [
+            'reason.required' => 'Alasan diskon wajib diisi.',
+        ]);
+
+        $raw = (string) $data['value'];
+        if ($data['type'] === 'percent') {
+            $percent = (float) $raw;
+            if ($percent <= 0 || $percent > 100 || preg_match('/^\d+(\.\d{1,2})?$/', $raw) !== 1) {
+                return back()->withErrors(['value' => 'Persentase diskon harus di atas 0 dan paling tinggi 100, maksimal dua desimal.']);
+            }
+            $value = (int) round($percent * 100);
+        } else {
+            if (preg_match('/^\d+$/', $raw) !== 1 || (int) $raw < 1) {
+                return back()->withErrors(['value' => 'Nominal diskon harus bilangan bulat positif.']);
+            }
+            $value = (int) $raw;
+        }
+
+        try {
+            $folioService->discountEntry($entry, $data['type'], $value, $data['reason'], (int) $request->user()->id);
+        } catch (DiscountTooLargeException $e) {
+            return back()->withErrors(['value' => $e->getMessage()]);
+        } catch (DiscountNotAllowedException|ClosedFolioException $e) {
+            return back()->withErrors(['entry' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Diskon dicatat di folio.');
     }
 
     public function split(int $folio, FolioService $folioService): RedirectResponse

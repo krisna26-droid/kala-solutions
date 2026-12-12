@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\Folio;
+use App\Models\FolioEntry;
 use App\Models\Property;
 
 /** View data for the printable folio invoice / receipt, shared by the screen, the front desk and email. */
@@ -24,8 +25,9 @@ final class FolioInvoiceData
             // Room charges arrive with the night audit, after charges and payments of later days,
             // so list by business date (then posting order) rather than by id.
             'entries' => $folio->entries->sortBy([['business_date', 'asc'], ['id', 'asc']])->values(),
-            'totalCharges' => (int) $folio->entries->where('amount_minor', '>', 0)->sum('amount_minor'),
-            'totalPayments' => abs((int) $folio->entries->where('amount_minor', '<', 0)->sum('amount_minor')),
+            // Discounts and moved or reversed charges lower the charges; they are not payments.
+            'totalCharges' => FolioEntry::totals($folio->entries)['charges'],
+            'totalPayments' => FolioEntry::totals($folio->entries)['payments'],
             'balanceMinor' => $folio->balanceMinor(),
         ];
     }
