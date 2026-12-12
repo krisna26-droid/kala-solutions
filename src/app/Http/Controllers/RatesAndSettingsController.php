@@ -548,7 +548,8 @@ class RatesAndSettingsController extends Controller
                 ],
                 [
                     'rate_override_minor' => $data['rate_override_minor'] ?? null,
-                    'min_los' => $data['min_los'] ?? null,
+                    // The column is NOT NULL: an empty minimum stay means "no minimum", i.e. 1 night.
+                    'min_los' => $data['min_los'] ?? 1,
                     'max_los' => $data['max_los'] ?? null,
                     'closed_to_arrival' => (bool) ($data['closed_to_arrival'] ?? false),
                     'closed_to_departure' => (bool) ($data['closed_to_departure'] ?? false),

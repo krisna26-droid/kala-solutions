@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { useI18n } from '../../i18n';
 
@@ -362,6 +362,9 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                             {label} <span className="ml-1 font-mono text-[11px] opacity-75 tabular-nums">({count})</span>
                         </button>
                     ))}
+                    <Link href="/rates/calendar" className="ml-auto px-3.5 py-1.5 rounded-md border border-zinc-900 bg-white text-xs font-medium text-zinc-900 hover:bg-zinc-50">
+                        {t('rate_calendar.open')}
+                    </Link>
                 </div>
 
                 {actionError && (
