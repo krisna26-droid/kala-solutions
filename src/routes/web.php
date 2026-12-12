@@ -13,6 +13,7 @@ use App\Http\Controllers\ChannelManagerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FrontDeskController;
 use App\Http\Controllers\DirectBookingController;
+use App\Http\Controllers\CardHoldController;
 use App\Http\Controllers\FolioController;
 use App\Http\Controllers\GuestComplianceController;
 use App\Http\Controllers\HealthCheckController;
@@ -111,6 +112,18 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/folios/{folio}/payment-links/{transaction}/cancel', [FolioController::class, 'cancelPaymentLink'])
             ->whereNumber(['folio', 'transaction'])
             ->name('folios.payment-links.cancel');
+        Route::post('/folios/{folio}/card-holds', [CardHoldController::class, 'store'])
+            ->whereNumber('folio')
+            ->name('folios.card-holds.store');
+        Route::post('/folios/{folio}/card-holds/{transaction}/capture', [CardHoldController::class, 'capture'])
+            ->whereNumber(['folio', 'transaction'])
+            ->name('folios.card-holds.capture');
+        Route::post('/folios/{folio}/card-holds/{transaction}/release', [CardHoldController::class, 'release'])
+            ->whereNumber(['folio', 'transaction'])
+            ->name('folios.card-holds.release');
+        Route::post('/folios/{folio}/online-payments/{transaction}/refund', [CardHoldController::class, 'refund'])
+            ->whereNumber(['folio', 'transaction'])
+            ->name('folios.online-payments.refund');
         Route::post('/operations/payments', [OperationsHubController::class, 'createPaymentLink'])->name('operations.payments.store');
 
         Route::get('/reports/analytics', [AnalyticsController::class, 'index'])->name('reports.analytics');

@@ -168,7 +168,22 @@
         "refund_method_cash": "Tunai",
         "refund_no_shift": "belum ada shift",
         "refund_note": "Alasan / referensi",
-        "refund_submit": "Catat refund"
+        "refund_submit": "Catat refund",
+        "hold_title": "Card hold (otorisasi kartu)",
+        "hold_hint": "Tamu mengotorisasi jumlah ini di kartunya lewat link Xendit; dana ditahan, belum ditagih. Capture sebagian atau seluruhnya saat check-out, atau lepas bila tidak dipakai. Otorisasi berlaku 7 hari dan tidak pernah di-capture otomatis.",
+        "hold_purpose_deposit": "Deposit",
+        "hold_purpose_guarantee": "Jaminan booking",
+        "hold_request": "Minta card hold",
+        "hold_badge": "Card hold",
+        "hold_captured": "Di-capture",
+        "hold_expires": "Berlaku sampai",
+        "hold_expires_soon": "Segera kedaluwarsa",
+        "hold_capture": "Capture",
+        "hold_release": "Lepas hold",
+        "hold_release_confirm": "Lepas hold ini? Dana kembali ke kartu tamu.",
+        "hold_back": "Batal",
+        "online_refund": "Refund",
+        "refund_reason": "Alasan refund"
     },
     "admin": {
         "title": "Panel Kontrol Platform",
