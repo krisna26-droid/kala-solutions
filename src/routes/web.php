@@ -112,6 +112,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/folios/{folio}/payments', [FolioController::class, 'recordPayment'])->name('folios.payments');
         Route::post('/folios/{folio}/refunds', [FolioController::class, 'recordRefund'])->name('folios.refunds');
         Route::post('/folio-entries/{entry}/reverse', [FolioController::class, 'reverse'])->name('folios.reverse');
+        Route::post('/folio-entries/{entry}/discount', [FolioController::class, 'discount'])->whereNumber('entry')->name('folios.discount');
         Route::post('/folios/{folio}/charges', [FolioController::class, 'addCharge'])->name('folios.charges.store');
         Route::post('/folios/{folio}/items', [FolioController::class, 'postItem'])->whereNumber('folio')->name('folios.items.store');
         Route::post('/folios/{folio}/split', [FolioController::class, 'split'])->name('folios.split');

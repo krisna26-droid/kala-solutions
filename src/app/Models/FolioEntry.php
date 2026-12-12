@@ -23,6 +23,46 @@ class FolioEntry extends Model
     /** How staff hand a guest's credit back at the property. */
     public const REFUND_METHODS = ['cash', 'edc', 'transfer'];
 
+    /** Charge lines a discount may reduce (C4.2). */
+    public const DISCOUNTABLE_TYPES = ['room_charge', 'addon'];
+
+    /**
+     * Money the guest paid or got back, as opposed to charges and their adjustments (discounts,
+     * transfers, reversals of charges): payments and refunds, and reversals of those.
+     */
+    public static function isPaymentSide(string $entryType, ?string $reversedEntryType = null): bool
+    {
+        return in_array($entryType, self::PAYMENT_TYPES, true)
+            || ($entryType === 'reversal' && in_array($reversedEntryType, self::PAYMENT_TYPES, true));
+    }
+
+    /**
+     * Charges and payments of a set of entries, for totals shown to staff and guests.
+     *
+     * @param  iterable<FolioEntry>  $entries  all entries of the folio (reversed entries are looked up among them)
+     * @return array{charges: int, payments: int}
+     */
+    public static function totals(iterable $entries): array
+    {
+        $types = [];
+        foreach ($entries as $entry) {
+            $types[$entry->id] = $entry->entry_type;
+        }
+
+        $charges = 0;
+        $payments = 0;
+        foreach ($entries as $entry) {
+            $reversedType = $entry->reversed_entry_id !== null ? ($types[$entry->reversed_entry_id] ?? null) : null;
+            if (self::isPaymentSide($entry->entry_type, $reversedType)) {
+                $payments -= (int) $entry->amount_minor;
+            } else {
+                $charges += (int) $entry->amount_minor;
+            }
+        }
+
+        return ['charges' => $charges, 'payments' => $payments];
+    }
+
     public const UPDATED_AT = null;
 
     protected $fillable = [
@@ -38,6 +78,7 @@ class FolioEntry extends Model
         'amount_minor',
         'currency_code',
         'reversed_entry_id',
+        'parent_entry_id',
         'cash_shift_id',
         'idempotency_key',
         'posted_by_user_id',

@@ -340,7 +340,14 @@
         "quantity": "Qty",
         "item_plus_tax": "Catalog price, plus taxes & service.",
         "item_no_tax": "Catalog price, no tax.",
-        "sell_submit": "Add to folio"
+        "sell_submit": "Add to folio",
+        "discount": "Discount",
+        "discount_cancel": "Cancel discount",
+        "discount_type": "Discount type",
+        "discount_value": "Discount value",
+        "discount_reason": "Discount reason (required)",
+        "discount_apply": "Apply discount",
+        "discount_hint": "Left to discount on this line: :left. A percentage is of the line's price. The line's service charge and tax are cut in proportion. To undo, reverse the discount line."
     },
     "admin": {
         "title": "Platform Control Plane",

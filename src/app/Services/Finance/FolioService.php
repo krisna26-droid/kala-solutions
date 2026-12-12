@@ -13,6 +13,8 @@ use App\Models\Reservation;
 use App\Models\ReservationRoom;
 use App\Models\TaxRule;
 use App\Services\Booking\ReadCommittedTransaction;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 final class FolioService
 {
@@ -127,7 +129,7 @@ final class FolioService
         $calc = $this->taxCalculator->calculate($rateMinor, $rules);
         $entries = [];
 
-        $entries[] = FolioEntry::create([
+        $entries[] = $roomCharge = FolioEntry::create([
             'tenant_id' => $folio->tenant_id,
             'property_id' => $folio->property_id,
             'folio_id' => $folio->id,
@@ -157,6 +159,7 @@ final class FolioService
                 'currency_code' => $folio->currency_code,
                 'idempotency_key' => "night:{$resRoom->id}:{$businessDate}:tax:{$line['code']}",
                 'posted_by_user_id' => $userId,
+                'parent_entry_id' => $roomCharge->id,
             ]);
         }
 
@@ -227,6 +230,36 @@ final class FolioService
             throw new \RuntimeException('Entry has already been reversed.');
         }
 
+        if ($this->activeDiscounts($entry)->isNotEmpty()) {
+            throw new \RuntimeException('Baris ini masih punya diskon. Batalkan (reverse) diskonnya dulu.');
+        }
+
+        $parent = $entry->parent_entry_id !== null ? FolioEntry::query()->find($entry->parent_entry_id) : null;
+        if ($parent !== null && $parent->entry_type === 'discount') {
+            throw new \RuntimeException('Potongan pajak ini bagian dari diskon. Batalkan diskonnya, potongannya ikut batal.');
+        }
+        // A service charge or tax line of a discounted charge stays until the discount is undone.
+        // (A discount's own parent is the charge it reduces: that is the discount being undone.)
+        if ($parent !== null && $entry->entry_type !== 'discount' && $this->activeDiscounts($parent)->isNotEmpty()) {
+            throw new \RuntimeException('Baris induknya masih punya diskon. Batalkan diskonnya dulu.');
+        }
+
+        if ($entry->entry_type === 'discount') {
+            // The discount and its service charge and tax cuts are undone together.
+            return DB::transaction(function () use ($entry, $reason, $actorId): FolioEntry {
+                foreach (FolioEntry::query()->where('parent_entry_id', $entry->id)->orderBy('id')->get() as $cut) {
+                    $this->postReversal($cut, $reason, $actorId);
+                }
+
+                return $this->postReversal($entry, $reason, $actorId);
+            });
+        }
+
+        return $this->postReversal($entry, $reason, $actorId);
+    }
+
+    private function postReversal(FolioEntry $entry, string $reason, int $actorId): FolioEntry
+    {
         $reversal = FolioEntry::create([
             'tenant_id' => $entry->tenant_id,
             'property_id' => $entry->property_id,
@@ -291,7 +324,7 @@ final class FolioService
 
             $calc = $this->taxCalculator->calculate($amountMinor, $rules);
 
-            $entries[] = FolioEntry::create([
+            $entries[] = $charge = FolioEntry::create([
                 'tenant_id' => $folio->tenant_id,
                 'property_id' => $folio->property_id,
                 'folio_id' => $folio->id,
@@ -317,6 +350,7 @@ final class FolioService
                     'amount_minor' => $line['amount_minor'],
                     'currency_code' => $folio->currency_code,
                     'posted_by_user_id' => $userId,
+                    'parent_entry_id' => $charge->id,
                 ]);
             }
         } else {
@@ -438,6 +472,144 @@ final class FolioService
     }
 
     /**
+     * C4.2: what is still left of a charge line to discount (its amount minus discounts that were
+     * not reversed); null for lines that cannot be discounted at all.
+     */
+    public function discountableMinor(FolioEntry $entry, ?Collection $folioEntries = null): ?int
+    {
+        if (! in_array($entry->entry_type, FolioEntry::DISCOUNTABLE_TYPES, true) || (int) $entry->amount_minor <= 0) {
+            return null;
+        }
+
+        // The folio's entries when the caller already has them (one query per page, not per line).
+        $all = $folioEntries ?? FolioEntry::query()->where('folio_id', $entry->folio_id)->get();
+        $reversed = $all->whereNotNull('reversed_entry_id')->pluck('reversed_entry_id')->map(fn ($id) => (int) $id)->all();
+        if (in_array((int) $entry->id, $reversed, true)) {
+            return null;
+        }
+
+        $discounted = (int) $all
+            ->where('parent_entry_id', $entry->id)
+            ->where('entry_type', 'discount')
+            ->reject(fn (FolioEntry $d): bool => in_array((int) $d->id, $reversed, true))
+            ->sum('amount_minor');
+
+        return max(0, (int) $entry->amount_minor + $discounted);
+    }
+
+    /**
+     * Discounts a charge line by a percentage of its price or by an amount, never beyond what is
+     * left of it. The service charge and tax lines posted with the charge are cut in the same
+     * proportion, so the guest is not taxed on money they did not pay. Lines posted before charges
+     * and their taxes were linked get the discount on the charge alone.
+     *
+     * @param  'percent'|'amount'  $type
+     * @param  int  $value  basis points for percent (1000 = 10%), minor units for amount
+     */
+    public function discountEntry(FolioEntry $entry, string $type, int $value, string $reason, int $actorId): FolioEntry
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new \InvalidArgumentException('A discount needs a reason.');
+        }
+
+        return DB::transaction(function () use ($entry, $type, $value, $reason, $actorId): FolioEntry {
+            $folio = Folio::query()->whereKey($entry->folio_id)->lockForUpdate()->firstOrFail();
+            ClosedFolioException::unlessOpen($folio);
+
+            $remaining = $this->discountableMinor($entry);
+            if ($remaining === null) {
+                throw new DiscountNotAllowedException('Hanya baris tarif kamar atau tambahan yang bisa didiskon.');
+            }
+
+            $base = (int) $entry->amount_minor;
+            $amount = $type === 'percent' ? (int) round($base * $value / 10000) : $value;
+            if ($amount < 1) {
+                throw new DiscountTooLargeException('Diskon terlalu kecil.');
+            }
+            if ($amount > $remaining) {
+                throw new DiscountTooLargeException("Diskon melebihi sisa baris ini ({$remaining}).");
+            }
+
+            $discount = FolioEntry::create([
+                'tenant_id' => $entry->tenant_id,
+                'property_id' => $entry->property_id,
+                'folio_id' => $entry->folio_id,
+                'reservation_room_id' => $entry->reservation_room_id,
+                'business_date' => $entry->business_date->toDateString(),
+                'entry_type' => 'discount',
+                'description' => ($type === 'percent'
+                    ? 'Diskon ' . rtrim(rtrim(number_format($value / 100, 2, '.', ''), '0'), '.') . '%: '
+                    : 'Diskon: ') . $entry->description,
+                'amount_minor' => -$amount,
+                'currency_code' => $entry->currency_code,
+                'posted_by_user_id' => $actorId,
+                'reason' => $reason,
+                'parent_entry_id' => $entry->id,
+            ]);
+
+            $cuts = [];
+            $children = FolioEntry::query()
+                ->where('parent_entry_id', $entry->id)
+                ->where('entry_type', '!=', 'discount')
+                ->where('amount_minor', '>', 0)
+                ->orderBy('id')
+                ->get();
+            foreach ($children as $child) {
+                if (FolioEntry::query()->where('reversed_entry_id', $child->id)->exists()) {
+                    continue;
+                }
+                $cut = (int) round((int) $child->amount_minor * $amount / $base);
+                if ($cut < 1) {
+                    continue;
+                }
+                $cuts[] = FolioEntry::create([
+                    'tenant_id' => $child->tenant_id,
+                    'property_id' => $child->property_id,
+                    'folio_id' => $child->folio_id,
+                    'reservation_room_id' => $child->reservation_room_id,
+                    'business_date' => $child->business_date->toDateString(),
+                    'entry_type' => $child->entry_type,
+                    'description' => 'Diskon: ' . $child->description,
+                    'amount_minor' => -$cut,
+                    'currency_code' => $child->currency_code,
+                    'posted_by_user_id' => $actorId,
+                    'reason' => $reason,
+                    'parent_entry_id' => $discount->id,
+                ]);
+            }
+
+            AuditLog::create([
+                'tenant_id' => $entry->tenant_id,
+                'actor_id' => $actorId,
+                'action' => 'folio.discount_posted',
+                'auditable_type' => FolioEntry::class,
+                'auditable_id' => $entry->id,
+                'metadata' => [
+                    'discount_entry_id' => $discount->id,
+                    'type' => $type,
+                    'value' => $value,
+                    'amount_minor' => -$amount,
+                    'tax_cuts_minor' => array_sum(array_map(fn (FolioEntry $c): int => (int) $c->amount_minor, $cuts)),
+                    'reason' => $reason,
+                ],
+            ]);
+
+            return $discount;
+        });
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Collection<int, FolioEntry> */
+    private function activeDiscounts(FolioEntry $entry)
+    {
+        return FolioEntry::query()
+            ->where('parent_entry_id', $entry->id)
+            ->where('entry_type', 'discount')
+            ->whereNotIn('id', FolioEntry::query()->where('folio_id', $entry->folio_id)->whereNotNull('reversed_entry_id')->select('reversed_entry_id'))
+            ->get();
+    }
+
+    /**
      * Append-only transfer of a charge from one folio to another folio of the same reservation.
      *
      * @return array{out: FolioEntry, in: FolioEntry}
@@ -454,6 +626,10 @@ final class FolioService
         }
         ClosedFolioException::unlessOpen($sourceFolio);
         ClosedFolioException::unlessOpen($targetFolio);
+
+        if ($this->activeDiscounts($entry)->isNotEmpty()) {
+            throw new \RuntimeException('Baris yang sudah didiskon tidak bisa dipindah. Batalkan diskonnya dulu.');
+        }
 
         $out = FolioEntry::create([
             'tenant_id' => $entry->tenant_id,

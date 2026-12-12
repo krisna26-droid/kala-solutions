@@ -355,16 +355,17 @@ class FrontDeskController extends Controller
 
         $businessDate = CarbonImmutable::parse($property->current_business_date)->toDateString();
         $folios = Folio::query()->where('reservation_id', $model->id)->orderBy('id')->get();
+        // Discounts, transfers and reversed charges lower the charges; only payments, refunds and
+        // their reversals count as paid.
         $sums = FolioEntry::query()
             ->whereIn('folio_id', $folios->pluck('id'))
+            ->get(['id', 'folio_id', 'entry_type', 'amount_minor', 'reversed_entry_id'])
             ->groupBy('folio_id')
-            ->selectRaw('folio_id, SUM(CASE WHEN amount_minor > 0 THEN amount_minor ELSE 0 END) as charges, SUM(CASE WHEN amount_minor < 0 THEN -amount_minor ELSE 0 END) as payments')
-            ->get()
-            ->keyBy('folio_id');
+            ->map(fn ($entries) => FolioEntry::totals($entries));
 
         $rows = $folios->map(function (Folio $folio) use ($sums, $model): array {
-            $charges = (int) ($sums[$folio->id]->charges ?? 0);
-            $payments = (int) ($sums[$folio->id]->payments ?? 0);
+            $charges = (int) ($sums[$folio->id]['charges'] ?? 0);
+            $payments = (int) ($sums[$folio->id]['payments'] ?? 0);
 
             return [
                 'id' => $folio->id,
