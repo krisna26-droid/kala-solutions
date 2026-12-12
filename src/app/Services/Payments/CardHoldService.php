@@ -25,7 +25,7 @@ use Illuminate\Support\Str;
  */
 final class CardHoldService
 {
-    public const PURPOSES = ['deposit', 'guarantee'];
+    public const PURPOSES = ['deposit', 'guarantee', 'incidentals'];
 
     public function __construct(
         private readonly XenditGatewayAdapter $xendit,

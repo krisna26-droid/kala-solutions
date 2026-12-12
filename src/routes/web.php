@@ -85,6 +85,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/front-desk', [FrontDeskController::class, 'index'])->name('front-desk.index');
         Route::get('/reservations/{reservation}/check-in', [FrontDeskController::class, 'checkInWizard'])->whereNumber('reservation')->name('reservations.check-in.wizard');
         Route::post('/reservations/{reservation}/check-in', [FrontDeskController::class, 'checkIn'])->whereNumber('reservation')->name('reservations.check-in');
+        Route::post('/reservations/{reservation}/check-in/card-hold', [FrontDeskController::class, 'requestCheckInHold'])->whereNumber('reservation')->name('reservations.check-in.card-hold');
         Route::get('/reservations/{reservation}/check-out', [FrontDeskController::class, 'checkOutPage'])->whereNumber('reservation')->name('reservations.check-out.page');
         Route::post('/reservations/{reservation}/check-out', [FrontDeskController::class, 'checkOut'])->whereNumber('reservation')->name('reservations.check-out');
         Route::post('/reservations/{reservation}/check-out/payments', [FrontDeskController::class, 'takePayment'])->whereNumber('reservation')->name('reservations.check-out.payments');

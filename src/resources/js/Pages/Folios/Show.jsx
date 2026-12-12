@@ -430,6 +430,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                             >
                                 <option value="deposit">{t('folios.hold_purpose_deposit')}</option>
                                 <option value="guarantee">{t('folios.hold_purpose_guarantee')}</option>
+                                <option value="incidentals">{t('folios.hold_purpose_incidentals')}</option>
                             </select>
                             <button type="submit" disabled={holdForm.processing} className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
                                 {t('folios.hold_request')}
@@ -466,7 +467,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                             {tx.external_reference}
                                             {tx.is_hold && (
                                                 <div className="mt-0.5 font-sans text-[10px] uppercase tracking-wide text-zinc-500">
-                                                    {t('folios.hold_badge')} · {tx.purpose === 'guarantee' ? t('folios.hold_purpose_guarantee') : t('folios.hold_purpose_deposit')}
+                                                    {t('folios.hold_badge')} · {t(`folios.hold_purpose_${['guarantee', 'incidentals'].includes(tx.purpose) ? tx.purpose : 'deposit'}`)}
                                                 </div>
                                             )}
                                         </td>
