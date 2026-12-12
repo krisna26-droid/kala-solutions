@@ -123,19 +123,113 @@ function RoomTypeRow({ roomType, t }) {
     );
 }
 
-function RatePlanRow({ plan, currencyCode, typeActive, t }) {
+/** Same rule as the server: percent adjusts by a share of the parent price, amount adds to it. */
+function derivePreview(parentMinor, type, value) {
+    const v = Number(value);
+    if (!Number.isFinite(v)) return null;
+    const price = type === 'percent' ? Math.round(parentMinor * (100 + v) / 100) : parentMinor + Math.round(v);
+    return Math.max(0, price);
+}
+
+function derivationLabel(plan, t) {
+    if (!plan.parent_rate_plan_id) return null;
+    const v = Number(plan.derived_value);
+    const sign = v > 0 ? '+' : v < 0 ? '−' : '±';
+    const amount = plan.derived_type === 'percent' ? `${Math.abs(v)}%` : Math.abs(v).toLocaleString('id-ID');
+    return t('rates.derived_label').replace(':parent', plan.parent_code || '?').replace(':adj', `${sign}${amount}`);
+}
+
+/** Initial pricing fields of a plan form; the server decides fixed vs derived from parent_rate_plan_id. */
+function pricingData(plan) {
+    return {
+        pricing_mode: plan?.parent_rate_plan_id ? 'derived' : 'fixed',
+        base_rate_minor: plan?.base_rate_minor ?? 1500000,
+        parent_rate_plan_id: plan?.parent_rate_plan_id ?? '',
+        derived_type: plan?.derived_type ?? 'percent',
+        derived_value: plan?.derived_value ?? -10,
+        inherit_restrictions: plan?.inherit_restrictions ?? true,
+    };
+}
+
+function pricingPayload(data) {
+    const { pricing_mode: mode, parent_rate_plan_id: parentId, derived_type: type, derived_value: value, inherit_restrictions: inherit, base_rate_minor: base, ...rest } = data;
+    return mode === 'derived'
+        ? { ...rest, parent_rate_plan_id: parentId, derived_type: type, derived_value: value, inherit_restrictions: inherit ? 1 : 0 }
+        : { ...rest, base_rate_minor: base, parent_rate_plan_id: null };
+}
+
+function PricingFields({ form, parents, lockedFixedReason, currencyCode, t }) {
+    const parent = parents.find((p) => String(p.id) === String(form.data.parent_rate_plan_id));
+    const preview = parent ? derivePreview(parent.base_rate_minor, form.data.derived_type, form.data.derived_value) : null;
+    const derived = form.data.pricing_mode === 'derived';
+
+    return (
+        <>
+            <Field label={t('rates.pricing')} error={form.errors.parent_rate_plan_id}>
+                <select
+                    value={form.data.pricing_mode}
+                    onChange={(e) => form.setData('pricing_mode', e.target.value)}
+                    disabled={Boolean(lockedFixedReason)}
+                    title={lockedFixedReason || undefined}
+                    className={inputCls}
+                >
+                    <option value="fixed">{t('rates.pricing_fixed')}</option>
+                    <option value="derived" disabled={parents.length === 0}>{t('rates.pricing_derived')}</option>
+                </select>
+            </Field>
+            {!derived && (
+                <Field label={t('rates.base_rate')} error={form.errors.base_rate_minor}>
+                    <input type="number" required min={0} value={form.data.base_rate_minor} onChange={(e) => form.setData('base_rate_minor', e.target.value)} className={`${inputCls} font-mono`} />
+                </Field>
+            )}
+            {derived && (
+                <>
+                    <Field label={t('rates.parent_plan')} error={form.errors.parent_rate_plan_id}>
+                        <select required value={form.data.parent_rate_plan_id} onChange={(e) => form.setData('parent_rate_plan_id', e.target.value)} className={inputCls}>
+                            <option value="">{t('rates.select_plan')}</option>
+                            {parents.map((p) => <option key={p.id} value={p.id}>{p.code} · {fmt(p.base_rate_minor, currencyCode)}</option>)}
+                        </select>
+                    </Field>
+                    <Field label={t('rates.adjustment')} error={form.errors.derived_value || form.errors.derived_type}>
+                        <div className="flex gap-1.5">
+                            <select value={form.data.derived_type} onChange={(e) => form.setData('derived_type', e.target.value)} className={`${inputCls} w-24`}>
+                                <option value="percent">%</option>
+                                <option value="amount">{currencyCode}</option>
+                            </select>
+                            <input type="number" required step={form.data.derived_type === 'percent' ? '0.01' : '1000'} value={form.data.derived_value}
+                                onChange={(e) => form.setData('derived_value', e.target.value)} className={`${inputCls} font-mono`} />
+                        </div>
+                    </Field>
+                    <label className="flex items-end gap-1.5 pb-1.5 text-[11px] text-zinc-700">
+                        <input type="checkbox" checked={Boolean(form.data.inherit_restrictions)} onChange={(e) => form.setData('inherit_restrictions', e.target.checked)} />
+                        {t('rates.inherit_restrictions')}
+                    </label>
+                    {preview !== null && (
+                        <p className="sm:col-span-full text-[11px] text-zinc-500">
+                            {t('rates.derived_preview').replace(':price', fmt(preview, currencyCode)).replace(':parent', parent.code)}
+                        </p>
+                    )}
+                </>
+            )}
+        </>
+    );
+}
+
+function RatePlanRow({ plan, parents, currencyCode, typeActive, t }) {
     const [editing, setEditing] = useState(false);
     const form = useForm({
         name: plan.name,
         meal_plan: plan.meal_plan,
-        base_rate_minor: plan.base_rate_minor,
         base_occupancy: plan.base_occupancy,
         extra_person_rate_minor: plan.extra_person_rate_minor,
+        ...pricingData(plan),
     });
     const cannotActivate = !plan.is_active && !typeActive;
+    const derivedLabel = derivationLabel(plan, t);
 
     const submit = (e) => {
         e.preventDefault();
+        form.transform(pricingPayload);
         form.post(`/rates/plans/${plan.id}`, { preserveScroll: true, onSuccess: () => setEditing(false) });
     };
 
@@ -148,7 +242,10 @@ function RatePlanRow({ plan, currencyCode, typeActive, t }) {
                 <td className="px-4 py-2.5">
                     <span className="px-2 py-0.5 rounded-md border border-[#E7E5E0] bg-[#FAFAF8] font-mono text-[10px] font-medium text-zinc-700">{plan.meal_plan}</span>
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono font-medium tabular-nums text-zinc-900">{fmt(plan.base_rate_minor, currencyCode)}</td>
+                <td className="px-4 py-2.5 text-right font-mono font-medium tabular-nums text-zinc-900">
+                    {fmt(plan.base_rate_minor, currencyCode)}
+                    {derivedLabel && <div className="font-sans text-[10px] font-normal text-zinc-500">{derivedLabel}</div>}
+                </td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-600">
                     {plan.base_occupancy} · {fmt(plan.extra_person_rate_minor, currencyCode)}
                 </td>
@@ -183,9 +280,13 @@ function RatePlanRow({ plan, currencyCode, typeActive, t }) {
                                     {MEAL_PLANS.map((m) => <option key={m} value={m}>{t(`rates.meal_${m}`)}</option>)}
                                 </select>
                             </Field>
-                            <Field label={t('rates.base_rate')} error={form.errors.base_rate_minor}>
-                                <input type="number" required min={0} value={form.data.base_rate_minor} onChange={(e) => form.setData('base_rate_minor', e.target.value)} className={`${inputCls} font-mono`} />
-                            </Field>
+                            <PricingFields
+                                form={form}
+                                parents={parents}
+                                lockedFixedReason={plan.derived_children_count > 0 ? t('rates.has_children') : null}
+                                currencyCode={currencyCode}
+                                t={t}
+                            />
                             <Field label={t('rates.base_occupancy')} error={form.errors.base_occupancy}>
                                 <input type="number" required min={1} max={20} value={form.data.base_occupancy} onChange={(e) => form.setData('base_occupancy', e.target.value)} className={`${inputCls} font-mono`} />
                             </Field>
@@ -220,10 +321,13 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
         code: '',
         name: '',
         meal_plan: 'BB',
-        base_rate_minor: 1500000,
         base_occupancy: 2,
         extra_person_rate_minor: 350000,
+        ...pricingData(null),
     });
+    // A plan can only derive from a fixed-price plan of the same room type.
+    const parentsFor = (roomTypeId, selfId = null) =>
+        ratePlans.filter((p) => String(p.room_type_id) === String(roomTypeId) && !p.parent_rate_plan_id && p.id !== selfId);
     const resForm = useForm({
         rate_plan_id: ratePlans[0]?.id || '',
         start_date: businessDate,
@@ -396,6 +500,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
+                                rpForm.transform(pricingPayload);
                                 rpForm.post('/rates/plans', { preserveScroll: true, onSuccess: () => rpForm.reset('code', 'name') });
                             }}
                             className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs"
@@ -403,7 +508,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('rates.create_plan')}</h2>
                             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                                 <Field label={t('rates.col_type')} error={rpForm.errors.room_type_id}>
-                                    <select required value={rpForm.data.room_type_id} onChange={(e) => rpForm.setData('room_type_id', e.target.value)} className={inputCls}>
+                                    <select required value={rpForm.data.room_type_id} onChange={(e) => rpForm.setData({ ...rpForm.data, room_type_id: e.target.value, parent_rate_plan_id: '' })} className={inputCls}>
                                         <option value="">{t('rates.select_type')}</option>
                                         {activeTypes.map((rt) => (
                                             <option key={rt.id} value={rt.id}>{rt.code} - {rt.name}</option>
@@ -421,9 +526,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                         {MEAL_PLANS.map((m) => <option key={m} value={m}>{t(`rates.meal_${m}`)}</option>)}
                                     </select>
                                 </Field>
-                                <Field label={t('rates.base_rate')} error={rpForm.errors.base_rate_minor}>
-                                    <input type="number" required min={0} value={rpForm.data.base_rate_minor} onChange={(e) => rpForm.setData('base_rate_minor', e.target.value)} className={`${inputCls} font-mono`} />
-                                </Field>
+                                <PricingFields form={rpForm} parents={parentsFor(rpForm.data.room_type_id)} lockedFixedReason={null} currencyCode={currencyCode} t={t} />
                                 <Field label={t('rates.base_occupancy')} error={rpForm.errors.base_occupancy}>
                                     <input type="number" required min={1} max={20} value={rpForm.data.base_occupancy} onChange={(e) => rpForm.setData('base_occupancy', e.target.value)} className={`${inputCls} font-mono`} />
                                 </Field>
@@ -455,7 +558,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                         <tr><td colSpan="8" className="px-4 py-8 text-center text-zinc-400">{t('rates.no_plans')}</td></tr>
                                     ) : (
                                         ratePlans.map((rp) => (
-                                            <RatePlanRow key={rp.id} plan={rp} currencyCode={currencyCode} typeActive={!!typeActive[rp.room_type_id]} t={t} />
+                                            <RatePlanRow key={rp.id} plan={rp} parents={parentsFor(rp.room_type_id, rp.id)} currencyCode={currencyCode} typeActive={!!typeActive[rp.room_type_id]} t={t} />
                                         ))
                                     )}
                                 </tbody>

@@ -181,7 +181,16 @@
         "col_rate_plan": "Rate plan",
         "col_los": "Min / Maks LOS",
         "col_flags": "Penanda",
-        "no_restrictions": "Belum ada restriksi."
+        "no_restrictions": "Belum ada restriksi.",
+        "pricing": "Harga",
+        "pricing_fixed": "Tarif tetap",
+        "pricing_derived": "Turunan dari plan lain",
+        "parent_plan": "Plan induk",
+        "adjustment": "Penyesuaian",
+        "inherit_restrictions": "Ikuti restriksi plan induk (stop sell, CTA/CTD, LOS)",
+        "derived_preview": "Hari ini sekitar :price per malam, mengikuti harga :parent per tanggal termasuk harga musiman.",
+        "derived_label": "dari :parent :adj",
+        "has_children": "Plan ini menjadi induk plan lain, jadi harus bertarif tetap."
     },
     "channels": {
         "title": "Channel Manager (Sinkronisasi ARI OTA)",

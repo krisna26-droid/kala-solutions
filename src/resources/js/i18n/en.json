@@ -181,7 +181,16 @@
         "col_rate_plan": "Rate plan",
         "col_los": "Min / Max LOS",
         "col_flags": "Flags",
-        "no_restrictions": "No restrictions configured yet."
+        "no_restrictions": "No restrictions configured yet.",
+        "pricing": "Pricing",
+        "pricing_fixed": "Fixed rate",
+        "pricing_derived": "Derived from another plan",
+        "parent_plan": "Parent plan",
+        "adjustment": "Adjustment",
+        "inherit_restrictions": "Follow the parent plan's restrictions (stop sell, CTA/CTD, LOS)",
+        "derived_preview": "About :price per night today, following :parent's price for each date including seasonal prices.",
+        "derived_label": "from :parent :adj",
+        "has_children": "Other plans derive from this one, so it must keep a fixed rate."
     },
     "channels": {
         "title": "Channel Manager (OTA ARI Sync)",

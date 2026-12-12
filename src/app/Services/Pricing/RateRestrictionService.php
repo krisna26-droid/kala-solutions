@@ -37,6 +37,51 @@ class RateRestrictionService
     }
 
     /**
+     * The price and the rule that apply to each date for this plan.
+     *
+     * A fixed plan sells at its seasonal override or its base rate. A derived plan sells at its
+     * parent's price for that night (override included) adjusted by its percentage or amount,
+     * unless it has its own override. Rules: a date with the plan's own row uses that row; otherwise
+     * a derived plan that inherits restrictions uses its parent's row for that date.
+     *
+     * @param  list<string>  $dates
+     * @return array<string, array{rate_minor: int, rule: ?RateRestriction}>
+     */
+    public function effectiveNights(RatePlan $ratePlan, array $dates): array
+    {
+        $own = $this->rowsFor($ratePlan, $dates);
+
+        $parent = $ratePlan->isDerived()
+            ? RatePlan::withoutGlobalScopes()->where('tenant_id', $ratePlan->tenant_id)->find($ratePlan->parent_rate_plan_id)
+            : null;
+        $parentRows = $parent !== null ? $this->rowsFor($parent, $dates) : collect();
+
+        $nights = [];
+        foreach ($dates as $date) {
+            $ownRule = $own->get($date);
+            $parentRule = $parentRows->get($date);
+
+            if ($ownRule !== null && $ownRule->rate_override_minor !== null) {
+                $rate = (int) $ownRule->rate_override_minor;
+            } elseif ($parent !== null) {
+                $parentRate = $parentRule !== null && $parentRule->rate_override_minor !== null
+                    ? (int) $parentRule->rate_override_minor
+                    : (int) $parent->base_rate_minor;
+                $rate = $ratePlan->deriveFrom($parentRate);
+            } else {
+                $rate = (int) $ratePlan->base_rate_minor;
+            }
+
+            $nights[$date] = [
+                'rate_minor' => $rate,
+                'rule' => $ownRule ?? ($parent !== null && $ratePlan->inherit_restrictions ? $parentRule : null),
+            ];
+        }
+
+        return $nights;
+    }
+
+    /**
      * Validate CTA/CTD/LOS/Stop-Sell restrictions and calculate stay quote in minor units.
      *
      * @return array<string, mixed>
@@ -58,15 +103,10 @@ class RateRestrictionService
             throw new DomainException('Check-out date must be after check-in date.');
         }
 
-        $allDatesToFetch = array_merge($stayDates, [$checkOut]);
-        $restrictions = RateRestriction::query()
-            ->where('rate_plan_id', $ratePlan->id)
-            ->whereIn('stay_date', $allDatesToFetch)
-            ->get()
-            ->keyBy(fn (RateRestriction $r) => $r->stay_date->toDateString());
+        $effective = $this->effectiveNights($ratePlan, array_merge($stayDates, [$checkOut]));
 
         // 1. Check Arrival Restrictions (CTA, Min/Max LOS)
-        $arrivalRule = $restrictions->get($checkIn);
+        $arrivalRule = $effective[$checkIn]['rule'];
         if ($arrivalRule) {
             if ($arrivalRule->closed_to_arrival) {
                 throw new DomainException("Rate plan is Closed to Arrival (CTA) on {$checkIn}.");
@@ -80,7 +120,7 @@ class RateRestrictionService
         }
 
         // 2. Check Departure Restriction (CTD)
-        $departureRule = $restrictions->get($checkOut);
+        $departureRule = $effective[$checkOut]['rule'];
         if ($departureRule && $departureRule->closed_to_departure) {
             throw new DomainException("Rate plan is Closed to Departure (CTD) on {$checkOut}.");
         }
@@ -94,14 +134,12 @@ class RateRestrictionService
         $extraTotalMinor = 0;
 
         foreach ($stayDates as $date) {
-            $rule = $restrictions->get($date);
+            $rule = $effective[$date]['rule'];
             if ($rule && $rule->stop_sell) {
                 throw new DomainException("Rate plan is Stop-Sell on {$date}.");
             }
 
-            $nightlyRate = ($rule && $rule->rate_override_minor !== null)
-                ? $rule->rate_override_minor
-                : $ratePlan->base_rate_minor;
+            $nightlyRate = $effective[$date]['rate_minor'];
 
             $roomTotalMinor += $nightlyRate;
             $extraTotalMinor += $extraPersonPerNight;
@@ -124,5 +162,18 @@ class RateRestrictionService
             'total_minor' => $roomTotalMinor + $extraTotalMinor,
             'nightly_breakdown' => $breakdown,
         ];
+    }
+
+    /**
+     * @param  list<string>  $dates
+     * @return \Illuminate\Support\Collection<string, RateRestriction>
+     */
+    private function rowsFor(RatePlan $ratePlan, array $dates)
+    {
+        return RateRestriction::query()
+            ->where('rate_plan_id', $ratePlan->id)
+            ->whereIn('stay_date', $dates)
+            ->get()
+            ->keyBy(fn (RateRestriction $r) => $r->stay_date->toDateString());
     }
 }
