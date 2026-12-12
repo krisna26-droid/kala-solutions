@@ -14,6 +14,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FrontDeskController;
 use App\Http\Controllers\DirectBookingController;
 use App\Http\Controllers\CardHoldController;
+use App\Http\Controllers\CatalogItemController;
 use App\Http\Controllers\FolioController;
 use App\Http\Controllers\GuestComplianceController;
 use App\Http\Controllers\HealthCheckController;
@@ -111,6 +112,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/folios/{folio}/refunds', [FolioController::class, 'recordRefund'])->name('folios.refunds');
         Route::post('/folio-entries/{entry}/reverse', [FolioController::class, 'reverse'])->name('folios.reverse');
         Route::post('/folios/{folio}/charges', [FolioController::class, 'addCharge'])->name('folios.charges.store');
+        Route::post('/folios/{folio}/items', [FolioController::class, 'postItem'])->whereNumber('folio')->name('folios.items.store');
         Route::post('/folios/{folio}/split', [FolioController::class, 'split'])->name('folios.split');
         Route::post('/folios/entries/{entry}/transfer', [FolioController::class, 'transfer'])->name('folios.entries.transfer');
         Route::get('/folios/{folio}/invoice', [FolioController::class, 'invoice'])->name('folios.invoice');
@@ -173,6 +175,10 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/rates/plans/{ratePlan}/toggle', [RatesAndSettingsController::class, 'toggleRatePlan'])->whereNumber('ratePlan')->name('rates.plans.toggle');
         Route::post('/rates/restrictions', [RatesAndSettingsController::class, 'storeRestriction'])->name('rates.restrictions.store');
         Route::get('/rates/calendar', [RateCalendarController::class, 'index'])->name('rates.calendar');
+        Route::get('/items', [CatalogItemController::class, 'index'])->name('items.index');
+        Route::post('/items', [CatalogItemController::class, 'store'])->name('items.store');
+        Route::post('/items/{item}', [CatalogItemController::class, 'update'])->whereNumber('item')->name('items.update');
+        Route::post('/items/{item}/toggle', [CatalogItemController::class, 'toggle'])->whereNumber('item')->name('items.toggle');
         Route::post('/rates/calendar/bulk', [RateCalendarController::class, 'bulk'])->name('rates.calendar.bulk');
 
         Route::get('/channels', [ChannelManagerController::class, 'index'])->name('channels.index');

@@ -15,6 +15,7 @@
         "housekeeping": "Housekeeping",
         "cash_audit": "Cash Shift & Audit",
         "rates": "Rates & Inventory",
+        "items": "Item Catalog",
         "channels": "Channel Manager",
         "analytics": "Analytics",
         "settings": "Property Settings",
@@ -235,6 +236,33 @@
         "apply": "Apply",
         "confirm": "Change :plans rate plan(s) for :nights night(s)? The booking engine uses it immediately; for OTAs, push ARI from the Channel Manager page."
     },
+    "items": {
+        "title": "Item Catalog",
+        "add": "Add item",
+        "hint": "Goods and services the property sells at a fixed price: minibar, food & beverage, laundry, transport, spa, activities. The price comes from the catalog when sold onto a folio.",
+        "code_ph": "Code (e.g. BINTANG)",
+        "name_ph": "Name (e.g. Bintang 330ml)",
+        "name": "Name",
+        "category": "Category",
+        "price": "Price",
+        "tax": "Tax",
+        "apply_taxes": "Taxes & service apply",
+        "taxed": "Taxed",
+        "untaxed": "No tax",
+        "create": "Save item",
+        "empty": "The catalog is empty.",
+        "edit_hint": "A new price applies to the next sales; existing folio lines do not change. The code cannot change.",
+        "deactivate_confirm": "Stop selling this item? It can no longer be picked on a folio; past sales stay.",
+        "categories": {
+            "food_beverage": "Food & beverage",
+            "minibar": "Minibar",
+            "laundry": "Laundry",
+            "transport": "Transport",
+            "spa": "Spa",
+            "activity": "Activities",
+            "other": "Other"
+        }
+    },
     "channels": {
         "title": "Channel Manager (OTA ARI Sync)",
         "connected": "Connected OTA Channels",
@@ -305,7 +333,14 @@
         "hold_release_confirm": "Release this hold? The funds go back to the guest's card.",
         "hold_back": "Cancel",
         "online_refund": "Refund",
-        "refund_reason": "Refund reason"
+        "refund_reason": "Refund reason",
+        "sell_item": "Sell catalog item",
+        "no_catalog": "The item catalog is empty.",
+        "open_catalog": "Open catalog",
+        "quantity": "Qty",
+        "item_plus_tax": "Catalog price, plus taxes & service.",
+        "item_no_tax": "Catalog price, no tax.",
+        "sell_submit": "Add to folio"
     },
     "admin": {
         "title": "Platform Control Plane",

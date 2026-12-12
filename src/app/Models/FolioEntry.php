@@ -30,6 +30,8 @@ class FolioEntry extends Model
         'property_id',
         'folio_id',
         'reservation_room_id',
+        'catalog_item_id',
+        'quantity',
         'business_date',
         'entry_type',
         'description',

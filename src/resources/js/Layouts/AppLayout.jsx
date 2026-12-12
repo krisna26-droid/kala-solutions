@@ -35,6 +35,8 @@ function NavIcon({ name }) {
             return <svg {...props}><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></svg>;
         case 'rates':
             return <svg {...props}><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>;
+        case 'items':
+            return <svg {...props}><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" /><path d="M3 6h18M16 10a4 4 0 0 1-8 0" /></svg>;
         case 'channels':
             return <svg {...props}><circle cx="12" cy="12" r="9" /><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18" /></svg>;
         case 'analytics':
@@ -83,6 +85,7 @@ export default function AppLayout({ title, children }) {
             items: [
                 { href: '/cash-audit', label: t('nav.cash_audit'), icon: 'cash', perm: ['manage_operations', 'manage_finance'] },
                 { href: '/rates', label: t('nav.rates'), icon: 'rates', perm: 'manage_rates' },
+                { href: '/items', label: t('nav.items'), icon: 'items', perm: 'manage_rates' },
                 { href: '/channels', label: t('nav.channels'), icon: 'channels', perm: 'manage_rates' },
                 { href: '/reports/analytics', label: t('nav.analytics'), icon: 'analytics', perm: 'manage_finance' },
             ],
