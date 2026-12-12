@@ -1,18 +1,222 @@
 import React, { useState } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { useI18n } from '../../i18n';
 
 const fmt = (amount, currency) => `${currency} ${Number(amount || 0).toLocaleString('id-ID')}`;
 
+const MEAL_PLANS = ['RO', 'BB', 'HB', 'FB', 'AI'];
+
+const inputCls =
+    'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
+const btnGhost = 'px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
+
+function FieldError({ message }) {
+    if (!message) return null;
+    return <p className="mt-1 text-[11px] text-rose-700">{message}</p>;
+}
+
+function StatusBadge({ active, t }) {
+    return (
+        <span
+            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium ${
+                active ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'
+            }`}
+        >
+            <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
+            {active ? t('rates.active') : t('rates.inactive')}
+        </span>
+    );
+}
+
+function Field({ label, children, error }) {
+    return (
+        <label className="block space-y-1">
+            <span className="text-[11px] font-medium text-zinc-500">{label}</span>
+            {children}
+            <FieldError message={error} />
+        </label>
+    );
+}
+
+function toggle(url, confirmText) {
+    if (confirmText && !window.confirm(confirmText)) return;
+    router.post(url, {}, { preserveScroll: true });
+}
+
+function RoomTypeRow({ roomType, t }) {
+    const [editing, setEditing] = useState(false);
+    const form = useForm({
+        name: roomType.name,
+        description: roomType.description || '',
+        max_occupancy: roomType.max_occupancy,
+        base_rate_minor: roomType.base_rate_minor,
+    });
+    const blocked = roomType.is_active && roomType.active_rooms_count > 0;
+
+    const submit = (e) => {
+        e.preventDefault();
+        form.post(`/rates/room-types/${roomType.id}`, { preserveScroll: true, onSuccess: () => setEditing(false) });
+    };
+
+    return (
+        <>
+            <tr className={`hover:bg-[#FAFAF8] ${roomType.is_active ? '' : 'opacity-60'}`}>
+                <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{roomType.code}</td>
+                <td className="px-4 py-2.5 text-zinc-800">
+                    <div>{roomType.name}</div>
+                    {roomType.description && <div className="mt-0.5 text-[11px] text-zinc-500 line-clamp-2">{roomType.description}</div>}
+                </td>
+                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-600">{roomType.max_occupancy}</td>
+                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">{fmt(roomType.base_rate_minor, roomType.currency_code)}</td>
+                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-800">
+                    {roomType.active_rooms_count}
+                    <span className="text-zinc-400">/{roomType.rooms_count}</span>
+                </td>
+                <td className="px-4 py-2.5"><StatusBadge active={roomType.is_active} t={t} /></td>
+                <td className="px-4 py-2.5 text-right whitespace-nowrap space-x-1.5">
+                    <button type="button" onClick={() => setEditing((v) => !v)} className={btnGhost}>
+                        {editing ? t('rates.cancel') : t('rates.edit')}
+                    </button>
+                    <button
+                        type="button"
+                        disabled={blocked}
+                        title={blocked ? t('rates.type_has_active_rooms') : undefined}
+                        onClick={() => toggle(`/rates/room-types/${roomType.id}/toggle`, roomType.is_active ? t('rates.deactivate_type_confirm') : null)}
+                        className={btnGhost}
+                    >
+                        {roomType.is_active ? t('rates.deactivate') : t('rates.activate')}
+                    </button>
+                </td>
+            </tr>
+            {editing && (
+                <tr className="bg-[#FAFAF8]">
+                    <td colSpan="7" className="px-4 py-3">
+                        <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
+                            <Field label={t('rates.code')}>
+                                <input type="text" value={roomType.code} disabled className={`${inputCls} font-mono bg-zinc-50 text-zinc-500`} title={t('rates.code_locked')} />
+                            </Field>
+                            <Field label={t('rates.name')} error={form.errors.name}>
+                                <input type="text" required maxLength={100} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} className={inputCls} />
+                            </Field>
+                            <Field label={t('rates.max_occupancy')} error={form.errors.max_occupancy}>
+                                <input type="number" required min={1} max={20} value={form.data.max_occupancy} onChange={(e) => form.setData('max_occupancy', e.target.value)} className={`${inputCls} font-mono`} />
+                            </Field>
+                            <Field label={t('rates.base_rate')} error={form.errors.base_rate_minor}>
+                                <input type="number" required min={0} value={form.data.base_rate_minor} onChange={(e) => form.setData('base_rate_minor', e.target.value)} className={`${inputCls} font-mono`} />
+                            </Field>
+                            <div className="sm:col-span-3">
+                                <Field label={t('rates.description')} error={form.errors.description}>
+                                    <textarea rows={2} maxLength={1000} placeholder={t('rates.description_ph')} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} className={inputCls} />
+                                </Field>
+                            </div>
+                            <div className="flex items-end gap-2">
+                                <button type="submit" disabled={form.processing} className={btnPrimary}>{t('rates.save')}</button>
+                                <button type="button" onClick={() => { form.reset(); form.clearErrors(); setEditing(false); }} className={btnGhost}>{t('rates.cancel')}</button>
+                            </div>
+                        </form>
+                    </td>
+                </tr>
+            )}
+        </>
+    );
+}
+
+function RatePlanRow({ plan, currencyCode, typeActive, t }) {
+    const [editing, setEditing] = useState(false);
+    const form = useForm({
+        name: plan.name,
+        meal_plan: plan.meal_plan,
+        base_rate_minor: plan.base_rate_minor,
+        base_occupancy: plan.base_occupancy,
+        extra_person_rate_minor: plan.extra_person_rate_minor,
+    });
+    const cannotActivate = !plan.is_active && !typeActive;
+
+    const submit = (e) => {
+        e.preventDefault();
+        form.post(`/rates/plans/${plan.id}`, { preserveScroll: true, onSuccess: () => setEditing(false) });
+    };
+
+    return (
+        <>
+            <tr className={`hover:bg-[#FAFAF8] ${plan.is_active ? '' : 'opacity-60'}`}>
+                <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{plan.code}</td>
+                <td className="px-4 py-2.5 text-zinc-800">{plan.name}</td>
+                <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600">{plan.room_type_code}</td>
+                <td className="px-4 py-2.5">
+                    <span className="px-2 py-0.5 rounded-md border border-[#E7E5E0] bg-[#FAFAF8] font-mono text-[10px] font-medium text-zinc-700">{plan.meal_plan}</span>
+                </td>
+                <td className="px-4 py-2.5 text-right font-mono font-medium tabular-nums text-zinc-900">{fmt(plan.base_rate_minor, currencyCode)}</td>
+                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-600">
+                    {plan.base_occupancy} · {fmt(plan.extra_person_rate_minor, currencyCode)}
+                </td>
+                <td className="px-4 py-2.5"><StatusBadge active={plan.is_active} t={t} /></td>
+                <td className="px-4 py-2.5 text-right whitespace-nowrap space-x-1.5">
+                    <button type="button" onClick={() => setEditing((v) => !v)} className={btnGhost}>
+                        {editing ? t('rates.cancel') : t('rates.edit')}
+                    </button>
+                    <button
+                        type="button"
+                        disabled={cannotActivate}
+                        title={cannotActivate ? t('rates.plan_type_inactive') : undefined}
+                        onClick={() => toggle(`/rates/plans/${plan.id}/toggle`, plan.is_active ? t('rates.deactivate_plan_confirm') : null)}
+                        className={btnGhost}
+                    >
+                        {plan.is_active ? t('rates.deactivate') : t('rates.activate')}
+                    </button>
+                </td>
+            </tr>
+            {editing && (
+                <tr className="bg-[#FAFAF8]">
+                    <td colSpan="8" className="px-4 py-3">
+                        <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-6 gap-2.5 text-xs">
+                            <Field label={t('rates.code')}>
+                                <input type="text" value={`${plan.code} · ${plan.room_type_code}`} disabled className={`${inputCls} font-mono bg-zinc-50 text-zinc-500`} title={t('rates.code_locked')} />
+                            </Field>
+                            <Field label={t('rates.plan_name')} error={form.errors.name}>
+                                <input type="text" required maxLength={100} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} className={inputCls} />
+                            </Field>
+                            <Field label={t('rates.col_meal')} error={form.errors.meal_plan}>
+                                <select value={form.data.meal_plan} onChange={(e) => form.setData('meal_plan', e.target.value)} className={inputCls}>
+                                    {MEAL_PLANS.map((m) => <option key={m} value={m}>{t(`rates.meal_${m}`)}</option>)}
+                                </select>
+                            </Field>
+                            <Field label={t('rates.base_rate')} error={form.errors.base_rate_minor}>
+                                <input type="number" required min={0} value={form.data.base_rate_minor} onChange={(e) => form.setData('base_rate_minor', e.target.value)} className={`${inputCls} font-mono`} />
+                            </Field>
+                            <Field label={t('rates.base_occupancy')} error={form.errors.base_occupancy}>
+                                <input type="number" required min={1} max={20} value={form.data.base_occupancy} onChange={(e) => form.setData('base_occupancy', e.target.value)} className={`${inputCls} font-mono`} />
+                            </Field>
+                            <Field label={t('rates.extra_person_rate')} error={form.errors.extra_person_rate_minor}>
+                                <input type="number" required min={0} value={form.data.extra_person_rate_minor} onChange={(e) => form.setData('extra_person_rate_minor', e.target.value)} className={`${inputCls} font-mono`} />
+                            </Field>
+                            <div className="sm:col-span-6 flex items-center gap-2">
+                                <button type="submit" disabled={form.processing} className={btnPrimary}>{t('rates.save')}</button>
+                                <button type="button" onClick={() => { form.reset(); form.clearErrors(); setEditing(false); }} className={btnGhost}>{t('rates.cancel')}</button>
+                                <span className="text-[11px] text-zinc-500">{t('rates.plan_edit_hint')}</span>
+                            </div>
+                        </form>
+                    </td>
+                </tr>
+            )}
+        </>
+    );
+}
+
 export default function RatesIndex({ businessDate, currencyCode, roomTypes, rooms, ratePlans, restrictions }) {
     const { t } = useI18n();
+    const { errors = {} } = usePage().props;
     const [tab, setTab] = useState('inventory');
 
-    const rtForm = useForm({ code: '', name: '', max_occupancy: 2, base_rate_minor: 1500000 });
-    const roomForm = useForm({ room_type_id: roomTypes[0]?.id || '', room_number: '', floor: '1' });
+    const activeTypes = roomTypes.filter((rt) => rt.is_active);
+    const typeActive = Object.fromEntries(roomTypes.map((rt) => [rt.id, rt.is_active]));
+
+    const rtForm = useForm({ code: '', name: '', description: '', max_occupancy: 2, base_rate_minor: 1500000 });
+    const roomForm = useForm({ room_type_id: activeTypes[0]?.id || '', room_number: '', floor: '1' });
     const rpForm = useForm({
-        room_type_id: roomTypes[0]?.id || '',
+        room_type_id: activeTypes[0]?.id || '',
         code: '',
         name: '',
         meal_plan: 'BB',
@@ -32,26 +236,23 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
         stop_sell: false,
     });
 
-    const inputCls =
-        'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    const actionError = errors.room_type || errors.rate_plan;
 
     return (
         <AppLayout title={t('rates.title')}>
             <div className="space-y-5">
                 <div className="flex flex-wrap gap-1.5 border-b border-[#E7E5E0] pb-3">
                     {[
-                        ['inventory', 'Room Types & Units', rooms.length],
-                        ['plans', 'Rate Plans', ratePlans.length],
-                        ['restrictions', 'Seasonal Overrides & Restrictions', restrictions.length],
+                        ['inventory', t('rates.tab_inventory'), rooms.length],
+                        ['plans', t('rates.tab_plans'), ratePlans.length],
+                        ['restrictions', t('rates.tab_restrictions'), restrictions.length],
                     ].map(([key, label, count]) => (
                         <button
                             key={key}
                             type="button"
                             onClick={() => setTab(key)}
                             className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                                tab === key
-                                    ? 'bg-zinc-900 text-white'
-                                    : 'bg-white border border-[#E7E5E0] text-zinc-600 hover:bg-zinc-50'
+                                tab === key ? 'bg-zinc-900 text-white' : 'bg-white border border-[#E7E5E0] text-zinc-600 hover:bg-zinc-50'
                             }`}
                         >
                             {label} <span className="ml-1 font-mono text-[11px] opacity-75 tabular-nums">({count})</span>
@@ -59,120 +260,132 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                     ))}
                 </div>
 
+                {actionError && (
+                    <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{actionError}</div>
+                )}
+
                 {/* TAB 1: Room Types & Physical Rooms */}
                 {tab === 'inventory' && (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-                        <div className="space-y-4">
+                    <div className="space-y-5">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
                             <form
                                 onSubmit={(e) => {
                                     e.preventDefault();
-                                    rtForm.post('/rates/room-types', { onSuccess: () => rtForm.reset('code', 'name') });
+                                    rtForm.post('/rates/room-types', { preserveScroll: true, onSuccess: () => rtForm.reset('code', 'name', 'description') });
                                 }}
                                 className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs"
                             >
-                                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">Add Room Type</h2>
+                                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('rates.add_room_type')}</h2>
                                 <div className="grid grid-cols-2 gap-2.5">
-                                    <input type="text" required placeholder="Code (e.g. DLX)" value={rtForm.data.code} onChange={(e) => rtForm.setData('code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
-                                    <input type="text" required placeholder="Name (e.g. Deluxe Pool)" value={rtForm.data.name} onChange={(e) => rtForm.setData('name', e.target.value)} className={inputCls} />
-                                    <input type="number" required min={1} placeholder="Max Occupancy" value={rtForm.data.max_occupancy} onChange={(e) => rtForm.setData('max_occupancy', e.target.value)} className={`${inputCls} font-mono`} />
-                                    <input type="number" required min={0} placeholder="Base Rate" value={rtForm.data.base_rate_minor} onChange={(e) => rtForm.setData('base_rate_minor', e.target.value)} className={`${inputCls} font-mono`} />
+                                    <div>
+                                        <input type="text" required maxLength={20} placeholder={t('rates.code_ph')} value={rtForm.data.code} onChange={(e) => rtForm.setData('code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
+                                        <FieldError message={rtForm.errors.code} />
+                                    </div>
+                                    <div>
+                                        <input type="text" required maxLength={100} placeholder={t('rates.name_ph')} value={rtForm.data.name} onChange={(e) => rtForm.setData('name', e.target.value)} className={inputCls} />
+                                        <FieldError message={rtForm.errors.name} />
+                                    </div>
+                                    <Field label={t('rates.max_occupancy')} error={rtForm.errors.max_occupancy}>
+                                        <input type="number" required min={1} max={20} value={rtForm.data.max_occupancy} onChange={(e) => rtForm.setData('max_occupancy', e.target.value)} className={`${inputCls} font-mono`} />
+                                    </Field>
+                                    <Field label={t('rates.base_rate')} error={rtForm.errors.base_rate_minor}>
+                                        <input type="number" required min={0} value={rtForm.data.base_rate_minor} onChange={(e) => rtForm.setData('base_rate_minor', e.target.value)} className={`${inputCls} font-mono`} />
+                                    </Field>
+                                    <div className="col-span-2">
+                                        <textarea rows={2} maxLength={1000} placeholder={t('rates.description_ph')} value={rtForm.data.description} onChange={(e) => rtForm.setData('description', e.target.value)} className={inputCls} />
+                                        <FieldError message={rtForm.errors.description} />
+                                    </div>
                                 </div>
-                                <button type="submit" disabled={rtForm.processing} className="px-3.5 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                                    Create Room Type
-                                </button>
+                                <button type="submit" disabled={rtForm.processing} className={btnPrimary}>{t('rates.create_room_type')}</button>
                             </form>
 
-                            <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
-                                <table className="w-full text-xs text-left">
-                                    <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
-                                        <tr>
-                                            <th className="px-4 py-2.5">Code</th>
-                                            <th className="px-4 py-2.5">Name</th>
-                                            <th className="px-4 py-2.5 text-right">Pax</th>
-                                            <th className="px-4 py-2.5 text-right">Base Rate</th>
-                                            <th className="px-4 py-2.5 text-right">Units</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-[#F1EFEA]">
-                                        {roomTypes.map((rt) => (
-                                            <tr key={rt.id} className="hover:bg-[#FAFAF8]">
-                                                <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{rt.code}</td>
-                                                <td className="px-4 py-2.5 text-zinc-800">{rt.name}</td>
-                                                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-600">{rt.max_occupancy}</td>
-                                                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">{fmt(rt.base_rate_minor, rt.currency_code)}</td>
-                                                <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-zinc-800">{rt.rooms_count}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    roomForm.post('/rates/rooms', { preserveScroll: true, onSuccess: () => roomForm.reset('room_number') });
+                                }}
+                                className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs"
+                            >
+                                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('rates.add_room')}</h2>
+                                <div className="grid grid-cols-3 gap-2.5">
+                                    <div>
+                                        <select required value={roomForm.data.room_type_id} onChange={(e) => roomForm.setData('room_type_id', e.target.value)} className={inputCls}>
+                                            <option value="">{t('rates.select_type')}</option>
+                                            {activeTypes.map((rt) => (
+                                                <option key={rt.id} value={rt.id}>{rt.code} - {rt.name}</option>
+                                            ))}
+                                        </select>
+                                        <FieldError message={roomForm.errors.room_type_id} />
+                                    </div>
+                                    <div>
+                                        <input type="text" required maxLength={20} placeholder={t('rates.room_number_ph')} value={roomForm.data.room_number} onChange={(e) => roomForm.setData('room_number', e.target.value)} className={`${inputCls} font-mono`} />
+                                        <FieldError message={roomForm.errors.room_number} />
+                                    </div>
+                                    <input type="text" maxLength={20} placeholder={t('rates.floor_ph')} value={roomForm.data.floor} onChange={(e) => roomForm.setData('floor', e.target.value)} className={inputCls} />
+                                </div>
+                                <button type="submit" disabled={roomForm.processing} className={btnPrimary}>{t('rates.add_room_submit')}</button>
+                            </form>
                         </div>
 
-                        <div className="space-y-4">
-                            <form
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    roomForm.post('/rates/rooms', { onSuccess: () => roomForm.reset('room_number') });
-                                }}
-                                className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs"
-                            >
-                                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">Add Physical Room</h2>
-                                <div className="grid grid-cols-3 gap-2.5">
-                                    <select required value={roomForm.data.room_type_id} onChange={(e) => roomForm.setData('room_type_id', e.target.value)} className={inputCls}>
-                                        <option value="">Select Type</option>
-                                        {roomTypes.map((rt) => (
-                                            <option key={rt.id} value={rt.id}>{rt.code} - {rt.name}</option>
-                                        ))}
-                                    </select>
-                                    <input type="text" required placeholder="Room # (e.g. 205)" value={roomForm.data.room_number} onChange={(e) => roomForm.setData('room_number', e.target.value)} className={`${inputCls} font-mono`} />
-                                    <input type="text" placeholder="Floor" value={roomForm.data.floor} onChange={(e) => roomForm.setData('floor', e.target.value)} className={inputCls} />
-                                </div>
-                                <button type="submit" disabled={roomForm.processing} className="px-3.5 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                                    Add Room
-                                </button>
-                            </form>
+                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                            <table className="w-full text-xs text-left">
+                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                                    <tr>
+                                        <th className="px-4 py-2.5">{t('rates.code')}</th>
+                                        <th className="px-4 py-2.5">{t('rates.name')}</th>
+                                        <th className="px-4 py-2.5 text-right">{t('rates.col_pax')}</th>
+                                        <th className="px-4 py-2.5 text-right">{t('rates.base_rate')}</th>
+                                        <th className="px-4 py-2.5 text-right" title={t('rates.col_units_hint')}>{t('rates.col_units')}</th>
+                                        <th className="px-4 py-2.5">{t('rates.col_status')}</th>
+                                        <th className="px-4 py-2.5 text-right">{t('rates.col_action')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#F1EFEA]">
+                                    {roomTypes.length === 0 ? (
+                                        <tr><td colSpan="7" className="px-4 py-8 text-center text-zinc-400">{t('rates.no_room_types')}</td></tr>
+                                    ) : (
+                                        roomTypes.map((rt) => <RoomTypeRow key={rt.id} roomType={rt} t={t} />)
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
 
-                            <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
-                                <table className="w-full text-xs text-left">
-                                    <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
-                                        <tr>
-                                            <th className="px-4 py-2.5">Room</th>
-                                            <th className="px-4 py-2.5">Type</th>
-                                            <th className="px-4 py-2.5">Floor</th>
-                                            <th className="px-4 py-2.5">Status</th>
-                                            <th className="px-4 py-2.5 text-right">Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-[#F1EFEA]">
-                                        {rooms.map((r) => (
+                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                            <table className="w-full text-xs text-left">
+                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                                    <tr>
+                                        <th className="px-4 py-2.5">{t('rates.col_room')}</th>
+                                        <th className="px-4 py-2.5">{t('rates.col_type')}</th>
+                                        <th className="px-4 py-2.5">{t('rates.col_floor')}</th>
+                                        <th className="px-4 py-2.5">{t('rates.col_status')}</th>
+                                        <th className="px-4 py-2.5 text-right">{t('rates.col_action')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#F1EFEA]">
+                                    {rooms.map((r) => {
+                                        const typeOff = !typeActive[r.room_type_id];
+                                        return (
                                             <tr key={r.id} className="hover:bg-[#FAFAF8]">
                                                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{r.room_number}</td>
                                                 <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600">{r.room_type_code}</td>
                                                 <td className="px-4 py-2.5 text-zinc-600">{r.floor || '-'}</td>
-                                                <td className="px-4 py-2.5">
-                                                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium ${
-                                                        r.is_active
-                                                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                                            : 'bg-zinc-100 text-zinc-600 border-zinc-200'
-                                                    }`}>
-                                                        <span className={`w-1.5 h-1.5 rounded-full ${r.is_active ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
-                                                        {r.is_active ? 'Active' : 'Inactive'}
-                                                    </span>
-                                                </td>
+                                                <td className="px-4 py-2.5"><StatusBadge active={r.is_active} t={t} /></td>
                                                 <td className="px-4 py-2.5 text-right">
                                                     <button
                                                         type="button"
-                                                        onClick={() => router.post(`/rates/rooms/${r.id}/toggle`, {}, { preserveScroll: true })}
-                                                        className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                                        disabled={!r.is_active && typeOff}
+                                                        title={!r.is_active && typeOff ? t('rates.room_type_inactive') : undefined}
+                                                        onClick={() => toggle(`/rates/rooms/${r.id}/toggle`, null)}
+                                                        className={btnGhost}
                                                     >
-                                                        {r.is_active ? 'Deactivate' : 'Activate'}
+                                                        {r.is_active ? t('rates.deactivate') : t('rates.activate')}
                                                     </button>
                                                 </td>
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 )}
@@ -183,63 +396,68 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
-                                rpForm.post('/rates/plans', { onSuccess: () => rpForm.reset('code', 'name') });
+                                rpForm.post('/rates/plans', { preserveScroll: true, onSuccess: () => rpForm.reset('code', 'name') });
                             }}
                             className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs"
                         >
-                            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">Create Rate Plan</h2>
+                            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('rates.create_plan')}</h2>
                             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                                <select required value={rpForm.data.room_type_id} onChange={(e) => rpForm.setData('room_type_id', e.target.value)} className={inputCls}>
-                                    <option value="">Room Type</option>
-                                    {roomTypes.map((rt) => (
-                                        <option key={rt.id} value={rt.id}>{rt.code} - {rt.name}</option>
-                                    ))}
-                                </select>
-                                <input type="text" required placeholder="Code (e.g. BAR-BB)" value={rpForm.data.code} onChange={(e) => rpForm.setData('code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
-                                <input type="text" required placeholder="Plan Name" value={rpForm.data.name} onChange={(e) => rpForm.setData('name', e.target.value)} className={inputCls} />
-                                <select value={rpForm.data.meal_plan} onChange={(e) => rpForm.setData('meal_plan', e.target.value)} className={inputCls}>
-                                    <option value="RO">RO (Room Only)</option>
-                                    <option value="BB">BB (Bed &amp; Breakfast)</option>
-                                    <option value="HB">HB (Half Board)</option>
-                                    <option value="FB">FB (Full Board)</option>
-                                    <option value="AI">AI (All Inclusive)</option>
-                                </select>
-                                <input type="number" required min={0} placeholder="Base Rate" value={rpForm.data.base_rate_minor} onChange={(e) => rpForm.setData('base_rate_minor', e.target.value)} className={`${inputCls} font-mono`} />
-                                <input type="number" required min={1} placeholder="Base Occupancy" value={rpForm.data.base_occupancy} onChange={(e) => rpForm.setData('base_occupancy', e.target.value)} className={`${inputCls} font-mono`} />
-                                <input type="number" required min={0} placeholder="Extra Person Rate" value={rpForm.data.extra_person_rate_minor} onChange={(e) => rpForm.setData('extra_person_rate_minor', e.target.value)} className={`${inputCls} font-mono`} />
-                                <button type="submit" disabled={rpForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                                    Save Rate Plan
-                                </button>
+                                <Field label={t('rates.col_type')} error={rpForm.errors.room_type_id}>
+                                    <select required value={rpForm.data.room_type_id} onChange={(e) => rpForm.setData('room_type_id', e.target.value)} className={inputCls}>
+                                        <option value="">{t('rates.select_type')}</option>
+                                        {activeTypes.map((rt) => (
+                                            <option key={rt.id} value={rt.id}>{rt.code} - {rt.name}</option>
+                                        ))}
+                                    </select>
+                                </Field>
+                                <Field label={t('rates.code')} error={rpForm.errors.code}>
+                                    <input type="text" required maxLength={30} placeholder={t('rates.plan_code_ph')} value={rpForm.data.code} onChange={(e) => rpForm.setData('code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
+                                </Field>
+                                <Field label={t('rates.plan_name')} error={rpForm.errors.name}>
+                                    <input type="text" required maxLength={100} value={rpForm.data.name} onChange={(e) => rpForm.setData('name', e.target.value)} className={inputCls} />
+                                </Field>
+                                <Field label={t('rates.col_meal')} error={rpForm.errors.meal_plan}>
+                                    <select value={rpForm.data.meal_plan} onChange={(e) => rpForm.setData('meal_plan', e.target.value)} className={inputCls}>
+                                        {MEAL_PLANS.map((m) => <option key={m} value={m}>{t(`rates.meal_${m}`)}</option>)}
+                                    </select>
+                                </Field>
+                                <Field label={t('rates.base_rate')} error={rpForm.errors.base_rate_minor}>
+                                    <input type="number" required min={0} value={rpForm.data.base_rate_minor} onChange={(e) => rpForm.setData('base_rate_minor', e.target.value)} className={`${inputCls} font-mono`} />
+                                </Field>
+                                <Field label={t('rates.base_occupancy')} error={rpForm.errors.base_occupancy}>
+                                    <input type="number" required min={1} max={20} value={rpForm.data.base_occupancy} onChange={(e) => rpForm.setData('base_occupancy', e.target.value)} className={`${inputCls} font-mono`} />
+                                </Field>
+                                <Field label={t('rates.extra_person_rate')} error={rpForm.errors.extra_person_rate_minor}>
+                                    <input type="number" required min={0} value={rpForm.data.extra_person_rate_minor} onChange={(e) => rpForm.setData('extra_person_rate_minor', e.target.value)} className={`${inputCls} font-mono`} />
+                                </Field>
+                                <div className="flex items-end">
+                                    <button type="submit" disabled={rpForm.processing} className={btnPrimary}>{t('rates.save_plan')}</button>
+                                </div>
                             </div>
                         </form>
 
-                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
+                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
                             <table className="w-full text-xs text-left">
                                 <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
                                     <tr>
-                                        <th className="px-4 py-2.5">Code</th>
-                                        <th className="px-4 py-2.5">Name</th>
-                                        <th className="px-4 py-2.5">Room Type</th>
-                                        <th className="px-4 py-2.5">Meal</th>
-                                        <th className="px-4 py-2.5 text-right">Base Rate</th>
-                                        <th className="px-4 py-2.5 text-right">Extra Pax</th>
+                                        <th className="px-4 py-2.5">{t('rates.code')}</th>
+                                        <th className="px-4 py-2.5">{t('rates.plan_name')}</th>
+                                        <th className="px-4 py-2.5">{t('rates.col_type')}</th>
+                                        <th className="px-4 py-2.5">{t('rates.col_meal')}</th>
+                                        <th className="px-4 py-2.5 text-right">{t('rates.base_rate')}</th>
+                                        <th className="px-4 py-2.5 text-right">{t('rates.col_extra_pax')}</th>
+                                        <th className="px-4 py-2.5">{t('rates.col_status')}</th>
+                                        <th className="px-4 py-2.5 text-right">{t('rates.col_action')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#F1EFEA]">
-                                    {ratePlans.map((rp) => (
-                                        <tr key={rp.id} className="hover:bg-[#FAFAF8]">
-                                            <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{rp.code}</td>
-                                            <td className="px-4 py-2.5 text-zinc-800">{rp.name}</td>
-                                            <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600">{rp.room_type_code}</td>
-                                            <td className="px-4 py-2.5">
-                                                <span className="px-2 py-0.5 rounded-md border border-[#E7E5E0] bg-[#FAFAF8] font-mono text-[10px] font-medium text-zinc-700">
-                                                    {rp.meal_plan}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-2.5 text-right font-mono font-medium tabular-nums text-zinc-900">{fmt(rp.base_rate_minor, currencyCode)}</td>
-                                            <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-600">{fmt(rp.extra_person_rate_minor, currencyCode)}</td>
-                                        </tr>
-                                    ))}
+                                    {ratePlans.length === 0 ? (
+                                        <tr><td colSpan="8" className="px-4 py-8 text-center text-zinc-400">{t('rates.no_plans')}</td></tr>
+                                    ) : (
+                                        ratePlans.map((rp) => (
+                                            <RatePlanRow key={rp.id} plan={rp} currencyCode={currencyCode} typeActive={!!typeActive[rp.room_type_id]} t={t} />
+                                        ))
+                                    )}
                                 </tbody>
                             </table>
                         </div>
@@ -252,61 +470,60 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
-                                resForm.post('/rates/restrictions');
+                                resForm.post('/rates/restrictions', { preserveScroll: true });
                             }}
                             className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs"
                         >
-                            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
-                                Apply Seasonal Override / Restrictions
-                            </h2>
+                            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('rates.restrictions_title')}</h2>
                             <div className="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
                                 <select required value={resForm.data.rate_plan_id} onChange={(e) => resForm.setData('rate_plan_id', e.target.value)} className={`${inputCls} sm:col-span-2`}>
-                                    <option value="">Select Rate Plan</option>
+                                    <option value="">{t('rates.select_plan')}</option>
                                     {ratePlans.map((rp) => (
-                                        <option key={rp.id} value={rp.id}>{rp.code} - {rp.name}</option>
+                                        <option key={rp.id} value={rp.id}>
+                                            {rp.code} - {rp.name}{rp.is_active ? '' : ` (${t('rates.inactive')})`}
+                                        </option>
                                     ))}
                                 </select>
                                 <input type="date" required value={resForm.data.start_date} onChange={(e) => resForm.setData('start_date', e.target.value)} className={`${inputCls} font-mono`} />
                                 <input type="date" required value={resForm.data.end_date} onChange={(e) => resForm.setData('end_date', e.target.value)} className={`${inputCls} font-mono`} />
-                                <input type="number" placeholder="Rate Override" value={resForm.data.rate_override_minor} onChange={(e) => resForm.setData('rate_override_minor', e.target.value)} className={`${inputCls} font-mono`} />
+                                <input type="number" placeholder={t('rates.rate_override')} value={resForm.data.rate_override_minor} onChange={(e) => resForm.setData('rate_override_minor', e.target.value)} className={`${inputCls} font-mono`} />
                                 <div className="grid grid-cols-2 gap-1.5">
-                                    <input type="number" min={1} placeholder="Min LOS" value={resForm.data.min_los} onChange={(e) => resForm.setData('min_los', e.target.value)} className={`${inputCls} font-mono`} />
-                                    <input type="number" min={1} placeholder="Max LOS" value={resForm.data.max_los} onChange={(e) => resForm.setData('max_los', e.target.value)} className={`${inputCls} font-mono`} />
+                                    <input type="number" min={1} placeholder={t('rates.min_los')} value={resForm.data.min_los} onChange={(e) => resForm.setData('min_los', e.target.value)} className={`${inputCls} font-mono`} />
+                                    <input type="number" min={1} placeholder={t('rates.max_los')} value={resForm.data.max_los} onChange={(e) => resForm.setData('max_los', e.target.value)} className={`${inputCls} font-mono`} />
                                 </div>
                             </div>
+                            {Object.values(resForm.errors).length > 0 && <FieldError message={Object.values(resForm.errors)[0]} />}
                             <div className="flex flex-wrap items-center gap-5 pt-1">
                                 <label className="flex items-center gap-1.5 text-zinc-700">
                                     <input type="checkbox" checked={resForm.data.closed_to_arrival} onChange={(e) => resForm.setData('closed_to_arrival', e.target.checked)} />
-                                    Closed to Arrival (CTA)
+                                    {t('rates.cta')}
                                 </label>
                                 <label className="flex items-center gap-1.5 text-zinc-700">
                                     <input type="checkbox" checked={resForm.data.closed_to_departure} onChange={(e) => resForm.setData('closed_to_departure', e.target.checked)} />
-                                    Closed to Departure (CTD)
+                                    {t('rates.ctd')}
                                 </label>
                                 <label className="flex items-center gap-1.5 text-rose-700 font-medium">
                                     <input type="checkbox" checked={resForm.data.stop_sell} onChange={(e) => resForm.setData('stop_sell', e.target.checked)} />
-                                    Stop Sell
+                                    {t('rates.stop_sell')}
                                 </label>
-                                <button type="submit" disabled={resForm.processing} className="ml-auto px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                                    Apply Restrictions
-                                </button>
+                                <button type="submit" disabled={resForm.processing} className={`ml-auto ${btnPrimary}`}>{t('rates.apply')}</button>
                             </div>
                         </form>
 
-                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
+                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
                             <table className="w-full text-xs text-left">
                                 <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
                                     <tr>
-                                        <th className="px-4 py-2.5">Date</th>
-                                        <th className="px-4 py-2.5">Rate Plan</th>
-                                        <th className="px-4 py-2.5 text-right">Override Rate</th>
-                                        <th className="px-4 py-2.5 text-right">Min / Max LOS</th>
-                                        <th className="px-4 py-2.5">Flags</th>
+                                        <th className="px-4 py-2.5">{t('rates.col_date')}</th>
+                                        <th className="px-4 py-2.5">{t('rates.col_rate_plan')}</th>
+                                        <th className="px-4 py-2.5 text-right">{t('rates.rate_override')}</th>
+                                        <th className="px-4 py-2.5 text-right">{t('rates.col_los')}</th>
+                                        <th className="px-4 py-2.5">{t('rates.col_flags')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#F1EFEA]">
                                     {restrictions.length === 0 ? (
-                                        <tr><td colSpan="5" className="px-4 py-8 text-center text-zinc-400">No restrictions configured yet.</td></tr>
+                                        <tr><td colSpan="5" className="px-4 py-8 text-center text-zinc-400">{t('rates.no_restrictions')}</td></tr>
                                     ) : (
                                         restrictions.map((r) => (
                                             <tr key={r.id} className="hover:bg-[#FAFAF8]">

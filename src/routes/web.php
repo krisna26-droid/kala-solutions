@@ -158,9 +158,13 @@ Route::middleware(['auth'])->group(function (): void {
     Route::middleware(EnsureStaffPermission::class.':manage_rates')->group(function (): void {
         Route::get('/rates', [RatesAndSettingsController::class, 'ratesIndex'])->name('rates.index');
         Route::post('/rates/room-types', [RatesAndSettingsController::class, 'storeRoomType'])->name('rates.room-types.store');
+        Route::post('/rates/room-types/{roomType}', [RatesAndSettingsController::class, 'updateRoomType'])->whereNumber('roomType')->name('rates.room-types.update');
+        Route::post('/rates/room-types/{roomType}/toggle', [RatesAndSettingsController::class, 'toggleRoomType'])->whereNumber('roomType')->name('rates.room-types.toggle');
         Route::post('/rates/rooms', [RatesAndSettingsController::class, 'storeRoom'])->name('rates.rooms.store');
         Route::post('/rates/rooms/{room}/toggle', [RatesAndSettingsController::class, 'toggleRoomActive'])->name('rates.rooms.toggle');
         Route::post('/rates/plans', [RatesAndSettingsController::class, 'storeRatePlan'])->name('rates.plans.store');
+        Route::post('/rates/plans/{ratePlan}', [RatesAndSettingsController::class, 'updateRatePlan'])->whereNumber('ratePlan')->name('rates.plans.update');
+        Route::post('/rates/plans/{ratePlan}/toggle', [RatesAndSettingsController::class, 'toggleRatePlan'])->whereNumber('ratePlan')->name('rates.plans.toggle');
         Route::post('/rates/restrictions', [RatesAndSettingsController::class, 'storeRestriction'])->name('rates.restrictions.store');
 
         Route::get('/channels', [ChannelManagerController::class, 'index'])->name('channels.index');

@@ -98,6 +98,7 @@ class DirectBookingController extends Controller
 
             $roomTypes = RoomType::query()
                 ->where('property_id', $property->id)
+                ->where('is_active', true)
                 ->orderBy('base_rate_minor')
                 ->get();
 
@@ -132,7 +133,17 @@ class DirectBookingController extends Controller
                 ->get()
                 ->groupBy('room_type_id');
 
+            // A type whose every plan was switched off is off sale; only a type that never had a
+            // plan is sold at its base rate.
+            $typesWithPlans = RatePlan::query()
+                ->where('property_id', $property->id)
+                ->distinct()
+                ->pluck('room_type_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
             $offers = $roomTypes->map(function (RoomType $rt) use (
+                $typesWithPlans,
                 $activeRoomCounts,
                 $blockedByTypeDate,
                 $invByType,
@@ -145,7 +156,12 @@ class DirectBookingController extends Controller
                 $rateService,
                 $taxCalculator,
                 $taxRules
-            ): array {
+            ): ?array {
+                $plans = $ratePlansByType->get($rt->id) ?? collect();
+                if ($plans->isEmpty() && in_array((int) $rt->id, $typesWithPlans, true)) {
+                    return null;
+                }
+
                 $totalRooms = (int) ($activeRoomCounts[$rt->id] ?? 0);
                 $typeBlocks = ($blockedByTypeDate->get($rt->id) ?? collect())->keyBy('stay_date');
                 $typeInv = ($invByType->get($rt->id) ?? collect())->keyBy(fn ($r) => $r->stay_date->toDateString());
@@ -163,7 +179,6 @@ class DirectBookingController extends Controller
                     }
                 }
 
-                $plans = $ratePlansByType->get($rt->id) ?? collect();
                 $planQuotes = [];
 
                 if ($plans->isEmpty()) {
@@ -224,7 +239,7 @@ class DirectBookingController extends Controller
                     'available_units' => $availableUnits,
                     'plans' => $planQuotes,
                 ];
-            })->values()->all();
+            })->filter()->values()->all();
 
             // Terms a new booking would carry, and what the guest pays now under them.
             $policy = BookingPolicy::defaultFor($property);
@@ -315,6 +330,7 @@ class DirectBookingController extends Controller
         ): RedirectResponse {
             $roomType = RoomType::query()
                 ->where('property_id', $property->id)
+                ->where('is_active', true)
                 ->findOrFail((int) $data['room_type_id']);
 
             $adults = (int) $data['adults'];
@@ -328,11 +344,25 @@ class DirectBookingController extends Controller
 
             // 1. Validate Rate Plan & compute nightly breakdown
             $nightlyRates = [];
+            $typePlans = RatePlan::query()
+                ->where('property_id', $property->id)
+                ->where('room_type_id', $roomType->id)
+                ->get(['id', 'is_active']);
+
+            if (empty($data['rate_plan_id']) && $typePlans->isNotEmpty()) {
+                // The bare base rate is only on offer for a type that has no plans at all.
+                return back()->with('error', "Pilih rate plan untuk {$roomType->name}.");
+            }
+
             if (! empty($data['rate_plan_id'])) {
                 $ratePlan = RatePlan::query()
                     ->where('property_id', $property->id)
                     ->where('room_type_id', $roomType->id)
                     ->findOrFail((int) $data['rate_plan_id']);
+
+                if (! $ratePlan->is_active) {
+                    return back()->with('error', "Rate plan {$ratePlan->name} sudah tidak dijual.");
+                }
 
                 try {
                     $quote = $rateService->quoteStay($ratePlan, $checkIn->toDateString(), $checkOut->toDateString(), $adults);
