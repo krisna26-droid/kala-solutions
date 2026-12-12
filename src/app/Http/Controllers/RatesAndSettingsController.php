@@ -32,6 +32,15 @@ class RatesAndSettingsController extends Controller
 {
     private const MEAL_PLANS = ['RO', 'BB', 'HB', 'FB', 'AI'];
 
+    /** Fixed price, or derived from another plan (C3.2). */
+    private const PRICING_RULES = [
+        'base_rate_minor' => ['nullable', 'required_without:parent_rate_plan_id', 'integer', 'min:0'],
+        'parent_rate_plan_id' => ['nullable', 'integer'],
+        'derived_type' => ['nullable', 'required_with:parent_rate_plan_id', 'in:percent,amount'],
+        'derived_value' => ['nullable', 'required_with:parent_rate_plan_id', 'numeric'],
+        'inherit_restrictions' => ['sometimes', 'boolean'],
+    ];
+
     public function ratesIndex(): Response
     {
         $property = Property::activeOrFail();
@@ -72,7 +81,8 @@ class RatesAndSettingsController extends Controller
 
         $ratePlans = RatePlan::query()
             ->where('property_id', $property->id)
-            ->with('roomType:id,code,name')
+            ->with(['roomType:id,code,name', 'parent:id,code'])
+            ->withCount('derivedPlans')
             ->orderBy('code')
             ->get()
             ->map(fn (RatePlan $rp) => [
@@ -86,6 +96,13 @@ class RatesAndSettingsController extends Controller
                 'base_occupancy' => $rp->base_occupancy,
                 'extra_person_rate_minor' => $rp->extra_person_rate_minor,
                 'is_active' => (bool) $rp->is_active,
+                'parent_rate_plan_id' => $rp->parent_rate_plan_id,
+                'parent_code' => $rp->parent?->code,
+                'derived_type' => $rp->derived_type,
+                // Percent is stored in basis points; the page shows and edits plain percent.
+                'derived_value' => $rp->derived_type === 'percent' ? $rp->derived_value / 100 : $rp->derived_value,
+                'inherit_restrictions' => (bool) $rp->inherit_restrictions,
+                'derived_children_count' => (int) $rp->derived_plans_count,
             ])->values();
 
         $restrictions = RateRestriction::query()
@@ -300,10 +317,9 @@ class RatesAndSettingsController extends Controller
             'code' => ['required', 'string', 'max:30', Rule::unique('rate_plans', 'code')->where('property_id', $property->id)],
             'name' => ['required', 'string', 'max:100'],
             'meal_plan' => ['required', 'in:'.implode(',', self::MEAL_PLANS)],
-            'base_rate_minor' => ['required', 'integer', 'min:0'],
             'base_occupancy' => ['required', 'integer', 'min:1', 'max:20'],
             'extra_person_rate_minor' => ['required', 'integer', 'min:0'],
-        ], [
+        ] + self::PRICING_RULES, [
             'code.unique' => 'Kode rate plan ini sudah dipakai di properti ini.',
         ]);
 
@@ -315,6 +331,11 @@ class RatesAndSettingsController extends Controller
             return back()->withErrors(['room_type_id' => "Tipe kamar {$roomType->code} tidak aktif."]);
         }
 
+        $pricing = $this->pricing($data, $property, (int) $roomType->id, null);
+        if (is_string($pricing['error'] ?? null)) {
+            return back()->withErrors([$pricing['field'] => $pricing['error']])->withInput();
+        }
+
         RatePlan::create([
             'tenant_id' => $property->tenant_id,
             'property_id' => $property->id,
@@ -322,11 +343,10 @@ class RatesAndSettingsController extends Controller
             'code' => $data['code'],
             'name' => trim($data['name']),
             'meal_plan' => $data['meal_plan'],
-            'base_rate_minor' => $data['base_rate_minor'],
             'base_occupancy' => $data['base_occupancy'],
             'extra_person_rate_minor' => $data['extra_person_rate_minor'],
             'is_active' => true,
-        ]);
+        ] + $pricing['attributes']);
 
         return back()->with('success', 'Rate plan created successfully.');
     }
@@ -343,20 +363,31 @@ class RatesAndSettingsController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'meal_plan' => ['required', 'in:'.implode(',', self::MEAL_PLANS)],
-            'base_rate_minor' => ['required', 'integer', 'min:0'],
             'base_occupancy' => ['required', 'integer', 'min:1', 'max:20'],
             'extra_person_rate_minor' => ['required', 'integer', 'min:0'],
-        ]);
+        ] + self::PRICING_RULES);
 
-        $fields = ['name', 'meal_plan', 'base_rate_minor', 'base_occupancy', 'extra_person_rate_minor'];
+        $pricing = $this->pricing($data, $property, (int) $model->room_type_id, $model);
+        if (is_string($pricing['error'] ?? null)) {
+            return back()->withErrors([$pricing['field'] => $pricing['error']])->withInput();
+        }
+
+        $fields = ['name', 'meal_plan', 'base_rate_minor', 'base_occupancy', 'extra_person_rate_minor',
+            'parent_rate_plan_id', 'derived_type', 'derived_value', 'inherit_restrictions'];
         $before = $model->only($fields);
-        $model->update([
-            'name' => trim($data['name']),
-            'meal_plan' => $data['meal_plan'],
-            'base_rate_minor' => (int) $data['base_rate_minor'],
-            'base_occupancy' => (int) $data['base_occupancy'],
-            'extra_person_rate_minor' => (int) $data['extra_person_rate_minor'],
-        ]);
+
+        DB::transaction(function () use ($model, $data, $pricing): void {
+            $model->update([
+                'name' => trim($data['name']),
+                'meal_plan' => $data['meal_plan'],
+                'base_occupancy' => (int) $data['base_occupancy'],
+                'extra_person_rate_minor' => (int) $data['extra_person_rate_minor'],
+            ] + $pricing['attributes']);
+
+            // Plans priced from this one move with it.
+            RatePlan::query()->where('parent_rate_plan_id', $model->id)->get()
+                ->each(fn (RatePlan $child) => $child->update(['base_rate_minor' => $child->deriveFrom((int) $model->base_rate_minor)]));
+        });
 
         $this->audit($property, 'rate_plan.updated', $model, $before, $model->only($fields));
 
@@ -383,6 +414,73 @@ class RatesAndSettingsController extends Controller
         return back()->with('success', $deactivating
             ? "Rate plan {$model->code} dinonaktifkan."
             : "Rate plan {$model->code} aktif kembali.");
+    }
+
+    /**
+     * How a plan is priced: a fixed base rate, or derived from another plan of the same room type.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{attributes: array<string, mixed>}|array{field: string, error: string}
+     */
+    private function pricing(array $data, Property $property, int $roomTypeId, ?RatePlan $self): array
+    {
+        $inherit = ! array_key_exists('inherit_restrictions', $data) || (bool) $data['inherit_restrictions'];
+
+        if (empty($data['parent_rate_plan_id'])) {
+            if (! isset($data['base_rate_minor']) || $data['base_rate_minor'] === null) {
+                return ['field' => 'base_rate_minor', 'error' => 'Isi tarif dasar, atau pilih plan induk untuk tarif turunan.'];
+            }
+
+            return ['attributes' => [
+                'base_rate_minor' => (int) $data['base_rate_minor'],
+                'parent_rate_plan_id' => null,
+                'derived_type' => null,
+                'derived_value' => null,
+                'inherit_restrictions' => true,
+            ]];
+        }
+
+        $parent = RatePlan::query()->where('property_id', $property->id)->find((int) $data['parent_rate_plan_id']);
+        if ($parent === null) {
+            return ['field' => 'parent_rate_plan_id', 'error' => 'Plan induk tidak ditemukan di properti ini.'];
+        }
+        if ($self !== null && $parent->id === $self->id) {
+            return ['field' => 'parent_rate_plan_id', 'error' => 'Rate plan tidak bisa diturunkan dari dirinya sendiri.'];
+        }
+        if ((int) $parent->room_type_id !== $roomTypeId) {
+            return ['field' => 'parent_rate_plan_id', 'error' => 'Plan induk harus untuk tipe kamar yang sama.'];
+        }
+        if ($parent->isDerived()) {
+            return ['field' => 'parent_rate_plan_id', 'error' => "Plan {$parent->code} sendiri adalah tarif turunan. Turunkan dari plan dengan tarif tetap."];
+        }
+        if ($self !== null && RatePlan::query()->where('parent_rate_plan_id', $self->id)->exists()) {
+            return ['field' => 'parent_rate_plan_id', 'error' => "Plan {$self->code} dipakai sebagai induk plan lain, jadi harus bertarif tetap."];
+        }
+
+        $raw = (string) $data['derived_value'];
+        if ($data['derived_type'] === 'percent') {
+            $percent = (float) $raw;
+            if ($percent <= -100 || $percent > 1000) {
+                return ['field' => 'derived_value', 'error' => 'Persentase harus di atas -100% dan paling tinggi 1000%.'];
+            }
+            $value = (int) round($percent * 100);
+        } else {
+            if (preg_match('/^-?\d+$/', $raw) !== 1 || abs((int) $raw) > 1_000_000_000_000) {
+                return ['field' => 'derived_value', 'error' => 'Nominal penyesuaian harus bilangan bulat.'];
+            }
+            $value = (int) $raw;
+        }
+
+        $derived = new RatePlan(['derived_type' => $data['derived_type'], 'derived_value' => $value]);
+
+        return ['attributes' => [
+            'parent_rate_plan_id' => $parent->id,
+            'derived_type' => $data['derived_type'],
+            'derived_value' => $value,
+            'inherit_restrictions' => $inherit,
+            // Snapshot of today's derived base, refreshed whenever the parent changes.
+            'base_rate_minor' => $derived->deriveFrom((int) $parent->base_rate_minor),
+        ]];
     }
 
     /** Codes are compared upper-cased, so "dlx" and "DLX" are the same code. */

@@ -12,7 +12,7 @@ use App\Exceptions\BookingConflictException;
 use App\Exceptions\BookingHorizonException;
 use App\Models\Guest;
 use App\Models\Reservation;
-use App\Models\RateRestriction;
+use App\Services\Pricing\RateRestrictionService;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\RoomTypeDailyInventory;
@@ -365,7 +365,6 @@ class ChannelManagerService
         }
 
         $roomTypeIds = $mappings->pluck('room_type_id')->unique()->values()->all();
-        $ratePlanIds = $mappings->pluck('rate_plan_id')->unique()->values()->all();
 
         // Total physical rooms per room_type
         $roomCountsByType = DB::table('rooms')
@@ -394,32 +393,26 @@ class ChannelManagerService
             $blockedMap[$row->room_type_id][$row->stay_date] = (int) $row->blocked_count;
         }
 
-        // Rate restrictions indexed by rate_plan_id & stay_date
-        $restrictions = RateRestriction::query()
-            ->whereIn('rate_plan_id', $ratePlanIds)
-            ->where('stay_date', '>=', $startDate)
-            ->where('stay_date', '<', $endDate)
-            ->get();
-
-        $restrictionMap = [];
-        foreach ($restrictions as $r) {
-            $restrictionMap[$r->rate_plan_id][$r->stay_date->toDateString()] = $r;
+        // Price and rule per plan and night; derived plans follow their parent (C3.2).
+        $pricing = app(RateRestrictionService::class);
+        $nightsByPlan = [];
+        foreach ($mappings as $mapping) {
+            if ($mapping->ratePlan !== null && ! isset($nightsByPlan[$mapping->rate_plan_id])) {
+                $nightsByPlan[$mapping->rate_plan_id] = $pricing->effectiveNights($mapping->ratePlan, $dates);
+            }
         }
 
         $updates = [];
 
         foreach ($mappings as $mapping) {
             $totalRooms = (int) ($roomCountsByType[$mapping->room_type_id] ?? 0);
-            $ratePlan = $mapping->ratePlan;
 
             foreach ($dates as $date) {
                 $blocked = $blockedMap[$mapping->room_type_id][$date] ?? 0;
                 $available = max(0, $totalRooms - $blocked);
-                $rule = $restrictionMap[$mapping->rate_plan_id][$date] ?? null;
-
-                $rateMinor = ($rule && $rule->rate_override_minor !== null)
-                    ? $rule->rate_override_minor
-                    : ($ratePlan?->base_rate_minor ?? 0);
+                $night = $nightsByPlan[$mapping->rate_plan_id][$date] ?? null;
+                $rule = $night['rule'] ?? null;
+                $rateMinor = $night['rate_minor'] ?? 0;
 
                 $stopSell = ($rule && $rule->stop_sell) || $available === 0;
 
