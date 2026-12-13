@@ -112,6 +112,113 @@ function DiscountRow({ entry, currency, onDone, t }) {
     );
 }
 
+/** C4.4: issued invoices of this folio, and issuing one to the guest or a company. */
+function InvoicesPanel({ folio, invoices, canIssue, t }) {
+    const form = useForm({ bill_to: 'guest', company_name: '', company_address: '', company_tax_id: '', company_email: '' });
+    const voidForm = useForm({ reason: '' });
+    const [voiding, setVoiding] = useState(null);
+    const money = (minor) => `${folio.currency_code} ${Number(minor || 0).toLocaleString('id-ID')}`;
+    const input = 'w-full rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs';
+
+    const issue = (e) => {
+        e.preventDefault();
+        if (!window.confirm(t('folios.invoice_issue_confirm'))) return;
+        form.post(`/folios/${folio.id}/invoices`, { preserveScroll: true, onSuccess: () => form.reset() });
+    };
+    const submitVoid = (e, invoice) => {
+        e.preventDefault();
+        voidForm.post(`/invoices/${invoice.id}/void`, { preserveScroll: true, onSuccess: () => { voidForm.reset(); setVoiding(null); } });
+    };
+
+    return (
+        <section className="rounded-lg border border-[#E7E5E0] bg-white p-4 space-y-3 text-xs">
+            <div>
+                <h2 className="text-xs font-semibold text-zinc-800">{t('folios.invoices_title')}</h2>
+                <p className="mt-0.5 text-[11px] text-zinc-500">{t('folios.invoices_hint')}</p>
+            </div>
+
+            {invoices.length > 0 && (
+                <ul className="divide-y divide-[#F1EFEA]">
+                    {invoices.map((invoice) => (
+                        <li key={invoice.id} className="py-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono font-semibold text-zinc-900">{invoice.number}</span>
+                                <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${invoice.status === 'void' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
+                                    {invoice.status === 'void' ? t('folios.invoice_void') : t('folios.invoice_issued')}
+                                </span>
+                                <span className="text-zinc-700">{invoice.bill_to_name}</span>
+                                <span className="font-mono text-zinc-900">{money(invoice.total_minor)}</span>
+                                <span className="ml-auto flex gap-1.5">
+                                    <a href={`/invoices/${invoice.id}`} target="_blank" rel="noreferrer"
+                                        className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                                        {t('folios.invoice_view')}
+                                    </a>
+                                    {invoice.status !== 'void' && (
+                                        <button type="button" onClick={() => setVoiding(voiding === invoice.id ? null : invoice.id)}
+                                            className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-50">
+                                            {voiding === invoice.id ? t('folios.discount_cancel') : t('folios.invoice_void_action')}
+                                        </button>
+                                    )}
+                                </span>
+                            </div>
+                            {invoice.status === 'void' && invoice.void_reason && (
+                                <p className="mt-0.5 text-[11px] text-zinc-500">{invoice.void_reason}</p>
+                            )}
+                            {voiding === invoice.id && (
+                                <form onSubmit={(e) => submitVoid(e, invoice)} className="mt-2 flex flex-wrap items-center gap-2">
+                                    <input required minLength={3} maxLength={200} value={voidForm.data.reason} onChange={(e) => voidForm.setData('reason', e.target.value)}
+                                        placeholder={t('folios.invoice_void_reason')} aria-label={t('folios.invoice_void_reason')} className={`${input} flex-1 min-w-[14rem]`} />
+                                    <button type="submit" disabled={voidForm.processing || voidForm.data.reason.trim().length < 3}
+                                        className="rounded-md bg-rose-700 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-rose-800 disabled:opacity-50">
+                                        {t('folios.invoice_void_action')}
+                                    </button>
+                                    {(voidForm.errors.reason || voidForm.errors.invoice) && (
+                                        <p className="w-full text-[11px] text-rose-600" role="alert">{voidForm.errors.reason || voidForm.errors.invoice}</p>
+                                    )}
+                                </form>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {canIssue ? (
+                <form onSubmit={issue} className="space-y-2 border-t border-[#F1EFEA] pt-3">
+                    <div className="flex flex-wrap gap-4">
+                        {['guest', 'company'].map((option) => (
+                            <label key={option} className="flex items-center gap-1.5 text-zinc-700">
+                                <input type="radio" name="bill_to" value={option} checked={form.data.bill_to === option} onChange={() => form.setData('bill_to', option)} />
+                                {t(`folios.invoice_bill_${option}`)}
+                            </label>
+                        ))}
+                    </div>
+                    {form.data.bill_to === 'company' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input required maxLength={150} value={form.data.company_name} onChange={(e) => form.setData('company_name', e.target.value)}
+                                placeholder={t('folios.invoice_company_name')} aria-label={t('folios.invoice_company_name')} className={input} />
+                            <input maxLength={30} value={form.data.company_tax_id} onChange={(e) => form.setData('company_tax_id', e.target.value)}
+                                placeholder={t('folios.invoice_company_tax_id')} aria-label={t('folios.invoice_company_tax_id')} className={`${input} font-mono`} />
+                            <textarea rows={2} maxLength={500} value={form.data.company_address} onChange={(e) => form.setData('company_address', e.target.value)}
+                                placeholder={t('folios.invoice_company_address')} aria-label={t('folios.invoice_company_address')} className={input} />
+                            <input type="email" maxLength={150} value={form.data.company_email} onChange={(e) => form.setData('company_email', e.target.value)}
+                                placeholder={t('folios.invoice_company_email')} aria-label={t('folios.invoice_company_email')} className={input} />
+                        </div>
+                    )}
+                    {Object.values(form.errors).length > 0 && (
+                        <p className="text-[11px] text-rose-600" role="alert">{Object.values(form.errors)[0]}</p>
+                    )}
+                    <button type="submit" disabled={form.processing}
+                        className="rounded-md bg-zinc-900 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
+                        {t('folios.invoice_issue')}
+                    </button>
+                </form>
+            ) : (
+                <p className="text-[11px] text-zinc-500">{t('folios.invoice_live_hint')}</p>
+            )}
+        </section>
+    );
+}
+
 /** C4.1: sells a catalog item; the server takes price and tax treatment from the catalog. */
 function ItemSaleForm({ folio, items, t }) {
     const form = useForm({ catalog_item_id: items[0]?.id ?? '', quantity: 1 });
@@ -171,7 +278,7 @@ function ItemSaleForm({ folio, items, t }) {
     );
 }
 
-export default function Show({ folio, siblingFolios = [], entries = [], hasOpenShift, paymentLinks = [], catalogItems = [], can_request_hold: canRequestHold = false }) {
+export default function Show({ folio, siblingFolios = [], entries = [], hasOpenShift, paymentLinks = [], catalogItems = [], invoices = [], can_issue_invoice: canIssueInvoice = false, can_request_hold: canRequestHold = false }) {
     const { errors = {} } = usePage().props;
     // Cancelling a link cannot be undone, so it takes a second click (no browser dialog).
     const [cancellingLink, setCancellingLink] = useState(null);
@@ -324,6 +431,8 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                         </a>
                     </div>
                 </div>
+
+                <InvoicesPanel folio={folio} invoices={invoices} canIssue={canIssueInvoice} t={t} />
 
                 {/* Split Folio Tabs */}
                 {siblingFolios.length > 1 && (

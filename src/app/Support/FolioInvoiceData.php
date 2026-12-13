@@ -9,7 +9,10 @@ use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Property;
 
-/** View data for the printable folio invoice / receipt, shared by the screen, the front desk and email. */
+/**
+ * The printable folio document (invoice or receipt) as plain data, shared by the screen, the front
+ * desk, email and issued invoices. Plain arrays so an issued invoice can store it unchanged (C4.4).
+ */
 final class FolioInvoiceData
 {
     /** Line types in words a guest reads (Indonesian / English). */
@@ -31,11 +34,28 @@ final class FolioInvoiceData
         'transfer_out' => 'Pindahan keluar / Transfer out',
     ];
 
-    /** @return array<string, mixed> */
+    /**
+     * View data for the live folio document.
+     *
+     * @return array{property: Property, doc: array<string, mixed>, logoDataUri: ?string}
+     */
     public static function for(Folio $folio): array
     {
-        $folio->loadMissing(['reservation.primaryGuest', 'reservation.reservationRooms.room', 'entries']);
         $property = Property::query()->findOrFail($folio->property_id);
+
+        return [
+            'property' => $property,
+            'doc' => self::document($folio, $property),
+            'logoDataUri' => BillingIdentityController::logoDataUri($property),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function document(Folio $folio, Property $property): array
+    {
+        $folio->loadMissing(['reservation.primaryGuest', 'reservation.reservationRooms.room', 'entries']);
+        $reservation = $folio->reservation;
+        $guest = $reservation->primaryGuest;
 
         // Room charges arrive with the night audit, after charges and payments of later days,
         // so list by business date (then posting order) rather than by id.
@@ -57,19 +77,45 @@ final class FolioInvoiceData
         }
 
         return [
-            'property' => $property,
-            'folio' => $folio,
-            'reservation' => $folio->reservation,
-            'guest' => $folio->reservation->primaryGuest,
-            'entries' => $entries,
-            'typeLabels' => self::TYPE_LABELS,
-            'totalCharges' => $totals['charges'],
-            'totalPayments' => $totals['payments'],
-            'balanceMinor' => $balance,
-            'taxSummary' => array_filter($taxSummary),
             // A closed folio with nothing left to pay is a receipt; anything else is an invoice.
-            'isReceipt' => $folio->status === 'closed' && $balance <= 0,
-            'logoDataUri' => BillingIdentityController::logoDataUri($property),
+            'kind' => $folio->status === 'closed' && $balance <= 0 ? 'receipt' : 'invoice',
+            'folio_number' => $folio->folio_number,
+            'currency' => $folio->currency_code,
+            'issuer' => [
+                'name' => $property->legal_name ?: $property->name,
+                'trade_name' => $property->legal_name && $property->legal_name !== $property->name ? $property->name : null,
+                'address' => $property->address,
+                'phone' => $property->phone,
+                'email' => $property->billing_email,
+                'tax_id' => $property->tax_id,
+                'footer' => $property->invoice_footer,
+                'code' => $property->code,
+            ],
+            'bill_to' => [
+                'name' => trim(($guest?->first_name ?? '') . ' ' . ($guest?->last_name ?? '')),
+                'address' => null,
+                'tax_id' => null,
+                'email' => $guest?->email,
+            ],
+            'reservation' => [
+                'code' => $reservation->confirmation_code,
+                'check_in' => $reservation->check_in_date->format('d/m/Y'),
+                'check_out' => $reservation->check_out_date->format('d/m/Y'),
+                'rooms' => $reservation->reservationRooms->map(fn ($rr) => $rr->room?->room_number)->filter()->unique()->implode(', '),
+            ],
+            'lines' => $entries->map(fn (FolioEntry $e): array => [
+                'date' => $e->business_date->format('d/m/Y'),
+                'description' => (string) $e->description,
+                'label' => self::label($e->entry_type),
+                'amount_minor' => (int) $e->amount_minor,
+            ])->all(),
+            'tax_summary' => collect($taxSummary)
+                ->filter()
+                ->map(fn (int $amount, string $kind): array => ['label' => self::label($kind), 'amount_minor' => $amount])
+                ->values()
+                ->all(),
+            'totals' => ['charges' => $totals['charges'], 'payments' => $totals['payments'], 'balance' => $balance],
+            'timezone' => $property->timezone ?: 'UTC',
         ];
     }
 
