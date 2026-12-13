@@ -615,6 +615,7 @@ class RatesAndSettingsController extends Controller
             'staff' => $staff,
             'bookingPolicy' => BookingPolicy::defaultFor($property)?->only(BookingPolicy::PUBLIC_FIELDS),
             'taxSettings' => TaxRuleController::settingsData($property, $taxCalculator),
+            'billingIdentity' => BillingIdentityController::settingsData($property),
         ]);
     }
 
