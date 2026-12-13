@@ -21,13 +21,13 @@ function Pill({ className, children }) {
 function ReportForm({ rooms, staff, priorities, canBlockRooms, businessDate, t }) {
     const form = useForm({
         room_id: rooms[0]?.id ?? '', title: '', description: '', priority: 'medium', assigned_to: '',
-        blocks_room: false, ooo_start_date: businessDate, ooo_end_date: '',
+        blocks_room: false, out_of_service: false, ooo_start_date: businessDate, ooo_end_date: '',
     });
     const errors = form.errors;
     const submit = (e) => {
         e.preventDefault();
         form.transform((d) => ({ ...d, assigned_to: d.assigned_to || null, ...(d.blocks_room ? {} : { ooo_start_date: null, ooo_end_date: null }) }));
-        form.post('/maintenance', { preserveScroll: true, onSuccess: () => form.reset('title', 'description', 'assigned_to', 'blocks_room', 'ooo_end_date') });
+        form.post('/maintenance', { preserveScroll: true, onSuccess: () => form.reset('title', 'description', 'assigned_to', 'blocks_room', 'out_of_service', 'ooo_end_date') });
     };
     const err = (k) => errors[k] && <p className="mt-1 text-[11px] text-rose-600" role="alert">{errors[k]}</p>;
 
@@ -67,10 +67,20 @@ function ReportForm({ rooms, staff, priorities, canBlockRooms, businessDate, t }
                 </select>
                 {err('assigned_to')}
             </div>
+            <div className="rounded-md border border-[#ECEAE4] p-2.5 space-y-1">
+                <label className="flex items-center gap-2 text-zinc-800">
+                    <input type="checkbox" checked={form.data.out_of_service}
+                        onChange={(e) => form.setData((d) => ({ ...d, out_of_service: e.target.checked, blocks_room: e.target.checked ? false : d.blocks_room }))} />
+                    {t('maintenance.out_of_service')}
+                </label>
+                <p className="text-[11px] text-zinc-500">{t('maintenance.out_of_service_hint')}</p>
+                {err('out_of_service')}
+            </div>
             {canBlockRooms && (
                 <div className="rounded-md border border-[#ECEAE4] p-2.5 space-y-2">
                     <label className="flex items-center gap-2 text-zinc-800">
-                        <input type="checkbox" checked={form.data.blocks_room} onChange={(e) => form.setData('blocks_room', e.target.checked)} />
+                        <input type="checkbox" checked={form.data.blocks_room}
+                            onChange={(e) => form.setData((d) => ({ ...d, blocks_room: e.target.checked, out_of_service: e.target.checked ? false : d.out_of_service }))} />
                         {t('maintenance.blocks_room')}
                     </label>
                     {form.data.blocks_room && (
@@ -117,6 +127,7 @@ function TicketCard({ ticket, staff, priorities, canBlockRooms, t }) {
                         {ticket.blocks_room && (
                             <Pill className="bg-rose-50 text-rose-700 border-rose-200">OOO {ticket.ooo_start_date} → {ticket.ooo_end_date}</Pill>
                         )}
+                        {ticket.out_of_service && <Pill className="bg-orange-50 text-orange-800 border-orange-200">OOS</Pill>}
                     </div>
                     <div className="mt-1 text-sm font-medium text-zinc-900">{ticket.title}</div>
                     {ticket.description && <p className="mt-0.5 text-zinc-600 whitespace-pre-line">{ticket.description}</p>}

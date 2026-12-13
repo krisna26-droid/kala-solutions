@@ -117,7 +117,9 @@
         "task_pending": "Waiting",
         "task_in_progress": "In progress",
         "task_clean": "Done",
-        "task_inspected": "Inspected"
+        "task_inspected": "Inspected",
+        "out_of_service": "OOS",
+        "out_of_service_hint": "Open out-of-service ticket: the room is not given to a guest"
     },
     "cash_audit": {
         "title": "Cash Shift & Night Audit",
@@ -751,7 +753,8 @@
         "blockers": {
             "unassigned": "Room not assigned",
             "room_not_clean": "Room not clean",
-            "missing_id": "ID missing"
+            "missing_id": "ID missing",
+            "room_out_of_service": "Room is out of service, move the guest"
         },
         "hk": {
             "clean": "Clean",
@@ -875,6 +878,8 @@
         "filter_all": "All",
         "count": ":total tickets",
         "empty": "No tickets here.",
-        "page_of": "Page :page of :pages"
+        "page_of": "Page :page of :pages",
+        "out_of_service": "Out of service (OOS): stays on sale, but not given to a guest",
+        "out_of_service_hint": "For quick fixes. The room is not offered at check-in or as a move target until the ticket is resolved; inventory is unchanged."
     }
 }

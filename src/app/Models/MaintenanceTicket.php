@@ -18,6 +18,7 @@ class MaintenanceTicket extends Model
         'priority',
         'status',
         'blocks_room',
+        'out_of_service',
         'ooo_start_date',
         'ooo_end_date',
         'resolved_at',
@@ -32,10 +33,29 @@ class MaintenanceTicket extends Model
 
     protected $casts = [
         'blocks_room' => 'boolean',
+        'out_of_service' => 'boolean',
         'ooo_start_date' => 'date',
         'ooo_end_date' => 'date',
         'resolved_at' => 'datetime',
     ];
+
+    /**
+     * Rooms of the property with an open out-of-service ticket: on sale, but not to be handed to a guest.
+     *
+     * @return list<int>
+     */
+    public static function outOfServiceRoomIds(int $propertyId): array
+    {
+        return static::query()
+            ->where('property_id', $propertyId)
+            ->where('out_of_service', true)
+            ->whereIn('status', self::OPEN_STATUSES)
+            ->pluck('room_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
 
     public function room(): BelongsTo
     {

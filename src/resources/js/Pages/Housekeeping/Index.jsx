@@ -186,7 +186,14 @@ export default function HousekeepingIndex({ business_date: businessDate, can_ass
                                                 <span className="block text-xs text-zinc-500 mt-0.5">{r.room_type}</span>
                                             </span>
                                         </label>
-                                        <StatusPill status={r.housekeeping_status} t={t} />
+                                        <span className="flex flex-col items-end gap-1">
+                                            <StatusPill status={r.housekeeping_status} t={t} />
+                                            {r.out_of_service && (
+                                                <span className="inline-flex px-2 py-0.5 rounded-md border border-orange-200 bg-orange-50 text-orange-800 text-[11px] font-medium" title={t('housekeeping.out_of_service_hint')}>
+                                                    {t('housekeeping.out_of_service')}
+                                                </span>
+                                            )}
+                                        </span>
                                     </div>
 
                                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-600">

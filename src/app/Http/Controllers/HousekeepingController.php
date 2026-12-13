@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\HousekeepingTask;
+use App\Models\MaintenanceTicket;
 use App\Models\Property;
 use App\Models\Room;
 use App\Models\User;
@@ -41,12 +42,13 @@ class HousekeepingController extends Controller
             ->groupBy('room_id')
             ->map(fn (Collection $tasks) => $tasks->whereIn('status', HousekeepingTask::OPEN_STATUSES)->last() ?? $tasks->last());
 
+        $outOfService = MaintenanceTicket::outOfServiceRoomIds($property->id);
         $rooms = Room::query()
             ->with('roomType')
             ->where('property_id', $property->id)
             ->orderBy('room_number')
             ->get()
-            ->map(function (Room $r) use ($current): array {
+            ->map(function (Room $r) use ($current, $outOfService): array {
                 $task = $current->get($r->id);
 
                 return [
@@ -55,6 +57,7 @@ class HousekeepingController extends Controller
                     'room_type' => $r->roomType->name,
                     'floor' => $r->floor ?? '-',
                     'is_active' => (bool) $r->is_active,
+                    'out_of_service' => in_array((int) $r->id, $outOfService, true),
                     'housekeeping_status' => $r->housekeeping_status,
                     'task' => $task === null ? null : [
                         'id' => $task->id,
