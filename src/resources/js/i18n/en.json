@@ -683,7 +683,13 @@
         "assign_rooms": "Assign rooms (optional)",
         "remove_line": "Remove line",
         "add_line": "Add room type",
-        "summary": ":rooms rooms · sleeps :capacity"
+        "summary": ":rooms rooms · sleeps :capacity",
+        "find_guest": "Returning guest? Search first",
+        "find_guest_ph": "Name, email or phone (at least 2 letters)",
+        "searching": "Searching...",
+        "no_returning_guest": "No returning guest matches. Enter a new guest below.",
+        "returning_guest": "Booked on the returning guest's profile",
+        "change_guest": "Change"
     },
     "front_desk": {
         "title": "Front Desk",

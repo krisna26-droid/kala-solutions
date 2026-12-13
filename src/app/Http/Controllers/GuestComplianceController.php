@@ -36,17 +36,7 @@ class GuestComplianceController extends Controller
             ->where('tenant_id', $property->tenant_id)
             ->orderByDesc('id');
 
-        // Every word must match a name, email or phone, so "Liam Connor" finds Liam Connor.
-        // LIKE wildcards typed by staff are searched as characters.
-        foreach (array_slice(preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 5) as $term) {
-            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term) . '%';
-            $guestsQuery->where(function ($q) use ($like): void {
-                $q->where('first_name', 'like', $like)
-                    ->orWhere('last_name', 'like', $like)
-                    ->orWhere('email', 'like', $like)
-                    ->orWhere('phone', 'like', $like);
-            });
-        }
+        $guestsQuery->matching($search);
 
         $page = $guestsQuery->paginate(self::PAGE_SIZE)->withQueryString();
         $guests = collect($page->items());
