@@ -84,12 +84,13 @@ CI (GitHub Actions) menjalankan seluruh test suite dengan MySQL 8.4 setiap kali 
 Produksi memakai `docker-compose.prod.yml` dengan image yang dibangun ulang (immutable) dan `scripts/deploy.sh`.
 
 1. Salin `.env.production.example` menjadi `.env.production` di server, lalu isi semua nilai `REPLACE_`.
-2. **Backup database** dengan `scripts/backup-mysql.sh` sebelum setiap deploy yang membawa migration.
+2. **Backup database** dengan `scripts/backup-mysql.sh` sebelum setiap deploy yang membawa migration, dan **backup storage** (logo properti, dokumen identitas tamu yang terenkripsi) dengan `scripts/backup-storage.sh`.
 3. Jalankan `scripts/deploy.sh`.
 
 Catatan penting:
 - Jangan pernah mengganti `APP_KEY` di produksi. Kunci ini mengenkripsi secret 2FA dan kredensial payment gateway per properti.
 - Port MySQL dan Redis tidak boleh dipublikasikan ke host.
+- Backup terjadwal: jalankan kedua script backup dari cron di server, misalnya pukul 06.30 dan 18.30, dari folder `/opt/kala-solutions`. Backup storage hanya bisa dipulihkan pada instalasi dengan `APP_KEY` yang sama, karena dokumen tamu tetap terenkripsi.
 
 ## Keamanan
 
