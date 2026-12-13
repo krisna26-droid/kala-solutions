@@ -22,7 +22,8 @@
         "admin": "Admin Platform",
         "logout": "Keluar",
         "account_security": "Keamanan Akun",
-        "front_desk": "Front Desk"
+        "front_desk": "Front Desk",
+        "maintenance": "Maintenance"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -837,5 +838,43 @@
         "extras_folio": "Ke folio",
         "extras_add": "Tambahkan",
         "extras_empty": "Belum ada item di katalog (atau tidak ada folio terbuka). Minta manajer mengisi Katalog Item."
+    },
+    "maintenance": {
+        "page_title": "Maintenance",
+        "report": "Laporkan masalah",
+        "room": "Kamar",
+        "priority": "Prioritas",
+        "title_label": "Masalah",
+        "title_ph": "Mis. AC bocor, lampu kamar mandi mati",
+        "description": "Keterangan (opsional)",
+        "assigned_to": "Petugas",
+        "unassigned": "Belum ditugaskan",
+        "blocks_room": "Tutup kamar (OOO): kamar tidak dijual pada tanggal ini",
+        "blocks_room_hint": "Kamar OOO dikurangi dari inventaris yang bisa dijual sampai tiket diselesaikan.",
+        "ooo_from": "OOO mulai",
+        "ooo_until": "Sampai (tanggal kamar kembali)",
+        "submit": "Kirim laporan",
+        "status": "Status",
+        "status_open": "Terbuka",
+        "status_in_progress": "Dikerjakan",
+        "status_resolved": "Selesai",
+        "status_closed": "Ditutup",
+        "priority_urgent": "Mendesak",
+        "priority_high": "Tinggi",
+        "priority_medium": "Sedang",
+        "priority_low": "Rendah",
+        "reported_by": "Dilaporkan :name · :at",
+        "resolved_by": "Diselesaikan :name · :at",
+        "resolve": "Selesaikan",
+        "resolve_release": "Selesaikan dan buka kamar",
+        "resolution_note": "Apa yang dikerjakan",
+        "resolution_note_ph": "Apa yang diperbaiki atau diganti (wajib)",
+        "ooo_release_hint": "Kamar OOO hanya bisa dibuka kembali oleh front desk, manager, atau owner.",
+        "filter_open": "Terbuka",
+        "filter_resolved": "Riwayat",
+        "filter_all": "Semua",
+        "count": ":total tiket",
+        "empty": "Tidak ada tiket di sini.",
+        "page_of": "Halaman :page dari :pages"
     }
 }

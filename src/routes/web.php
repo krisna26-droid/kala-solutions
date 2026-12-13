@@ -22,6 +22,7 @@ use App\Http\Controllers\GuestComplianceController;
 use App\Http\Controllers\GuestProfileController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\HousekeepingController;
+use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OperationsHubController;
 use App\Http\Controllers\OtaWebhookController;
@@ -176,6 +177,10 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/housekeeping/rooms/{room}/status', [HousekeepingController::class, 'updateStatus'])->whereNumber('room')->name('housekeeping.status');
         Route::post('/housekeeping/assign', [HousekeepingController::class, 'assign'])->name('housekeeping.assign');
         Route::post('/housekeeping/tasks/{task}/start', [HousekeepingController::class, 'start'])->whereNumber('task')->name('housekeeping.tasks.start');
+        Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
+        Route::post('/maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');
+        Route::post('/maintenance/{ticket}', [MaintenanceController::class, 'update'])->whereNumber('ticket')->name('maintenance.update');
+        Route::post('/maintenance/{ticket}/resolve', [MaintenanceController::class, 'resolve'])->whereNumber('ticket')->name('maintenance.resolve');
     });
 
     Route::middleware(EnsureStaffPermission::class.':manage_rates')->group(function (): void {

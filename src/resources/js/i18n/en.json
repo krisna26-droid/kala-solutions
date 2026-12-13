@@ -22,7 +22,8 @@
         "admin": "Platform Admin",
         "logout": "Sign Out",
         "account_security": "Account Security",
-        "front_desk": "Front Desk"
+        "front_desk": "Front Desk",
+        "maintenance": "Maintenance"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -837,5 +838,43 @@
         "extras_folio": "To folio",
         "extras_add": "Add",
         "extras_empty": "No catalog items yet (or no open folio). Ask a manager to fill the Item Catalog."
+    },
+    "maintenance": {
+        "page_title": "Maintenance",
+        "report": "Report a problem",
+        "room": "Room",
+        "priority": "Priority",
+        "title_label": "Problem",
+        "title_ph": "E.g. leaking AC, bathroom light out",
+        "description": "Details (optional)",
+        "assigned_to": "Assignee",
+        "unassigned": "Unassigned",
+        "blocks_room": "Take the room out of order (OOO): not sold on these dates",
+        "blocks_room_hint": "An out-of-order room is taken off sellable inventory until the ticket is resolved.",
+        "ooo_from": "OOO from",
+        "ooo_until": "Until (date the room is back)",
+        "submit": "Send report",
+        "status": "Status",
+        "status_open": "Open",
+        "status_in_progress": "In progress",
+        "status_resolved": "Resolved",
+        "status_closed": "Closed",
+        "priority_urgent": "Urgent",
+        "priority_high": "High",
+        "priority_medium": "Medium",
+        "priority_low": "Low",
+        "reported_by": "Reported by :name · :at",
+        "resolved_by": "Resolved by :name · :at",
+        "resolve": "Resolve",
+        "resolve_release": "Resolve and reopen the room",
+        "resolution_note": "What was done",
+        "resolution_note_ph": "What was fixed or replaced (required)",
+        "ooo_release_hint": "Only the front desk, a manager or the owner can reopen an out-of-order room.",
+        "filter_open": "Open",
+        "filter_resolved": "History",
+        "filter_all": "All",
+        "count": ":total tickets",
+        "empty": "No tickets here.",
+        "page_of": "Page :page of :pages"
     }
 }

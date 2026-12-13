@@ -100,9 +100,9 @@ class MaintenanceService
     /**
      * Resolve a ticket and release its OOO nights back to inventory. Idempotent.
      */
-    public function resolveTicket(MaintenanceTicket $ticket): MaintenanceTicket
+    public function resolveTicket(MaintenanceTicket $ticket, ?int $resolvedBy = null, ?string $note = null): MaintenanceTicket
     {
-        return ReadCommittedTransaction::run(function () use ($ticket): MaintenanceTicket {
+        return ReadCommittedTransaction::run(function () use ($ticket, $resolvedBy, $note): MaintenanceTicket {
             $locked = MaintenanceTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status === 'resolved') {
@@ -116,6 +116,8 @@ class MaintenanceService
             $locked->update([
                 'status' => 'resolved',
                 'resolved_at' => now(),
+                'resolved_by' => $resolvedBy,
+                'resolution_note' => $note,
             ]);
 
             return $locked->refresh();
