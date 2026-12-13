@@ -12,6 +12,7 @@ use App\Models\GuestDocument;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\ReservationGuest;
+use App\Services\Guests\GuestMergeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -90,7 +91,87 @@ class GuestProfileController extends Controller
             'documents' => $documents,
             'can_edit' => ! $anonymized,
             'can_blacklist' => ! $anonymized && self::canBlacklist($request),
+            'can_merge' => $canMerge = (! $anonymized && self::canBlacklist($request)),
+            'duplicates' => $canMerge ? $this->likelyDuplicates($model) : [],
         ]);
+    }
+
+    /**
+     * C5.3b: folds the duplicate profile into this one and removes the duplicate. It cannot be
+     * undone, so only an owner or manager may do it, and only between live profiles of this tenant.
+     */
+    public function merge(int $guest, Request $request, GuestMergeService $merger): RedirectResponse
+    {
+        abort_unless(self::canBlacklist($request), 403);
+
+        $property = Property::activeOrFail();
+        $keep = $this->find($guest, $property);
+        $data = $request->validate(['duplicate_id' => ['required', 'integer']]);
+
+        $duplicate = Guest::query()->where('tenant_id', $property->tenant_id)->find((int) $data['duplicate_id']);
+        if ($duplicate === null || (int) $duplicate->id === (int) $keep->id) {
+            throw ValidationException::withMessages(['duplicate_id' => 'Pilih profil tamu lain dari properti grup ini untuk digabung.']);
+        }
+        if (self::isAnonymized($keep) || self::isAnonymized($duplicate)) {
+            throw ValidationException::withMessages(['duplicate_id' => 'Profil yang sudah dianonimkan (UU PDP) tidak bisa digabung.']);
+        }
+
+        $result = $merger->merge($keep, $duplicate);
+
+        // Ids, counts and field names only: no personal data in the audit log.
+        AuditLog::create([
+            'tenant_id' => $keep->tenant_id,
+            'actor_id' => $request->user()->id,
+            'action' => 'guest.merged',
+            'auditable_type' => Guest::class,
+            'auditable_id' => $keep->id,
+            'metadata' => ['merged_guest_id' => $duplicate->id, 'property_id' => $property->id] + $result,
+        ]);
+
+        return redirect("/guests/{$keep->id}")->with('success', 'Profil duplikat digabung ke profil ini.');
+    }
+
+    /**
+     * Live profiles of the tenant that share this guest's email, phone or full name.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function likelyDuplicates(Guest $guest): array
+    {
+        $email = filled($guest->email) ? mb_strtolower(trim((string) $guest->email)) : null;
+        $phone = filled($guest->phone) ? trim((string) $guest->phone) : null;
+
+        return Guest::query()
+            ->where('tenant_id', $guest->tenant_id)
+            ->whereKeyNot($guest->id)
+            ->notAnonymized()
+            ->where(function ($q) use ($guest, $email, $phone): void {
+                $q->where(fn ($n) => $n
+                    ->whereRaw('LOWER(first_name) = ?', [mb_strtolower(trim((string) $guest->first_name))])
+                    ->whereRaw('LOWER(last_name) = ?', [mb_strtolower(trim((string) $guest->last_name))]));
+                if ($email !== null) {
+                    $q->orWhereRaw('LOWER(email) = ?', [$email]);
+                }
+                if ($phone !== null) {
+                    $q->orWhere('phone', $phone);
+                }
+            })
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get()
+            ->map(fn (Guest $g): array => [
+                'id' => $g->id,
+                'full_name' => trim($g->first_name . ' ' . $g->last_name),
+                'email' => $g->email,
+                'phone' => $g->phone,
+                'is_vip' => (bool) $g->is_vip,
+                'is_blacklisted' => (bool) $g->is_blacklisted,
+                'has_id_number' => $g->getRawOriginal('id_number_encrypted') !== null,
+                'stays' => Reservation::query()->where('primary_guest_id', $g->id)->count(),
+                'created_at' => $g->created_at?->toDateString(),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

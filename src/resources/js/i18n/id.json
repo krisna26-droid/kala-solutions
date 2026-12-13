@@ -176,7 +176,16 @@
         "last_departure": "Check-out terakhir",
         "spend": "Total tagihan",
         "paid": "Dibayar",
-        "summary_hint": "Malam dihitung dari menginap yang sedang berjalan dan yang selesai, sebagai pemesan atau pendamping. Tagihan dihitung dari folio reservasi yang dipesan tamu ini, termasuk biaya pembatalan."
+        "summary_hint": "Malam dihitung dari menginap yang sedang berjalan dan yang selesai, sebagai pemesan atau pendamping. Tagihan dihitung dari folio reservasi yang dipesan tamu ini, termasuk biaya pembatalan.",
+        "merge_title": "Gabung profil duplikat",
+        "merge_hint": "Profil yang dipilih dilebur ke profil ini lalu dihapus: reservasi, tamu pendamping, dan dokumen identitas pindah ke sini; data kosong di sini diisi dari duplikat; VIP, blacklist, dan preferensi tidak hilang. Tidak bisa dibatalkan.",
+        "likely_duplicates": "Kemungkinan duplikat (email, telepon, atau nama lengkap sama)",
+        "no_likely_duplicates": "Tidak ada kemungkinan duplikat yang terdeteksi.",
+        "merge_search": "Cari profil lain untuk digabung",
+        "merge_into_this": "Gabung ke profil ini",
+        "merging": "Menggabungkan...",
+        "merge_stays": ":count reservasi",
+        "merge_confirm": "Gabungkan profil \":duplicate\" ke profil \":keep\"? Profil \":duplicate\" akan dihapus dan tindakan ini tidak bisa dibatalkan."
     },
     "rates": {
         "title": "Tarif & Inventori",

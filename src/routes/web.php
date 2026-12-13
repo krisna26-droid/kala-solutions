@@ -162,6 +162,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/guests/{guest}', [GuestProfileController::class, 'show'])->whereNumber('guest')->name('guests.show');
         Route::post('/guests/{guest}', [GuestProfileController::class, 'update'])->whereNumber('guest')->name('guests.update');
         Route::post('/guests/{guest}/flags', [GuestProfileController::class, 'flags'])->whereNumber('guest')->name('guests.flags');
+        Route::post('/guests/{guest}/merge', [GuestProfileController::class, 'merge'])->whereNumber('guest')->name('guests.merge');
         Route::post('/guests/{guest}/documents', [GuestComplianceController::class, 'uploadDocument'])->name('guests.documents.store');
         Route::get('/guest-documents/{document}/download', [GuestComplianceController::class, 'downloadDocument'])->name('guests.documents.download');
         Route::post('/guest-documents/{document}/purge', [GuestComplianceController::class, 'purgeDocument'])->name('guests.documents.purge');
