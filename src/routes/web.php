@@ -19,6 +19,7 @@ use App\Http\Controllers\CardHoldController;
 use App\Http\Controllers\CatalogItemController;
 use App\Http\Controllers\FolioController;
 use App\Http\Controllers\GuestComplianceController;
+use App\Http\Controllers\GuestProfileController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\LocaleController;
@@ -157,6 +158,8 @@ Route::middleware(['auth'])->group(function (): void {
     Route::middleware(EnsureStaffPermission::class.':manage_guests')->group(function (): void {
         Route::get('/guests', [GuestComplianceController::class, 'index'])->name('guests.index');
         Route::post('/guests', [GuestComplianceController::class, 'store'])->name('guests.store');
+        Route::get('/guests/{guest}', [GuestProfileController::class, 'show'])->whereNumber('guest')->name('guests.show');
+        Route::post('/guests/{guest}', [GuestProfileController::class, 'update'])->whereNumber('guest')->name('guests.update');
         Route::post('/guests/{guest}/documents', [GuestComplianceController::class, 'uploadDocument'])->name('guests.documents.store');
         Route::get('/guest-documents/{document}/download', [GuestComplianceController::class, 'downloadDocument'])->name('guests.documents.download');
         Route::post('/guest-documents/{document}/purge', [GuestComplianceController::class, 'purgeDocument'])->name('guests.documents.purge');

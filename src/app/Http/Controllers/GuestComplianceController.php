@@ -21,6 +21,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GuestComplianceController extends Controller
 {
+    private const PAGE_SIZE = 25;
+
     public function __construct(
         private readonly GuestComplianceService $complianceService
     ) {}
@@ -28,22 +30,26 @@ class GuestComplianceController extends Controller
     public function index(Request $request): Response
     {
         $property = Property::activeOrFail();
-        $search = trim((string) $request->query('search', ''));
+        $search = mb_substr(trim((string) $request->query('search', '')), 0, 100);
 
         $guestsQuery = Guest::query()
             ->where('tenant_id', $property->tenant_id)
             ->orderByDesc('id');
 
-        if ($search !== '') {
-            $guestsQuery->where(function ($q) use ($search): void {
-                $q->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+        // Every word must match a name, email or phone, so "Liam Connor" finds Liam Connor.
+        // LIKE wildcards typed by staff are searched as characters.
+        foreach (array_slice(preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 5) as $term) {
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term) . '%';
+            $guestsQuery->where(function ($q) use ($like): void {
+                $q->where('first_name', 'like', $like)
+                    ->orWhere('last_name', 'like', $like)
+                    ->orWhere('email', 'like', $like)
+                    ->orWhere('phone', 'like', $like);
             });
         }
 
-        $guests = $guestsQuery->limit(50)->get();
+        $page = $guestsQuery->paginate(self::PAGE_SIZE)->withQueryString();
+        $guests = collect($page->items());
 
         $documentsByGuest = GuestDocument::query()
             ->where('tenant_id', $property->tenant_id)
@@ -63,7 +69,7 @@ class GuestComplianceController extends Controller
                 'is_purged' => $d->isPurged(),
             ])->values();
 
-            $isAnonymized = $guest->first_name === 'ANONYMIZED' || str_starts_with((string) ($guest->full_name ?? ''), 'ANONYMIZED-');
+            $isAnonymized = GuestProfileController::isAnonymized($guest);
 
             return [
                 'id' => $guest->id,
@@ -97,6 +103,7 @@ class GuestComplianceController extends Controller
             'businessDate' => (string) $property->current_business_date,
             'filters' => ['search' => $search],
             'guests' => $guestRows,
+            'pagination' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
             'apoaReports' => $apoaReports,
         ]);
     }
