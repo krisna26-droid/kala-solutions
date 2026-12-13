@@ -4,36 +4,90 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\HousekeepingTask;
 use App\Models\Property;
 use App\Models\Room;
+use App\Models\User;
 use App\Services\Operations\HousekeepingService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class HousekeepingController extends Controller
 {
-    public function index(): Response
+    /** Who cleans: staff with the housekeeping role. Who hands out rooms: front office staff. */
+    private const HOUSEKEEPER_ROLE = 'housekeeping';
+
+    public function index(Request $request): Response
     {
         $property = Property::activeOrFail();
+        $businessDate = CarbonImmutable::parse($property->current_business_date)->toDateString();
+        $canAssign = self::canAssign($request);
+
+        // A room's current task: its open task (a turnover may date from an earlier day), otherwise
+        // today's finished one, so the board shows who cleaned it.
+        $current = HousekeepingTask::query()
+            ->with('assignee:id,name')
+            ->where('property_id', $property->id)
+            ->where(fn ($q) => $q->whereIn('status', HousekeepingTask::OPEN_STATUSES)->orWhereDate('business_date', $businessDate))
+            ->orderBy('id')
+            ->get()
+            ->groupBy('room_id')
+            ->map(fn (Collection $tasks) => $tasks->whereIn('status', HousekeepingTask::OPEN_STATUSES)->last() ?? $tasks->last());
 
         $rooms = Room::query()
             ->with('roomType')
             ->where('property_id', $property->id)
             ->orderBy('room_number')
             ->get()
-            ->map(fn (Room $r): array => [
-                'id' => $r->id,
-                'room_number' => $r->room_number,
-                'room_type' => $r->roomType->name,
-                'floor' => $r->floor ?? '-',
-                'housekeeping_status' => $r->housekeeping_status,
-            ]);
+            ->map(function (Room $r) use ($current): array {
+                $task = $current->get($r->id);
+
+                return [
+                    'id' => $r->id,
+                    'room_number' => $r->room_number,
+                    'room_type' => $r->roomType->name,
+                    'floor' => $r->floor ?? '-',
+                    'is_active' => (bool) $r->is_active,
+                    'housekeeping_status' => $r->housekeeping_status,
+                    'task' => $task === null ? null : [
+                        'id' => $task->id,
+                        'status' => $task->status,
+                        'business_date' => $task->business_date->toDateString(),
+                        'assigned_to_user_id' => $task->assigned_to_user_id,
+                        'assigned_to_name' => $task->assignee?->name,
+                    ],
+                ];
+            });
+
+        $myTasks = HousekeepingTask::query()
+            ->with(['room.roomType', 'reservation:id,confirmation_code'])
+            ->where('property_id', $property->id)
+            ->where('assigned_to_user_id', $request->user()->id)
+            ->where(fn ($q) => $q->whereIn('status', HousekeepingTask::OPEN_STATUSES)->orWhereDate('business_date', $businessDate))
+            ->get()
+            ->sortBy(fn (HousekeepingTask $t): string => (in_array($t->status, HousekeepingTask::OPEN_STATUSES, true) ? '0' : '1') . str_pad((string) $t->room?->room_number, 10, '0', STR_PAD_LEFT))
+            ->map(fn (HousekeepingTask $t): array => [
+                'id' => $t->id,
+                'room_id' => $t->room_id,
+                'room_number' => $t->room?->room_number ?? '-',
+                'room_type' => $t->room?->roomType?->name,
+                'housekeeping_status' => $t->room?->housekeeping_status,
+                'status' => $t->status,
+                'business_date' => $t->business_date->toDateString(),
+                'notes' => $t->notes,
+                'confirmation_code' => $t->reservation?->confirmation_code,
+            ])
+            ->values();
 
         $tasks = HousekeepingTask::query()
-            ->with('room')
+            ->with(['room', 'assignee:id,name'])
             ->where('property_id', $property->id)
             ->latest('id')
             ->limit(20)
@@ -43,10 +97,15 @@ class HousekeepingController extends Controller
                 'room_number' => $t->room?->room_number ?? '-',
                 'business_date' => $t->business_date->toDateString(),
                 'status' => $t->status,
+                'assigned_to_name' => $t->assignee?->name,
                 'notes' => $t->notes,
             ]);
 
         return Inertia::render('Housekeeping/Index', [
+            'business_date' => $businessDate,
+            'can_assign' => $canAssign,
+            'staff' => $canAssign ? $this->housekeepers($property)->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name])->values() : [],
+            'my_tasks' => $myTasks,
             'rooms' => $rooms,
             'tasks' => $tasks,
         ]);
@@ -60,5 +119,113 @@ class HousekeepingController extends Controller
         $service->updateRoomStatus($room, $data['status'], (int) $request->user()->id);
 
         return back()->with('success', "Status kamar {$room->room_number} diubah menjadi {$data['status']}.");
+    }
+
+    /**
+     * C6.1: hands rooms to a housekeeper (or takes them back with an empty user_id). A room keeps
+     * one open task: an existing one is reassigned, otherwise one is opened for the business date.
+     */
+    public function assign(Request $request): RedirectResponse
+    {
+        abort_unless(self::canAssign($request), 403);
+
+        $property = Property::activeOrFail();
+        $data = $request->validate([
+            'room_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'room_ids.*' => ['integer', 'distinct'],
+            'user_id' => ['nullable', 'integer'],
+        ]);
+
+        $roomIds = array_values(array_unique(array_map('intval', $data['room_ids'])));
+        $rooms = Room::query()->where('property_id', $property->id)->whereIn('id', $roomIds)->orderBy('room_number')->get();
+        if ($rooms->count() !== count($roomIds)) {
+            throw ValidationException::withMessages(['room_ids' => 'Semua kamar harus milik properti aktif.']);
+        }
+
+        $assignee = null;
+        if (filled($data['user_id'] ?? null)) {
+            $assignee = $this->housekeepers($property)->firstWhere('id', (int) $data['user_id']);
+            if ($assignee === null) {
+                throw ValidationException::withMessages(['user_id' => 'Kamar hanya bisa ditugaskan ke petugas housekeeping properti ini.']);
+            }
+        }
+
+        $businessDate = CarbonImmutable::parse($property->current_business_date)->toDateString();
+
+        DB::transaction(function () use ($rooms, $assignee, $property, $businessDate): void {
+            foreach ($rooms as $room) {
+                $task = HousekeepingTask::query()
+                    ->where('property_id', $property->id)
+                    ->where('room_id', $room->id)
+                    ->whereIn('status', HousekeepingTask::OPEN_STATUSES)
+                    ->latest('id')
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($task !== null) {
+                    $task->forceFill(['assigned_to_user_id' => $assignee?->id])->save();
+                } elseif ($assignee !== null) {
+                    HousekeepingTask::create([
+                        'tenant_id' => $property->tenant_id,
+                        'property_id' => $property->id,
+                        'room_id' => $room->id,
+                        'business_date' => $businessDate,
+                        'status' => 'pending',
+                        'assigned_to_user_id' => $assignee->id,
+                    ]);
+                }
+            }
+        });
+
+        AuditLog::create([
+            'tenant_id' => $property->tenant_id,
+            'actor_id' => $request->user()->id,
+            'action' => 'housekeeping.assigned',
+            'auditable_type' => Property::class,
+            'auditable_id' => $property->id,
+            'metadata' => ['room_ids' => $rooms->pluck('id')->all(), 'user_id' => $assignee?->id, 'business_date' => $businessDate],
+        ]);
+
+        $numbers = $rooms->pluck('room_number')->implode(', ');
+
+        return back()->with('success', $assignee !== null
+            ? "Kamar {$numbers} ditugaskan ke {$assignee->name}."
+            : "Penugasan kamar {$numbers} dilepas.");
+    }
+
+    /** C6.1: the assigned housekeeper (or the desk) marks a room as being cleaned. */
+    public function start(int $task, Request $request): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = HousekeepingTask::query()->where('property_id', $property->id)->findOrFail($task);
+
+        abort_unless((int) $model->assigned_to_user_id === (int) $request->user()->id || self::canAssign($request), 403);
+
+        if ($model->status !== 'pending') {
+            throw ValidationException::withMessages(['task' => 'Tugas ini sudah dimulai atau sudah selesai.']);
+        }
+
+        $model->forceFill(['status' => 'in_progress'])->save();
+
+        return back()->with('success', 'Kamar ' . ($model->room?->room_number ?? '') . ' sedang dibersihkan.');
+    }
+
+    /** @return Collection<int, User> */
+    private function housekeepers(Property $property): Collection
+    {
+        return User::query()
+            ->where('tenant_id', $property->tenant_id)
+            // whereHas instead of role(): the roles relation is already limited to this tenant's team,
+            // and it does not throw when the role has not been created yet.
+            ->whereHas('roles', fn ($q) => $q->where('name', self::HOUSEKEEPER_ROLE))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+    }
+
+    private static function canAssign(Request $request): bool
+    {
+        $user = $request->user();
+
+        return $user !== null && ((bool) $user->is_platform_admin || $user->can('manage_operations'));
     }
 }
