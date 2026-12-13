@@ -117,7 +117,9 @@
         "task_pending": "Menunggu",
         "task_in_progress": "Dikerjakan",
         "task_clean": "Selesai",
-        "task_inspected": "Diperiksa"
+        "task_inspected": "Diperiksa",
+        "out_of_service": "OOS",
+        "out_of_service_hint": "Ada tiket out of service terbuka: kamar tidak diberikan ke tamu"
     },
     "cash_audit": {
         "title": "Shift Kasir & Night Audit",
@@ -751,7 +753,8 @@
         "blockers": {
             "unassigned": "Kamar belum dipilih",
             "room_not_clean": "Kamar belum bersih",
-            "missing_id": "Identitas belum ada"
+            "missing_id": "Identitas belum ada",
+            "room_out_of_service": "Kamar sedang out of service, pindahkan tamu"
         },
         "hk": {
             "clean": "Bersih",
@@ -875,6 +878,8 @@
         "filter_all": "Semua",
         "count": ":total tiket",
         "empty": "Tidak ada tiket di sini.",
-        "page_of": "Halaman :page dari :pages"
+        "page_of": "Halaman :page dari :pages",
+        "out_of_service": "Out of service (OOS): tetap dijual, tapi tidak diberikan ke tamu",
+        "out_of_service_hint": "Untuk masalah yang cepat diperbaiki. Kamar tidak ditawarkan saat check-in atau pindah kamar sampai tiket selesai; inventaris tidak berubah."
     }
 }

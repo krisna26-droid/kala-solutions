@@ -60,6 +60,7 @@ class MaintenanceController extends Controller
             'priority' => $t->priority,
             'status' => $t->status,
             'blocks_room' => (bool) $t->blocks_room,
+            'out_of_service' => (bool) $t->out_of_service,
             'ooo_start_date' => $t->ooo_start_date?->toDateString(),
             'ooo_end_date' => $t->ooo_end_date?->toDateString(),
             'reported_by_name' => $t->reporter?->name,
@@ -95,6 +96,8 @@ class MaintenanceController extends Controller
             'priority' => ['required', Rule::in(MaintenanceTicket::PRIORITIES)],
             'assigned_to' => ['nullable', 'integer'],
             'blocks_room' => ['boolean'],
+            // Out of service keeps the room on sale; out of order takes it off. A ticket is one or the other.
+            'out_of_service' => ['boolean', Rule::prohibitedIf(fn () => $request->boolean('blocks_room') && $request->boolean('out_of_service'))],
             'ooo_start_date' => [Rule::requiredIf(fn () => $request->boolean('blocks_room')), 'nullable', 'date'],
             'ooo_end_date' => [Rule::requiredIf(fn () => $request->boolean('blocks_room')), 'nullable', 'date', 'after:ooo_start_date'],
         ]);
@@ -112,6 +115,7 @@ class MaintenanceController extends Controller
                 'priority' => $data['priority'],
                 'assigned_to' => $assignee?->id,
                 'blocks_room' => (bool) ($data['blocks_room'] ?? false),
+                'out_of_service' => (bool) ($data['out_of_service'] ?? false),
                 'ooo_start_date' => $data['ooo_start_date'] ?? null,
                 'ooo_end_date' => $data['ooo_end_date'] ?? null,
                 'reported_by' => $request->user()->id,
@@ -124,6 +128,7 @@ class MaintenanceController extends Controller
             'room_id' => $room->id,
             'priority' => $ticket->priority,
             'blocks_room' => (bool) $ticket->blocks_room,
+            'out_of_service' => (bool) $ticket->out_of_service,
         ]);
 
         return back()->with('success', "Tiket maintenance kamar {$room->room_number} dibuat.");

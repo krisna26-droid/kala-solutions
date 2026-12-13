@@ -80,6 +80,7 @@ class MaintenanceService
                     'priority' => $data['priority'] ?? 'medium',
                     'status' => 'open',
                     'blocks_room' => $blocksRoom,
+                    'out_of_service' => ! $blocksRoom && (bool) ($data['out_of_service'] ?? false),
                     'ooo_start_date' => $startDate,
                     'ooo_end_date' => $endDate,
                 ]);

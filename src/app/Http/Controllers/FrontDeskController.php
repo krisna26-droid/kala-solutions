@@ -12,6 +12,7 @@ use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Guest;
 use App\Models\PaymentTransaction;
+use App\Models\MaintenanceTicket;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\ReservationRoom;
@@ -45,6 +46,9 @@ class FrontDeskController extends Controller
 {
     private bool $idRequired = false;
 
+    /** @var list<int> rooms with an open out-of-service ticket, for arrival readiness */
+    private array $outOfService = [];
+
     public function index(): Response
     {
         $property = Property::activeOrFail();
@@ -67,6 +71,7 @@ class FrontDeskController extends Controller
 
         $balances = $this->balances($arrivals->merge($inHouse));
         $this->idRequired = (bool) $property->require_id_at_check_in;
+        $this->outOfService = MaintenanceTicket::outOfServiceRoomIds($property->id);
 
         return Inertia::render('FrontDesk/Index', [
             'business_date' => $businessDate,
@@ -302,6 +307,17 @@ class FrontDeskController extends Controller
                 return back()->withErrors(['rooms' => 'Pilih kamar bersih yang kosong selama masa menginap dan sesuai tipe yang dipesan.']);
             }
             $assignments[$stay->id] = (int) $roomId;
+        }
+
+        // Rooms already on the booking must not be out of service (C6.2b): move the guest first.
+        $outOfService = MaintenanceTicket::outOfServiceRoomIds($property->id);
+        $placed = ReservationRoom::query()->with('room:id,room_number')->where('reservation_id', $model->id)->where('status', 'active')
+            ->whereNotNull('room_id')->get()
+            ->filter(fn (ReservationRoom $rr): bool => in_array((int) $rr->room_id, $outOfService, true));
+        if ($placed->isNotEmpty()) {
+            $numbers = $placed->map(fn (ReservationRoom $rr) => $rr->room?->room_number)->implode(', ');
+
+            return back()->withErrors(['rooms' => "Kamar {$numbers} sedang out of service. Pindahkan tamu ke kamar lain atau selesaikan tiket maintenance-nya dulu."]);
         }
 
         // 2. Identity: required when the property says so and nothing is on file yet.
@@ -762,7 +778,7 @@ class FrontDeskController extends Controller
             ->where('room_type_id', $stay->room_type_id)
             ->where('is_active', true)
             ->whereIn('housekeeping_status', ['clean', 'inspected'])
-            ->whereNotIn('id', $busy)
+            ->whereNotIn('id', array_merge($busy, MaintenanceTicket::outOfServiceRoomIds((int) $stay->property_id)))
             ->orderBy('room_number')
             ->get(['id', 'room_number', 'housekeeping_status'])
             ->map(fn (Room $room): array => [
@@ -788,6 +804,8 @@ class FrontDeskController extends Controller
         if ($isArrival) {
             if ($rooms->contains(fn (ReservationRoom $rr): bool => $rr->room_id === null)) {
                 $blocker = 'unassigned';
+            } elseif ($rooms->contains(fn (ReservationRoom $rr): bool => in_array((int) $rr->room_id, $this->outOfService, true))) {
+                $blocker = 'room_out_of_service';
             } elseif ($rooms->contains(fn (ReservationRoom $rr): bool => ! in_array($rr->room?->housekeeping_status, ['clean', 'inspected'], true))) {
                 $blocker = 'room_not_clean';
             } elseif ($this->idRequired && ! self::hasIdDocument($r->primaryGuest)) {

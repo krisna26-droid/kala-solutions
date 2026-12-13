@@ -11,6 +11,7 @@ use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Guest;
 use App\Models\PaymentTransaction;
+use App\Models\MaintenanceTicket;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\ReservationGuest;
@@ -138,6 +139,10 @@ class ReservationController extends Controller
 
         if ((int) $roomStay->room_id === (int) $target->id) {
             return back()->with('success', 'Kamar tidak berubah.');
+        }
+
+        if (in_array((int) $target->id, MaintenanceTicket::outOfServiceRoomIds($property->id), true)) {
+            return $reject("Kamar {$target->room_number} sedang out of service dan tidak bisa diberikan ke tamu.");
         }
 
         $from = ['room_number' => $roomStay->room?->room_number, 'room_type' => $roomStay->roomType?->name];
@@ -568,7 +573,7 @@ class ReservationController extends Controller
             ->with('roomType')
             ->where('property_id', $property->id)
             ->where('is_active', true)
-            ->whereNotIn('id', array_merge($busy, array_filter([(int) $roomStay->room_id])))
+            ->whereNotIn('id', array_merge($busy, array_filter([(int) $roomStay->room_id]), MaintenanceTicket::outOfServiceRoomIds($property->id)))
             ->orderBy('room_number')
             ->get()
             ->map(fn (Room $room): array => [
