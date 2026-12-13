@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import ReservationStatus from '../../Components/ReservationStatus';
+import { GuestAlert, GuestBadges } from '../../Components/GuestFlags';
 import { formatMoney, useI18n } from '../../i18n';
 
 const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
@@ -80,7 +81,73 @@ function EditForm({ guest, onDone, t }) {
     );
 }
 
-export default function GuestShow({ guest, stays = [], documents = [], can_edit: canEdit = false }) {
+function Stat({ name, children }) {
+    return (
+        <div className="rounded-md border border-[#ECEAE4] bg-[#FAFAF8] px-3 py-2">
+            <div className="text-[11px] text-zinc-500">{name}</div>
+            <div className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums">{children}</div>
+        </div>
+    );
+}
+
+/** C5.2: VIP and preferences for anyone who looks after guests; the blacklist for owners and managers. */
+function FlagsForm({ guest, canBlacklist, t }) {
+    const form = useForm({
+        is_vip: Boolean(guest.is_vip),
+        preferences: guest.preferences || '',
+        is_blacklisted: Boolean(guest.is_blacklisted),
+        blacklist_reason: guest.blacklist_reason || '',
+    });
+    const errors = form.errors;
+    const dirty = form.isDirty;
+
+    const submit = (e) => {
+        e.preventDefault();
+        if (canBlacklist && form.data.is_blacklisted !== Boolean(guest.is_blacklisted)
+            && !window.confirm(form.data.is_blacklisted ? t('guests.blacklist_confirm') : t('guests.unblacklist_confirm'))) return;
+        form.post(`/guests/${guest.id}/flags`, { preserveScroll: true, onSuccess: () => form.setDefaults() });
+    };
+
+    return (
+        <form onSubmit={submit} className="space-y-3 text-xs">
+            <label className="flex items-center gap-2 text-zinc-800">
+                <input type="checkbox" checked={form.data.is_vip} onChange={(e) => form.setData('is_vip', e.target.checked)} />
+                {t('guests.vip_label')}
+            </label>
+            <div>
+                <label htmlFor="guest-preferences" className={labelCls}>{t('guests.preferences')}</label>
+                <textarea id="guest-preferences" rows={3} maxLength={1000} value={form.data.preferences}
+                    onChange={(e) => form.setData('preferences', e.target.value)} placeholder={t('guests.preferences_ph')} className={inputCls} />
+                {errors.preferences && <p className="mt-1 text-[11px] text-rose-600" role="alert">{errors.preferences}</p>}
+            </div>
+            <div className="rounded-md border border-[#ECEAE4] p-3 space-y-2">
+                <label className={`flex items-center gap-2 ${canBlacklist ? 'text-zinc-800' : 'text-zinc-400'}`}>
+                    <input type="checkbox" disabled={!canBlacklist} checked={form.data.is_blacklisted}
+                        onChange={(e) => form.setData('is_blacklisted', e.target.checked)} />
+                    {t('guests.blacklist_label')}
+                </label>
+                {form.data.is_blacklisted && (
+                    <div>
+                        <input value={form.data.blacklist_reason} disabled={!canBlacklist} maxLength={255} required minLength={3}
+                            onChange={(e) => form.setData('blacklist_reason', e.target.value)}
+                            placeholder={t('guests.blacklist_reason')} aria-label={t('guests.blacklist_reason')} className={inputCls} />
+                        {errors.blacklist_reason && <p className="mt-1 text-[11px] text-rose-600" role="alert">{errors.blacklist_reason}</p>}
+                    </div>
+                )}
+                <p className="text-[11px] text-zinc-500">{canBlacklist ? t('guests.blacklist_hint') : t('guests.blacklist_managers_only')}</p>
+            </div>
+            {errors.guest && <p className="text-[11px] text-rose-600" role="alert">{errors.guest}</p>}
+            <div className="flex justify-end">
+                <button type="submit" disabled={form.processing || !dirty}
+                    className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                    {t('guests.save_notes')}
+                </button>
+            </div>
+        </form>
+    );
+}
+
+export default function GuestShow({ guest, summary = null, stays = [], documents = [], can_edit: canEdit = false, can_blacklist: canBlacklist = false }) {
     const { t } = useI18n();
     const [editing, setEditing] = useState(false);
     const name = `${guest.first_name || ''} ${guest.last_name || ''}`.trim();
@@ -91,7 +158,7 @@ export default function GuestShow({ guest, stays = [], documents = [], can_edit:
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] pb-3">
                     <div>
                         <Link href="/guests" className="text-[11px] text-zinc-500 hover:text-zinc-800">← {t('guests.back_to_directory')}</Link>
-                        <h1 className="mt-1 text-base font-semibold text-zinc-900">{name}</h1>
+                        <h1 className="mt-1 flex flex-wrap items-center gap-2 text-base font-semibold text-zinc-900">{name}<GuestBadges guest={guest} t={t} /></h1>
                         {guest.is_anonymized && (
                             <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-700 font-mono text-[10px] font-medium">
                                 {t('guests.anonymized')}
@@ -105,6 +172,28 @@ export default function GuestShow({ guest, stays = [], documents = [], can_edit:
                         </button>
                     )}
                 </div>
+
+                {guest.is_blacklisted && <GuestAlert guest={{ is_blacklisted: true, blacklist_reason: guest.blacklist_reason }} t={t} />}
+
+                {summary && (
+                    <section className={card}>
+                        <h2 className={cardTitle}>{t('guests.summary')}</h2>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <Stat name={t('guests.completed_stays')}>{summary.completed_stays}</Stat>
+                            <Stat name={t('guests.nights')}>{summary.nights}</Stat>
+                            <Stat name={t('guests.last_departure')}><span className="font-mono text-xs">{summary.last_departure || '-'}</span></Stat>
+                            <Stat name={t('guests.spend')}>
+                                {summary.spend.length === 0 ? '-' : summary.spend.map((row) => (
+                                    <div key={row.currency_code}>
+                                        {formatMoney(row.charges_minor, row.currency_code)}
+                                        <div className="text-[11px] font-normal text-zinc-500">{t('guests.paid')} {formatMoney(row.paid_minor, row.currency_code)}</div>
+                                    </div>
+                                ))}
+                            </Stat>
+                        </div>
+                        <p className="mt-2 text-[11px] text-zinc-500">{t('guests.summary_hint')}</p>
+                    </section>
+                )}
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                     <section className={`${card} lg:col-span-2`}>
@@ -129,6 +218,15 @@ export default function GuestShow({ guest, stays = [], documents = [], can_edit:
                         )}
                     </section>
 
+                    <div className="space-y-5">
+                    <section className={card}>
+                        <h2 className={cardTitle}>{t('guests.notes')}</h2>
+                        {canEdit ? (
+                            <FlagsForm guest={guest} canBlacklist={canBlacklist} t={t} />
+                        ) : (
+                            <p className="text-xs text-zinc-500">{t('guests.anonymized_hint')}</p>
+                        )}
+                    </section>
                     <section className={card}>
                         <h2 className={cardTitle}>{t('guests.documents')}</h2>
                         {documents.length === 0 ? (
@@ -154,6 +252,7 @@ export default function GuestShow({ guest, stays = [], documents = [], can_edit:
                         )}
                         <p className="mt-3 text-[11px] text-zinc-500">{t('guests.documents_hint')}</p>
                     </section>
+                    </div>
                 </div>
 
                 <section className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\Folio;
+use App\Models\FolioEntry;
 use App\Models\Guest;
 use App\Models\GuestDocument;
 use App\Models\Property;
@@ -26,7 +28,7 @@ class GuestProfileController extends Controller
 
     private const EDITABLE = ['first_name', 'last_name', 'email', 'phone', 'doc_type', 'issuing_country', 'nationality_code'];
 
-    public function show(int $guest): Response
+    public function show(int $guest, Request $request): Response
     {
         $property = Property::activeOrFail();
         $model = $this->find($guest, $property);
@@ -77,12 +79,134 @@ class GuestProfileController extends Controller
                 'nationality_code' => $model->nationality_code,
                 'has_id_number' => $model->getRawOriginal('id_number_encrypted') !== null,
                 'is_anonymized' => $anonymized,
+                'is_vip' => (bool) $model->is_vip,
+                'is_blacklisted' => (bool) $model->is_blacklisted,
+                'blacklist_reason' => $model->blacklist_reason,
+                'preferences' => $model->preferences,
                 'created_at' => $model->created_at?->toDateString(),
             ],
+            'summary' => $this->summary($model, $property, $companionOf),
             'stays' => $stays,
             'documents' => $documents,
             'can_edit' => ! $anonymized,
+            'can_blacklist' => ! $anonymized && self::canBlacklist($request),
         ]);
+    }
+
+    /**
+     * VIP and preferences are kept by anyone who looks after guests. Putting a guest on the blacklist,
+     * lifting it or changing its reason is a decision for an owner or manager. The blacklist warns
+     * staff at the desk and blocks nothing.
+     */
+    public function flags(int $guest, Request $request): RedirectResponse
+    {
+        $property = Property::activeOrFail();
+        $model = $this->find($guest, $property);
+
+        if (self::isAnonymized($model)) {
+            return back()->withErrors(['guest' => 'Data tamu ini sudah dianonimkan (UU PDP) dan tidak bisa diubah lagi.']);
+        }
+
+        $data = $request->validate([
+            'is_vip' => ['required', 'boolean'],
+            'is_blacklisted' => ['required', 'boolean'],
+            'preferences' => ['nullable', 'string', 'max:1000'],
+            'blacklist_reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $blacklisted = (bool) $data['is_blacklisted'];
+        $reason = $blacklisted && filled($data['blacklist_reason'] ?? null) ? trim((string) $data['blacklist_reason']) : null;
+        $blacklistChanges = $blacklisted !== (bool) $model->is_blacklisted || ($blacklisted && $reason !== $model->blacklist_reason);
+
+        abort_if($blacklistChanges && ! self::canBlacklist($request), 403);
+
+        if ($blacklisted && ($reason === null || mb_strlen($reason) < 3)) {
+            throw ValidationException::withMessages(['blacklist_reason' => 'Alasan blacklist wajib diisi (minimal 3 karakter).']);
+        }
+
+        $values = [
+            'is_vip' => (bool) $data['is_vip'],
+            'preferences' => filled($data['preferences'] ?? null) ? trim((string) $data['preferences']) : null,
+            'is_blacklisted' => $blacklisted,
+            'blacklist_reason' => $reason,
+        ];
+
+        $changed = [];
+        foreach ($values as $field => $value) {
+            if ($model->{$field} !== $value) {
+                $model->{$field} = $value;
+                $changed[] = $field;
+            }
+        }
+
+        if ($changed === []) {
+            return back()->with('success', 'Tidak ada perubahan.');
+        }
+
+        $model->save();
+
+        // Field names and the two flags only; preferences and the reason stay out of the audit log.
+        AuditLog::create([
+            'tenant_id' => $model->tenant_id,
+            'actor_id' => $request->user()->id,
+            'action' => 'guest.flags_updated',
+            'auditable_type' => Guest::class,
+            'auditable_id' => $model->id,
+            'metadata' => [
+                'fields' => $changed,
+                'is_vip' => $values['is_vip'],
+                'is_blacklisted' => $blacklisted,
+                'property_id' => $property->id,
+            ],
+        ]);
+
+        return back()->with('success', 'Catatan tamu diperbarui.');
+    }
+
+    /**
+     * Stays and nights at this property as booker or accompanying guest; spend is what was charged
+     * to the folios of the stays the guest booked (a companion's nights are on the booker's bill),
+     * including fees of cancelled stays, per currency.
+     *
+     * @param  \Illuminate\Support\Collection<int, int>  $companionOf
+     */
+    private function summary(Guest $guest, Property $property, $companionOf): array
+    {
+        $reservations = Reservation::query()
+            ->where('property_id', $property->id)
+            ->where(fn ($q) => $q->where('primary_guest_id', $guest->id)->orWhereIn('id', $companionOf))
+            ->get(['id', 'status', 'check_in_date', 'check_out_date', 'primary_guest_id']);
+
+        $stayed = $reservations->whereIn('status', ['checked_in', 'checked_out']);
+        $completed = $reservations->where('status', 'checked_out');
+
+        $booked = $reservations->filter(fn (Reservation $r): bool => (int) $r->primary_guest_id === (int) $guest->id)->pluck('id');
+        $entries = $booked->isEmpty() ? collect() : FolioEntry::query()
+            ->whereIn('folio_id', Folio::query()->where('property_id', $property->id)->whereIn('reservation_id', $booked)->select('id'))
+            ->get(['id', 'entry_type', 'amount_minor', 'reversed_entry_id', 'currency_code']);
+
+        $spend = $entries->groupBy('currency_code')
+            ->map(function ($group, $currency): array {
+                $totals = FolioEntry::totals($group);
+
+                return ['currency_code' => (string) $currency, 'charges_minor' => $totals['charges'], 'paid_minor' => $totals['payments']];
+            })
+            ->sortBy('currency_code')
+            ->values();
+
+        return [
+            'completed_stays' => $completed->count(),
+            'nights' => (int) $stayed->sum(fn (Reservation $r): int => (int) $r->check_in_date->diffInDays($r->check_out_date)),
+            'last_departure' => $completed->max(fn (Reservation $r): string => $r->check_out_date->toDateString()),
+            'spend' => $spend,
+        ];
+    }
+
+    private static function canBlacklist(Request $request): bool
+    {
+        $user = $request->user();
+
+        return $user !== null && ((bool) $user->is_platform_admin || $user->hasAnyRole(['owner', 'manager']));
     }
 
     public function update(int $guest, Request $request): RedirectResponse

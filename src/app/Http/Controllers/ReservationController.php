@@ -663,6 +663,10 @@ class ReservationController extends Controller
                 'doc_type' => $guest->doc_type,
                 'issuing_country' => $guest->issuing_country,
                 'has_id_document' => filled($guest->id_number_hash) || filled($guest->getRawOriginal('id_number_encrypted')),
+                'is_vip' => (bool) $guest->is_vip,
+                'is_blacklisted' => (bool) $guest->is_blacklisted,
+                'blacklist_reason' => $guest->blacklist_reason,
+                'preferences' => $guest->preferences,
             ],
             'additional_guests' => $model->reservationGuests
                 ->reject(fn ($rg) => (bool) $rg->is_primary || $rg->guest === null)
