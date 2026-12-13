@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import FormErrors from '../../Components/FormErrors';
+import { GuestAlert, GuestBadges } from '../../Components/GuestFlags';
 import ReservationStatus from '../../Components/ReservationStatus';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
@@ -8,6 +9,82 @@ import { formatMoney, useI18n } from '../../i18n';
 const inputCls =
     'w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] text-zinc-500 mb-1';
+
+/**
+ * C5.3a: finds a returning guest so the booking goes on their existing profile (and their VIP or
+ * blacklist note shows before the booking is made). Searches after two characters, debounced.
+ */
+function ReturningGuestPicker({ chosen, onChoose, t }) {
+    const [q, setQ] = useState('');
+    const [matches, setMatches] = useState([]);
+    const [searching, setSearching] = useState(false);
+
+    useEffect(() => {
+        const term = q.trim();
+        if (chosen || term.length < 2) {
+            setMatches([]);
+            return undefined;
+        }
+        const controller = new AbortController();
+        const timer = setTimeout(() => {
+            setSearching(true);
+            fetch(`/reservations/guest-lookup?q=${encodeURIComponent(term)}`, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                signal: controller.signal,
+            })
+                .then((r) => (r.ok ? r.json() : { guests: [] }))
+                .then((body) => setMatches(body.guests || []))
+                .catch(() => {})
+                .finally(() => setSearching(false));
+        }, 250);
+        return () => { clearTimeout(timer); controller.abort(); };
+    }, [q, chosen]);
+
+    if (chosen) {
+        return (
+            <div className="rounded-md border border-[#ECEAE4] bg-[#FAFAF8] p-2.5 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                    <div>
+                        <div className="text-[11px] text-zinc-500">{t('new_booking.returning_guest')}</div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-zinc-900">
+                            {chosen.full_name}<GuestBadges guest={chosen} t={t} />
+                        </div>
+                        <div className="text-[11px] text-zinc-500">{[chosen.email, chosen.phone].filter(Boolean).join(' · ') || '-'}</div>
+                    </div>
+                    <button type="button" onClick={() => { onChoose(null); setQ(''); }} className="text-[11px] text-zinc-600 underline hover:text-zinc-900">
+                        {t('new_booking.change_guest')}
+                    </button>
+                </div>
+                <GuestAlert guest={chosen} t={t} />
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-1">
+            <label htmlFor="nb_find" className={labelCls}>{t('new_booking.find_guest')}</label>
+            <input id="nb_find" type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
+                placeholder={t('new_booking.find_guest_ph')} className={inputCls} />
+            {searching && <p className="text-[11px] text-zinc-400">{t('new_booking.searching')}</p>}
+            {matches.length > 0 && (
+                <ul className="rounded-md border border-[#ECEAE4] divide-y divide-[#F1EFEA] bg-white">
+                    {matches.map((g) => (
+                        <li key={g.id}>
+                            <button type="button" onClick={() => onChoose(g)} className="w-full text-left px-2.5 py-1.5 hover:bg-[#FAFAF8]">
+                                <span className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-zinc-900">{g.full_name}<GuestBadges guest={g} t={t} /></span>
+                                <span className="block text-[11px] text-zinc-500">{[g.email, g.phone].filter(Boolean).join(' · ') || '-'}</span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {!searching && q.trim().length >= 2 && matches.length === 0 && (
+                <p className="text-[11px] text-zinc-400">{t('new_booking.no_returning_guest')}</p>
+            )}
+        </div>
+    );
+}
 
 /** One booking line: a room type, how many rooms, optional specific rooms and an optional group price. */
 function BookingLine({ line, index, roomTypes, rooms, canSetRate, onChange, onRemove, removable, t }) {
@@ -99,7 +176,9 @@ export default function ReservationsIndex({
     const defaultOut = (() => { const d = new Date(`${defaultIn}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 2); return d.toISOString().slice(0, 10); })();
     const emptyLine = () => ({ room_type_id: roomTypes[0]?.id ?? '', quantity: 1, room_ids: [], rate_minor: '' });
 
+    const [returningGuest, setReturningGuest] = useState(null);
     const { data, setData, post, processing, reset, errors, transform } = useForm({
+        guest_id: '',
         first_name: '',
         last_name: '',
         email: '',
@@ -131,6 +210,7 @@ export default function ReservationsIndex({
         e.preventDefault();
         transform((d) => ({
             ...d,
+            guest_id: d.guest_id || null,
             lines: d.lines.map((l) => ({
                 room_type_id: l.room_type_id,
                 quantity: l.quantity,
@@ -138,7 +218,7 @@ export default function ReservationsIndex({
                 rate_minor: canSetRoomRate && l.rate_minor !== '' ? l.rate_minor : null,
             })),
         }));
-        post('/reservations', { onSuccess: () => reset() });
+        post('/reservations', { onSuccess: () => { reset(); setReturningGuest(null); } });
     };
 
     return (
@@ -154,6 +234,12 @@ export default function ReservationsIndex({
                     </div>
                     <form onSubmit={submit} className="space-y-3 text-xs">
                         <FormErrors errors={errors} />
+                        <ReturningGuestPicker
+                            chosen={returningGuest}
+                            onChoose={(g) => { setReturningGuest(g); setData('guest_id', g ? g.id : ''); }}
+                            t={t}
+                        />
+                        {!returningGuest && (<>
                         <div className="grid grid-cols-2 gap-2">
                             <div>
                                 <label htmlFor="nb_first" className={labelCls}>{t('new_booking.first_name')}</label>
@@ -191,6 +277,7 @@ export default function ReservationsIndex({
                                 <input id="nb_idnum" value={data.id_number} onChange={(e) => setData('id_number', e.target.value)} className={`${inputCls} font-mono`} />
                             </div>
                         </div>
+                        </>)}
                         <div className="grid grid-cols-2 gap-2">
                             <div>
                                 <label htmlFor="nb_in" className={labelCls}>Check-in</label>

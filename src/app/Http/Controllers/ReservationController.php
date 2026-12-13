@@ -28,6 +28,7 @@ use App\Services\Operations\FrontDeskService;
 use App\Services\Payments\PaymentLinkCanceller;
 use App\Services\Operations\TapeChartService;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -876,8 +877,10 @@ class ReservationController extends Controller
     public function store(Request $request, ReservationBookingService $booking): RedirectResponse
     {
         $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
+            // C5.3a: a returning guest is booked on their existing profile; otherwise a new one is made.
+            'guest_id' => ['nullable', 'integer'],
+            'first_name' => ['required_without:guest_id', 'nullable', 'string', 'max:100'],
+            'last_name' => ['required_without:guest_id', 'nullable', 'string', 'max:100'],
             'email' => ['nullable', 'email'],
             'phone' => ['nullable', 'string', 'max:40'],
             'doc_type' => ['nullable', 'string', 'max:32'],
@@ -905,6 +908,14 @@ class ReservationController extends Controller
         $checkIn = CarbonImmutable::parse($data['check_in_date']);
         $checkOut = CarbonImmutable::parse($data['check_out_date']);
 
+        $existingGuest = null;
+        if (filled($data['guest_id'] ?? null)) {
+            $existingGuest = Guest::query()->where('tenant_id', $property->tenant_id)->notAnonymized()->find((int) $data['guest_id']);
+            if ($existingGuest === null) {
+                return back()->withErrors(['guest_id' => 'Tamu yang dipilih tidak ditemukan atau datanya sudah dianonimkan.'])->withInput();
+            }
+        }
+
         $roomRequests = $this->roomRequestsFrom($data, $property, $checkIn, $checkOut, $request->user());
         if ($roomRequests instanceof RedirectResponse) {
             return $roomRequests;
@@ -920,9 +931,10 @@ class ReservationController extends Controller
             return back()->withErrors(['adults' => "Jumlah tamu melebihi kapasitas kamar yang dipesan ({$capacity} orang)."])->withInput();
         }
 
-        $guest = Guest::create([
-            'first_name' => trim($data['first_name']),
-            'last_name' => trim($data['last_name']),
+        // The chosen profile is booked as it is: details typed in the form do not overwrite it.
+        $guest = $existingGuest ?? Guest::create([
+            'first_name' => trim((string) $data['first_name']),
+            'last_name' => trim((string) $data['last_name']),
             'email' => ($data['email'] ?? null) ?: null,
             'phone' => ($data['phone'] ?? null) ?: null,
             'doc_type' => ($data['doc_type'] ?? null) ?: null,
@@ -941,8 +953,10 @@ class ReservationController extends Controller
                 filled($data['notes'] ?? null) ? trim((string) $data['notes']) : null,
             );
         } catch (BookingConflictException|BookingHorizonException|\DomainException|\InvalidArgumentException $e) {
-            // The guest was created only for this booking: do not leave an orphan profile behind.
-            $guest->delete();
+            // A guest created only for this booking must not stay behind; a returning guest stays.
+            if ($existingGuest === null) {
+                $guest->delete();
+            }
 
             return back()->withErrors(['booking' => $e->getMessage()])->withInput();
         }
@@ -954,6 +968,41 @@ class ReservationController extends Controller
         ])->save();
 
         return redirect("/reservations/{$res->id}")->with('success', "Reservasi {$res->confirmation_code} berhasil dibuat.");
+    }
+
+    /**
+     * C5.3a: returning guests for the booking form, at most ten, newest first. Erased guests are
+     * never offered and the identity number never leaves the server.
+     */
+    public function guestLookup(Request $request): JsonResponse
+    {
+        $property = Property::activeOrFail();
+        $search = mb_substr(trim((string) $request->query('q', '')), 0, 100);
+
+        if (mb_strlen($search) < 2) {
+            return response()->json(['guests' => []]);
+        }
+
+        $guests = Guest::query()
+            ->where('tenant_id', $property->tenant_id)
+            ->notAnonymized()
+            ->matching($search)
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get()
+            ->map(fn (Guest $g): array => [
+                'id' => $g->id,
+                'full_name' => trim($g->first_name . ' ' . $g->last_name),
+                'email' => $g->email,
+                'phone' => $g->phone,
+                'is_vip' => (bool) $g->is_vip,
+                'is_blacklisted' => (bool) $g->is_blacklisted,
+                'blacklist_reason' => $g->blacklist_reason,
+                'preferences' => $g->preferences,
+            ])
+            ->values();
+
+        return response()->json(['guests' => $guests]);
     }
 
     /**

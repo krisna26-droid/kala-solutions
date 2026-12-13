@@ -683,7 +683,13 @@
         "assign_rooms": "Pilih kamar (opsional)",
         "remove_line": "Hapus baris",
         "add_line": "Tambah tipe kamar",
-        "summary": ":rooms kamar · kapasitas :capacity orang"
+        "summary": ":rooms kamar · kapasitas :capacity orang",
+        "find_guest": "Tamu lama? Cari dulu",
+        "find_guest_ph": "Nama, email, atau telepon (min. 2 huruf)",
+        "searching": "Mencari...",
+        "no_returning_guest": "Tidak ada tamu lama yang cocok. Isi data tamu baru di bawah.",
+        "returning_guest": "Dipesan atas profil tamu lama",
+        "change_guest": "Ganti"
     },
     "front_desk": {
         "title": "Front Desk",
