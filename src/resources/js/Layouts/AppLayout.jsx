@@ -31,6 +31,8 @@ function NavIcon({ name }) {
             return <svg {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>;
         case 'housekeeping':
             return <svg {...props}><path d="M3 21h18M5 21V7l7-4 7 4v14" /><path d="M9 21v-6h6v6" /></svg>;
+        case 'maintenance':
+            return <svg {...props}><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" /></svg>;
         case 'cash':
             return <svg {...props}><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></svg>;
         case 'rates':
@@ -78,6 +80,7 @@ export default function AppLayout({ title, children }) {
                 { href: '/reservations', label: t('nav.reservations'), icon: 'reservations', perm: 'manage_operations' },
                 { href: '/guests', label: t('nav.guests'), icon: 'guests', perm: 'manage_guests' },
                 { href: '/housekeeping', label: t('nav.housekeeping'), icon: 'housekeeping', perm: 'manage_housekeeping' },
+                { href: '/maintenance', label: t('nav.maintenance'), icon: 'maintenance', perm: 'manage_housekeeping' },
             ],
         },
         {
