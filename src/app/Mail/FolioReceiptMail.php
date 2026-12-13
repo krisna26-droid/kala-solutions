@@ -36,6 +36,7 @@ class FolioReceiptMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'invoices.folio', with: $this->invoice);
+        // The same document as on screen, without the print button.
+        return new Content(view: 'invoices.folio', with: $this->invoice + ['forEmail' => true]);
     }
 }

@@ -263,6 +263,22 @@
             "other": "Other"
         }
     },
+    "billing_identity": {
+        "title": "Invoice & receipt identity",
+        "hint": "Printed at the top and bottom of invoices and receipts. Every field is optional; when empty the document shows only the name :name.",
+        "legal_name": "Legal entity name (e.g. PT ...)",
+        "address": "Address",
+        "phone": "Phone",
+        "email": "Billing email",
+        "tax_id": "Tax number (NPWP, 15 or 16 digits)",
+        "footer": "Footer",
+        "footer_ph": "E.g. bank account for transfers, payment terms, a thank-you note",
+        "logo": "Logo",
+        "logo_set": "Logo set",
+        "remove_logo": "Remove logo",
+        "logo_hint": "PNG, JPG or WEBP, at most 512 KB and 2000 × 2000 pixels. The logo is stored privately and embedded in the document when printed.",
+        "save": "Save identity"
+    },
     "channels": {
         "title": "Channel Manager (OTA ARI Sync)",
         "connected": "Connected OTA Channels",

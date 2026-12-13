@@ -13,6 +13,7 @@ use App\Http\Controllers\ChannelManagerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FrontDeskController;
 use App\Http\Controllers\DirectBookingController;
+use App\Http\Controllers\BillingIdentityController;
 use App\Http\Controllers\CardHoldController;
 use App\Http\Controllers\CatalogItemController;
 use App\Http\Controllers\FolioController;
@@ -194,6 +195,7 @@ Route::middleware(['auth'])->group(function (): void {
     Route::middleware(EnsureStaffPermission::class.':manage_settings')->group(function (): void {
         Route::get('/settings', [RatesAndSettingsController::class, 'settingsIndex'])->name('settings.index');
         Route::post('/settings/property', [RatesAndSettingsController::class, 'updateProperty'])->name('settings.property.update');
+        Route::post('/settings/billing-identity', [BillingIdentityController::class, 'update'])->name('settings.billing-identity.update');
         Route::post('/settings/properties', [RatesAndSettingsController::class, 'storeProperty'])->name('settings.properties.store');
         Route::post('/settings/payment-gateways', [RatesAndSettingsController::class, 'savePaymentGateway'])->name('settings.payment-gateways.save');
         Route::post('/settings/staff', [RatesAndSettingsController::class, 'storeStaff'])->name('settings.staff.store');

@@ -263,6 +263,22 @@
             "other": "Lainnya"
         }
     },
+    "billing_identity": {
+        "title": "Identitas invoice & kuitansi",
+        "hint": "Dicetak di bagian atas dan bawah invoice serta kuitansi. Semua isian opsional; bila kosong, dokumen hanya menampilkan nama :name.",
+        "legal_name": "Nama badan usaha (mis. PT ...)",
+        "address": "Alamat",
+        "phone": "Telepon",
+        "email": "Email penagihan",
+        "tax_id": "NPWP (15 atau 16 digit)",
+        "footer": "Catatan kaki",
+        "footer_ph": "Mis. rekening untuk transfer, syarat pembayaran, ucapan terima kasih",
+        "logo": "Logo",
+        "logo_set": "Logo terpasang",
+        "remove_logo": "Hapus logo",
+        "logo_hint": "PNG, JPG, atau WEBP, paling besar 512 KB dan 2000 × 2000 piksel. Logo disimpan privat dan disisipkan ke dokumen saat dicetak.",
+        "save": "Simpan identitas"
+    },
     "channels": {
         "title": "Channel Manager (Sinkronisasi ARI OTA)",
         "connected": "Kanal OTA Terhubung",
