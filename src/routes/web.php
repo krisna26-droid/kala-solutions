@@ -174,6 +174,8 @@ Route::middleware(['auth'])->group(function (): void {
     Route::middleware(EnsureStaffPermission::class.':manage_housekeeping')->group(function (): void {
         Route::get('/housekeeping', [HousekeepingController::class, 'index'])->name('housekeeping.index');
         Route::post('/housekeeping/rooms/{room}/status', [HousekeepingController::class, 'updateStatus'])->whereNumber('room')->name('housekeeping.status');
+        Route::post('/housekeeping/assign', [HousekeepingController::class, 'assign'])->name('housekeeping.assign');
+        Route::post('/housekeeping/tasks/{task}/start', [HousekeepingController::class, 'start'])->whereNumber('task')->name('housekeeping.tasks.start');
     });
 
     Route::middleware(EnsureStaffPermission::class.':manage_rates')->group(function (): void {

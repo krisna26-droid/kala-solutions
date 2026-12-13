@@ -12,6 +12,9 @@ class HousekeepingTask extends Model
 {
     use BelongsToTenant;
 
+    /** Tasks still to be worked on; clean and inspected tasks are done. */
+    public const OPEN_STATUSES = ['pending', 'in_progress'];
+
     protected $attributes = [
         'status' => 'pending',
     ];
@@ -36,5 +39,15 @@ class HousekeepingTask extends Model
     public function room(): BelongsTo
     {
         return $this->belongsTo(Room::class);
+    }
+
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to_user_id');
+    }
+
+    public function reservation(): BelongsTo
+    {
+        return $this->belongsTo(Reservation::class);
     }
 }
