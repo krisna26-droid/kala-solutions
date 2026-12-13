@@ -81,6 +81,8 @@ class GuestComplianceController extends Controller
                 'doc_type' => $guest->doc_type,
                 'issuing_country' => $guest->issuing_country,
                 'is_anonymized' => $isAnonymized,
+                'is_vip' => (bool) $guest->is_vip,
+                'is_blacklisted' => (bool) $guest->is_blacklisted,
                 'documents' => $docs,
             ];
         })->values();

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
+import { GuestAlert, GuestBadges } from '../../Components/GuestFlags';
 import { formatMoney, useI18n } from '../../i18n';
 
 const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
@@ -160,6 +161,7 @@ export default function CheckIn({ business_date, reservation, guest, id_required
                         <Link href="/front-desk" className="text-xs text-zinc-500 hover:text-zinc-900">&larr; {t('front_desk.title')}</Link>
                         <h1 className="mt-1 text-sm font-semibold text-zinc-900">
                             {guest.full_name}
+                            <span className="ml-2 inline-flex gap-1 align-middle"><GuestBadges guest={guest} t={t} /></span>
                             <span className="ml-2 font-mono text-xs text-zinc-500">{reservation.confirmation_code}</span>
                         </h1>
                         <p className="text-[11px] text-zinc-500">
@@ -169,6 +171,8 @@ export default function CheckIn({ business_date, reservation, guest, id_required
                     </div>
                     <span className="text-[11px] text-zinc-500">{t('front_desk.business_date')}: <span className="font-mono">{business_date}</span></span>
                 </div>
+
+                <GuestAlert guest={guest} t={t} />
 
                 <section className={card}>
                     <h2 className={title}><StepBadge n={1} done={roomsDone && roomsClean} />{t('check_in.step_rooms')}</h2>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import ReservationStatus from '../../Components/ReservationStatus';
+import { GuestAlert, GuestBadges } from '../../Components/GuestFlags';
 import { formatMoney, useI18n } from '../../i18n';
 
 const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
@@ -742,7 +743,11 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                         )}
                         {guest && !editingGuest ? (
                             <div className="space-y-3">
-                                <div className="text-sm font-semibold text-zinc-900">{guest.full_name}</div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    <Link href={`/guests/${guest.id}`} className="text-sm font-semibold text-zinc-900 underline decoration-zinc-300 hover:decoration-zinc-900">{guest.full_name}</Link>
+                                    <GuestBadges guest={guest} t={t} />
+                                </div>
+                                <GuestAlert guest={guest} t={t} />
                                 <Field name={t('reservation_detail.email')}>{guest.email}</Field>
                                 <Field name={t('reservation_detail.phone')}>{guest.phone}</Field>
                                 <Field name={t('reservation_detail.id_document')}>

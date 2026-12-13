@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import Modal from '../../Components/Modal';
+import { GuestBadges } from '../../Components/GuestFlags';
 import { useI18n } from '../../i18n';
 
 export default function GuestsIndex({ businessDate, filters, guests, apoaReports, pagination = { current_page: 1, last_page: 1, total: 0 } }) {
@@ -159,6 +160,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                                         <Link href={`/guests/${guest.id}`} className="font-medium text-zinc-900 underline decoration-zinc-300 hover:decoration-zinc-900">
                                                             {guest.first_name} {guest.last_name}
                                                         </Link>
+                                                        <span className="ml-1.5 inline-flex gap-1 align-middle"><GuestBadges guest={guest} t={t} /></span>
                                                         {guest.is_anonymized && (
                                                             <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-700 font-mono text-[10px] font-medium">
                                                                 ANONYMIZED (UU PDP)

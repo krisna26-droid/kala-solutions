@@ -208,6 +208,9 @@ class GuestComplianceService
                 'arrival_date_indonesia' => null,
                 'address' => null,
                 'notes' => null,
+                // Free text staff keep about the guest can name them or their habits.
+                'preferences' => null,
+                'blacklist_reason' => null,
                 'anonymized_at' => now(),
             ];
 

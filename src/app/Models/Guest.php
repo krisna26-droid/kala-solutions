@@ -29,6 +29,8 @@ class Guest extends Model
 
     protected $casts = [
         'id_number_encrypted' => 'encrypted',
+        'is_vip' => 'boolean',
+        'is_blacklisted' => 'boolean',
     ];
 
     protected $hidden = [
