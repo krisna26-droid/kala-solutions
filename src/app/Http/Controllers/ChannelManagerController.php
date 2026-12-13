@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Support\LocalTime;
 use App\Models\ChannelConnection;
 use App\Models\ChannelRoomMapping;
 use App\Models\ChannelSyncLog;
@@ -49,7 +50,7 @@ class ChannelManagerController extends Controller
                     'external_rate_id' => $m->external_rate_id,
                     'is_active' => (bool) $m->is_active,
                 ])->values()->all(),
-                'last_synced_at' => $c->last_synced_at?->toDateTimeString(),
+                'last_synced_at' => LocalTime::format($c->last_synced_at, $property),
             ])
             ->values();
 
@@ -64,7 +65,7 @@ class ChannelManagerController extends Controller
                 'direction' => $l->direction,
                 'external_event_id' => $l->external_event_id,
                 'status' => $l->status,
-                'processed_at' => $l->processed_at?->toDateTimeString(),
+                'processed_at' => LocalTime::format($l->processed_at, $property),
             ])
             ->values();
 

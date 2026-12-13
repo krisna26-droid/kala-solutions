@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Support\LocalTime;
 use App\Models\AuditLog;
 use App\Models\MaintenanceTicket;
 use App\Models\Property;
@@ -66,8 +67,8 @@ class MaintenanceController extends Controller
             'reported_by_name' => $t->reporter?->name,
             'assigned_to' => $t->assigned_to,
             'assigned_to_name' => $t->assignee?->name,
-            'created_at' => $t->created_at?->toDateTimeString(),
-            'resolved_at' => $t->resolved_at?->toDateTimeString(),
+            'created_at' => LocalTime::format($t->created_at, $property),
+            'resolved_at' => LocalTime::format($t->resolved_at, $property),
             'resolved_by_name' => $t->resolver?->name,
             'resolution_note' => $t->resolution_note,
         ])->values();

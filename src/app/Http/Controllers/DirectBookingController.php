@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Support\LocalTime;
 use App\Events\TapeChartUpdated;
 use App\Mail\DirectBookingConfirmationMail;
 use App\Exceptions\BookingConflictException;
@@ -578,8 +579,8 @@ class DirectBookingController extends Controller
                     'status' => $latestTx->status,
                     'amount_minor' => (int) $latestTx->amount_minor,
                     'checkout_url' => $latestTx->checkout_url,
-                    'expires_at' => $latestTx->expires_at?->toDateTimeString(),
-                    'paid_at' => $latestTx->paid_at?->toDateTimeString(),
+                    'expires_at' => LocalTime::format($latestTx->expires_at, $property),
+                    'paid_at' => LocalTime::format($latestTx->paid_at, $property),
                 ] : null,
             ]);
         });

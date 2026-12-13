@@ -163,7 +163,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                                         <span className="ml-1.5 inline-flex gap-1 align-middle"><GuestBadges guest={guest} t={t} /></span>
                                                         {guest.is_anonymized && (
                                                             <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-700 font-mono text-[10px] font-medium">
-                                                                ANONYMIZED (UU PDP)
+                                                                {t('guests.anonymized')}
                                                             </span>
                                                         )}
                                                     </td>
@@ -181,29 +181,29 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                                     </td>
                                                     <td className="px-4 py-2.5 space-y-1">
                                                         {guest.documents.length === 0 ? (
-                                                            <span className="text-zinc-400">No documents</span>
+                                                            <span className="text-zinc-400">{t('guests.no_documents')}</span>
                                                         ) : (
                                                             guest.documents.map((doc) => (
                                                                 <div key={doc.id} className="flex items-center gap-2 text-[11px]">
                                                                     <span className="font-mono font-medium text-zinc-700">{doc.document_type}</span>
                                                                     {doc.is_purged ? (
-                                                                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px]">Purged</span>
+                                                                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px]">{t('guests.purged')}</span>
                                                                     ) : (
                                                                         <>
-                                                                            <span className="font-mono text-zinc-400">exp {doc.expires_at}</span>
+                                                                            <span className="font-mono text-zinc-400">{t('guests.expires')} {doc.expires_at}</span>
                                                                             <a href={`/guest-documents/${doc.id}/download`} target="_blank" rel="noreferrer" className="text-zinc-800 underline">
-                                                                                View
+                                                                                {t('guests.view')}
                                                                             </a>
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => setConfirmAction({
-                                                                                    title: 'Purge Identity Document',
-                                                                                    message: `Permanently purge encrypted ${doc.document_type} document for ${guest.first_name} ${guest.last_name}?`,
+                                                                                    title: t('guests.purge_title'),
+                                                                                    message: t('guests.purge_confirm').replace(':doc', doc.document_type).replace(':name', `${guest.first_name} ${guest.last_name}`),
                                                                                     url: `/guest-documents/${doc.id}/purge`,
                                                                                 })}
                                                                                 className="text-rose-700 hover:underline"
                                                                             >
-                                                                                Purge
+                                                                                {t('guests.purge')}
                                                                             </button>
                                                                         </>
                                                                     )}
@@ -219,18 +219,18 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                                                     onClick={() => setUploadGuest(guest)}
                                                                     className="px-2.5 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
                                                                 >
-                                                                    Upload ID
+                                                                    {t('guests.upload_id')}
                                                                 </button>
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setConfirmAction({
-                                                                        title: 'Erase Guest PII (UU PDP)',
-                                                                        message: `Anonymize personal data and purge all identity documents for ${guest.first_name} ${guest.last_name}? This action cannot be undone.`,
+                                                                        title: t('guests.erase_title'),
+                                                                        message: t('guests.erase_confirm').replace(':name', `${guest.first_name} ${guest.last_name}`),
                                                                         url: `/guests/${guest.id}/anonymize`,
                                                                     })}
                                                                     className="px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-[11px] font-medium"
                                                                 >
-                                                                    Erase PII
+                                                                    {t('guests.erase_pii')}
                                                                 </button>
                                                             </>
                                                         )}
@@ -269,18 +269,18 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                     <div className="space-y-4">
                         <form onSubmit={handleGenerateApoa} className="bg-white rounded-lg border border-[#E7E5E0] p-4 flex flex-wrap items-end gap-3 text-xs">
                             <div>
-                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">Report Date</label>
+                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.report_date')}</label>
                                 <input type="date" required value={apoaForm.data.report_date} onChange={(e) => apoaForm.setData('report_date', e.target.value)} className={`${inputCls} font-mono w-auto`} />
                             </div>
                             <div>
-                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">Report Type</label>
+                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.report_type')}</label>
                                 <select value={apoaForm.data.report_type} onChange={(e) => apoaForm.setData('report_type', e.target.value)} className={`${inputCls} w-auto`}>
-                                    <option value="APOA">APOA (Imigrasi)</option>
-                                    <option value="CAKRAWASI">CAKRAWASI (Polri)</option>
+                                    <option value="APOA">{t('guests.report_apoa')}</option>
+                                    <option value="CAKRAWASI">{t('guests.report_cakrawasi')}</option>
                                 </select>
                             </div>
                             <button type="submit" disabled={apoaForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800">
-                                Generate Foreign Guest Report
+                                {t('guests.generate_report')}
                             </button>
                         </form>
 
@@ -288,17 +288,17 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                             <table className="w-full text-xs text-left">
                                 <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
                                     <tr>
-                                        <th className="px-4 py-2.5">Date</th>
-                                        <th className="px-4 py-2.5">Type</th>
-                                        <th className="px-4 py-2.5">Foreign Guests (WNA)</th>
-                                        <th className="px-4 py-2.5 text-right">Export</th>
+                                        <th className="px-4 py-2.5">{t('guests.col_report_date')}</th>
+                                        <th className="px-4 py-2.5">{t('guests.col_report_type')}</th>
+                                        <th className="px-4 py-2.5">{t('guests.col_foreign_guests')}</th>
+                                        <th className="px-4 py-2.5 text-right">{t('guests.col_export')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#F1EFEA]">
                                     {apoaReports.length === 0 ? (
                                         <tr>
                                             <td colSpan="4" className="px-4 py-8 text-center text-zinc-400">
-                                                No APOA/CAKRAWASI reports generated yet.
+                                                {t('guests.no_reports')}
                                             </td>
                                         </tr>
                                     ) : (
@@ -313,7 +313,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                                 <td className="px-4 py-2.5 font-mono font-medium text-zinc-900 tabular-nums">{rep.foreign_guest_count}</td>
                                                 <td className="px-4 py-2.5 text-right">
                                                     <a href={`/compliance/apoa/${rep.id}/download`} className="px-2.5 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-800 text-[11px] font-medium">
-                                                        Download JSON
+                                                        {t('guests.download_json')}
                                                     </a>
                                                 </td>
                                             </tr>
@@ -330,30 +330,30 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
             <Modal
                 open={showCreateModal}
                 onClose={() => setShowCreateModal(false)}
-                title="Register New Guest"
-                subtitle="Identity numbers are encrypted at rest with blind-index lookup."
+                title={t('guests.register_title')}
+                subtitle={t('guests.register_subtitle')}
                 maxWidth="max-w-lg"
             >
                 <form onSubmit={handleCreateGuest} className="space-y-3 text-xs">
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">First Name *</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_first_name')}</label>
                             <input type="text" required value={createForm.data.first_name} onChange={(e) => createForm.setData('first_name', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Last Name *</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_last_name')}</label>
                             <input type="text" required value={createForm.data.last_name} onChange={(e) => createForm.setData('last_name', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Email</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_email')}</label>
                             <input type="email" value={createForm.data.email} onChange={(e) => createForm.setData('email', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Phone</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_phone')}</label>
                             <input type="text" value={createForm.data.phone} onChange={(e) => createForm.setData('phone', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Document Type</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_doc_type')}</label>
                             <select value={createForm.data.doc_type} onChange={(e) => createForm.setData('doc_type', e.target.value)} className={inputCls}>
                                 <option value="PASSPORT">PASSPORT</option>
                                 <option value="KTP">KTP</option>
@@ -362,11 +362,11 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                         </div>
                         <div className="grid grid-cols-3 gap-2">
                             <div>
-                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">ISO2</label>
+                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.iso2')}</label>
                                 <input type="text" maxLength={2} placeholder="ID" value={createForm.data.issuing_country} onChange={(e) => createForm.setData('issuing_country', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
                             </div>
                             <div className="col-span-2">
-                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">ID / Passport #</label>
+                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_id_number')}</label>
                                 <input type="text" value={createForm.data.id_number} onChange={(e) => createForm.setData('id_number', e.target.value)} className={`${inputCls} font-mono`} />
                             </div>
                         </div>
@@ -376,7 +376,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                             {t('common.cancel')}
                         </button>
                         <button type="submit" disabled={createForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                            Save Guest
+                            {t('guests.save_guest')}
                         </button>
                     </div>
                 </form>
@@ -386,13 +386,13 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
             <Modal
                 open={Boolean(uploadGuest)}
                 onClose={() => setUploadGuest(null)}
-                title="Upload Encrypted Identity Document"
+                title={t('guests.upload_title')}
                 subtitle={uploadGuest ? `${uploadGuest.first_name} ${uploadGuest.last_name}` : ''}
             >
                 <form onSubmit={handleUploadDocument} className="space-y-3 text-xs">
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Document Type</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_doc_type')}</label>
                             <select value={uploadForm.data.document_type} onChange={(e) => uploadForm.setData('document_type', e.target.value)} className={inputCls}>
                                 <option value="PASSPORT">PASSPORT</option>
                                 <option value="KTP">KTP</option>
@@ -400,12 +400,12 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                             </select>
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Auto-Purge Retention (Days)</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.retention_days')}</label>
                             <input type="number" min={1} max={365} value={uploadForm.data.retention_days} onChange={(e) => uploadForm.setData('retention_days', e.target.value)} className={`${inputCls} font-mono`} />
                         </div>
                     </div>
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Identity Scan (JPG / PNG / PDF)</label>
+                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.identity_scan')}</label>
                         <input type="file" required accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => uploadForm.setData('file', e.target.files[0])} className={inputCls} />
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
@@ -413,7 +413,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                             {t('common.cancel')}
                         </button>
                         <button type="submit" disabled={uploadForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                            Encrypt &amp; Store
+                            {t('guests.encrypt_store')}
                         </button>
                     </div>
                 </form>
