@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import Modal from '../../Components/Modal';
 import { useI18n } from '../../i18n';
 
-export default function GuestsIndex({ businessDate, filters, guests, apoaReports }) {
+export default function GuestsIndex({ businessDate, filters, guests, apoaReports, pagination = { current_page: 1, last_page: 1, total: 0 } }) {
     const { t } = useI18n();
     const [activeTab, setActiveTab] = useState('directory');
     const [search, setSearch] = useState(filters?.search || '');
@@ -35,8 +35,10 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
 
     const handleSearch = (e) => {
         e.preventDefault();
-        router.get('/guests', { search }, { preserveState: true, replace: true });
+        router.get('/guests', { search: search.trim() || undefined }, { preserveState: true, replace: true });
     };
+
+    const goToPage = (page) => router.get('/guests', { search: filters?.search || undefined, page }, { preserveState: true, preserveScroll: true });
 
     const handleCreateGuest = (e) => {
         e.preventDefault();
@@ -91,7 +93,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                             }`}
                         >
                             {t('guests.directory')}{' '}
-                            <span className="ml-1 font-mono text-[11px] opacity-75 tabular-nums">({guests.length})</span>
+                            <span className="ml-1 font-mono text-[11px] opacity-75 tabular-nums">({pagination.total})</span>
                         </button>
                         <button
                             type="button"
@@ -138,25 +140,25 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                 <table className="w-full text-xs text-left">
                                     <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
                                         <tr>
-                                            <th className="px-4 py-2.5">Guest</th>
-                                            <th className="px-4 py-2.5">Contact</th>
-                                            <th className="px-4 py-2.5">ID / Country</th>
-                                            <th className="px-4 py-2.5">Encrypted Vault (UU PDP)</th>
-                                            <th className="px-4 py-2.5 text-right">Actions</th>
+                                            <th className="px-4 py-2.5">{t('guests.col_guest')}</th>
+                                            <th className="px-4 py-2.5">{t('guests.col_contact')}</th>
+                                            <th className="px-4 py-2.5">{t('guests.col_id_country')}</th>
+                                            <th className="px-4 py-2.5">{t('guests.col_vault')}</th>
+                                            <th className="px-4 py-2.5 text-right">{t('guests.col_actions')}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-[#F1EFEA]">
                                         {guests.length === 0 ? (
                                             <tr>
-                                                <td colSpan="5" className="px-4 py-8 text-center text-zinc-400">No guests found.</td>
+                                                <td colSpan="5" className="px-4 py-8 text-center text-zinc-400">{t('guests.no_guests')}</td>
                                             </tr>
                                         ) : (
                                             guests.map((guest) => (
                                                 <tr key={guest.id} className="hover:bg-[#FAFAF8] align-top">
                                                     <td className="px-4 py-2.5">
-                                                        <div className="font-medium text-zinc-900">
+                                                        <Link href={`/guests/${guest.id}`} className="font-medium text-zinc-900 underline decoration-zinc-300 hover:decoration-zinc-900">
                                                             {guest.first_name} {guest.last_name}
-                                                        </div>
+                                                        </Link>
                                                         {guest.is_anonymized && (
                                                             <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-700 font-mono text-[10px] font-medium">
                                                                 ANONYMIZED (UU PDP)
@@ -237,6 +239,26 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                     </tbody>
                                 </table>
                             </div>
+                            {pagination.last_page > 1 && (
+                                <div className="flex items-center justify-between gap-3 border-t border-[#ECEAE4] px-4 py-2.5 text-[11px] text-zinc-500">
+                                    <span>
+                                        {t('guests.page_of')
+                                            .replace(':page', pagination.current_page)
+                                            .replace(':pages', pagination.last_page)
+                                            .replace(':total', pagination.total)}
+                                    </span>
+                                    <span className="inline-flex gap-1.5">
+                                        <button type="button" disabled={pagination.current_page <= 1} onClick={() => goToPage(pagination.current_page - 1)}
+                                            className="px-2.5 py-1 rounded-md border border-[#DCD9D0] text-zinc-700 hover:bg-zinc-50 disabled:opacity-40">
+                                            {t('reservations.prev_page')}
+                                        </button>
+                                        <button type="button" disabled={pagination.current_page >= pagination.last_page} onClick={() => goToPage(pagination.current_page + 1)}
+                                            className="px-2.5 py-1 rounded-md border border-[#DCD9D0] text-zinc-700 hover:bg-zinc-50 disabled:opacity-40">
+                                            {t('reservations.next_page')}
+                                        </button>
+                                    </span>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}
