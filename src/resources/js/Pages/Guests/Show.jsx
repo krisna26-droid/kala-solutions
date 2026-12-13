@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useForm } from '@inertiajs/react';
+import React, { useEffect, useState } from 'react';
+import { Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import ReservationStatus from '../../Components/ReservationStatus';
 import { GuestAlert, GuestBadges } from '../../Components/GuestFlags';
@@ -147,7 +147,93 @@ function FlagsForm({ guest, canBlacklist, t }) {
     );
 }
 
-export default function GuestShow({ guest, summary = null, stays = [], documents = [], can_edit: canEdit = false, can_blacklist: canBlacklist = false }) {
+/**
+ * C5.3b: folds a duplicate profile into this one. Likely duplicates (same email, phone or full name)
+ * are suggested; any other profile can be found by search. Cannot be undone, so it asks first.
+ */
+function MergePanel({ guest, duplicates, t }) {
+    const [q, setQ] = useState('');
+    const [found, setFound] = useState([]);
+    const [merging, setMerging] = useState(null);
+    const [error, setError] = useState(null);
+
+    useEffect(() => {
+        const term = q.trim();
+        if (term.length < 2) {
+            setFound([]);
+            return undefined;
+        }
+        const controller = new AbortController();
+        const timer = setTimeout(() => {
+            fetch(`/reservations/guest-lookup?q=${encodeURIComponent(term)}`, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                signal: controller.signal,
+            })
+                .then((r) => (r.ok ? r.json() : { guests: [] }))
+                .then((body) => setFound((body.guests || []).filter((g) => g.id !== guest.id)))
+                .catch(() => {});
+        }, 250);
+        return () => { clearTimeout(timer); controller.abort(); };
+    }, [q, guest.id]);
+
+    const merge = (other) => {
+        const message = t('guests.merge_confirm').replace(':duplicate', other.full_name).replace(':keep', `${guest.first_name} ${guest.last_name}`);
+        if (!window.confirm(message)) return;
+        setMerging(other.id);
+        setError(null);
+        router.post(`/guests/${guest.id}/merge`, { duplicate_id: other.id }, {
+            preserveScroll: true,
+            onError: (errors) => setError(errors.duplicate_id || Object.values(errors)[0]),
+            onFinish: () => setMerging(null),
+        });
+    };
+
+    const row = (other) => (
+        <li key={other.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <div>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-zinc-900">
+                    <Link href={`/guests/${other.id}`} className="underline decoration-zinc-300 hover:decoration-zinc-900">{other.full_name}</Link>
+                    <GuestBadges guest={other} t={t} />
+                </div>
+                <div className="text-[11px] text-zinc-500">
+                    {[other.email, other.phone].filter(Boolean).join(' · ') || '-'}
+                    {other.stays !== undefined && ` · ${t('guests.merge_stays').replace(':count', other.stays)}`}
+                    {other.has_id_number && ` · ${t('guests.id_on_file')}`}
+                    {other.created_at && ` · ${t('guests.since')} ${other.created_at}`}
+                </div>
+            </div>
+            <button type="button" disabled={merging !== null} onClick={() => merge(other)}
+                className="px-2.5 py-1 rounded-md border border-[#DCD9D0] bg-white text-[11px] font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50">
+                {merging === other.id ? t('guests.merging') : t('guests.merge_into_this')}
+            </button>
+        </li>
+    );
+
+    return (
+        <section className={card}>
+            <h2 className={cardTitle}>{t('guests.merge_title')}</h2>
+            <p className="-mt-1 mb-3 text-[11px] text-zinc-500">{t('guests.merge_hint')}</p>
+            {duplicates.length > 0 ? (
+                <>
+                    <div className="text-[11px] font-medium text-zinc-700">{t('guests.likely_duplicates')}</div>
+                    <ul className="divide-y divide-[#F1EFEA]">{duplicates.map(row)}</ul>
+                </>
+            ) : (
+                <p className="text-[11px] text-zinc-400">{t('guests.no_likely_duplicates')}</p>
+            )}
+            <div className="mt-3">
+                <label htmlFor="merge-search" className={labelCls}>{t('guests.merge_search')}</label>
+                <input id="merge-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
+                    placeholder={t('new_booking.find_guest_ph')} className={inputCls} />
+                {found.length > 0 && <ul className="divide-y divide-[#F1EFEA]">{found.map(row)}</ul>}
+            </div>
+            {error && <p className="mt-2 text-[11px] text-rose-600" role="alert">{error}</p>}
+        </section>
+    );
+}
+
+export default function GuestShow({ guest, summary = null, stays = [], documents = [], can_edit: canEdit = false, can_blacklist: canBlacklist = false, can_merge: canMerge = false, duplicates = [] }) {
     const { t } = useI18n();
     const [editing, setEditing] = useState(false);
     const name = `${guest.first_name || ''} ${guest.last_name || ''}`.trim();
@@ -254,6 +340,8 @@ export default function GuestShow({ guest, summary = null, stays = [], documents
                     </section>
                     </div>
                 </div>
+
+                {canMerge && <MergePanel guest={guest} duplicates={duplicates} t={t} />}
 
                 <section className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
                     <div className="px-5 pt-4">

@@ -176,7 +176,16 @@
         "last_departure": "Last check-out",
         "spend": "Total charged",
         "paid": "Paid",
-        "summary_hint": "Nights count stays in progress and completed, as booker or companion. Charges come from the folios of stays this guest booked, cancellation fees included."
+        "summary_hint": "Nights count stays in progress and completed, as booker or companion. Charges come from the folios of stays this guest booked, cancellation fees included.",
+        "merge_title": "Merge a duplicate profile",
+        "merge_hint": "The chosen profile is folded into this one and removed: its reservations, accompanying-guest rows and identity documents move here; blanks here are filled from it; VIP, blacklist and preferences are kept. Cannot be undone.",
+        "likely_duplicates": "Likely duplicates (same email, phone or full name)",
+        "no_likely_duplicates": "No likely duplicates found.",
+        "merge_search": "Search another profile to merge",
+        "merge_into_this": "Merge into this profile",
+        "merging": "Merging...",
+        "merge_stays": ":count reservations",
+        "merge_confirm": "Merge \":duplicate\" into \":keep\"? \":duplicate\" will be removed and this cannot be undone."
     },
     "rates": {
         "title": "Rates & Inventory",
