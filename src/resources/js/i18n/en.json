@@ -310,7 +310,7 @@
     "folios": {
         "back_reservations": "Reservations",
         "split_folio": "+ Split Folio",
-        "print_invoice": "Print / PDF Invoice",
+        "print_invoice": "Print folio (draft)",
         "balance_due": "Current Balance Due",
         "append_only_note": "Append-only accounting ledger. Corrections require a reversal or split-folio transfer.",
         "post_addon": "Post Add-on / Extra Charge",
@@ -363,7 +363,23 @@
         "discount_value": "Discount value",
         "discount_reason": "Discount reason (required)",
         "discount_apply": "Apply discount",
-        "discount_hint": "Left to discount on this line: :left. A percentage is of the line's price. The line's service charge and tax are cut in proportion. To undo, reverse the discount line."
+        "discount_hint": "Left to discount on this line: :left. A percentage is of the line's price. The line's service charge and tax are cut in proportion. To undo, reverse the discount line.",
+        "invoices_title": "Issued invoices",
+        "invoices_hint": "An issued invoice gets the next number for the property and year, and its content is frozen when issued. Mistakes are fixed by voiding and issuing again; a number is never used twice.",
+        "invoice_issue": "Issue invoice",
+        "invoice_issue_confirm": "Issue an invoice with the next number? Its content is frozen as the folio stands now.",
+        "invoice_bill_guest": "To the guest",
+        "invoice_bill_company": "To a company",
+        "invoice_company_name": "Company name (required)",
+        "invoice_company_tax_id": "Company tax number (NPWP)",
+        "invoice_company_address": "Company address",
+        "invoice_company_email": "Company billing email",
+        "invoice_issued": "Issued",
+        "invoice_void": "Void",
+        "invoice_view": "View / print",
+        "invoice_void_action": "Void invoice",
+        "invoice_void_reason": "Reason for voiding (required)",
+        "invoice_live_hint": "This folio already has a valid invoice. Void it first if it needs to be issued again."
     },
     "admin": {
         "title": "Platform Control Plane",

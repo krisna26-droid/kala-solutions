@@ -12,6 +12,7 @@ use App\Http\Controllers\CashAndAuditController;
 use App\Http\Controllers\ChannelManagerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FrontDeskController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\DirectBookingController;
 use App\Http\Controllers\BillingIdentityController;
 use App\Http\Controllers\CardHoldController;
@@ -119,6 +120,9 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/folios/{folio}/split', [FolioController::class, 'split'])->name('folios.split');
         Route::post('/folios/entries/{entry}/transfer', [FolioController::class, 'transfer'])->name('folios.entries.transfer');
         Route::get('/folios/{folio}/invoice', [FolioController::class, 'invoice'])->name('folios.invoice');
+        Route::post('/folios/{folio}/invoices', [InvoiceController::class, 'store'])->whereNumber('folio')->name('folios.invoices.store');
+        Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->whereNumber('invoice')->name('invoices.show');
+        Route::post('/invoices/{invoice}/void', [InvoiceController::class, 'void'])->whereNumber('invoice')->name('invoices.void');
         Route::post('/folios/{folio}/payment-links', [FolioController::class, 'createPaymentLink'])->name('folios.payment-links.store');
         Route::post('/folios/{folio}/payment-links/{transaction}/cancel', [FolioController::class, 'cancelPaymentLink'])
             ->whereNumber(['folio', 'transaction'])

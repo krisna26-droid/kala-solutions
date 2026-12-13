@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CashShift;
 use App\Models\CatalogItem;
+use App\Models\Invoice;
 use App\Models\Folio;
 use App\Support\FolioInvoiceData;
 use App\Models\FolioEntry;
@@ -78,6 +79,24 @@ class FolioController extends Controller
                 'discountable_minor' => $folio->status === 'closed' ? null : $folioService->discountableMinor($e, $folio->entries),
             ]),
             'hasOpenShift' => $openShift !== null,
+            // Issued invoices of this folio, newest first (C4.4); a new one only when none is live.
+            'invoices' => Invoice::query()
+                ->where('folio_id', $folio->id)
+                ->orderByDesc('id')
+                ->get()
+                ->map(fn (Invoice $invoice): array => [
+                    'id' => $invoice->id,
+                    'number' => $invoice->number,
+                    'status' => $invoice->status,
+                    'bill_to_name' => $invoice->bill_to_name,
+                    'bill_to_type' => $invoice->bill_to_type,
+                    'total_minor' => (int) $invoice->total_minor,
+                    'balance_minor' => (int) $invoice->balance_minor,
+                    'issued_at' => $invoice->issued_at?->toIso8601String(),
+                    'void_reason' => $invoice->void_reason,
+                ])
+                ->values(),
+            'can_issue_invoice' => ! Invoice::query()->where('folio_id', $folio->id)->where('status', Invoice::STATUS_ISSUED)->exists(),
             // What can be sold from the catalog onto this folio (C4.1).
             'catalogItems' => CatalogItem::query()
                 ->where('property_id', $folio->property_id)

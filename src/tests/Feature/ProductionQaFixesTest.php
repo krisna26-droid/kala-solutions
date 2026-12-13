@@ -158,8 +158,8 @@ class ProductionQaFixesTest extends TestCase
             return $folio;
         });
 
-        $dates = $this->asTenant(fn (): array => FolioInvoiceData::for($folio->fresh())['entries']
-            ->map(fn ($entry): string => CarbonImmutable::parse($entry->business_date)->toDateString())
+        $dates = $this->asTenant(fn (): array => collect(FolioInvoiceData::for($folio->fresh())['doc']['lines'])
+            ->map(fn (array $line): string => CarbonImmutable::createFromFormat('d/m/Y', $line['date'])->toDateString())
             ->values()
             ->all());
 

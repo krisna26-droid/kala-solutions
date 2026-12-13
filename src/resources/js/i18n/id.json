@@ -310,7 +310,7 @@
     "folios": {
         "back_reservations": "Reservasi",
         "split_folio": "+ Pisah Folio",
-        "print_invoice": "Cetak / PDF Invoice",
+        "print_invoice": "Cetak folio (draf)",
         "balance_due": "Saldo Tagihan Saat Ini",
         "append_only_note": "Ledger append-only. Koreksi dilakukan lewat reversal atau transfer antar folio.",
         "post_addon": "Tambah Biaya / Add-on",
@@ -363,7 +363,23 @@
         "discount_value": "Besar diskon",
         "discount_reason": "Alasan diskon (wajib)",
         "discount_apply": "Terapkan diskon",
-        "discount_hint": "Sisa baris yang bisa didiskon: :left. Persen dihitung dari harga baris. Service charge dan pajak baris ini ikut dipotong sebanding. Untuk membatalkan, reverse baris diskonnya."
+        "discount_hint": "Sisa baris yang bisa didiskon: :left. Persen dihitung dari harga baris. Service charge dan pajak baris ini ikut dipotong sebanding. Untuk membatalkan, reverse baris diskonnya.",
+        "invoices_title": "Invoice resmi",
+        "invoices_hint": "Invoice resmi mendapat nomor berurutan per properti per tahun dan isinya dibekukan saat diterbitkan. Kesalahan diperbaiki dengan membatalkan lalu menerbitkan ulang; nomor tidak pernah dipakai dua kali.",
+        "invoice_issue": "Terbitkan invoice",
+        "invoice_issue_confirm": "Terbitkan invoice dengan nomor berikutnya? Isinya dibekukan sesuai folio saat ini.",
+        "invoice_bill_guest": "Atas nama tamu",
+        "invoice_bill_company": "Atas nama perusahaan",
+        "invoice_company_name": "Nama perusahaan (wajib)",
+        "invoice_company_tax_id": "NPWP perusahaan",
+        "invoice_company_address": "Alamat perusahaan",
+        "invoice_company_email": "Email penagihan perusahaan",
+        "invoice_issued": "Terbit",
+        "invoice_void": "Batal",
+        "invoice_view": "Lihat / cetak",
+        "invoice_void_action": "Batalkan invoice",
+        "invoice_void_reason": "Alasan pembatalan (wajib)",
+        "invoice_live_hint": "Folio ini sudah punya invoice yang berlaku. Batalkan dulu bila perlu menerbitkan ulang."
     },
     "admin": {
         "title": "Panel Kontrol Platform",
