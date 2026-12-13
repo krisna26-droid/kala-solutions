@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Support\LocalTime;
 use App\Models\ApoaReport;
 use App\Models\Guest;
 use App\Models\GuestDocument;
@@ -48,14 +49,14 @@ class GuestComplianceController extends Controller
             ->get()
             ->groupBy('guest_id');
 
-        $guestRows = $guests->map(function (Guest $guest) use ($documentsByGuest): array {
+        $guestRows = $guests->map(function (Guest $guest) use ($documentsByGuest, $property): array {
             $docs = ($documentsByGuest->get($guest->id) ?? collect())->map(fn (GuestDocument $d) => [
                 'id' => $d->id,
                 'document_type' => $d->document_type,
                 'mime_type' => $d->mime_type,
                 'original_size_bytes' => $d->original_size_bytes,
                 'expires_at' => $d->expires_at?->toDateString(),
-                'purged_at' => $d->purged_at?->toDateTimeString(),
+                'purged_at' => LocalTime::format($d->purged_at, $property),
                 'is_purged' => $d->isPurged(),
             ])->values();
 
@@ -87,7 +88,7 @@ class GuestComplianceController extends Controller
                 'report_date' => $r->report_date?->toDateString(),
                 'report_type' => $r->report_type,
                 'foreign_guest_count' => $r->foreign_guest_count,
-                'submitted_at' => $r->submitted_at?->toDateTimeString(),
+                'submitted_at' => LocalTime::format($r->submitted_at, $property),
                 'payload_snapshot' => $r->payload_snapshot ?? [],
             ])->values();
 
