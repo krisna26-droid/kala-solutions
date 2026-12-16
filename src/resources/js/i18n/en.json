@@ -973,6 +973,26 @@
         "refund_edc": "EDC / card",
         "refund_online": "Online",
         "refund_transfer": "Bank transfer",
-        "notes": "Revenue is net, using the same rules as the manager's report. The taxable base is room and add-on revenue after discounts and reversals, before service charge and tax. Net money in is money received minus refunds; reversed payments are not counted as received."
+        "notes": "Revenue is net, using the same rules as the manager's report. The taxable base is room and add-on revenue after discounts and reversals, before service charge and tax. Net money in is money received minus refunds; reversed payments are not counted as received.",
+        "method": "Method",
+        "all_methods": "All methods",
+        "method_cash": "Cash",
+        "method_edc": "EDC / card",
+        "method_online": "Online (Xendit)",
+        "method_transfer": "Bank transfer",
+        "transactions": "Payment transactions",
+        "export_payments": "Export transactions CSV",
+        "no_transactions": "No payments or refunds in this range.",
+        "posted_at": "Posted at",
+        "kind": "Type",
+        "amount": "Amount",
+        "folio": "Folio",
+        "guest": "Guest",
+        "posted_by": "Posted by",
+        "description": "Description",
+        "system": "System",
+        "kind_payment": "Payment",
+        "kind_refund": "Refund",
+        "kind_reversal": "Payment reversed"
     }
 }

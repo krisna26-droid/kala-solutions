@@ -973,6 +973,26 @@
         "refund_edc": "EDC / kartu",
         "refund_online": "Online",
         "refund_transfer": "Transfer bank",
-        "notes": "Pendapatan dihitung bersih dengan aturan yang sama seperti Laporan Manajer. Dasar pengenaan pajak adalah pendapatan kamar dan add-on setelah diskon dan reversal, sebelum service charge dan pajak. Uang masuk bersih adalah uang diterima dikurangi refund; pembayaran yang di-reverse tidak dihitung diterima."
+        "notes": "Pendapatan dihitung bersih dengan aturan yang sama seperti Laporan Manajer. Dasar pengenaan pajak adalah pendapatan kamar dan add-on setelah diskon dan reversal, sebelum service charge dan pajak. Uang masuk bersih adalah uang diterima dikurangi refund; pembayaran yang di-reverse tidak dihitung diterima.",
+        "method": "Metode",
+        "all_methods": "Semua metode",
+        "method_cash": "Tunai",
+        "method_edc": "EDC / kartu",
+        "method_online": "Online (Xendit)",
+        "method_transfer": "Transfer bank",
+        "transactions": "Transaksi pembayaran",
+        "export_payments": "Ekspor transaksi CSV",
+        "no_transactions": "Tidak ada pembayaran atau refund pada rentang ini.",
+        "posted_at": "Waktu dicatat",
+        "kind": "Jenis",
+        "amount": "Jumlah",
+        "folio": "Folio",
+        "guest": "Tamu",
+        "posted_by": "Dicatat oleh",
+        "description": "Keterangan",
+        "system": "Sistem",
+        "kind_payment": "Pembayaran",
+        "kind_refund": "Refund",
+        "kind_reversal": "Pembayaran dibatalkan"
     }
 }

@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Services\Finance;
 
+use App\Models\FolioEntry;
 use App\Models\Property;
+use App\Support\LocalTime;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * C7.2: finance report over a range of business dates. Each day carries net revenue by kind (the
  * NetRevenue rules), the taxable base (net rooms and add-ons, before service charge and tax), money
  * received and refunded per method, and the net money in. Days without entries are listed as zero.
+ * C7.2b: the payments, refunds and reversed payments behind those totals, one by one.
  */
 final class FinanceReportService
 {
@@ -45,6 +50,70 @@ final class FinanceReportService
             'days' => $days,
             'totals' => $totals,
         ];
+    }
+
+    /**
+     * Every payment, refund and reversal of a payment in the range, oldest first. amount_minor is
+     * money in: positive for a payment, negative for a refund or a reversed payment.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function transactions(Property $property, CarbonImmutable $from, CarbonImmutable $to, ?string $method = null): array
+    {
+        $rows = DB::table('folio_entries as e')
+            ->leftJoin('folio_entries as o', 'o.id', '=', 'e.reversed_entry_id')
+            ->leftJoin('folios as f', 'f.id', '=', 'e.folio_id')
+            ->leftJoin('reservations as r', 'r.id', '=', 'f.reservation_id')
+            ->leftJoin('guests as g', 'g.id', '=', 'r.primary_guest_id')
+            ->leftJoin('users as u', 'u.id', '=', 'e.posted_by_user_id')
+            ->where('e.property_id', $property->id)
+            ->whereBetween('e.business_date', [$from->toDateString(), $to->toDateString()])
+            ->where(fn ($q) => $q->whereIn('e.entry_type', FolioEntry::PAYMENT_TYPES)
+                ->orWhere(fn ($r) => $r->where('e.entry_type', 'reversal')->whereIn('o.entry_type', FolioEntry::PAYMENT_TYPES)))
+            ->orderBy('e.business_date')->orderBy('e.created_at')->orderBy('e.id')
+            ->get([
+                'e.id', 'e.business_date', 'e.created_at', 'e.entry_type', 'o.entry_type as reversed_type', 'e.amount_minor',
+                'e.description', 'f.id as folio_id', 'f.folio_number', 'r.id as reservation_id', 'r.confirmation_code',
+                'g.first_name', 'g.last_name', 'u.name as posted_by',
+            ]);
+
+        $list = [];
+        foreach ($rows as $row) {
+            $type = $row->entry_type === 'reversal' ? (string) $row->reversed_type : (string) $row->entry_type;
+            $entryMethod = self::method($type);
+            if ($method !== null && $entryMethod !== $method) {
+                continue;
+            }
+
+            $list[] = [
+                'id' => (int) $row->id,
+                'business_date' => substr((string) $row->business_date, 0, 10),
+                'posted_at' => $row->created_at === null ? null : LocalTime::format(Carbon::parse($row->created_at, 'UTC'), $property),
+                'method' => $entryMethod,
+                'kind' => $row->entry_type === 'reversal' ? 'reversal' : (str_starts_with($type, 'refund_') ? 'refund' : 'payment'),
+                'amount_minor' => -(int) $row->amount_minor,
+                'description' => (string) $row->description,
+                'folio_id' => $row->folio_id === null ? null : (int) $row->folio_id,
+                'folio_number' => $row->folio_number,
+                'reservation_id' => $row->reservation_id === null ? null : (int) $row->reservation_id,
+                'confirmation_code' => $row->confirmation_code,
+                'guest_name' => trim(((string) $row->first_name) . ' ' . ((string) $row->last_name)) ?: null,
+                'posted_by' => $row->posted_by,
+            ];
+        }
+
+        return $list;
+    }
+
+    /** Payment method of a payment or refund entry type. */
+    private static function method(string $type): string
+    {
+        return match ($type) {
+            'payment_cash', 'refund_cash' => 'cash',
+            'payment_edc', 'refund_edc' => 'edc',
+            'payment_online', 'refund_online' => 'online',
+            default => 'transfer',
+        };
     }
 
     /**

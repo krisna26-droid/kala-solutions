@@ -13,6 +13,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\GrantsRoles;
@@ -21,7 +22,8 @@ use Tests\TestCase;
 /**
  * C7.2: finance report over a date range. Per business date: net revenue by kind with the taxable
  * base, money received and refunded per payment method, and the net money in; totals over the range
- * and a CSV export for the accountant.
+ * and a CSV export for the accountant. C7.2b: every payment, refund and reversed payment one by one,
+ * to reconcile the cash drawer, EDC slips and Xendit settlements.
  */
 class FinanceReportTest extends TestCase
 {
@@ -196,5 +198,80 @@ class FinanceReportTest extends TestCase
         $this->assertContains('1310000', $rows[3]);
         $this->assertContains('1200000', $rows[3]);
         $this->assertStringNotContainsString('9000000', $response->streamedContent());
+    }
+
+    /** The cash payment of 9 Dec, posted by a named cashier at 10:15 local time. */
+    private function stampCashPayment(): void
+    {
+        $cashier = User::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Kasir Satu']);
+        DB::table('folio_entries')
+            ->where('property_id', $this->property->id)->where('entry_type', 'payment_cash')
+            ->update(['posted_by_user_id' => $cashier->id, 'created_at' => '2026-12-09 02:15:00']);
+    }
+
+    public function test_every_payment_refund_and_reversed_payment_is_listed(): void
+    {
+        $this->seedTwoDays();
+        $this->stampCashPayment();
+
+        $this->signedIn('finance')->get('/reports/finance?from=2026-12-09&to=2026-12-10')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('method', null)
+                ->has('transactions', 5)
+                ->where('transactions.0.business_date', '2026-12-09')
+                ->where('transactions.0.posted_at', '2026-12-09 10:15')
+                ->where('transactions.0.method', 'cash')
+                ->where('transactions.0.kind', 'payment')
+                ->where('transactions.0.amount_minor', 500_000)
+                ->where('transactions.0.posted_by', 'Kasir Satu')
+                ->where('transactions.0.guest_name', fn ($name) => str_starts_with((string) $name, 'Tamu '))
+                ->where('transactions.0.confirmation_code', fn ($code) => str_starts_with((string) $code, 'FIN'))
+                ->where('transactions.0.folio_number', fn ($number) => str_starts_with((string) $number, 'F-'))
+                ->where('transactions.1.method', 'cash')
+                ->where('transactions.1.kind', 'refund')
+                ->where('transactions.1.amount_minor', -100_000)
+                ->where('transactions.2.method', 'edc')
+                ->where('transactions.2.amount_minor', 800_000)
+                ->where('transactions.3.method', 'online')
+                ->where('transactions.3.kind', 'payment')
+                ->where('transactions.3.amount_minor', 300_000)
+                ->where('transactions.4.method', 'online')
+                ->where('transactions.4.kind', 'reversal')
+                ->where('transactions.4.amount_minor', -300_000));
+    }
+
+    public function test_the_list_can_be_narrowed_to_one_method_without_changing_the_totals(): void
+    {
+        $this->seedTwoDays();
+
+        $this->signedIn('finance')->get('/reports/finance?from=2026-12-09&to=2026-12-10&method=online')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('method', 'online')
+                ->has('transactions', 2)
+                ->where('transactions.0.kind', 'payment')
+                ->where('transactions.1.kind', 'reversal')
+                ->where('report.totals.revenue.total', 1_310_000)
+                ->where('report.totals.payments.total', 1_200_000));
+
+        $this->signedIn('finance')->get('/reports/finance?method=crypto')->assertSessionHasErrors('method');
+    }
+
+    public function test_payments_export_lists_the_transactions_of_the_range(): void
+    {
+        $this->seedTwoDays();
+        $this->stampCashPayment();
+
+        $response = $this->signedIn('finance')->get('/reports/finance/payments/export?from=2026-12-09&to=2026-12-10&method=cash')->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('payments-', (string) $response->headers->get('Content-Disposition'));
+
+        $rows = array_map('str_getcsv', array_values(array_filter(explode("\n", $response->streamedContent()))));
+        $this->assertCount(3, $rows); // header, cash payment, cash refund
+        $this->assertSame(['2026-12-09', '2026-12-09 10:15', 'cash', 'payment', '500000'], array_slice($rows[1], 0, 5));
+        $this->assertContains('Kasir Satu', $rows[1]);
+        $this->assertSame(['cash', 'refund', '-100000'], array_slice($rows[2], 2, 3));
+        $this->assertStringNotContainsString('9000000', $response->streamedContent());
+
+        $this->signedIn('front_desk')->get('/reports/finance/payments/export')->assertForbidden();
     }
 }
