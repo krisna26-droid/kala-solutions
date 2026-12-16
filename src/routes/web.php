@@ -23,6 +23,7 @@ use App\Http\Controllers\GuestProfileController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\ManagerReportController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OperationsHubController;
 use App\Http\Controllers\OtaWebhookController;
@@ -145,6 +146,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/operations/payments', [OperationsHubController::class, 'createPaymentLink'])->name('operations.payments.store');
 
         Route::get('/reports/analytics', [AnalyticsController::class, 'index'])->name('reports.analytics');
+        Route::get('/reports/manager', [ManagerReportController::class, 'index'])->name('reports.manager');
         Route::get('/reports/analytics/export', [AnalyticsController::class, 'exportCsv'])->name('reports.analytics.export');
 
         Route::post('/night-audit/run', [CashAndAuditController::class, 'runNightAudit'])->name('night-audit.run');

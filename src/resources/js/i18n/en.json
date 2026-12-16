@@ -23,7 +23,8 @@
         "logout": "Sign Out",
         "account_security": "Account Security",
         "front_desk": "Front Desk",
-        "maintenance": "Maintenance"
+        "maintenance": "Maintenance",
+        "manager_report": "Manager's Report"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -907,5 +908,35 @@
         "page_of": "Page :page of :pages",
         "out_of_service": "Out of service (OOS): stays on sale, but not given to a guest",
         "out_of_service_hint": "For quick fixes. The room is not offered at check-in or as a move target until the ticket is resolved; inventory is unchanged."
+    },
+    "manager_report": {
+        "title": "Manager's report",
+        "subtitle": "Business date :date, compared with :last_week (last week) and since :from (month to date).",
+        "date": "Business date",
+        "print": "Print",
+        "occupancy": "Occupancy",
+        "rooms_line": ":occupied rooms occupied of :available available; :ooo out-of-order rooms are not counted as available.",
+        "revenue": "Revenue",
+        "payments": "Money received",
+        "col_today": "Today",
+        "col_last_week": "Last week",
+        "col_mtd": "Month to date",
+        "total": "Total",
+        "rev_room": "Rooms",
+        "rev_addon": "Add-ons and fees",
+        "rev_discount": "Discounts",
+        "rev_service_charge": "Service charge",
+        "rev_tax": "Tax",
+        "pay_cash": "Cash (less refunds)",
+        "pay_edc": "EDC / card",
+        "pay_online": "Online (Xendit)",
+        "pay_transfer": "Bank transfer refunds",
+        "movements": "Guest movements",
+        "mov_arrivals": "Arrivals",
+        "mov_departures": "Departures",
+        "mov_in_house": "In house tonight",
+        "mov_no_show": "No-shows",
+        "mov_cancelled_arrivals": "Cancelled arrivals",
+        "notes": "Revenue is net: a reversal reduces the kind of charge it reverses, room discounts reduce room revenue for ADR and RevPAR, and transfers between folios are not counted. Available rooms use the current number of active rooms."
     }
 }

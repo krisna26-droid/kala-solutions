@@ -23,7 +23,8 @@
         "logout": "Keluar",
         "account_security": "Keamanan Akun",
         "front_desk": "Front Desk",
-        "maintenance": "Maintenance"
+        "maintenance": "Maintenance",
+        "manager_report": "Laporan Manajer"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -907,5 +908,35 @@
         "page_of": "Halaman :page dari :pages",
         "out_of_service": "Out of service (OOS): tetap dijual, tapi tidak diberikan ke tamu",
         "out_of_service_hint": "Untuk masalah yang cepat diperbaiki. Kamar tidak ditawarkan saat check-in atau pindah kamar sampai tiket selesai; inventaris tidak berubah."
+    },
+    "manager_report": {
+        "title": "Laporan manajer",
+        "subtitle": "Tanggal bisnis :date, dibandingkan dengan :last_week (minggu lalu) dan sejak :from (bulan berjalan).",
+        "date": "Tanggal bisnis",
+        "print": "Cetak",
+        "occupancy": "Okupansi",
+        "rooms_line": ":occupied kamar terisi dari :available kamar tersedia; :ooo kamar OOO tidak dihitung tersedia.",
+        "revenue": "Pendapatan",
+        "payments": "Uang diterima",
+        "col_today": "Hari ini",
+        "col_last_week": "Minggu lalu",
+        "col_mtd": "Bulan berjalan",
+        "total": "Total",
+        "rev_room": "Kamar",
+        "rev_addon": "Add-on dan biaya",
+        "rev_discount": "Diskon",
+        "rev_service_charge": "Service charge",
+        "rev_tax": "Pajak",
+        "pay_cash": "Tunai (dikurangi refund)",
+        "pay_edc": "EDC / kartu",
+        "pay_online": "Online (Xendit)",
+        "pay_transfer": "Refund transfer",
+        "movements": "Pergerakan tamu",
+        "mov_arrivals": "Kedatangan",
+        "mov_departures": "Keberangkatan",
+        "mov_in_house": "Menginap malam ini",
+        "mov_no_show": "No-show",
+        "mov_cancelled_arrivals": "Kedatangan dibatalkan",
+        "notes": "Pendapatan dihitung bersih: reversal mengurangi jenis tagihan yang dibatalkan, diskon kamar mengurangi pendapatan kamar untuk ADR dan RevPAR, dan transfer antar folio tidak dihitung. Kamar tersedia memakai jumlah kamar aktif saat ini."
     }
 }
