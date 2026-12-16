@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Property;
 use App\Services\Finance\FinanceReportService;
+use App\Services\Finance\NetRevenue;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -13,7 +14,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** C7.2: finance report by business date (finance access), with CSV export. */
+/** C7.2: finance report by business date (finance access), with its payments one by one and CSV exports. */
 class FinanceReportController extends Controller
 {
     /** Longest range one request may cover, in days. */
@@ -23,9 +24,12 @@ class FinanceReportController extends Controller
     {
         $property = Property::activeOrFail();
         [$from, $to, $businessDate] = $this->range($request, $property);
+        $method = $this->method($request);
 
         return Inertia::render('Reports/Finance', [
             'report' => $reports->forRange($property, $from, $to),
+            'transactions' => $reports->transactions($property, $from, $to, $method),
+            'method' => $method,
             'business_date' => $businessDate->toDateString(),
         ]);
     }
@@ -54,6 +58,34 @@ class FinanceReportController extends Controller
             fputcsv($out, $this->csvRow('TOTAL', $report['totals']));
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function exportPayments(Request $request, FinanceReportService $reports): StreamedResponse
+    {
+        $property = Property::activeOrFail();
+        [$from, $to] = $this->range($request, $property);
+        $rows = $reports->transactions($property, $from, $to, $this->method($request));
+        $currency = $property->currency_code;
+        $filename = "payments-{$property->code}-{$from->toDateString()}-to-{$to->toDateString()}.csv";
+
+        return response()->streamDownload(function () use ($rows, $currency): void {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Business date', 'Posted at', 'Method', 'Kind', "Amount ({$currency})", 'Folio', 'Reservation', 'Guest', 'Posted by', 'Description']);
+            foreach ($rows as $row) {
+                fputcsv($out, [
+                    $row['business_date'], $row['posted_at'], $row['method'], $row['kind'], $row['amount_minor'],
+                    $row['folio_number'], $row['confirmation_code'], $row['guest_name'], $row['posted_by'], $row['description'],
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function method(Request $request): ?string
+    {
+        $data = $request->validate(['method' => ['nullable', 'in:' . implode(',', NetRevenue::METHODS)]]);
+
+        return $data['method'] ?? null;
     }
 
     /**

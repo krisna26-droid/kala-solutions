@@ -151,6 +151,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/reports/analytics/export', [AnalyticsController::class, 'exportCsv'])->name('reports.analytics.export');
         Route::get('/reports/finance', [FinanceReportController::class, 'index'])->name('reports.finance');
         Route::get('/reports/finance/export', [FinanceReportController::class, 'export'])->name('reports.finance.export');
+        Route::get('/reports/finance/payments/export', [FinanceReportController::class, 'exportPayments'])->name('reports.finance.payments.export');
 
         Route::post('/night-audit/run', [CashAndAuditController::class, 'runNightAudit'])->name('night-audit.run');
     });
