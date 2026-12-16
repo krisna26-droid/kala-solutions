@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Services\Finance;
 
 use App\Models\Property;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\DB;
 
 final class AnalyticsService
 {
+    public function __construct(private readonly NetRevenue $net) {}
+
     /**
      * Compute Occupancy %, ADR, RevPAR, and daily revenue breakdown for [startDate, endDate].
      *
@@ -47,20 +50,8 @@ final class AnalyticsService
             ->get()
             ->keyBy('stay_date');
 
-        // Revenue from folio_entries grouped by business_date
-        $revStats = DB::table('folio_entries')
-            ->where('tenant_id', $property->tenant_id)
-            ->where('property_id', $property->id)
-            ->whereBetween('business_date', [$startDate, $endDate])
-            ->select([
-                'business_date',
-                DB::raw("SUM(CASE WHEN entry_type = 'room_charge' THEN amount_minor ELSE 0 END) as room_revenue_minor"),
-                DB::raw("SUM(CASE WHEN entry_type = 'addon' THEN amount_minor ELSE 0 END) as addon_revenue_minor"),
-                DB::raw("SUM(CASE WHEN entry_type IN ('tax', 'service_charge') THEN amount_minor ELSE 0 END) as tax_revenue_minor"),
-            ])
-            ->groupBy('business_date')
-            ->get()
-            ->keyBy('business_date');
+        // Net revenue per business date, the same rules as the manager's report.
+        $revStats = $this->net->byDate($property, CarbonImmutable::parse($startDate), CarbonImmutable::parse($endDate));
 
         $daily = [];
         $sumAvailable = 0;
@@ -68,18 +59,19 @@ final class AnalyticsService
         $sumRoomRev = 0;
         $sumAddonRev = 0;
         $sumTaxRev = 0;
+        $sumTotalRev = 0;
 
         foreach ($dates as $date) {
             $n = $nightStats->get($date);
-            $r = $revStats->get($date);
+            $r = $revStats[$date] ?? NetRevenue::empty();
 
             $occupied = (int) ($n->occupied_nights ?? 0);
             $ooo = (int) ($n->ooo_nights ?? 0);
             $available = max(0, $totalPhysicalRooms - $ooo);
 
-            $roomRev = (int) ($r->room_revenue_minor ?? 0);
-            $addonRev = (int) ($r->addon_revenue_minor ?? 0);
-            $taxRev = (int) ($r->tax_revenue_minor ?? 0);
+            $roomRev = $r['room_net'];
+            $addonRev = $r['addon_net'];
+            $taxRev = $r['revenue']['tax'] + $r['revenue']['service_charge'];
 
             $occPct = $available > 0 ? round(($occupied / $available) * 100, 2) : 0.0;
             $adrMinor = $occupied > 0 ? (int) round($roomRev / $occupied) : 0;
@@ -94,7 +86,7 @@ final class AnalyticsService
                 'room_revenue_minor' => $roomRev,
                 'addon_revenue_minor' => $addonRev,
                 'tax_revenue_minor' => $taxRev,
-                'total_revenue_minor' => $roomRev + $addonRev + $taxRev,
+                'total_revenue_minor' => $r['revenue']['total'],
                 'adr_minor' => $adrMinor,
                 'revpar_minor' => $revParMinor,
             ];
@@ -104,6 +96,7 @@ final class AnalyticsService
             $sumRoomRev += $roomRev;
             $sumAddonRev += $addonRev;
             $sumTaxRev += $taxRev;
+            $sumTotalRev += $r['revenue']['total'];
         }
 
         return [
@@ -119,7 +112,7 @@ final class AnalyticsService
                 'room_revenue_minor' => $sumRoomRev,
                 'addon_revenue_minor' => $sumAddonRev,
                 'tax_revenue_minor' => $sumTaxRev,
-                'total_revenue_minor' => $sumRoomRev + $sumAddonRev + $sumTaxRev,
+                'total_revenue_minor' => $sumTotalRev,
                 'adr_minor' => $sumOccupied > 0 ? (int) round($sumRoomRev / $sumOccupied) : 0,
                 'revpar_minor' => $sumAvailable > 0 ? (int) round($sumRoomRev / $sumAvailable) : 0,
             ],
