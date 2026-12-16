@@ -91,6 +91,7 @@ export default function AppLayout({ title, children }) {
                 { href: '/items', label: t('nav.items'), icon: 'items', perm: 'manage_rates' },
                 { href: '/channels', label: t('nav.channels'), icon: 'channels', perm: 'manage_rates' },
                 { href: '/reports/manager', label: t('nav.manager_report'), icon: 'analytics', perm: 'manage_finance' },
+                { href: '/reports/finance', label: t('nav.finance_report'), icon: 'analytics', perm: 'manage_finance' },
                 { href: '/reports/analytics', label: t('nav.analytics'), icon: 'analytics', perm: 'manage_finance' },
             ],
         },

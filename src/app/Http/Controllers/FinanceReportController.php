@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Models\Property;
+use App\Services\Finance\FinanceReportService;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/** C7.2: finance report by business date (finance access), with CSV export. */
+class FinanceReportController extends Controller
+{
+    /** Longest range one request may cover, in days. */
+    private const MAX_DAYS = 92;
+
+    public function index(Request $request, FinanceReportService $reports): Response
+    {
+        $property = Property::activeOrFail();
+        [$from, $to, $businessDate] = $this->range($request, $property);
+
+        return Inertia::render('Reports/Finance', [
+            'report' => $reports->forRange($property, $from, $to),
+            'business_date' => $businessDate->toDateString(),
+        ]);
+    }
+
+    public function export(Request $request, FinanceReportService $reports): StreamedResponse
+    {
+        $property = Property::activeOrFail();
+        [$from, $to] = $this->range($request, $property);
+        $report = $reports->forRange($property, $from, $to);
+        $filename = "finance-{$property->code}-{$report['from']}-to-{$report['to']}.csv";
+
+        return response()->streamDownload(function () use ($report): void {
+            $out = fopen('php://output', 'w');
+            $currency = $report['currency_code'];
+            fputcsv($out, [
+                'Date',
+                "Room ({$currency})", "Add-on ({$currency})", "Discount ({$currency})",
+                "Service charge ({$currency})", "Tax ({$currency})", "Revenue total ({$currency})", "Taxable base ({$currency})",
+                "Received cash ({$currency})", "Received EDC ({$currency})", "Received online ({$currency})",
+                "Refund cash ({$currency})", "Refund EDC ({$currency})", "Refund online ({$currency})", "Refund transfer ({$currency})",
+                "Net money in ({$currency})",
+            ]);
+            foreach ($report['days'] as $day) {
+                fputcsv($out, $this->csvRow($day['date'], $day));
+            }
+            fputcsv($out, $this->csvRow('TOTAL', $report['totals']));
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return list<string|int>
+     */
+    private function csvRow(string $label, array $row): array
+    {
+        return [
+            $label,
+            $row['revenue']['room'], $row['revenue']['addon'], $row['revenue']['discount'],
+            $row['revenue']['service_charge'], $row['revenue']['tax'], $row['revenue']['total'], $row['taxable_base'],
+            $row['received']['cash'], $row['received']['edc'], $row['received']['online'],
+            $row['refunds']['cash'], $row['refunds']['edc'], $row['refunds']['online'], $row['refunds']['transfer'],
+            $row['payments']['total'],
+        ];
+    }
+
+    /**
+     * The requested range, by default month to date up to the day the night audit last closed.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: CarbonImmutable}
+     */
+    private function range(Request $request, Property $property): array
+    {
+        $businessDate = CarbonImmutable::parse($property->current_business_date)->startOfDay();
+        $data = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:' . $businessDate->toDateString()],
+        ]);
+
+        $to = isset($data['to']) ? CarbonImmutable::parse($data['to'])->startOfDay() : $businessDate->subDay();
+        $from = isset($data['from']) ? CarbonImmutable::parse($data['from'])->startOfDay() : $to->startOfMonth();
+
+        if ($from->greaterThan($to)) {
+            throw ValidationException::withMessages(['from' => __('validation.before_or_equal', ['attribute' => 'from', 'date' => $to->toDateString()])]);
+        }
+        if ((int) $from->diffInDays($to) + 1 > self::MAX_DAYS) {
+            throw ValidationException::withMessages(['from' => "The range may cover at most " . self::MAX_DAYS . " days."]);
+        }
+
+        return [$from, $to, $businessDate];
+    }
+}

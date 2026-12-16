@@ -24,7 +24,8 @@
         "account_security": "Keamanan Akun",
         "front_desk": "Front Desk",
         "maintenance": "Maintenance",
-        "manager_report": "Laporan Manajer"
+        "manager_report": "Laporan Manajer",
+        "finance_report": "Laporan keuangan"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -938,5 +939,40 @@
         "mov_no_show": "No-show",
         "mov_cancelled_arrivals": "Kedatangan dibatalkan",
         "notes": "Pendapatan dihitung bersih: reversal mengurangi jenis tagihan yang dibatalkan, diskon kamar mengurangi pendapatan kamar untuk ADR dan RevPAR, dan transfer antar folio tidak dihitung. Kamar tersedia memakai jumlah kamar aktif saat ini."
+    },
+    "finance_report": {
+        "title": "Laporan keuangan",
+        "subtitle": "Tanggal bisnis :from sampai :to.",
+        "from": "Dari",
+        "to": "Sampai",
+        "apply": "Tampilkan",
+        "export": "Ekspor CSV",
+        "print": "Cetak",
+        "invalid_range": "Rentang tanggal tidak valid: tanggal akhir tidak boleh melewati tanggal bisnis, tanggal awal tidak boleh setelah tanggal akhir, dan rentang paling lama 92 hari.",
+        "date": "Tanggal",
+        "total": "Total",
+        "revenue_total": "Total pendapatan",
+        "taxable_base": "Dasar pengenaan pajak",
+        "service_charge": "Service charge",
+        "tax": "Pajak",
+        "net_in": "Uang masuk bersih",
+        "revenue": "Pendapatan per hari",
+        "money": "Uang diterima per hari",
+        "rev_room": "Kamar",
+        "rev_addon": "Add-on dan biaya",
+        "rev_discount": "Diskon",
+        "rev_service_charge": "Service charge",
+        "rev_tax": "Pajak",
+        "rev_total": "Total",
+        "recv_cash": "Tunai",
+        "recv_edc": "EDC / kartu",
+        "recv_online": "Online (Xendit)",
+        "refunds": "Refund",
+        "refunds_by_method": "Refund per metode",
+        "refund_cash": "Tunai",
+        "refund_edc": "EDC / kartu",
+        "refund_online": "Online",
+        "refund_transfer": "Transfer bank",
+        "notes": "Pendapatan dihitung bersih dengan aturan yang sama seperti Laporan Manajer. Dasar pengenaan pajak adalah pendapatan kamar dan add-on setelah diskon dan reversal, sebelum service charge dan pajak. Uang masuk bersih adalah uang diterima dikurangi refund; pembayaran yang di-reverse tidak dihitung diterima."
     }
 }

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * A reversal counts against the kind of entry it reverses (also when that entry lies outside the
  * period), discounts are kept apart and also credited to what they discount (rooms or add-ons),
  * and transfers between folios are not revenue. Payments are money received per method, refunds
- * deducted.
+ * deducted; received and refunds give the two sides apart.
  */
 final class NetRevenue
 {
@@ -27,7 +27,7 @@ final class NetRevenue
     /**
      * Totals for each business date in [from, to] that has entries.
      *
-     * @return array<string, array{revenue: array<string, int>, payments: array<string, int>, room_net: int, addon_net: int}>
+     * @return array<string, array{revenue: array<string, int>, payments: array<string, int>, received: array<string, int>, refunds: array<string, int>, room_net: int, addon_net: int}>
      */
     public function byDate(Property $property, CarbonImmutable $from, CarbonImmutable $to): array
     {
@@ -42,7 +42,7 @@ final class NetRevenue
         foreach ($entries as $entry) {
             $date = substr((string) $entry->business_date, 0, 10);
             $days[$date] ??= self::empty();
-            [$kind, $discounted] = $this->classify($entry, $refs);
+            [$kind, $detail] = $this->classify($entry, $refs);
             $amount = (int) $entry->amount_minor;
 
             if ($kind === null) {
@@ -52,16 +52,23 @@ final class NetRevenue
                 // Payments are stored negative and refunds positive: money received is the opposite.
                 $days[$date]['payments'][$kind] -= $amount;
                 $days[$date]['payments']['total'] -= $amount;
+                if ($detail === 'refund') {
+                    $days[$date]['refunds'][$kind] += $amount;
+                    $days[$date]['refunds']['total'] += $amount;
+                } else {
+                    $days[$date]['received'][$kind] -= $amount;
+                    $days[$date]['received']['total'] -= $amount;
+                }
 
                 continue;
             }
 
             $days[$date]['revenue'][$kind] += $amount;
             $days[$date]['revenue']['total'] += $amount;
-            if ($kind === 'room' || ($kind === 'discount' && $discounted === 'room_charge')) {
+            if ($kind === 'room' || ($kind === 'discount' && $detail === 'room_charge')) {
                 $days[$date]['room_net'] += $amount;
             }
-            if ($kind === 'addon' || ($kind === 'discount' && $discounted === 'addon')) {
+            if ($kind === 'addon' || ($kind === 'discount' && $detail === 'addon')) {
                 $days[$date]['addon_net'] += $amount;
             }
         }
@@ -69,12 +76,12 @@ final class NetRevenue
         return $days;
     }
 
-    /** @return array{revenue: array<string, int>, payments: array<string, int>, room_net: int, addon_net: int} */
+    /** @return array{revenue: array<string, int>, payments: array<string, int>, received: array<string, int>, refunds: array<string, int>, room_net: int, addon_net: int} */
     public function total(Property $property, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $sum = self::empty();
         foreach ($this->byDate($property, $from, $to) as $day) {
-            foreach (['revenue', 'payments'] as $group) {
+            foreach (['revenue', 'payments', 'received', 'refunds'] as $group) {
                 foreach ($day[$group] as $key => $value) {
                     $sum[$group][$key] += $value;
                 }
@@ -86,12 +93,14 @@ final class NetRevenue
         return $sum;
     }
 
-    /** @return array{revenue: array<string, int>, payments: array<string, int>, room_net: int, addon_net: int} */
+    /** @return array{revenue: array<string, int>, payments: array<string, int>, received: array<string, int>, refunds: array<string, int>, room_net: int, addon_net: int} */
     public static function empty(): array
     {
         return [
             'revenue' => array_fill_keys(self::REVENUE_KINDS, 0) + ['total' => 0],
             'payments' => array_fill_keys(self::METHODS, 0) + ['total' => 0],
+            'received' => array_fill_keys(self::METHODS, 0) + ['total' => 0],
+            'refunds' => array_fill_keys(self::METHODS, 0) + ['total' => 0],
             'room_net' => 0,
             'addon_net' => 0,
         ];
@@ -120,7 +129,8 @@ final class NetRevenue
     }
 
     /**
-     * The report line an entry counts on, and for discounts the kind of entry they discount.
+     * The report line an entry counts on, plus for discounts the kind of entry they discount and for
+     * money whether it is a payment or a refund.
      *
      * @return array{0: ?string, 1: ?string}
      */
@@ -139,10 +149,13 @@ final class NetRevenue
             'service_charge' => ['service_charge', null],
             'tax' => ['tax', null],
             'discount' => ['discount', $refs->get($entry->parent_entry_id)?->entry_type],
-            'payment_cash', 'refund_cash' => ['cash', null],
-            'payment_edc', 'refund_edc' => ['edc', null],
-            'payment_online', 'refund_online' => ['online', null],
-            'refund_transfer' => ['transfer', null],
+            'payment_cash' => ['cash', 'payment'],
+            'payment_edc' => ['edc', 'payment'],
+            'payment_online' => ['online', 'payment'],
+            'refund_cash' => ['cash', 'refund'],
+            'refund_edc' => ['edc', 'refund'],
+            'refund_online' => ['online', 'refund'],
+            'refund_transfer' => ['transfer', 'refund'],
             default => [null, null], // transfers between folios and anything unknown
         };
     }
