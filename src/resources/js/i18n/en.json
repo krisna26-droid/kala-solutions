@@ -24,7 +24,8 @@
         "account_security": "Account Security",
         "front_desk": "Front Desk",
         "maintenance": "Maintenance",
-        "manager_report": "Manager's Report"
+        "manager_report": "Manager's Report",
+        "finance_report": "Finance report"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -938,5 +939,40 @@
         "mov_no_show": "No-shows",
         "mov_cancelled_arrivals": "Cancelled arrivals",
         "notes": "Revenue is net: a reversal reduces the kind of charge it reverses, room discounts reduce room revenue for ADR and RevPAR, and transfers between folios are not counted. Available rooms use the current number of active rooms."
+    },
+    "finance_report": {
+        "title": "Finance report",
+        "subtitle": "Business dates :from to :to.",
+        "from": "From",
+        "to": "To",
+        "apply": "Show",
+        "export": "Export CSV",
+        "print": "Print",
+        "invalid_range": "Invalid date range: the end date cannot be after the business date, the start date cannot be after the end date, and the range can be at most 92 days.",
+        "date": "Date",
+        "total": "Total",
+        "revenue_total": "Total revenue",
+        "taxable_base": "Taxable base",
+        "service_charge": "Service charge",
+        "tax": "Tax",
+        "net_in": "Net money in",
+        "revenue": "Revenue by day",
+        "money": "Money received by day",
+        "rev_room": "Rooms",
+        "rev_addon": "Add-ons and fees",
+        "rev_discount": "Discounts",
+        "rev_service_charge": "Service charge",
+        "rev_tax": "Tax",
+        "rev_total": "Total",
+        "recv_cash": "Cash",
+        "recv_edc": "EDC / card",
+        "recv_online": "Online (Xendit)",
+        "refunds": "Refunds",
+        "refunds_by_method": "Refunds by method",
+        "refund_cash": "Cash",
+        "refund_edc": "EDC / card",
+        "refund_online": "Online",
+        "refund_transfer": "Bank transfer",
+        "notes": "Revenue is net, using the same rules as the manager's report. The taxable base is room and add-on revenue after discounts and reversals, before service charge and tax. Net money in is money received minus refunds; reversed payments are not counted as received."
     }
 }

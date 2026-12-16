@@ -23,6 +23,7 @@ use App\Http\Controllers\GuestProfileController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\FinanceReportController;
 use App\Http\Controllers\ManagerReportController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OperationsHubController;
@@ -148,6 +149,8 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/reports/analytics', [AnalyticsController::class, 'index'])->name('reports.analytics');
         Route::get('/reports/manager', [ManagerReportController::class, 'index'])->name('reports.manager');
         Route::get('/reports/analytics/export', [AnalyticsController::class, 'exportCsv'])->name('reports.analytics.export');
+        Route::get('/reports/finance', [FinanceReportController::class, 'index'])->name('reports.finance');
+        Route::get('/reports/finance/export', [FinanceReportController::class, 'export'])->name('reports.finance.export');
 
         Route::post('/night-audit/run', [CashAndAuditController::class, 'runNightAudit'])->name('night-audit.run');
     });
