@@ -26,7 +26,8 @@
         "maintenance": "Maintenance",
         "manager_report": "Laporan Manajer",
         "finance_report": "Laporan keuangan",
-        "forecast_report": "Forecast okupansi"
+        "forecast_report": "Forecast okupansi",
+        "source_report": "Sumber booking"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -1041,5 +1042,35 @@
         "available_nights": "Malam tersedia",
         "sold_nights": "Malam terjual",
         "notes": "Kamar terjual termasuk booking yang belum ditetapkan kamarnya. Kamar out of order tidak dihitung tersedia. Booking yang dibatalkan atau no-show tidak dihitung. Pendapatan memakai harga kamar per malam yang terkunci saat booking, sama seperti tagihan kamar yang nanti diposting night audit."
+    },
+    "source_report": {
+        "title": "Sumber booking",
+        "subtitle": "Malam :from sampai :to, per sumber booking.",
+        "from": "Dari",
+        "to": "Sampai",
+        "apply": "Tampilkan",
+        "export": "Ekspor CSV",
+        "print": "Cetak",
+        "invalid_range": "Rentang tanggal tidak valid: gunakan tanggal yang benar, tanggal awal tidak boleh setelah tanggal akhir, dan rentang paling lama 366 hari.",
+        "stays": "Menginap",
+        "nights": ":count malam kamar",
+        "revenue": "Pendapatan kamar",
+        "lead_time": "Rata-rata lead time",
+        "lead_hint": "Jarak hari dari booking ke kedatangan",
+        "days": ":count hari",
+        "lost": "Batal dan no-show",
+        "lost_hint": ":cancelled batal, :no_show no-show (kedatangan dalam rentang)",
+        "unpriced": ":count malam kamar berasal dari booking lama tanpa harga terkunci, jadi tidak masuk pendapatan dan ADR.",
+        "by_source": "Per sumber",
+        "empty": "Belum ada booking untuk malam-malam di rentang ini.",
+        "source": "Sumber",
+        "room_nights": "Malam kamar",
+        "share": "Porsi malam",
+        "length_of_stay": "Rata-rata lama menginap",
+        "cancelled": "Batal",
+        "no_show": "No-show",
+        "total": "Total",
+        "unknown": "Tidak diketahui",
+        "notes": "Hanya malam yang jatuh di dalam rentang yang dihitung, jadi menginap yang melewati awal atau akhir rentang ikut sebagian. Pendapatan memakai harga kamar per malam yang terkunci saat booking. Lead time dihitung dari tanggal booking di zona waktu properti sampai tanggal kedatangan. Batal dan no-show dihitung untuk kedatangan di dalam rentang."
     }
 }

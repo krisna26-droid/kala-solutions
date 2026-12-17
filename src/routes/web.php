@@ -23,6 +23,7 @@ use App\Http\Controllers\GuestProfileController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\BookingSourceReportController;
 use App\Http\Controllers\FinanceReportController;
 use App\Http\Controllers\ForecastReportController;
 use App\Http\Controllers\ManagerReportController;
@@ -155,6 +156,8 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/reports/finance/payments/export', [FinanceReportController::class, 'exportPayments'])->name('reports.finance.payments.export');
         Route::get('/reports/forecast', [ForecastReportController::class, 'index'])->name('reports.forecast');
         Route::get('/reports/forecast/export', [ForecastReportController::class, 'export'])->name('reports.forecast.export');
+        Route::get('/reports/sources', [BookingSourceReportController::class, 'index'])->name('reports.sources');
+        Route::get('/reports/sources/export', [BookingSourceReportController::class, 'export'])->name('reports.sources.export');
 
         Route::post('/night-audit/run', [CashAndAuditController::class, 'runNightAudit'])->name('night-audit.run');
     });
