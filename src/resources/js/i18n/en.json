@@ -26,7 +26,8 @@
         "maintenance": "Maintenance",
         "manager_report": "Manager's Report",
         "finance_report": "Finance report",
-        "forecast_report": "Occupancy forecast"
+        "forecast_report": "Occupancy forecast",
+        "source_report": "Booking sources"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -1041,5 +1042,35 @@
         "available_nights": "Available nights",
         "sold_nights": "Sold nights",
         "notes": "Sold rooms include bookings without a room assigned yet. Out of order rooms are not counted as available. Cancelled and no-show bookings are not counted. Revenue uses the nightly room prices locked at booking, the same prices the night audit will post as room charges."
+    },
+    "source_report": {
+        "title": "Booking sources",
+        "subtitle": "Nights :from to :to, by booking source.",
+        "from": "From",
+        "to": "To",
+        "apply": "Show",
+        "export": "Export CSV",
+        "print": "Print",
+        "invalid_range": "Invalid date range: use real dates, the start cannot be after the end, and the range can be at most 366 days.",
+        "stays": "Stays",
+        "nights": ":count room nights",
+        "revenue": "Room revenue",
+        "lead_time": "Average lead time",
+        "lead_hint": "Days from booking to arrival",
+        "days": ":count days",
+        "lost": "Cancelled and no-show",
+        "lost_hint": ":cancelled cancelled, :no_show no-show (arrivals in the range)",
+        "unpriced": ":count room nights come from older bookings without locked prices, so they are left out of revenue and ADR.",
+        "by_source": "By source",
+        "empty": "No bookings for the nights in this range yet.",
+        "source": "Source",
+        "room_nights": "Room nights",
+        "share": "Share of nights",
+        "length_of_stay": "Average length of stay",
+        "cancelled": "Cancelled",
+        "no_show": "No-show",
+        "total": "Total",
+        "unknown": "Unknown",
+        "notes": "Only nights inside the range are counted, so stays crossing the start or end of the range count in part. Revenue uses the nightly room prices locked at booking. Lead time runs from the booking date in the property's time zone to the arrival date. Cancellations and no-shows are counted for arrivals inside the range."
     }
 }
