@@ -614,6 +614,7 @@ class RatesAndSettingsController extends Controller
             'paymentGateways' => $paymentGateways,
             'staff' => $staff,
             'bookingPolicy' => BookingPolicy::defaultFor($property)?->only(BookingPolicy::PUBLIC_FIELDS),
+            'bookingPolicies' => BookingPolicyController::settingsData($property),
             'taxSettings' => TaxRuleController::settingsData($property, $taxCalculator),
             'billingIdentity' => BillingIdentityController::settingsData($property),
         ]);
@@ -627,30 +628,7 @@ class RatesAndSettingsController extends Controller
     {
         $property = Property::activeOrFail();
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'free_cancellation_days' => ['nullable', 'integer', 'min:0', 'max:365'],
-            'cancellation_penalty_type' => ['required', Rule::in(BookingPolicy::PENALTY_TYPES)],
-            'cancellation_penalty_percent' => ['nullable', 'required_if:cancellation_penalty_type,percent', 'integer', 'min:1', 'max:100'],
-            'no_show_penalty_type' => ['required', Rule::in(BookingPolicy::PENALTY_TYPES)],
-            'no_show_penalty_percent' => ['nullable', 'required_if:no_show_penalty_type,percent', 'integer', 'min:1', 'max:100'],
-            'deposit_type' => ['nullable', Rule::in(BookingPolicy::DEPOSIT_TYPES)],
-            'deposit_percent' => ['nullable', 'required_if:deposit_type,percent', 'integer', 'min:1', 'max:100'],
-        ]);
-        $depositType = $data['deposit_type'] ?? 'full_stay';
-
-        $attributes = [
-            'name' => trim($data['name']),
-            'description' => filled($data['description'] ?? null) ? trim((string) $data['description']) : null,
-            'free_cancellation_days' => isset($data['free_cancellation_days']) ? (int) $data['free_cancellation_days'] : null,
-            'cancellation_penalty_type' => $data['cancellation_penalty_type'],
-            'cancellation_penalty_percent' => $data['cancellation_penalty_type'] === 'percent' ? (int) $data['cancellation_penalty_percent'] : null,
-            'no_show_penalty_type' => $data['no_show_penalty_type'],
-            'no_show_penalty_percent' => $data['no_show_penalty_type'] === 'percent' ? (int) $data['no_show_penalty_percent'] : null,
-            'deposit_type' => $depositType,
-            'deposit_percent' => $depositType === 'percent' ? (int) $data['deposit_percent'] : null,
-        ];
+        $attributes = BookingPolicyController::termsFrom($request);
 
         $policy = DB::transaction(function () use ($property, $attributes): BookingPolicy {
             $policy = BookingPolicy::query()

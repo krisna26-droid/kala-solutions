@@ -23,6 +23,7 @@ use App\Http\Controllers\GuestProfileController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\BookingPolicyController;
 use App\Http\Controllers\BookingSourceReportController;
 use App\Http\Controllers\FinanceReportController;
 use App\Http\Controllers\ForecastReportController;
@@ -229,6 +230,9 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/settings/payment-gateways', [RatesAndSettingsController::class, 'savePaymentGateway'])->name('settings.payment-gateways.save');
         Route::post('/settings/staff', [RatesAndSettingsController::class, 'storeStaff'])->name('settings.staff.store');
         Route::post('/settings/booking-policy', [RatesAndSettingsController::class, 'saveBookingPolicy'])->name('settings.booking-policy.save');
+        Route::post('/settings/booking-policies', [BookingPolicyController::class, 'store'])->name('settings.booking-policies.store');
+        Route::post('/settings/booking-policies/{policy}', [BookingPolicyController::class, 'update'])->whereNumber('policy')->name('settings.booking-policies.update');
+        Route::post('/settings/booking-policies/{policy}/default', [BookingPolicyController::class, 'makeDefault'])->whereNumber('policy')->name('settings.booking-policies.default');
         Route::post('/settings/tax-mode', [TaxRuleController::class, 'updateMode'])->name('settings.tax-mode.update');
         Route::post('/settings/tax-rules', [TaxRuleController::class, 'store'])->name('settings.tax-rules.store');
         Route::post('/settings/tax-rules/bali-preset', [TaxRuleController::class, 'baliPreset'])->name('settings.tax-rules.bali-preset');

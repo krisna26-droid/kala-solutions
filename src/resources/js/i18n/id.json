@@ -718,7 +718,17 @@
             "first_night": "Tarif malam pertama",
             "percent": "Persentase dari total menginap",
             "full_stay": "Seluruh masa menginap"
-        }
+        },
+        "list_title": "Kebijakan pembatalan dan deposit",
+        "add": "Tambah kebijakan",
+        "edit": "Ubah",
+        "cancel": "Batal",
+        "make_default": "Jadikan default",
+        "default_badge": "Default",
+        "new_title": "Kebijakan baru",
+        "edit_title": "Ubah :name",
+        "non_refundable_short": "Non-refundable",
+        "summary_deposit": "Saat booking: :deposit"
     },
     "tax": {
         "title": "Pajak & Service Charge",
