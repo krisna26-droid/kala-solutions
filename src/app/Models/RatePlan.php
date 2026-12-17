@@ -26,6 +26,7 @@ class RatePlan extends Model
         'base_occupancy',
         'extra_person_rate_minor',
         'is_active',
+        'booking_policy_id',
     ];
 
     protected $casts = [
@@ -55,6 +56,12 @@ class RatePlan extends Model
     }
 
     /** The plan this one is priced from, when it is derived. */
+    /** The plan's own booking policy; empty means the property default applies. */
+    public function bookingPolicy(): BelongsTo
+    {
+        return $this->belongsTo(BookingPolicy::class);
+    }
+
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_rate_plan_id');

@@ -215,10 +215,31 @@ function PricingFields({ form, parents, lockedFixedReason, currencyCode, t }) {
     );
 }
 
-function RatePlanRow({ plan, parents, currencyCode, typeActive, t }) {
+/** Which booking policy a plan sells with; the empty choice follows the property default. */
+function PolicyField({ form, policies, t }) {
+    const fallback = policies.find((p) => p.is_default);
+    return (
+        <Field label={t('rates.plan_policy')} error={form.errors.booking_policy_id}>
+            <select value={form.data.booking_policy_id ?? ''} onChange={(e) => form.setData('booking_policy_id', e.target.value)} className={inputCls}>
+                <option value="">{fallback ? t('rates.policy_default').replace(':name', fallback.name) : t('rates.policy_none')}</option>
+                {policies.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+        </Field>
+    );
+}
+
+function policyLabel(plan, policies, t) {
+    const own = policies.find((p) => p.id === plan.booking_policy_id);
+    if (own) return own.name;
+    const fallback = policies.find((p) => p.is_default);
+    return fallback ? t('rates.policy_default').replace(':name', fallback.name) : null;
+}
+
+function RatePlanRow({ plan, parents, currencyCode, typeActive, policies, t }) {
     const [editing, setEditing] = useState(false);
     const form = useForm({
         name: plan.name,
+        booking_policy_id: plan.booking_policy_id ?? '',
         meal_plan: plan.meal_plan,
         base_occupancy: plan.base_occupancy,
         extra_person_rate_minor: plan.extra_person_rate_minor,
@@ -237,7 +258,10 @@ function RatePlanRow({ plan, parents, currencyCode, typeActive, t }) {
         <>
             <tr className={`hover:bg-[#FAFAF8] ${plan.is_active ? '' : 'opacity-60'}`}>
                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{plan.code}</td>
-                <td className="px-4 py-2.5 text-zinc-800">{plan.name}</td>
+                <td className="px-4 py-2.5 text-zinc-800">
+                    {plan.name}
+                    {policyLabel(plan, policies, t) && <div className="text-[10px] text-zinc-500">{policyLabel(plan, policies, t)}</div>}
+                </td>
                 <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600">{plan.room_type_code}</td>
                 <td className="px-4 py-2.5">
                     <span className="px-2 py-0.5 rounded-md border border-[#E7E5E0] bg-[#FAFAF8] font-mono text-[10px] font-medium text-zinc-700">{plan.meal_plan}</span>
@@ -280,6 +304,7 @@ function RatePlanRow({ plan, parents, currencyCode, typeActive, t }) {
                                     {MEAL_PLANS.map((m) => <option key={m} value={m}>{t(`rates.meal_${m}`)}</option>)}
                                 </select>
                             </Field>
+                            <PolicyField form={form} policies={policies} t={t} />
                             <PricingFields
                                 form={form}
                                 parents={parents}
@@ -306,7 +331,7 @@ function RatePlanRow({ plan, parents, currencyCode, typeActive, t }) {
     );
 }
 
-export default function RatesIndex({ businessDate, currencyCode, roomTypes, rooms, ratePlans, restrictions }) {
+export default function RatesIndex({ businessDate, currencyCode, roomTypes, rooms, ratePlans, restrictions, bookingPolicies = [] }) {
     const { t } = useI18n();
     const { errors = {} } = usePage().props;
     const [tab, setTab] = useState('inventory');
@@ -321,6 +346,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
         code: '',
         name: '',
         meal_plan: 'BB',
+        booking_policy_id: '',
         base_occupancy: 2,
         extra_person_rate_minor: 350000,
         ...pricingData(null),
@@ -534,6 +560,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                         {MEAL_PLANS.map((m) => <option key={m} value={m}>{t(`rates.meal_${m}`)}</option>)}
                                     </select>
                                 </Field>
+                                <PolicyField form={rpForm} policies={bookingPolicies} t={t} />
                                 <PricingFields form={rpForm} parents={parentsFor(rpForm.data.room_type_id)} lockedFixedReason={null} currencyCode={currencyCode} t={t} />
                                 <Field label={t('rates.base_occupancy')} error={rpForm.errors.base_occupancy}>
                                     <input type="number" required min={1} max={20} value={rpForm.data.base_occupancy} onChange={(e) => rpForm.setData('base_occupancy', e.target.value)} className={`${inputCls} font-mono`} />
@@ -566,7 +593,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                         <tr><td colSpan="8" className="px-4 py-8 text-center text-zinc-400">{t('rates.no_plans')}</td></tr>
                                     ) : (
                                         ratePlans.map((rp) => (
-                                            <RatePlanRow key={rp.id} plan={rp} parents={parentsFor(rp.room_type_id, rp.id)} currencyCode={currencyCode} typeActive={!!typeActive[rp.room_type_id]} t={t} />
+                                            <RatePlanRow key={rp.id} plan={rp} parents={parentsFor(rp.room_type_id, rp.id)} currencyCode={currencyCode} typeActive={!!typeActive[rp.room_type_id]} policies={bookingPolicies} t={t} />
                                         ))
                                     )}
                                 </tbody>

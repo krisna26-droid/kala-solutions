@@ -103,6 +103,7 @@ class RatesAndSettingsController extends Controller
                 'derived_value' => $rp->derived_type === 'percent' ? $rp->derived_value / 100 : $rp->derived_value,
                 'inherit_restrictions' => (bool) $rp->inherit_restrictions,
                 'derived_children_count' => (int) $rp->derived_plans_count,
+                'booking_policy_id' => $rp->booking_policy_id === null ? null : (int) $rp->booking_policy_id,
             ])->values();
 
         $restrictions = RateRestriction::query()
@@ -130,6 +131,9 @@ class RatesAndSettingsController extends Controller
             'rooms' => $rooms,
             'ratePlans' => $ratePlans,
             'restrictions' => $restrictions,
+            'bookingPolicies' => BookingPolicy::query()->where('property_id', $property->id)
+                ->orderByDesc('is_default')->orderBy('name')->get(['id', 'name', 'is_default'])
+                ->map(fn (BookingPolicy $p) => ['id' => $p->id, 'name' => $p->name, 'is_default' => (bool) $p->is_default])->values(),
         ]);
     }
 
@@ -319,8 +323,10 @@ class RatesAndSettingsController extends Controller
             'meal_plan' => ['required', 'in:'.implode(',', self::MEAL_PLANS)],
             'base_occupancy' => ['required', 'integer', 'min:1', 'max:20'],
             'extra_person_rate_minor' => ['required', 'integer', 'min:0'],
+            'booking_policy_id' => $this->policyRule($property),
         ] + self::PRICING_RULES, [
             'code.unique' => 'Kode rate plan ini sudah dipakai di properti ini.',
+            'booking_policy_id.exists' => 'Kebijakan ini bukan milik properti ini.',
         ]);
 
         $roomType = RoomType::query()
@@ -346,6 +352,7 @@ class RatesAndSettingsController extends Controller
             'base_occupancy' => $data['base_occupancy'],
             'extra_person_rate_minor' => $data['extra_person_rate_minor'],
             'is_active' => true,
+            'booking_policy_id' => isset($data['booking_policy_id']) ? (int) $data['booking_policy_id'] : null,
         ] + $pricing['attributes']);
 
         return back()->with('success', 'Rate plan created successfully.');
@@ -365,7 +372,14 @@ class RatesAndSettingsController extends Controller
             'meal_plan' => ['required', 'in:'.implode(',', self::MEAL_PLANS)],
             'base_occupancy' => ['required', 'integer', 'min:1', 'max:20'],
             'extra_person_rate_minor' => ['required', 'integer', 'min:0'],
-        ] + self::PRICING_RULES);
+            'booking_policy_id' => $this->policyRule($property),
+        ] + self::PRICING_RULES, [
+            'booking_policy_id.exists' => 'Kebijakan ini bukan milik properti ini.',
+        ]);
+        // Only a form that sends the field changes the plan's policy; an empty value means the default.
+        $policyChange = $request->exists('booking_policy_id')
+            ? ['booking_policy_id' => isset($data['booking_policy_id']) ? (int) $data['booking_policy_id'] : null]
+            : [];
 
         $pricing = $this->pricing($data, $property, (int) $model->room_type_id, $model);
         if (is_string($pricing['error'] ?? null)) {
@@ -373,16 +387,16 @@ class RatesAndSettingsController extends Controller
         }
 
         $fields = ['name', 'meal_plan', 'base_rate_minor', 'base_occupancy', 'extra_person_rate_minor',
-            'parent_rate_plan_id', 'derived_type', 'derived_value', 'inherit_restrictions'];
+            'parent_rate_plan_id', 'derived_type', 'derived_value', 'inherit_restrictions', 'booking_policy_id'];
         $before = $model->only($fields);
 
-        DB::transaction(function () use ($model, $data, $pricing): void {
+        DB::transaction(function () use ($model, $data, $pricing, $policyChange): void {
             $model->update([
                 'name' => trim($data['name']),
                 'meal_plan' => $data['meal_plan'],
                 'base_occupancy' => (int) $data['base_occupancy'],
                 'extra_person_rate_minor' => (int) $data['extra_person_rate_minor'],
-            ] + $pricing['attributes']);
+            ] + $policyChange + $pricing['attributes']);
 
             // Plans priced from this one move with it.
             RatePlan::query()->where('parent_rate_plan_id', $model->id)->get()
@@ -392,6 +406,16 @@ class RatesAndSettingsController extends Controller
         $this->audit($property, 'rate_plan.updated', $model, $before, $model->only($fields));
 
         return back()->with('success', "Rate plan {$model->code} diperbarui.");
+    }
+
+    /**
+     * A plan's policy must be one of this property's policies; empty means the property default.
+     *
+     * @return list<mixed>
+     */
+    private function policyRule(Property $property): array
+    {
+        return ['nullable', 'integer', Rule::exists('booking_policies', 'id')->where('property_id', $property->id)];
     }
 
     /** An inactive plan is not quoted or sold; existing reservations keep the price they were booked at. */
