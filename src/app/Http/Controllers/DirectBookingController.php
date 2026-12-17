@@ -242,13 +242,17 @@ class DirectBookingController extends Controller
                 ];
             })->filter()->values()->all();
 
-            // Terms a new booking would carry, and what the guest pays now under them.
+            // Terms a new booking would carry on each plan (its own policy, else the property
+            // default), and what the guest pays now under them.
             $policy = BookingPolicy::defaultFor($property);
-            $terms = $policy?->toSnapshot();
+            $policies = BookingPolicy::query()->where('property_id', $property->id)->get()->keyBy('id');
+            $planPolicyIds = $ratePlansByType->flatten()->mapWithKeys(fn (RatePlan $rp) => [$rp->id => $rp->booking_policy_id])->all();
             $policyService = app(BookingPolicyService::class);
             foreach ($offers as &$offer) {
                 foreach ($offer['plans'] as &$plan) {
-                    $plan['deposit_due_minor'] = $policyService->depositDue($terms, (int) $plan['total_minor'], $nights);
+                    $planPolicy = $policies->get($planPolicyIds[$plan['id'] ?? 0] ?? 0) ?? $policy;
+                    $plan['policy'] = $planPolicy?->only(BookingPolicy::PUBLIC_FIELDS);
+                    $plan['deposit_due_minor'] = $policyService->depositDue($planPolicy?->toSnapshot(), (int) $plan['total_minor'], $nights);
                 }
                 unset($plan);
             }
@@ -425,6 +429,12 @@ class DirectBookingController extends Controller
                 'nationality_code' => ! empty($data['nationality_code']) ? strtoupper(trim($data['nationality_code'])) : null,
             ]);
 
+            // The booking carries the terms of the plan it is sold on; a plan without its own policy
+            // (or the bare base rate) follows the property default.
+            $planPolicy = isset($ratePlan) && $ratePlan->booking_policy_id !== null
+                ? BookingPolicy::query()->where('property_id', $property->id)->find($ratePlan->booking_policy_id)
+                : null;
+
             try {
                 $reservation = $bookingService->createReservation(
                     property: $property,
@@ -438,6 +448,7 @@ class DirectBookingController extends Controller
                     ]],
                     source: 'booking_engine',
                     notes: $data['notes'] ?? null,
+                    policy: $planPolicy,
                 );
             } catch (\Throwable $e) {
                 // The guest was created only for this booking (the reservation rolled back): do not

@@ -166,6 +166,13 @@ export default function PublicBook({ property, search, offers = [], policy = nul
                                                         )}
                                                     </div>
                                                 )}
+                                                {plan.policy && (
+                                                    <div className={`text-[11px] font-medium ${plan.policy.free_cancellation_days === null ? 'text-amber-700' : 'text-emerald-700'}`}>
+                                                        {plan.policy.free_cancellation_days === null
+                                                            ? `${plan.policy.name}: non-refundable`
+                                                            : `${plan.policy.name}: free cancellation until ${plan.policy.free_cancellation_days} day(s) before arrival`}
+                                                    </div>
+                                                )}
                                             </div>
 
                                             <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
@@ -176,7 +183,7 @@ export default function PublicBook({ property, search, offers = [], policy = nul
                                                     <div className="text-[10px] text-zinc-500 font-mono">
                                                         Total incl. taxes ({search.nights}n)
                                                     </div>
-                                                    {policy && plan.bookable && plan.deposit_due_minor !== plan.total_minor && (
+                                                    {(plan.policy ?? policy) && plan.bookable && plan.deposit_due_minor !== plan.total_minor && (
                                                         <div className="text-[10px] text-emerald-700 font-mono">
                                                             {plan.deposit_due_minor > 0
                                                                 ? `Due now ${fmtMoney(plan.deposit_due_minor, property.currency_code)}`
@@ -245,7 +252,7 @@ export default function PublicBook({ property, search, offers = [], policy = nul
                             <input type="text" placeholder="Airport pickup, late check-in..." value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} className={inputCls} />
                         </div>
                     </div>
-                    <PublicPolicySummary policy={policy} />
+                    <PublicPolicySummary policy={selectedOffer?.plan.policy ?? policy} />
                     <div className="pt-2 flex justify-end gap-2">
                         <button type="button" onClick={() => setSelectedOffer(null)} className="px-3.5 py-2 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                             Cancel

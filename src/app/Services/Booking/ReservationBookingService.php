@@ -45,7 +45,8 @@ final class ReservationBookingService
         array $roomRequests,
         string $source = 'direct',
         ?string $notes = null,
-        bool $applyPropertyPolicy = true
+        bool $applyPropertyPolicy = true,
+        ?BookingPolicy $policy = null
     ): Reservation {
         if (empty($roomRequests)) {
             throw new \InvalidArgumentException('At least one room request is required.');
@@ -74,7 +75,8 @@ final class ReservationBookingService
             $roomRequests,
             $source,
             $notes,
-            $applyPropertyPolicy
+            $applyPropertyPolicy,
+            $policy
         ): Reservation {
             // 1. Lock room_type_daily_inventory in ascending (room_type_id, stay_date) order
             foreach ($neededPerType as $roomTypeId => $neededQty) {
@@ -104,9 +106,10 @@ final class ReservationBookingService
                 }
             }
 
-            // 2. Create reservation header + primary guest link. Direct bookings carry the property's
-            // current terms; channel bookings follow the channel's own policy instead.
-            $policy = $applyPropertyPolicy ? BookingPolicy::defaultFor($property) : null;
+            // 2. Create reservation header + primary guest link. Direct bookings carry the terms of the
+            // plan they were sold on, or the property's current default; channel bookings follow the
+            // channel's own policy instead.
+            $policy = $applyPropertyPolicy ? ($policy ?? BookingPolicy::defaultFor($property)) : null;
 
             $reservation = Reservation::create([
                 'tenant_id' => $property->tenant_id,
