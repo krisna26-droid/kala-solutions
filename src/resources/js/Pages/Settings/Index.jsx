@@ -3,7 +3,7 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import Modal from '../../Components/Modal';
 import FormErrors from '../../Components/FormErrors';
-import BookingPolicyForm from '../../Components/BookingPolicyForm';
+import BookingPolicyList from '../../Components/BookingPolicyList';
 import TaxSettingsForm from '../../Components/TaxSettingsForm';
 import BillingIdentityForm from '../../Components/BillingIdentityForm';
 import { useI18n } from '../../i18n';
@@ -16,7 +16,7 @@ const ROLES = [
     { value: 'finance', label: 'Finance' },
 ];
 
-export default function SettingsIndex({ property, paymentGateways = [], staff, bookingPolicy = null, taxSettings = null, billingIdentity = null }) {
+export default function SettingsIndex({ property, paymentGateways = [], staff, bookingPolicies = [], taxSettings = null, billingIdentity = null }) {
     const { t } = useI18n();
     const { properties = [] } = usePage().props;
     const [showBranchModal, setShowBranchModal] = useState(false);
@@ -181,7 +181,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             </button>
                         </form>
 
-                        <BookingPolicyForm policy={bookingPolicy} />
+                        <BookingPolicyList policies={bookingPolicies} />
 
                         <TaxSettingsForm settings={taxSettings} />
 

@@ -718,7 +718,17 @@
             "first_night": "First night rate",
             "percent": "Percentage of the stay total",
             "full_stay": "Full stay"
-        }
+        },
+        "list_title": "Cancellation and deposit policies",
+        "add": "Add policy",
+        "edit": "Edit",
+        "cancel": "Cancel",
+        "make_default": "Make default",
+        "default_badge": "Default",
+        "new_title": "New policy",
+        "edit_title": "Edit :name",
+        "non_refundable_short": "Non-refundable",
+        "summary_deposit": "At booking: :deposit"
     },
     "tax": {
         "title": "Taxes & Service Charge",

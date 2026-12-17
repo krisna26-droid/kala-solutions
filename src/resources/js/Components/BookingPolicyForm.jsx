@@ -9,7 +9,7 @@ const inputCls =
     'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
 
-function PenaltyFields({ form, prefix, t, deposit = false }) {
+function PenaltyFields({ form, prefix, t, deposit = false, idPrefix = '' }) {
     const typeKey = deposit ? 'deposit_type' : `${prefix}_penalty_type`;
     const percentKey = deposit ? 'deposit_percent' : `${prefix}_penalty_percent`;
     const labelKey = deposit ? 'policy.deposit' : `policy.${prefix}_penalty`;
@@ -18,17 +18,17 @@ function PenaltyFields({ form, prefix, t, deposit = false }) {
     return (
         <div className="grid grid-cols-3 gap-2.5">
             <div className="col-span-2">
-                <label htmlFor={typeKey} className={labelCls}>{t(labelKey)}</label>
-                <select id={typeKey} value={form.data[typeKey]} onChange={(e) => form.setData(typeKey, e.target.value)} className={inputCls}>
+                <label htmlFor={`${idPrefix}${typeKey}`} className={labelCls}>{t(labelKey)}</label>
+                <select id={`${idPrefix}${typeKey}`} value={form.data[typeKey]} onChange={(e) => form.setData(typeKey, e.target.value)} className={inputCls}>
                     {PENALTY_TYPES.map((type) => (
                         <option key={type} value={type}>{t(`${optionKey}.${type}`)}</option>
                     ))}
                 </select>
             </div>
             <div>
-                <label htmlFor={percentKey} className={labelCls}>%</label>
+                <label htmlFor={`${idPrefix}${percentKey}`} className={labelCls}>%</label>
                 <input
-                    id={percentKey}
+                    id={`${idPrefix}${percentKey}`}
                     type="number"
                     min={1}
                     max={100}
@@ -42,8 +42,11 @@ function PenaltyFields({ form, prefix, t, deposit = false }) {
     );
 }
 
-/** Default cancellation and no-show policy of the active property. */
-export default function BookingPolicyForm({ policy }) {
+/**
+ * Cancellation, no-show and deposit terms of one booking policy. Without an action it edits the
+ * property's default policy (the original single-policy form).
+ */
+export default function BookingPolicyForm({ policy, action = '/settings/booking-policy', title = null, idPrefix = '', onCancel = null, onSaved = null }) {
     const { t } = useI18n();
     const nonRefundableInitial = policy ? policy.free_cancellation_days === null : false;
 
@@ -69,24 +72,24 @@ export default function BookingPolicyForm({ policy }) {
             no_show_penalty_percent: data.no_show_penalty_type === 'percent' ? data.no_show_penalty_percent : null,
             deposit_percent: data.deposit_type === 'percent' ? data.deposit_percent : null,
         }));
-        form.post('/settings/booking-policy', { preserveScroll: true });
+        form.post(action, { preserveScroll: true, onSuccess: () => onSaved && onSaved() });
     };
 
     return (
         <form onSubmit={submit} className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-4 text-xs">
             <div>
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('policy.title')}</h2>
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{title ?? t('policy.title')}</h2>
                 <p className="text-[11px] text-zinc-500 mt-1">{policy ? t('policy.applies_to_new') : t('policy.none_yet')}</p>
             </div>
             <FormErrors errors={form.errors} />
 
             <div>
-                <label htmlFor="policy_name" className={labelCls}>{t('policy.name')}</label>
-                <input id="policy_name" required maxLength={120} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} className={inputCls} />
+                <label htmlFor={`${idPrefix}policy_name`} className={labelCls}>{t('policy.name')}</label>
+                <input id={`${idPrefix}policy_name`} required maxLength={120} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} className={inputCls} />
             </div>
             <div>
-                <label htmlFor="policy_description" className={labelCls}>{t('policy.description')}</label>
-                <textarea id="policy_description" rows={2} maxLength={2000} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} className={inputCls} />
+                <label htmlFor={`${idPrefix}policy_description`} className={labelCls}>{t('policy.description')}</label>
+                <textarea id={`${idPrefix}policy_description`} rows={2} maxLength={2000} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} className={inputCls} />
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 items-end">
@@ -97,9 +100,9 @@ export default function BookingPolicyForm({ policy }) {
                     </label>
                 </div>
                 <div>
-                    <label htmlFor="free_days" className={labelCls}>{t('policy.free_days')}</label>
+                    <label htmlFor={`${idPrefix}free_days`} className={labelCls}>{t('policy.free_days')}</label>
                     <input
-                        id="free_days"
+                        id={`${idPrefix}free_days`}
                         type="number"
                         min={0}
                         max={365}
@@ -111,15 +114,22 @@ export default function BookingPolicyForm({ policy }) {
                 </div>
             </div>
 
-            <PenaltyFields form={form} prefix="cancellation" t={t} />
-            <PenaltyFields form={form} prefix="no_show" t={t} />
-            <PenaltyFields form={form} prefix="deposit" t={t} deposit />
+            <PenaltyFields form={form} prefix="cancellation" t={t} idPrefix={idPrefix} />
+            <PenaltyFields form={form} prefix="no_show" t={t} idPrefix={idPrefix} />
+            <PenaltyFields form={form} prefix="deposit" t={t} deposit idPrefix={idPrefix} />
 
             <p className="text-[11px] text-zinc-500">{t('policy.fee_note')}</p>
 
-            <button type="submit" disabled={form.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                {t('policy.save')}
-            </button>
+            <div className="flex items-center gap-2">
+                <button type="submit" disabled={form.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                    {t('policy.save')}
+                </button>
+                {onCancel && (
+                    <button type="button" onClick={onCancel} className="px-4 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                        {t('policy.cancel')}
+                    </button>
+                )}
+            </div>
         </form>
     );
 }
