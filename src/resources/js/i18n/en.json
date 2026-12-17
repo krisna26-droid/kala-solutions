@@ -423,11 +423,26 @@
     },
     "analytics": {
         "title": "Analytics & Revenue Report",
-        "filter": "Filter",
+        "filter": "Show",
         "export_csv": "Export CSV",
         "daily_breakdown": "Daily Performance Breakdown",
         "occupancy_rate": "Occupancy Rate",
-        "total_revenue": "Total Revenue"
+        "total_revenue": "Total Revenue",
+        "subtitle": "Business dates :from to :to.",
+        "from": "From",
+        "to": "To",
+        "invalid_range": "Invalid date range: use real dates, the start cannot be after the end, the end cannot be after the business date, and the range can be at most 92 days.",
+        "room_nights": ":occupied of :available room nights occupied",
+        "adr_hint": "Average room price per occupied night",
+        "revpar_hint": "Room revenue per available room",
+        "total_hint": "Rooms, add-ons, service charge and tax, after discounts and reversals",
+        "days": ":count days",
+        "col_date": "Date",
+        "col_rooms": "Occupied / available",
+        "col_occupancy": "Occupancy",
+        "col_room_revenue": "Room revenue",
+        "col_addons": "Add-ons and fees",
+        "notes": "Revenue is net, using the same rules as the manager's report and the finance report. Available rooms use the current number of active rooms minus rooms out of order."
     },
     "settings": {
         "title": "Property Settings & Staff RBAC",
