@@ -33,6 +33,7 @@ use App\Http\Controllers\OperationsHubController;
 use App\Http\Controllers\OtaWebhookController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\RateCalendarController;
+use App\Http\Controllers\PromoCodeController;
 use App\Http\Controllers\RatesAndSettingsController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\TapeChartController;
@@ -212,6 +213,10 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/items', [CatalogItemController::class, 'store'])->name('items.store');
         Route::post('/items/{item}', [CatalogItemController::class, 'update'])->whereNumber('item')->name('items.update');
         Route::post('/items/{item}/toggle', [CatalogItemController::class, 'toggle'])->whereNumber('item')->name('items.toggle');
+        Route::get('/promotions', [PromoCodeController::class, 'index'])->name('promotions.index');
+        Route::post('/promotions', [PromoCodeController::class, 'store'])->name('promotions.store');
+        Route::post('/promotions/{promo}', [PromoCodeController::class, 'update'])->whereNumber('promo')->name('promotions.update');
+        Route::post('/promotions/{promo}/toggle', [PromoCodeController::class, 'toggle'])->whereNumber('promo')->name('promotions.toggle');
         Route::post('/rates/calendar/bulk', [RateCalendarController::class, 'bulk'])->name('rates.calendar.bulk');
 
         Route::get('/channels', [ChannelManagerController::class, 'index'])->name('channels.index');

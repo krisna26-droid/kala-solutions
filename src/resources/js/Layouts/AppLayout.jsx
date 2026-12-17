@@ -89,6 +89,7 @@ export default function AppLayout({ title, children }) {
                 { href: '/cash-audit', label: t('nav.cash_audit'), icon: 'cash', perm: ['manage_operations', 'manage_finance'] },
                 { href: '/rates', label: t('nav.rates'), icon: 'rates', perm: 'manage_rates' },
                 { href: '/items', label: t('nav.items'), icon: 'items', perm: 'manage_rates' },
+                { href: '/promotions', label: t('nav.promotions'), icon: 'rates', perm: 'manage_rates' },
                 { href: '/channels', label: t('nav.channels'), icon: 'channels', perm: 'manage_rates' },
                 { href: '/reports/manager', label: t('nav.manager_report'), icon: 'analytics', perm: 'manage_finance' },
                 { href: '/reports/finance', label: t('nav.finance_report'), icon: 'analytics', perm: 'manage_finance' },
