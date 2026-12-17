@@ -25,7 +25,8 @@
         "front_desk": "Front Desk",
         "maintenance": "Maintenance",
         "manager_report": "Manager's Report",
-        "finance_report": "Finance report"
+        "finance_report": "Finance report",
+        "forecast_report": "Occupancy forecast"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -1009,5 +1010,36 @@
         "kind_payment": "Payment",
         "kind_refund": "Refund",
         "kind_reversal": "Payment reversed"
+    },
+    "forecast_report": {
+        "title": "Occupancy forecast",
+        "subtitle": "Nights :from to :to, from bookings already on the books.",
+        "from": "From",
+        "to": "To",
+        "apply": "Show",
+        "export": "Export CSV",
+        "print": "Print",
+        "invalid_range": "Invalid date range: the start cannot be before the business date or after the end, and the range can be at most 92 nights.",
+        "occupancy": "Occupancy",
+        "nights_line": ":sold of :available room nights sold",
+        "left_to_sell": "Left to sell",
+        "left_hint": "Room nights still available to sell",
+        "revenue": "Room revenue",
+        "revenue_hint": "Nightly prices locked at booking",
+        "adr_hint": "Average price per sold night",
+        "unpriced": ":count sold nights come from older bookings without locked prices, so they are left out of revenue and ADR.",
+        "by_night": "By night",
+        "date": "Date",
+        "available": "Available",
+        "ooo": "OOO",
+        "sold": "Sold",
+        "arrivals": "Arrivals",
+        "departures": "Departures",
+        "total": "Total",
+        "by_room_type": "By room type",
+        "room_type": "Room type",
+        "available_nights": "Available nights",
+        "sold_nights": "Sold nights",
+        "notes": "Sold rooms include bookings without a room assigned yet. Out of order rooms are not counted as available. Cancelled and no-show bookings are not counted. Revenue uses the nightly room prices locked at booking, the same prices the night audit will post as room charges."
     }
 }

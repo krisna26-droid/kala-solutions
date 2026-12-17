@@ -25,7 +25,8 @@
         "front_desk": "Front Desk",
         "maintenance": "Maintenance",
         "manager_report": "Laporan Manajer",
-        "finance_report": "Laporan keuangan"
+        "finance_report": "Laporan keuangan",
+        "forecast_report": "Forecast okupansi"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -1009,5 +1010,36 @@
         "kind_payment": "Pembayaran",
         "kind_refund": "Refund",
         "kind_reversal": "Pembayaran dibatalkan"
+    },
+    "forecast_report": {
+        "title": "Forecast okupansi",
+        "subtitle": "Malam :from sampai :to, berdasarkan booking yang sudah masuk.",
+        "from": "Dari",
+        "to": "Sampai",
+        "apply": "Tampilkan",
+        "export": "Ekspor CSV",
+        "print": "Cetak",
+        "invalid_range": "Rentang tanggal tidak valid: tanggal awal tidak boleh sebelum tanggal bisnis atau setelah tanggal akhir, dan rentang paling lama 92 malam.",
+        "occupancy": "Okupansi",
+        "nights_line": ":sold dari :available malam kamar terjual",
+        "left_to_sell": "Sisa kamar",
+        "left_hint": "Malam kamar yang masih bisa dijual",
+        "revenue": "Pendapatan kamar",
+        "revenue_hint": "Harga per malam yang terkunci saat booking",
+        "adr_hint": "Rata-rata harga per malam terjual",
+        "unpriced": ":count malam terjual berasal dari booking lama tanpa harga terkunci, jadi tidak masuk pendapatan dan ADR.",
+        "by_night": "Per malam",
+        "date": "Tanggal",
+        "available": "Tersedia",
+        "ooo": "OOO",
+        "sold": "Terjual",
+        "arrivals": "Kedatangan",
+        "departures": "Keberangkatan",
+        "total": "Total",
+        "by_room_type": "Per tipe kamar",
+        "room_type": "Tipe kamar",
+        "available_nights": "Malam tersedia",
+        "sold_nights": "Malam terjual",
+        "notes": "Kamar terjual termasuk booking yang belum ditetapkan kamarnya. Kamar out of order tidak dihitung tersedia. Booking yang dibatalkan atau no-show tidak dihitung. Pendapatan memakai harga kamar per malam yang terkunci saat booking, sama seperti tagihan kamar yang nanti diposting night audit."
     }
 }
