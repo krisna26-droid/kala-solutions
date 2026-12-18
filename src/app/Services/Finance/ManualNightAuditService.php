@@ -13,6 +13,7 @@ use App\Models\ReservationRoomRate;
 use App\Models\RoomNight;
 use App\Models\RoomTypeDailyInventory;
 use App\Services\Booking\BookingPolicyService;
+use App\Services\Booking\AddonPricing;
 use App\Services\Booking\ReadCommittedTransaction;
 use App\Services\Payments\PaymentLinkCanceller;
 use Carbon\CarbonImmutable;
@@ -58,7 +59,7 @@ final class ManualNightAuditService
 
             // 1. Post nightly room charges for checked-in stays covering $bizDate
             $inHouse = Reservation::query()
-                ->with('reservationRooms')
+                ->with(['reservationRooms', 'addons.catalogItem'])
                 ->where('property_id', $lockedProp->id)
                 ->where('status', 'checked_in')
                 ->where('check_in_date', '<=', $bizDate)
@@ -87,6 +88,27 @@ final class ManualNightAuditService
                     if (! empty($created)) {
                         $postedNights++;
                     }
+                }
+
+                // 1b. Extras booked with the stay (C8.2c), on the nights they belong to: a per-night
+                // extra every night, a per-stay or per-guest extra on the first night only.
+                $isFirstNight = $reservation->check_in_date->toDateString() === $bizDate;
+                foreach ($reservation->addons as $addon) {
+                    $quantity = AddonPricing::quantityOn($addon->pricing, (int) $addon->guests, $isFirstNight);
+                    if ($quantity < 1) {
+                        continue;
+                    }
+                    $this->folioService->postAddonCharge(
+                        $this->folioService->getOrCreatePrimaryFolio($reservation),
+                        $addon->postingDescription($quantity, $bizDate),
+                        (int) $addon->unit_price_minor * $quantity,
+                        $bizDate,
+                        (bool) $addon->apply_taxes,
+                        $userId,
+                        $addon->catalogItem,
+                        $quantity,
+                        $addon->postingKey($bizDate),
+                    );
                 }
             }
 

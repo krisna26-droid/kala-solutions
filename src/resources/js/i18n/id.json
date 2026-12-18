@@ -739,7 +739,9 @@
         "master_folio": "Folio induk (tagihan bersama)",
         "split_per_room": "Pisah Folio per Kamar",
         "split_per_room_hint": "Setiap kamar mendapat folio sendiri dan tagihan malam berikutnya masuk ke folio kamarnya. Tagihan yang sudah ada tetap di folio induk.",
-        "promo_used": "Kode promo :code dipakai saat booking, potongan :amount dari harga kamar."
+        "promo_used": "Kode promo :code dipakai saat booking, potongan :amount dari harga kamar.",
+        "addons_title": "Add-on dipesan",
+        "addons_hint": "Harga belum termasuk pajak. Diposting ke folio oleh Night Audit pada malam masing-masing; booking yang batal atau no-show tidak ditagih."
     },
     "policy": {
         "title": "Kebijakan Pembatalan",

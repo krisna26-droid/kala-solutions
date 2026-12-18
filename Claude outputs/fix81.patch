@@ -1,0 +1,914 @@
+From 6205d90cad9d434e6af6a4fab3fb428f5e3601ea Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 11:31:17 +0800
+Subject: [PATCH] local: PR81 base
+
+---
+ docs/cloudbeds-parity-audit.md                |   2 +-
+ .../Controllers/DirectBookingController.php   |  77 +++++++++++-
+ .../Controllers/ReservationController.php     |   2 +
+ src/app/Models/Reservation.php                |   6 +
+ src/app/Models/ReservationAddon.php           | 110 ++++++++++++++++++
+ src/app/Services/Booking/AddonPricing.php     |  91 +++++++++++++++
+ src/app/Services/Finance/FolioService.php     |  13 ++-
+ .../Finance/ManualNightAuditService.php       |  24 +++-
+ src/app/Support/ReservationTotals.php         |  52 ++++++++-
+ ...000002_create_reservation_addons_table.php |  40 +++++++
+ src/resources/js/Pages/Public/Book.jsx        |  64 +++++++++-
+ .../js/Pages/Public/BookingConfirmation.jsx   |  28 ++++-
+ src/resources/js/Pages/Reservations/Show.jsx  |  22 +++-
+ src/resources/js/i18n/en.json                 |   4 +-
+ src/resources/js/i18n/id.json                 |   4 +-
+ 15 files changed, 522 insertions(+), 17 deletions(-)
+ create mode 100644 src/app/Models/ReservationAddon.php
+ create mode 100644 src/app/Services/Booking/AddonPricing.php
+ create mode 100644 src/database/migrations/2026_12_19_000002_create_reservation_addons_table.php
+
+diff --git a/docs/cloudbeds-parity-audit.md b/docs/cloudbeds-parity-audit.md
+index 7a95afc..fb31861 100644
+--- a/docs/cloudbeds-parity-audit.md
++++ b/docs/cloudbeds-parity-audit.md
+@@ -80,7 +80,7 @@ Setiap butir adalah satu PR, ditulis test-first. Urutan mengikuti pemakaian hari
+ 
+ **C8. Booking engine**
+ 1. Pilihan rate plan dan kebijakan di halaman pemesanan. Halaman pemesanan sudah menampilkan pilihan rate plan, harga dengan pajak, deposit yang dibayar saat booking, dan ringkasan kebijakan; tetapi semua plan masih memakai kebijakan default properti. **Langkah 1 selesai:** properti dapat menyimpan beberapa kebijakan bernama (misalnya Flexible dan Non-refundable) di Pengaturan; owner menambah, mengubah, dan memilih kebijakan default, nama unik per properti, setiap perubahan tercatat di audit log, dan booking yang sudah ada tetap memakai ketentuan saat dipesan. **Langkah 2 selesai:** setiap rate plan dapat diberi kebijakannya sendiri di halaman Tarif (kosong berarti ikut default properti, kebijakan properti lain ditolak). Halaman pemesanan menampilkan kebijakan dan deposit masing-masing plan, misalnya Flexible dengan deposit 30% di samping Non-refundable yang dibayar penuh, dan booking dari booking engine menyimpan kebijakan plan yang dipilih. Booking yang dibuat staf tetap memakai kebijakan default.
+-2. Add-on dan kode promo. **Kode promo, langkah 1 selesai:** halaman Kode Promo (owner, manager, finance) untuk membuat, mengubah, dan menonaktifkan kode; potongan persen atau nominal per menginap, dengan batas opsional jendela pemesanan, tanggal kedatangan, minimal malam, jumlah pemakaian, dan rate plan tertentu. Kode tidak bisa diubah setelah dibuat, status dihitung dari tanggal bisnis (aktif, terjadwal, berakhir, habis, nonaktif), dan setiap perubahan tercatat di audit log. **Kode promo, langkah 2 selesai:** tamu memasukkan kode di halaman pemesanan; setiap plan dihitung dengan potongan bila kode berlaku untuknya (harga coret dan besar potongan ditampilkan), dan alasan ditampilkan bila tidak berlaku (kode tidak dikenal, belum mulai, berakhir, habis, tanggal kedatangan, minimal malam, atau rate plan lain). Saat checkout kode diperiksa ulang; potongan diterapkan ke harga per malam yang dikunci sehingga pajak, deposit, folio, dan laporan memakai harga setelah potongan. Reservasi menyimpan kode dan salinannya, pemakaian dihitung dalam transaksi yang sama dengan booking sehingga kode dengan batas pemakaian tidak bisa terpakai melebihi batas, dan halaman reservasi staf menampilkan promo yang dipakai. **Add-on, langkah 1 selesai:** item katalog bisa ditandai dijual di booking engine, dengan cara hitung harga untuk tamu (per menginap, per malam, per tamu, atau per tamu per malam) dan deskripsi singkat yang dibaca tamu. Hanya peran yang mengelola tarif yang bisa mengubahnya, setiap perubahan tercatat di audit log, dan item yang tidak ditandai tetap hanya dijual di front desk. Belum: tamu memilih add-on saat memesan.
++2. Add-on dan kode promo. **Kode promo, langkah 1 selesai:** halaman Kode Promo (owner, manager, finance) untuk membuat, mengubah, dan menonaktifkan kode; potongan persen atau nominal per menginap, dengan batas opsional jendela pemesanan, tanggal kedatangan, minimal malam, jumlah pemakaian, dan rate plan tertentu. Kode tidak bisa diubah setelah dibuat, status dihitung dari tanggal bisnis (aktif, terjadwal, berakhir, habis, nonaktif), dan setiap perubahan tercatat di audit log. **Kode promo, langkah 2 selesai:** tamu memasukkan kode di halaman pemesanan; setiap plan dihitung dengan potongan bila kode berlaku untuknya (harga coret dan besar potongan ditampilkan), dan alasan ditampilkan bila tidak berlaku (kode tidak dikenal, belum mulai, berakhir, habis, tanggal kedatangan, minimal malam, atau rate plan lain). Saat checkout kode diperiksa ulang; potongan diterapkan ke harga per malam yang dikunci sehingga pajak, deposit, folio, dan laporan memakai harga setelah potongan. Reservasi menyimpan kode dan salinannya, pemakaian dihitung dalam transaksi yang sama dengan booking sehingga kode dengan batas pemakaian tidak bisa terpakai melebihi batas, dan halaman reservasi staf menampilkan promo yang dipakai. **Add-on, langkah 1 selesai:** item katalog bisa ditandai dijual di booking engine, dengan cara hitung harga untuk tamu (per menginap, per malam, per tamu, atau per tamu per malam) dan deskripsi singkat yang dibaca tamu. Hanya peran yang mengelola tarif yang bisa mengubahnya, setiap perubahan tercatat di audit log, dan item yang tidak ditandai tetap hanya dijual di front desk. **Add-on, langkah 2 selesai:** saat checkout tamu bisa memilih add-on yang dijual online. Jumlahnya dihitung sesuai cara hitung item dan jumlah tamu, dan harga dengan pajak ditampilkan per add-on, begitu juga total dan jumlah yang dibayar sekarang. Item yang tidak aktif, tidak dijual online, atau milik properti lain ditolak tanpa membuat booking. Reservasi menyimpan salinan setiap add-on (nama, cara hitung, harga, jumlah tamu, pajak), sehingga perubahan katalog tidak mengubah yang sudah dijual. Total, deposit, dan tagihan Xendit ikut menghitung add-on, tetapi add-on tidak diposting saat booking. Night Audit memposting setiap add-on ke folio pada malamnya: yang per malam setiap malam, yang per menginap atau per tamu pada malam pertama. Posting memakai kunci idempotensi yang sama dengan proyeksi total, sehingga tidak terhitung dua kali, dan booking yang batal atau no-show tidak pernah ditagih add-on. Halaman reservasi staf dan halaman konfirmasi tamu menampilkan add-on yang dipesan. Belum: staf menambah atau mengubah add-on pada reservasi yang sudah ada, add-on di email konfirmasi, dan stok.
+ 3. Galeri dan deskripsi kamar; tampilan mobile.
+ 4. Tamu dapat melihat, mengubah, atau membatalkan booking sendiri.
+ 
+diff --git a/src/app/Http/Controllers/DirectBookingController.php b/src/app/Http/Controllers/DirectBookingController.php
+index 2a81a3e..f75061c 100644
+--- a/src/app/Http/Controllers/DirectBookingController.php
++++ b/src/app/Http/Controllers/DirectBookingController.php
+@@ -9,17 +9,20 @@
+ use App\Mail\DirectBookingConfirmationMail;
+ use App\Exceptions\BookingConflictException;
+ use App\Models\BookingPolicy;
++use App\Models\CatalogItem;
+ use App\Models\Folio;
+ use App\Models\Guest;
+ use App\Models\PaymentTransaction;
+ use App\Models\Property;
+ use App\Models\RatePlan;
+ use App\Models\Reservation;
++use App\Models\ReservationAddon;
+ use App\Models\Room;
+ use App\Models\RoomType;
+ use App\Models\RoomTypeDailyInventory;
+ use App\Models\TaxRule;
+ use App\Models\Tenant;
++use App\Services\Booking\AddonPricing;
+ use App\Services\Booking\BookingPolicyService;
+ use App\Services\Booking\InventoryHorizonService;
+ use App\Services\Booking\ReservationBookingService;
+@@ -300,6 +303,38 @@ public function show(
+             }
+             unset($offer);
+ 
++            // C8.2c: extras the property sells online, counted and priced for this stay and party.
++            $addonPricing = app(AddonPricing::class);
++            $addons = CatalogItem::query()
++                ->where('property_id', $property->id)
++                ->where('is_active', true)
++                ->where('sold_online', true)
++                ->orderBy('name')
++                ->orderBy('code')
++                ->get()
++                ->map(function (CatalogItem $item) use ($addonPricing, $stayDates, $adults, $taxRules): array {
++                    $quote = $addonPricing->quote(
++                        (int) $item->price_minor,
++                        (bool) $item->apply_taxes,
++                        AddonPricing::schedule($item->online_pricing, $adults, $stayDates),
++                        $taxRules,
++                    );
++
++                    return [
++                        'id' => $item->id,
++                        'code' => $item->code,
++                        'name' => $item->name,
++                        'description' => $item->description,
++                        'pricing' => $item->online_pricing,
++                        'unit_price_minor' => (int) $item->price_minor,
++                        'quantity' => $quote['quantity'],
++                        'subtotal_minor' => $quote['subtotal_minor'],
++                        'total_minor' => $quote['total_minor'],
++                    ];
++                })
++                ->values()
++                ->all();
++
+             return Inertia::render('Public/Book', [
+                 'property' => [
+                     'id' => $property->id,
+@@ -316,6 +351,7 @@ public function show(
+                     'adults' => $adults,
+                 ],
+                 'offers' => $offers,
++                'addons' => $addons,
+                 'policy' => $policy?->only(BookingPolicy::PUBLIC_FIELDS),
+                 'promo' => $promoInput === '' ? null : [
+                     'code' => $promoInput,
+@@ -372,6 +408,8 @@ function (string $attribute, mixed $value, \Closure $fail) use ($request): void
+             'nationality_code' => ['nullable', 'string', 'size:2'],
+             'notes' => ['nullable', 'string', 'max:500'],
+             'promo_code' => ['nullable', 'string', 'max:30'],
++            'addons' => ['nullable', 'array', 'max:20'],
++            'addons.*' => ['integer', 'distinct'],
+         ]);
+ 
+         return $tenantContext->runAs($tenant, function () use (
+@@ -454,6 +492,19 @@ function (string $attribute, mixed $value, \Closure $fail) use ($request): void
+                 $promoDiscount = $discounted['discount'];
+             }
+ 
++            // 1c. Extras must still be sold online at this property; the price comes from the catalog.
++            $addonIds = array_values(array_map('intval', $data['addons'] ?? []));
++            $addonItems = $addonIds === [] ? collect() : CatalogItem::query()
++                ->where('property_id', $property->id)
++                ->where('is_active', true)
++                ->where('sold_online', true)
++                ->whereIn('id', $addonIds)
++                ->get()
++                ->keyBy('id');
++            if ($addonItems->count() !== count($addonIds)) {
++                return back()->withErrors(['addons' => 'One of the extras you picked is no longer available. Please review your extras.'])->withInput();
++            }
++
+             // 2. Ensure booking horizon exists for this room type
+             $existingHorizon = RoomTypeDailyInventory::query()
+                 ->where('property_id', $property->id)
+@@ -510,7 +561,7 @@ function (string $attribute, mixed $value, \Closure $fail) use ($request): void
+                 // gives the use back and two guests cannot both take the last use.
+                 $reservation = DB::transaction(function () use (
+                     $bookingService, $property, $guest, $checkIn, $checkOut, $roomType, $allocatedRoomId,
+-                    $nightlyRates, $data, $planPolicy, $promo, $promoService, $promoDiscount
++                    $nightlyRates, $data, $planPolicy, $promo, $promoService, $promoDiscount, $addonIds, $addonItems, $adults
+                 ) {
+                     if ($promo !== null && ! $promoService->redeem($promo)) {
+                         throw new PromoCodeUsedUp();
+@@ -538,6 +589,23 @@ function (string $attribute, mixed $value, \Closure $fail) use ($request): void
+                         ]);
+                     }
+ 
++                    // Each extra keeps the name, counting rule, price and tax treatment it was sold at.
++                    foreach ($addonIds as $addonId) {
++                        $item = $addonItems->get($addonId);
++                        ReservationAddon::create([
++                            'tenant_id' => $property->tenant_id,
++                            'property_id' => $property->id,
++                            'reservation_id' => $reservation->id,
++                            'catalog_item_id' => $item->id,
++                            'code' => $item->code,
++                            'name' => $item->name,
++                            'pricing' => $item->online_pricing,
++                            'unit_price_minor' => (int) $item->price_minor,
++                            'guests' => $adults,
++                            'apply_taxes' => (bool) $item->apply_taxes,
++                        ]);
++                    }
++
+                     return $reservation;
+                 });
+             } catch (\Throwable $e) {
+@@ -674,6 +742,7 @@ public function confirmation(
+                     'balance_minor' => $balanceMinor,
+                     'is_paid' => $balanceMinor <= 0 && $totals['total_minor'] > 0,
+                     'deposit_minor' => $policyService->depositDueFor($reservation),
++                    'addons' => ReservationAddon::summariesFor($reservation),
+                 ],
+                 'policy' => is_array($reservation->policy_snapshot)
+                     ? array_intersect_key($reservation->policy_snapshot, array_flip(BookingPolicy::PUBLIC_FIELDS))
+@@ -691,9 +760,6 @@ public function confirmation(
+         });
+     }
+ 
+-    /**
+-     * @return array{0: Tenant, 1: Property}
+-     */
+     /** What the guest is told when a promo code cannot be used. */
+     private static function promoMessage(string $reason): string
+     {
+@@ -709,6 +775,9 @@ private static function promoMessage(string $reason): string
+         };
+     }
+ 
++    /**
++     * @return array{0: Tenant, 1: Property}
++     */
+     private function resolveActivePublicProperty(string $propertyCode): array
+     {
+         $property = Property::findByPublicCode($propertyCode);
+diff --git a/src/app/Http/Controllers/ReservationController.php b/src/app/Http/Controllers/ReservationController.php
+index 6a50643..5bdebf8 100644
+--- a/src/app/Http/Controllers/ReservationController.php
++++ b/src/app/Http/Controllers/ReservationController.php
+@@ -14,6 +14,7 @@
+ use App\Models\MaintenanceTicket;
+ use App\Models\Property;
+ use App\Models\Reservation;
++use App\Models\ReservationAddon;
+ use App\Models\ReservationGuest;
+ use App\Models\ReservationRoom;
+ use App\Models\Room;
+@@ -735,6 +736,7 @@ public function show(int $reservation, BookingPolicyService $policyService): Res
+                 'discount_value' => $model->promo_snapshot['discount_value'] ?? null,
+                 'discount_minor' => (int) ($model->promo_snapshot['discount_minor'] ?? 0),
+             ] : null,
++            'addons' => ReservationAddon::summariesFor($model),
+             'deposit' => is_array($model->policy_snapshot) ? (function () use ($model, $folios, $policyService): array {
+                 $required = $policyService->depositDueFor($model);
+                 // Payments are negative ledger lines; online refunds give money back.
+diff --git a/src/app/Models/Reservation.php b/src/app/Models/Reservation.php
+index 188325a..7de0360 100644
+--- a/src/app/Models/Reservation.php
++++ b/src/app/Models/Reservation.php
+@@ -57,6 +57,12 @@ public function reservationRooms(): HasMany
+         return $this->hasMany(ReservationRoom::class);
+     }
+ 
++    /** C8.2c: extras booked with the stay. */
++    public function addons(): HasMany
++    {
++        return $this->hasMany(ReservationAddon::class);
++    }
++
+     public function reservationGuests(): HasMany
+     {
+         return $this->hasMany(ReservationGuest::class);
+diff --git a/src/app/Models/ReservationAddon.php b/src/app/Models/ReservationAddon.php
+new file mode 100644
+index 0000000..28e0c9b
+--- /dev/null
++++ b/src/app/Models/ReservationAddon.php
+@@ -0,0 +1,110 @@
++<?php
++
++declare(strict_types=1);
++
++namespace App\Models;
++
++use App\Services\Booking\AddonPricing;
++use App\Services\Booking\InventoryHorizonService;
++use App\Tenancy\Concerns\BelongsToTenant;
++use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\BelongsTo;
++
++/** C8.2c: an extra booked with a stay, with the name, counting rule and price it was sold at. */
++class ReservationAddon extends Model
++{
++    use BelongsToTenant;
++
++    protected $fillable = [
++        'tenant_id',
++        'property_id',
++        'reservation_id',
++        'catalog_item_id',
++        'code',
++        'name',
++        'pricing',
++        'unit_price_minor',
++        'guests',
++        'apply_taxes',
++    ];
++
++    protected $casts = [
++        'unit_price_minor' => 'integer',
++        'guests' => 'integer',
++        'apply_taxes' => 'boolean',
++    ];
++
++    public function reservation(): BelongsTo
++    {
++        return $this->belongsTo(Reservation::class);
++    }
++
++    public function catalogItem(): BelongsTo
++    {
++        return $this->belongsTo(CatalogItem::class);
++    }
++
++    /**
++     * Extras booked with a stay, as staff and the guest see them, in the order they were booked.
++     *
++     * @return list<array<string, mixed>>
++     */
++    public static function summariesFor(Reservation $reservation): array
++    {
++        $stayDates = app(InventoryHorizonService::class)->expandNights($reservation->check_in_date, $reservation->check_out_date);
++
++        return self::withoutGlobalScopes()
++            ->where('reservation_id', $reservation->id)
++            ->orderBy('id')
++            ->get()
++            ->map(fn (self $addon): array => $addon->summary($stayDates))
++            ->values()
++            ->all();
++    }
++
++    /** Idempotency key of the folio line Night Audit posts for this extra on a night. */
++    public function postingKey(string $date): string
++    {
++        return "addon:{$this->id}:{$date}";
++    }
++
++    /** Folio line text for a night: "Breakfast × 2 (2026-12-10)". */
++    public function postingDescription(int $quantity, string $date): string
++    {
++        return ($quantity > 1 ? "{$this->name} × {$quantity}" : $this->name) . " ({$date})";
++    }
++
++    /**
++     * How many are sold on each night of the stay.
++     *
++     * @param  list<string>  $stayDates
++     * @return array<string, int>
++     */
++    public function schedule(array $stayDates): array
++    {
++        return AddonPricing::schedule($this->pricing, (int) $this->guests, $stayDates);
++    }
++
++    /**
++     * What staff and the guest see for this extra over the stay.
++     *
++     * @param  list<string>  $stayDates
++     * @return array{id: int, code: string, name: string, pricing: string, unit_price_minor: int, guests: int, quantity: int, subtotal_minor: int, apply_taxes: bool}
++     */
++    public function summary(array $stayDates): array
++    {
++        $quantity = array_sum($this->schedule($stayDates));
++
++        return [
++            'id' => (int) $this->id,
++            'code' => $this->code,
++            'name' => $this->name,
++            'pricing' => $this->pricing,
++            'unit_price_minor' => (int) $this->unit_price_minor,
++            'guests' => (int) $this->guests,
++            'quantity' => $quantity,
++            'subtotal_minor' => (int) $this->unit_price_minor * $quantity,
++            'apply_taxes' => (bool) $this->apply_taxes,
++        ];
++    }
++}
+diff --git a/src/app/Services/Booking/AddonPricing.php b/src/app/Services/Booking/AddonPricing.php
+new file mode 100644
+index 0000000..98295d4
+--- /dev/null
++++ b/src/app/Services/Booking/AddonPricing.php
+@@ -0,0 +1,91 @@
++<?php
++
++declare(strict_types=1);
++
++namespace App\Services\Booking;
++
++use App\Services\Finance\TaxCalculatorService;
++use Illuminate\Support\Collection;
++
++/**
++ * C8.2c: one rule for counting and pricing an extra booked with a stay, shared by the booking
++ * engine quote, the stay's projected total and Night Audit, so the three can never disagree.
++ *
++ * A per-night extra is sold on every night; a per-stay or per-guest extra once, on the first night.
++ * Each night's amount is taxed on its own, exactly as Night Audit posts it.
++ */
++final class AddonPricing
++{
++    public function __construct(private readonly TaxCalculatorService $taxCalculator)
++    {
++    }
++
++    public static function quantityOn(string $pricing, int $guests, bool $firstNight): int
++    {
++        $guests = max(1, $guests);
++
++        return match ($pricing) {
++            'per_night' => 1,
++            'per_guest_per_night' => $guests,
++            'per_guest' => $firstNight ? $guests : 0,
++            default => $firstNight ? 1 : 0,
++        };
++    }
++
++    /**
++     * @param  list<string>  $stayDates  nights of the stay, in order
++     * @return array<string, int> quantity sold on each night that has one
++     */
++    public static function schedule(string $pricing, int $guests, array $stayDates): array
++    {
++        $schedule = [];
++        foreach (array_values($stayDates) as $index => $date) {
++            $quantity = self::quantityOn($pricing, $guests, $index === 0);
++            if ($quantity > 0) {
++                $schedule[$date] = $quantity;
++            }
++        }
++
++        return $schedule;
++    }
++
++    /**
++     * Net and taxes of one posting, as FolioService::postAddonCharge books it.
++     *
++     * @return array{net_minor: int, taxes_minor: int}
++     */
++    public function charge(int $amountMinor, bool $applyTaxes, Collection $rules): array
++    {
++        if (! $applyTaxes || $amountMinor <= 0) {
++            return ['net_minor' => max(0, $amountMinor), 'taxes_minor' => 0];
++        }
++
++        $calc = $this->taxCalculator->calculate($amountMinor, $rules);
++
++        return ['net_minor' => (int) $calc['net_minor'], 'taxes_minor' => (int) $calc['total_minor'] - (int) $calc['net_minor']];
++    }
++
++    /**
++     * @param  array<string, int>  $schedule
++     * @return array{quantity: int, subtotal_minor: int, net_minor: int, taxes_minor: int, total_minor: int}
++     */
++    public function quote(int $unitMinor, bool $applyTaxes, array $schedule, Collection $rules): array
++    {
++        $net = 0;
++        $taxes = 0;
++        foreach ($schedule as $quantity) {
++            $charge = $this->charge($unitMinor * $quantity, $applyTaxes, $rules);
++            $net += $charge['net_minor'];
++            $taxes += $charge['taxes_minor'];
++        }
++        $quantity = array_sum($schedule);
++
++        return [
++            'quantity' => $quantity,
++            'subtotal_minor' => $unitMinor * $quantity,
++            'net_minor' => $net,
++            'taxes_minor' => $taxes,
++            'total_minor' => $net + $taxes,
++        ];
++    }
++}
+diff --git a/src/app/Services/Finance/FolioService.php b/src/app/Services/Finance/FolioService.php
+index 8e52b9b..3e4174e 100644
+--- a/src/app/Services/Finance/FolioService.php
++++ b/src/app/Services/Finance/FolioService.php
+@@ -304,11 +304,19 @@ public function postAddonCharge(
+         bool $applyTaxes = true,
+         ?int $userId = null,
+         ?CatalogItem $item = null,
+-        ?int $quantity = null
++        ?int $quantity = null,
++        ?string $idempotencyKey = null
+     ): array {
+         if ($amountMinor <= 0) {
+             throw new \InvalidArgumentException('Add-on charge amount must be positive.');
+         }
++        // A keyed posting (an extra booked with the stay, C8.2c) is made at most once per reservation.
++        if ($idempotencyKey !== null) {
++            $reservationFolios = Folio::query()->where('reservation_id', $folio->reservation_id)->select('id');
++            if (FolioEntry::query()->whereIn('folio_id', $reservationFolios)->where('idempotency_key', $idempotencyKey)->exists()) {
++                return [];
++            }
++        }
+         // A catalog sale records what was sold and how many on the charge line itself.
+         $sold = $item === null ? [] : ['catalog_item_id' => $item->id, 'quantity' => $quantity];
+         ClosedFolioException::unlessOpen($folio);
+@@ -333,6 +341,7 @@ public function postAddonCharge(
+                 'description' => $description,
+                 'amount_minor' => $calc['net_minor'],
+                 'currency_code' => $folio->currency_code,
++                'idempotency_key' => $idempotencyKey,
+                 'posted_by_user_id' => $userId,
+             ] + $sold);
+ 
+@@ -349,6 +358,7 @@ public function postAddonCharge(
+                     'description' => "{$line['name']} - {$description}",
+                     'amount_minor' => $line['amount_minor'],
+                     'currency_code' => $folio->currency_code,
++                    'idempotency_key' => $idempotencyKey !== null ? "{$idempotencyKey}:tax:{$line['code']}" : null,
+                     'posted_by_user_id' => $userId,
+                     'parent_entry_id' => $charge->id,
+                 ]);
+@@ -363,6 +373,7 @@ public function postAddonCharge(
+                 'description' => $description,
+                 'amount_minor' => $amountMinor,
+                 'currency_code' => $folio->currency_code,
++                'idempotency_key' => $idempotencyKey,
+                 'posted_by_user_id' => $userId,
+             ] + $sold);
+         }
+diff --git a/src/app/Services/Finance/ManualNightAuditService.php b/src/app/Services/Finance/ManualNightAuditService.php
+index 45db5da..502b002 100644
+--- a/src/app/Services/Finance/ManualNightAuditService.php
++++ b/src/app/Services/Finance/ManualNightAuditService.php
+@@ -13,6 +13,7 @@
+ use App\Models\RoomNight;
+ use App\Models\RoomTypeDailyInventory;
+ use App\Services\Booking\BookingPolicyService;
++use App\Services\Booking\AddonPricing;
+ use App\Services\Booking\ReadCommittedTransaction;
+ use App\Services\Payments\PaymentLinkCanceller;
+ use Carbon\CarbonImmutable;
+@@ -58,7 +59,7 @@ public function run(Property $property, ?int $userId = null, ?string $expectedBu
+ 
+             // 1. Post nightly room charges for checked-in stays covering $bizDate
+             $inHouse = Reservation::query()
+-                ->with('reservationRooms')
++                ->with(['reservationRooms', 'addons.catalogItem'])
+                 ->where('property_id', $lockedProp->id)
+                 ->where('status', 'checked_in')
+                 ->where('check_in_date', '<=', $bizDate)
+@@ -88,6 +89,27 @@ public function run(Property $property, ?int $userId = null, ?string $expectedBu
+                         $postedNights++;
+                     }
+                 }
++
++                // 1b. Extras booked with the stay (C8.2c), on the nights they belong to: a per-night
++                // extra every night, a per-stay or per-guest extra on the first night only.
++                $isFirstNight = $reservation->check_in_date->toDateString() === $bizDate;
++                foreach ($reservation->addons as $addon) {
++                    $quantity = AddonPricing::quantityOn($addon->pricing, (int) $addon->guests, $isFirstNight);
++                    if ($quantity < 1) {
++                        continue;
++                    }
++                    $this->folioService->postAddonCharge(
++                        $this->folioService->getOrCreatePrimaryFolio($reservation),
++                        $addon->postingDescription($quantity, $bizDate),
++                        (int) $addon->unit_price_minor * $quantity,
++                        $bizDate,
++                        (bool) $addon->apply_taxes,
++                        $userId,
++                        $addon->catalogItem,
++                        $quantity,
++                        $addon->postingKey($bizDate),
++                    );
++                }
+             }
+ 
+             // 2. Mark unarrived confirmed bookings as no_show and release inventory + room_nights
+diff --git a/src/app/Support/ReservationTotals.php b/src/app/Support/ReservationTotals.php
+index 3ae9226..e85bf80 100644
+--- a/src/app/Support/ReservationTotals.php
++++ b/src/app/Support/ReservationTotals.php
+@@ -7,17 +7,20 @@
+ use App\Models\Folio;
+ use App\Models\FolioEntry;
+ use App\Models\Reservation;
++use App\Models\ReservationAddon;
+ use App\Models\ReservationRoom;
+ use App\Models\ReservationRoomRate;
+ use App\Models\TaxRule;
++use App\Services\Booking\AddonPricing;
+ use App\Services\Booking\InventoryHorizonService;
+ use App\Services\Finance\TaxCalculatorService;
+ 
+ /**
+  * What a stay costs and what is still owed, at any point of its life. Room nights reach the folio
+  * only at Night Audit, so before (and during) the stay the nights not yet posted are projected
+- * from their locked nightly prices with the property's current taxes. Posted entries (charges,
+- * fees, payments) count as they are. A cancelled or no-show stay projects nothing.
++ * from their locked nightly prices with the property's current taxes. Extras booked with the stay
++ * (C8.2c) are projected the same way until Night Audit posts them. Posted entries (charges, fees,
++ * payments) count as they are. A cancelled or no-show stay projects nothing.
+  */
+ final class ReservationTotals
+ {
+@@ -41,6 +44,9 @@ public static function for(Reservation $reservation): array
+         $postedKeys = $entries->pluck('idempotency_key')->filter()->flip();
+ 
+         [$projectedNet, $projectedTaxes] = self::projectUnpostedNights($reservation, $postedKeys->all());
++        [$addonNet, $addonTaxes] = self::projectUnpostedAddons($reservation, $postedKeys->all());
++        $projectedNet += $addonNet;
++        $projectedTaxes += $addonTaxes;
+ 
+         $chargesMinor = $postedCharges + $projectedNet;
+         $taxesMinor = $postedTaxes + $projectedTaxes;
+@@ -99,4 +105,46 @@ private static function projectUnpostedNights(Reservation $reservation, array $p
+ 
+         return [$net, $taxes];
+     }
++
++    /**
++     * Extras booked with the stay whose nights Night Audit has not posted yet.
++     *
++     * @param  array<string, int>  $postedKeys  idempotency keys already on the folios
++     * @return array{0: int, 1: int}
++     */
++    private static function projectUnpostedAddons(Reservation $reservation, array $postedKeys): array
++    {
++        if (! in_array($reservation->status, ['confirmed', 'checked_in'], true)) {
++            return [0, 0];
++        }
++
++        $addons = ReservationAddon::withoutGlobalScopes()->where('reservation_id', $reservation->id)->get();
++        if ($addons->isEmpty()) {
++            return [0, 0];
++        }
++
++        $rules = TaxRule::withoutGlobalScopes()
++            ->where('property_id', $reservation->property_id)
++            ->where('is_active', true)
++            ->orderBy('calculation_order')
++            ->get();
++        $pricing = app(AddonPricing::class);
++        $stayDates = app(InventoryHorizonService::class)->expandNights($reservation->check_in_date, $reservation->check_out_date);
++
++        $net = 0;
++        $taxes = 0;
++        foreach ($addons as $addon) {
++            foreach ($addon->schedule($stayDates) as $date => $quantity) {
++                // Same key Night Audit posts under, so an extra is never counted twice.
++                if (isset($postedKeys[$addon->postingKey($date)])) {
++                    continue;
++                }
++                $charge = $pricing->charge((int) $addon->unit_price_minor * $quantity, (bool) $addon->apply_taxes, $rules);
++                $net += $charge['net_minor'];
++                $taxes += $charge['taxes_minor'];
++            }
++        }
++
++        return [$net, $taxes];
++    }
+ }
+diff --git a/src/database/migrations/2026_12_19_000002_create_reservation_addons_table.php b/src/database/migrations/2026_12_19_000002_create_reservation_addons_table.php
+new file mode 100644
+index 0000000..defab6f
+--- /dev/null
++++ b/src/database/migrations/2026_12_19_000002_create_reservation_addons_table.php
+@@ -0,0 +1,40 @@
++<?php
++
++declare(strict_types=1);
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    /**
++     * C8.2c: extras a guest booked with the stay, copied at booking time (name, how it is counted,
++     * price, guests, tax treatment) so later catalog edits never change what was sold. Night Audit
++     * posts them to the folio on the nights they belong to.
++     */
++    public function up(): void
++    {
++        Schema::create('reservation_addons', function (Blueprint $table): void {
++            $table->id();
++            $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
++            $table->foreignId('property_id')->constrained()->cascadeOnDelete();
++            $table->foreignId('reservation_id')->constrained()->cascadeOnDelete();
++            $table->foreignId('catalog_item_id')->nullable()->constrained('catalog_items')->nullOnDelete();
++            $table->string('code', 30);
++            $table->string('name', 100);
++            $table->string('pricing', 30);
++            $table->unsignedBigInteger('unit_price_minor');
++            $table->unsignedSmallInteger('guests');
++            $table->boolean('apply_taxes');
++            $table->timestamps();
++
++            $table->index('reservation_id');
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::dropIfExists('reservation_addons');
++    }
++};
+diff --git a/src/resources/js/Pages/Public/Book.jsx b/src/resources/js/Pages/Public/Book.jsx
+index c30aaa6..39f7b3e 100644
+--- a/src/resources/js/Pages/Public/Book.jsx
++++ b/src/resources/js/Pages/Public/Book.jsx
+@@ -11,6 +11,28 @@ function fmtMoney(minor, currency = 'IDR') {
+     return `${currency} ${num.toLocaleString('en-US')}`;
+ }
+ 
++const PRICING_LABELS = {
++    per_stay: 'per stay',
++    per_night: 'per night',
++    per_guest: 'per guest',
++    per_guest_per_night: 'per guest per night',
++};
++
++/** Same rule as the server (BookingPolicyService::depositDue): what is paid now on a total. */
++function depositDue(terms, total, nights) {
++    if (!terms) return total;
++    const n = Math.max(1, nights);
++    const percent = Math.max(0, Math.min(100, parseInt(terms.deposit_percent ?? 0, 10) || 0));
++    let amount = 0;
++    switch (terms.deposit_type ?? 'full_stay') {
++        case 'first_night': amount = Math.floor(total / n); break;
++        case 'percent': amount = Math.floor((total * percent + 50) / 100); break;
++        case 'full_stay': amount = total; break;
++        default: amount = 0;
++    }
++    return Math.min(amount, total);
++}
++
+ const PROMO_REASONS = {
+     not_found: 'This promo code is not valid.',
+     inactive: 'This promo code has ended.',
+@@ -21,7 +43,7 @@ const PROMO_REASONS = {
+     min_nights: 'This promo code needs a longer stay.',
+ };
+ 
+-export default function PublicBook({ property, search, offers = [], policy = null, promo = null }) {
++export default function PublicBook({ property, search, offers = [], addons = [], policy = null, promo = null }) {
+     const [checkIn, setCheckIn] = useState(search.check_in);
+     const [checkOut, setCheckOut] = useState(search.check_out);
+     const [adults, setAdults] = useState(search.adults);
+@@ -42,8 +64,18 @@ export default function PublicBook({ property, search, offers = [], policy = nul
+         nationality_code: 'ID',
+         notes: '',
+         promo_code: appliedPromo,
++        addons: [],
+     });
+ 
++    // C8.2c: extras picked in the checkout; the total and what is paid now include them.
++    const pickedAddons = addons.filter((a) => form.data.addons.includes(a.id));
++    const addonsTotal = pickedAddons.reduce((sum, a) => sum + Number(a.total_minor || 0), 0);
++    const grandTotal = selectedOffer ? Number(selectedOffer.plan.total_minor || 0) + addonsTotal : 0;
++    const dueNow = selectedOffer
++        ? (addonsTotal === 0 ? Number(selectedOffer.plan.deposit_due_minor ?? grandTotal) : depositDue(selectedOffer.plan.policy, grandTotal, search.nights))
++        : 0;
++    const toggleAddon = (id) => form.setData('addons', form.data.addons.includes(id) ? form.data.addons.filter((x) => x !== id) : [...form.data.addons, id]);
++
+     const handleSearch = (e) => {
+         e.preventDefault();
+         router.get(
+@@ -264,7 +296,7 @@ export default function PublicBook({ property, search, offers = [], policy = nul
+                 title={selectedOffer ? `Complete Reservation · ${selectedOffer.roomType.name}` : 'Complete Reservation'}
+                 subtitle={
+                     selectedOffer
+-                        ? `${selectedOffer.plan.name} · ${search.check_in} to ${search.check_out} (${search.nights} night(s)) · Total ${fmtMoney(selectedOffer.plan.total_minor, property.currency_code)}`
++                        ? `${selectedOffer.plan.name} · ${search.check_in} to ${search.check_out} (${search.nights} night(s)) · Total ${fmtMoney(grandTotal, property.currency_code)}`
+                         : ''
+                 }
+             >
+@@ -300,6 +332,30 @@ export default function PublicBook({ property, search, offers = [], policy = nul
+                             <input type="text" placeholder="Airport pickup, late check-in..." value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} className={inputCls} />
+                         </div>
+                     </div>
++                    {addons.length > 0 && (
++                        <fieldset className="space-y-1.5">
++                            <legend className="text-[11px] font-medium text-zinc-500 mb-1">Add extras to your stay</legend>
++                            {addons.map((addon) => (
++                                <label key={addon.id} className={`flex items-start gap-2.5 rounded-md border px-3 py-2 cursor-pointer ${form.data.addons.includes(addon.id) ? 'border-zinc-900 bg-[#FAFAF8]' : 'border-[#E7E5E0] bg-white hover:bg-[#FAFAF8]'}`}>
++                                    <input type="checkbox" className="mt-0.5" checked={form.data.addons.includes(addon.id)} onChange={() => toggleAddon(addon.id)} />
++                                    <span className="flex-1 min-w-0">
++                                        <span className="block font-medium text-zinc-900">{addon.name}</span>
++                                        {addon.description && <span className="block text-[11px] text-zinc-500">{addon.description}</span>}
++                                        <span className="block text-[11px] text-zinc-500">
++                                            {fmtMoney(addon.unit_price_minor, property.currency_code)} {PRICING_LABELS[addon.pricing] ?? addon.pricing} · {addon.quantity} for this stay
++                                        </span>
++                                    </span>
++                                    <span className="font-mono text-zinc-900 whitespace-nowrap">{fmtMoney(addon.total_minor, property.currency_code)}</span>
++                                </label>
++                            ))}
++                            {addonsTotal > 0 && (
++                                <div className="flex justify-between px-1 text-[11px] text-zinc-600">
++                                    <span>Room {fmtMoney(selectedOffer?.plan.total_minor, property.currency_code)} + extras {fmtMoney(addonsTotal, property.currency_code)} (taxes included)</span>
++                                    <span className="font-mono font-semibold text-zinc-900">{fmtMoney(grandTotal, property.currency_code)}</span>
++                                </div>
++                            )}
++                        </fieldset>
++                    )}
+                     {form.data.promo_code && (
+                         <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800">
+                             Promo <span className="font-mono font-semibold">{form.data.promo_code}</span> applied to this booking.
+@@ -313,9 +369,9 @@ export default function PublicBook({ property, search, offers = [], policy = nul
+                         <button type="submit" disabled={form.processing} className="px-4 py-2 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                             {form.processing
+                                 ? 'Securing Room...'
+-                                : selectedOffer && selectedOffer.plan.deposit_due_minor === 0
++                                : selectedOffer && dueNow === 0
+                                     ? 'Confirm Reservation'
+-                                    : `Confirm & Pay ${fmtMoney(selectedOffer?.plan.deposit_due_minor ?? selectedOffer?.plan.total_minor, property.currency_code)}`}
++                                    : `Confirm & Pay ${fmtMoney(dueNow, property.currency_code)}`}
+                         </button>
+                     </div>
+                 </form>
+diff --git a/src/resources/js/Pages/Public/BookingConfirmation.jsx b/src/resources/js/Pages/Public/BookingConfirmation.jsx
+index ef7b3fd..58e2082 100644
+--- a/src/resources/js/Pages/Public/BookingConfirmation.jsx
++++ b/src/resources/js/Pages/Public/BookingConfirmation.jsx
+@@ -7,6 +7,13 @@ function fmtMoney(minor, currency = 'IDR') {
+     return `${currency} ${Number(minor || 0).toLocaleString('en-US')}`;
+ }
+ 
++const PRICING_LABELS = {
++    per_stay: 'per stay',
++    per_night: 'per night',
++    per_guest: 'per guest',
++    per_guest_per_night: 'per guest per night',
++};
++
+ export default function BookingConfirmation({ property, booking, payment, policy = null }) {
+     const isPaid = booking.is_paid;
+     const depositMet = booking.deposit_minor > 0 && booking.paid_minor >= booking.deposit_minor;
+@@ -81,10 +88,29 @@ export default function BookingConfirmation({ property, booking, payment, policy
+                             </div>
+                         </div>
+ 
++                        {booking.addons?.length > 0 && (
++                            <div>
++                                <div className="text-[11px] text-zinc-500 mb-1.5">Extras</div>
++                                <ul className="divide-y divide-[#F1EFEA] rounded-lg border border-[#ECEAE4]">
++                                    {booking.addons.map((addon) => (
++                                        <li key={addon.id} className="flex items-center justify-between gap-3 px-3 py-2">
++                                            <div>
++                                                <div className="font-medium text-zinc-900">{addon.name}</div>
++                                                <div className="text-[11px] text-zinc-500">
++                                                    {addon.quantity} × {fmtMoney(addon.unit_price_minor, property.currency_code)} · {PRICING_LABELS[addon.pricing] ?? addon.pricing}
++                                                </div>
++                                            </div>
++                                            <span className="font-mono text-zinc-900">{fmtMoney(addon.subtotal_minor, property.currency_code)}</span>
++                                        </li>
++                                    ))}
++                                </ul>
++                            </div>
++                        )}
++
+                         {/* Folio Summary */}
+                         <div className="rounded-lg border border-[#ECEAE4] bg-[#FAFAF8] p-4 space-y-2 font-mono">
+                             <div className="flex justify-between text-zinc-600">
+-                                <span>Room Charges</span>
++                                <span>{booking.addons?.length > 0 ? 'Room & Extras' : 'Room Charges'}</span>
+                                 <span>{fmtMoney(booking.charges_minor, property.currency_code)}</span>
+                             </div>
+                             <div className="flex justify-between text-zinc-600">
+diff --git a/src/resources/js/Pages/Reservations/Show.jsx b/src/resources/js/Pages/Reservations/Show.jsx
+index 62c8789..b173589 100644
+--- a/src/resources/js/Pages/Reservations/Show.jsx
++++ b/src/resources/js/Pages/Reservations/Show.jsx
+@@ -432,7 +432,7 @@ function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
+     );
+ }
+ 
+-export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null, deposit = null, add_room_options = [], promo = null }) {
++export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null, deposit = null, add_room_options = [], promo = null, addons = [] }) {
+     const [editingDates, setEditingDates] = useState(false);
+     const [editingDetails, setEditingDetails] = useState(false);
+     const [editingGuest, setEditingGuest] = useState(false);
+@@ -822,6 +822,26 @@ export default function ReservationShow({ reservation, guest, additional_guests,
+                         )}
+                     </section>
+ 
++                    {addons.length > 0 && (
++                        <section className={card}>
++                            <h2 className={cardTitle}>{t('reservation_detail.addons_title')}</h2>
++                            <ul className="divide-y divide-[#F1EFEA] text-xs">
++                                {addons.map((addon) => (
++                                    <li key={addon.id} className="flex items-start justify-between gap-3 py-1.5">
++                                        <div>
++                                            <div className="font-medium text-zinc-900">{addon.name}</div>
++                                            <div className="text-[11px] text-zinc-500">
++                                                {addon.quantity} × {formatMoney(addon.unit_price_minor, currency)} · {t(`items.pricing.${addon.pricing}`)}
++                                            </div>
++                                        </div>
++                                        <span className="font-mono tabular-nums text-zinc-900">{formatMoney(addon.subtotal_minor, currency)}</span>
++                                    </li>
++                                ))}
++                            </ul>
++                            <p className="mt-2 text-[11px] text-zinc-500">{t('reservation_detail.addons_hint')}</p>
++                        </section>
++                    )}
++
+                     {(actions.can_cancel || actions.can_no_show) && (
+                         <section className={card}>
+                             <h2 className={cardTitle}>{t('reservation_detail.other_actions')}</h2>
+diff --git a/src/resources/js/i18n/en.json b/src/resources/js/i18n/en.json
+index 4cc6fe0..8fe2c1c 100644
+--- a/src/resources/js/i18n/en.json
++++ b/src/resources/js/i18n/en.json
+@@ -739,7 +739,9 @@
+         "master_folio": "Master folio (shared charges)",
+         "split_per_room": "Split Folio per Room",
+         "split_per_room_hint": "Each room gets its own folio and its next nightly charges go there. Charges already posted stay on the master folio.",
+-        "promo_used": "Promo code :code used at booking, :amount off the room price."
++        "promo_used": "Promo code :code used at booking, :amount off the room price.",
++        "addons_title": "Extras booked",
++        "addons_hint": "Prices before tax. Night Audit posts each one to the folio on its night; a cancelled or no-show booking is not charged."
+     },
+     "policy": {
+         "title": "Cancellation Policy",
+diff --git a/src/resources/js/i18n/id.json b/src/resources/js/i18n/id.json
+index 2dff3a7..8454a36 100644
+--- a/src/resources/js/i18n/id.json
++++ b/src/resources/js/i18n/id.json
+@@ -739,7 +739,9 @@
+         "master_folio": "Folio induk (tagihan bersama)",
+         "split_per_room": "Pisah Folio per Kamar",
+         "split_per_room_hint": "Setiap kamar mendapat folio sendiri dan tagihan malam berikutnya masuk ke folio kamarnya. Tagihan yang sudah ada tetap di folio induk.",
+-        "promo_used": "Kode promo :code dipakai saat booking, potongan :amount dari harga kamar."
++        "promo_used": "Kode promo :code dipakai saat booking, potongan :amount dari harga kamar.",
++        "addons_title": "Add-on dipesan",
++        "addons_hint": "Harga belum termasuk pajak. Diposting ke folio oleh Night Audit pada malam masing-masing; booking yang batal atau no-show tidak ditagih."
+     },
+     "policy": {
+         "title": "Kebijakan Pembatalan",
+-- 
+2.43.0
+

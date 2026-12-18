@@ -432,7 +432,7 @@ function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
     );
 }
 
-export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null, deposit = null, add_room_options = [], promo = null }) {
+export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null, deposit = null, add_room_options = [], promo = null, addons = [] }) {
     const [editingDates, setEditingDates] = useState(false);
     const [editingDetails, setEditingDetails] = useState(false);
     const [editingGuest, setEditingGuest] = useState(false);
@@ -821,6 +821,26 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                             </div>
                         )}
                     </section>
+
+                    {addons.length > 0 && (
+                        <section className={card}>
+                            <h2 className={cardTitle}>{t('reservation_detail.addons_title')}</h2>
+                            <ul className="divide-y divide-[#F1EFEA] text-xs">
+                                {addons.map((addon) => (
+                                    <li key={addon.id} className="flex items-start justify-between gap-3 py-1.5">
+                                        <div>
+                                            <div className="font-medium text-zinc-900">{addon.name}</div>
+                                            <div className="text-[11px] text-zinc-500">
+                                                {addon.quantity} × {formatMoney(addon.unit_price_minor, currency)} · {t(`items.pricing.${addon.pricing}`)}
+                                            </div>
+                                        </div>
+                                        <span className="font-mono tabular-nums text-zinc-900">{formatMoney(addon.subtotal_minor, currency)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className="mt-2 text-[11px] text-zinc-500">{t('reservation_detail.addons_hint')}</p>
+                        </section>
+                    )}
 
                     {(actions.can_cancel || actions.can_no_show) && (
                         <section className={card}>
