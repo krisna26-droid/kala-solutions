@@ -20,9 +20,46 @@ function CategorySelect({ value, onChange, categories, t }) {
     );
 }
 
-function ItemRow({ item, categories, money, t }) {
+/** C8.2c: whether the booking engine offers the item, how it is counted there, and what the guest reads. */
+function OnlineFields({ form, pricings, idPrefix, t }) {
+    return (
+        <div className="space-y-2">
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-700">
+                <input type="checkbox" checked={form.data.sold_online} onChange={(e) => form.setData('sold_online', e.target.checked)} />
+                {t('items.sold_online')}
+            </label>
+            {form.data.sold_online && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-start">
+                    <div>
+                        <label htmlFor={`${idPrefix}-pricing`} className="block mb-1 text-[11px] text-zinc-500">{t('items.online_pricing')}</label>
+                        <select id={`${idPrefix}-pricing`} value={form.data.online_pricing} onChange={(e) => form.setData('online_pricing', e.target.value)} className={inputCls}>
+                            {pricings.map((p) => <option key={p} value={p}>{t(`items.pricing.${p}`)}</option>)}
+                        </select>
+                        <FieldError message={form.errors.online_pricing} />
+                    </div>
+                    <div className="sm:col-span-2">
+                        <label htmlFor={`${idPrefix}-description`} className="block mb-1 text-[11px] text-zinc-500">{t('items.description')}</label>
+                        <textarea id={`${idPrefix}-description`} rows={2} maxLength={300} placeholder={t('items.description_ph')} value={form.data.description}
+                            onChange={(e) => form.setData('description', e.target.value)} className={inputCls} />
+                        <FieldError message={form.errors.description} />
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function ItemRow({ item, categories, pricings, money, t }) {
     const [editing, setEditing] = useState(false);
-    const form = useForm({ name: item.name, category: item.category, price_minor: item.price_minor, apply_taxes: item.apply_taxes });
+    const form = useForm({
+        name: item.name,
+        category: item.category,
+        price_minor: item.price_minor,
+        apply_taxes: item.apply_taxes,
+        sold_online: item.sold_online,
+        online_pricing: item.online_pricing,
+        description: item.description ?? '',
+    });
 
     const submit = (e) => {
         e.preventDefault();
@@ -37,7 +74,14 @@ function ItemRow({ item, categories, money, t }) {
         <>
             <tr className={`hover:bg-[#FAFAF8] ${item.is_active ? '' : 'opacity-60'}`}>
                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{item.code}</td>
-                <td className="px-4 py-2.5 text-zinc-800">{item.name}</td>
+                <td className="px-4 py-2.5 text-zinc-800">
+                    {item.name}
+                    {item.sold_online && (
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded border border-sky-200 bg-sky-50 text-sky-800 text-[10px] font-medium whitespace-nowrap">
+                            {t('items.online_badge').replace(':pricing', t(`items.pricing.${item.online_pricing}`))}
+                        </span>
+                    )}
+                </td>
                 <td className="px-4 py-2.5 text-zinc-600">{t(`items.categories.${item.category}`)}</td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">{money(item.price_minor)}</td>
                 <td className="px-4 py-2.5 text-zinc-600">{item.apply_taxes ? t('items.taxed') : t('items.untaxed')}</td>
@@ -68,6 +112,9 @@ function ItemRow({ item, categories, money, t }) {
                                 <input type="checkbox" checked={form.data.apply_taxes} onChange={(e) => form.setData('apply_taxes', e.target.checked)} />
                                 {t('items.apply_taxes')}
                             </label>
+                            <div className="sm:col-span-5">
+                                <OnlineFields form={form} pricings={pricings} idPrefix={`item-${item.id}`} t={t} />
+                            </div>
                             <div className="sm:col-span-5 flex items-center gap-2">
                                 <button type="submit" disabled={form.processing} className={btnPrimary}>{t('rates.save')}</button>
                                 <span className="text-[11px] text-zinc-500">{t('items.edit_hint')}</span>
@@ -80,14 +127,23 @@ function ItemRow({ item, categories, money, t }) {
     );
 }
 
-export default function ItemsIndex({ currencyCode, categories, items }) {
+export default function ItemsIndex({ currencyCode, categories, onlinePricings = [], items }) {
     const { t } = useI18n();
     const money = (minor) => `${currencyCode} ${Number(minor || 0).toLocaleString('id-ID')}`;
-    const form = useForm({ code: '', name: '', category: categories[0], price_minor: '', apply_taxes: true });
+    const form = useForm({
+        code: '',
+        name: '',
+        category: categories[0],
+        price_minor: '',
+        apply_taxes: true,
+        sold_online: false,
+        online_pricing: onlinePricings[0] ?? 'per_stay',
+        description: '',
+    });
 
     const submit = (e) => {
         e.preventDefault();
-        form.post('/items', { preserveScroll: true, onSuccess: () => form.reset('code', 'name', 'price_minor') });
+        form.post('/items', { preserveScroll: true, onSuccess: () => form.reset('code', 'name', 'price_minor', 'sold_online', 'online_pricing', 'description') });
     };
 
     return (
@@ -123,6 +179,7 @@ export default function ItemsIndex({ currencyCode, categories, items }) {
                             {t('items.apply_taxes')}
                         </label>
                     </div>
+                    <OnlineFields form={form} pricings={onlinePricings} idPrefix="new-item" t={t} />
                     <button type="submit" disabled={form.processing} className={btnPrimary}>{t('items.create')}</button>
                 </form>
 
@@ -143,7 +200,7 @@ export default function ItemsIndex({ currencyCode, categories, items }) {
                             {items.length === 0 ? (
                                 <tr><td colSpan="7" className="px-4 py-8 text-center text-zinc-400">{t('items.empty')}</td></tr>
                             ) : (
-                                items.map((item) => <ItemRow key={item.id} item={item} categories={categories} money={money} t={t} />)
+                                items.map((item) => <ItemRow key={item.id} item={item} categories={categories} pricings={onlinePricings} money={money} t={t} />)
                             )}
                         </tbody>
                     </table>

@@ -396,6 +396,17 @@
         "empty": "Katalog masih kosong.",
         "edit_hint": "Harga baru berlaku untuk penjualan berikutnya; baris folio yang sudah ada tidak berubah. Kode tidak bisa diubah.",
         "deactivate_confirm": "Hentikan penjualan item ini? Item tidak bisa dipilih lagi di folio; riwayat penjualan tetap ada.",
+        "sold_online": "Jual di booking engine",
+        "online_pricing": "Dihitung",
+        "description": "Deskripsi untuk tamu",
+        "description_ph": "Mis. Sarapan Bali atau western di kafe pantai.",
+        "online_badge": "Online · :pricing",
+        "pricing": {
+            "per_stay": "Per menginap",
+            "per_night": "Per malam",
+            "per_guest": "Per tamu",
+            "per_guest_per_night": "Per tamu per malam"
+        },
         "categories": {
             "food_beverage": "Makanan & minuman",
             "minibar": "Minibar",

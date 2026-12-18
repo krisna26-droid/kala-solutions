@@ -396,6 +396,17 @@
         "empty": "The catalog is empty.",
         "edit_hint": "A new price applies to the next sales; existing folio lines do not change. The code cannot change.",
         "deactivate_confirm": "Stop selling this item? It can no longer be picked on a folio; past sales stay.",
+        "sold_online": "Sell on the booking engine",
+        "online_pricing": "Charged",
+        "description": "Description for guests",
+        "description_ph": "E.g. Balinese or western breakfast at the beach cafe.",
+        "online_badge": "Online · :pricing",
+        "pricing": {
+            "per_stay": "Per stay",
+            "per_night": "Per night",
+            "per_guest": "Per guest",
+            "per_guest_per_night": "Per guest per night"
+        },
         "categories": {
             "food_beverage": "Food & beverage",
             "minibar": "Minibar",
