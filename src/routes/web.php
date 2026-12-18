@@ -263,6 +263,7 @@ Route::prefix('book')->name('public.book.')->group(function (): void {
     Route::get('/{propertyCode}/manage', [GuestBookingController::class, 'lookupForm'])->middleware('throttle:public-booking')->name('manage');
     Route::post('/{propertyCode}/manage', [GuestBookingController::class, 'lookup'])->middleware('throttle:public-manage')->name('manage.lookup');
     Route::get('/{propertyCode}/manage/{confirmationCode}', [GuestBookingController::class, 'show'])->middleware(['signed:relative', 'throttle:public-booking'])->name('manage.show');
+    Route::post('/{propertyCode}/manage/{confirmationCode}/cancel', [GuestBookingController::class, 'cancel'])->middleware(['signed:relative', 'throttle:public-manage'])->name('manage.cancel');
 });
 
 // C8.3: gallery photos load without a session, so a cached image never carries a cookie.
