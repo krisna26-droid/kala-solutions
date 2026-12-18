@@ -7,6 +7,13 @@ function fmtMoney(minor, currency = 'IDR') {
     return `${currency} ${Number(minor || 0).toLocaleString('en-US')}`;
 }
 
+const PRICING_LABELS = {
+    per_stay: 'per stay',
+    per_night: 'per night',
+    per_guest: 'per guest',
+    per_guest_per_night: 'per guest per night',
+};
+
 export default function BookingConfirmation({ property, booking, payment, policy = null }) {
     const isPaid = booking.is_paid;
     const depositMet = booking.deposit_minor > 0 && booking.paid_minor >= booking.deposit_minor;
@@ -81,10 +88,29 @@ export default function BookingConfirmation({ property, booking, payment, policy
                             </div>
                         </div>
 
+                        {booking.addons?.length > 0 && (
+                            <div>
+                                <div className="text-[11px] text-zinc-500 mb-1.5">Extras</div>
+                                <ul className="divide-y divide-[#F1EFEA] rounded-lg border border-[#ECEAE4]">
+                                    {booking.addons.map((addon) => (
+                                        <li key={addon.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                                            <div>
+                                                <div className="font-medium text-zinc-900">{addon.name}</div>
+                                                <div className="text-[11px] text-zinc-500">
+                                                    {addon.quantity} × {fmtMoney(addon.unit_price_minor, property.currency_code)} · {PRICING_LABELS[addon.pricing] ?? addon.pricing}
+                                                </div>
+                                            </div>
+                                            <span className="font-mono text-zinc-900">{fmtMoney(addon.subtotal_minor, property.currency_code)}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+
                         {/* Folio Summary */}
                         <div className="rounded-lg border border-[#ECEAE4] bg-[#FAFAF8] p-4 space-y-2 font-mono">
                             <div className="flex justify-between text-zinc-600">
-                                <span>Room Charges</span>
+                                <span>{booking.addons?.length > 0 ? 'Room & Extras' : 'Room Charges'}</span>
                                 <span>{fmtMoney(booking.charges_minor, property.currency_code)}</span>
                             </div>
                             <div className="flex justify-between text-zinc-600">

@@ -739,7 +739,9 @@
         "master_folio": "Master folio (shared charges)",
         "split_per_room": "Split Folio per Room",
         "split_per_room_hint": "Each room gets its own folio and its next nightly charges go there. Charges already posted stay on the master folio.",
-        "promo_used": "Promo code :code used at booking, :amount off the room price."
+        "promo_used": "Promo code :code used at booking, :amount off the room price.",
+        "addons_title": "Extras booked",
+        "addons_hint": "Prices before tax. Night Audit posts each one to the folio on its night; a cancelled or no-show booking is not charged."
     },
     "policy": {
         "title": "Cancellation Policy",

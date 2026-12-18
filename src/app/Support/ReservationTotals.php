@@ -7,17 +7,20 @@ namespace App\Support;
 use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Reservation;
+use App\Models\ReservationAddon;
 use App\Models\ReservationRoom;
 use App\Models\ReservationRoomRate;
 use App\Models\TaxRule;
+use App\Services\Booking\AddonPricing;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Finance\TaxCalculatorService;
 
 /**
  * What a stay costs and what is still owed, at any point of its life. Room nights reach the folio
  * only at Night Audit, so before (and during) the stay the nights not yet posted are projected
- * from their locked nightly prices with the property's current taxes. Posted entries (charges,
- * fees, payments) count as they are. A cancelled or no-show stay projects nothing.
+ * from their locked nightly prices with the property's current taxes. Extras booked with the stay
+ * (C8.2c) are projected the same way until Night Audit posts them. Posted entries (charges, fees,
+ * payments) count as they are. A cancelled or no-show stay projects nothing.
  */
 final class ReservationTotals
 {
@@ -41,6 +44,9 @@ final class ReservationTotals
         $postedKeys = $entries->pluck('idempotency_key')->filter()->flip();
 
         [$projectedNet, $projectedTaxes] = self::projectUnpostedNights($reservation, $postedKeys->all());
+        [$addonNet, $addonTaxes] = self::projectUnpostedAddons($reservation, $postedKeys->all());
+        $projectedNet += $addonNet;
+        $projectedTaxes += $addonTaxes;
 
         $chargesMinor = $postedCharges + $projectedNet;
         $taxesMinor = $postedTaxes + $projectedTaxes;
@@ -94,6 +100,48 @@ final class ReservationTotals
                 $calc = $calculator->calculate($rates[$date] ?? (int) ($room->roomType?->base_rate_minor ?? 0), $rules);
                 $net += (int) $calc['net_minor'];
                 $taxes += (int) $calc['total_minor'] - (int) $calc['net_minor'];
+            }
+        }
+
+        return [$net, $taxes];
+    }
+
+    /**
+     * Extras booked with the stay whose nights Night Audit has not posted yet.
+     *
+     * @param  array<string, int>  $postedKeys  idempotency keys already on the folios
+     * @return array{0: int, 1: int}
+     */
+    private static function projectUnpostedAddons(Reservation $reservation, array $postedKeys): array
+    {
+        if (! in_array($reservation->status, ['confirmed', 'checked_in'], true)) {
+            return [0, 0];
+        }
+
+        $addons = ReservationAddon::withoutGlobalScopes()->where('reservation_id', $reservation->id)->get();
+        if ($addons->isEmpty()) {
+            return [0, 0];
+        }
+
+        $rules = TaxRule::withoutGlobalScopes()
+            ->where('property_id', $reservation->property_id)
+            ->where('is_active', true)
+            ->orderBy('calculation_order')
+            ->get();
+        $pricing = app(AddonPricing::class);
+        $stayDates = app(InventoryHorizonService::class)->expandNights($reservation->check_in_date, $reservation->check_out_date);
+
+        $net = 0;
+        $taxes = 0;
+        foreach ($addons as $addon) {
+            foreach ($addon->schedule($stayDates) as $date => $quantity) {
+                // Same key Night Audit posts under, so an extra is never counted twice.
+                if (isset($postedKeys[$addon->postingKey($date)])) {
+                    continue;
+                }
+                $charge = $pricing->charge((int) $addon->unit_price_minor * $quantity, (bool) $addon->apply_taxes, $rules);
+                $net += $charge['net_minor'];
+                $taxes += $charge['taxes_minor'];
             }
         }
 

@@ -9,17 +9,20 @@ use App\Events\TapeChartUpdated;
 use App\Mail\DirectBookingConfirmationMail;
 use App\Exceptions\BookingConflictException;
 use App\Models\BookingPolicy;
+use App\Models\CatalogItem;
 use App\Models\Folio;
 use App\Models\Guest;
 use App\Models\PaymentTransaction;
 use App\Models\Property;
 use App\Models\RatePlan;
 use App\Models\Reservation;
+use App\Models\ReservationAddon;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\RoomTypeDailyInventory;
 use App\Models\TaxRule;
 use App\Models\Tenant;
+use App\Services\Booking\AddonPricing;
 use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReservationBookingService;
@@ -300,6 +303,38 @@ class DirectBookingController extends Controller
             }
             unset($offer);
 
+            // C8.2c: extras the property sells online, counted and priced for this stay and party.
+            $addonPricing = app(AddonPricing::class);
+            $addons = CatalogItem::query()
+                ->where('property_id', $property->id)
+                ->where('is_active', true)
+                ->where('sold_online', true)
+                ->orderBy('name')
+                ->orderBy('code')
+                ->get()
+                ->map(function (CatalogItem $item) use ($addonPricing, $stayDates, $adults, $taxRules): array {
+                    $quote = $addonPricing->quote(
+                        (int) $item->price_minor,
+                        (bool) $item->apply_taxes,
+                        AddonPricing::schedule($item->online_pricing, $adults, $stayDates),
+                        $taxRules,
+                    );
+
+                    return [
+                        'id' => $item->id,
+                        'code' => $item->code,
+                        'name' => $item->name,
+                        'description' => $item->description,
+                        'pricing' => $item->online_pricing,
+                        'unit_price_minor' => (int) $item->price_minor,
+                        'quantity' => $quote['quantity'],
+                        'subtotal_minor' => $quote['subtotal_minor'],
+                        'total_minor' => $quote['total_minor'],
+                    ];
+                })
+                ->values()
+                ->all();
+
             return Inertia::render('Public/Book', [
                 'property' => [
                     'id' => $property->id,
@@ -316,6 +351,7 @@ class DirectBookingController extends Controller
                     'adults' => $adults,
                 ],
                 'offers' => $offers,
+                'addons' => $addons,
                 'policy' => $policy?->only(BookingPolicy::PUBLIC_FIELDS),
                 'promo' => $promoInput === '' ? null : [
                     'code' => $promoInput,
@@ -372,6 +408,8 @@ class DirectBookingController extends Controller
             'nationality_code' => ['nullable', 'string', 'size:2'],
             'notes' => ['nullable', 'string', 'max:500'],
             'promo_code' => ['nullable', 'string', 'max:30'],
+            'addons' => ['nullable', 'array', 'max:20'],
+            'addons.*' => ['integer', 'distinct'],
         ]);
 
         return $tenantContext->runAs($tenant, function () use (
@@ -454,6 +492,19 @@ class DirectBookingController extends Controller
                 $promoDiscount = $discounted['discount'];
             }
 
+            // 1c. Extras must still be sold online at this property; the price comes from the catalog.
+            $addonIds = array_values(array_map('intval', $data['addons'] ?? []));
+            $addonItems = $addonIds === [] ? collect() : CatalogItem::query()
+                ->where('property_id', $property->id)
+                ->where('is_active', true)
+                ->where('sold_online', true)
+                ->whereIn('id', $addonIds)
+                ->get()
+                ->keyBy('id');
+            if ($addonItems->count() !== count($addonIds)) {
+                return back()->withErrors(['addons' => 'One of the extras you picked is no longer available. Please review your extras.'])->withInput();
+            }
+
             // 2. Ensure booking horizon exists for this room type
             $existingHorizon = RoomTypeDailyInventory::query()
                 ->where('property_id', $property->id)
@@ -510,7 +561,7 @@ class DirectBookingController extends Controller
                 // gives the use back and two guests cannot both take the last use.
                 $reservation = DB::transaction(function () use (
                     $bookingService, $property, $guest, $checkIn, $checkOut, $roomType, $allocatedRoomId,
-                    $nightlyRates, $data, $planPolicy, $promo, $promoService, $promoDiscount
+                    $nightlyRates, $data, $planPolicy, $promo, $promoService, $promoDiscount, $addonIds, $addonItems, $adults
                 ) {
                     if ($promo !== null && ! $promoService->redeem($promo)) {
                         throw new PromoCodeUsedUp();
@@ -535,6 +586,23 @@ class DirectBookingController extends Controller
                         $reservation->update([
                             'promo_code_id' => $promo->id,
                             'promo_snapshot' => $promoService->snapshot($promo, $promoDiscount),
+                        ]);
+                    }
+
+                    // Each extra keeps the name, counting rule, price and tax treatment it was sold at.
+                    foreach ($addonIds as $addonId) {
+                        $item = $addonItems->get($addonId);
+                        ReservationAddon::create([
+                            'tenant_id' => $property->tenant_id,
+                            'property_id' => $property->id,
+                            'reservation_id' => $reservation->id,
+                            'catalog_item_id' => $item->id,
+                            'code' => $item->code,
+                            'name' => $item->name,
+                            'pricing' => $item->online_pricing,
+                            'unit_price_minor' => (int) $item->price_minor,
+                            'guests' => $adults,
+                            'apply_taxes' => (bool) $item->apply_taxes,
                         ]);
                     }
 
@@ -674,6 +742,7 @@ class DirectBookingController extends Controller
                     'balance_minor' => $balanceMinor,
                     'is_paid' => $balanceMinor <= 0 && $totals['total_minor'] > 0,
                     'deposit_minor' => $policyService->depositDueFor($reservation),
+                    'addons' => ReservationAddon::summariesFor($reservation),
                 ],
                 'policy' => is_array($reservation->policy_snapshot)
                     ? array_intersect_key($reservation->policy_snapshot, array_flip(BookingPolicy::PUBLIC_FIELDS))
@@ -691,9 +760,6 @@ class DirectBookingController extends Controller
         });
     }
 
-    /**
-     * @return array{0: Tenant, 1: Property}
-     */
     /** What the guest is told when a promo code cannot be used. */
     private static function promoMessage(string $reason): string
     {
@@ -709,6 +775,9 @@ class DirectBookingController extends Controller
         };
     }
 
+    /**
+     * @return array{0: Tenant, 1: Property}
+     */
     private function resolveActivePublicProperty(string $propertyCode): array
     {
         $property = Property::findByPublicCode($propertyCode);

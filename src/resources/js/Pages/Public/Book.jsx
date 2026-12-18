@@ -11,6 +11,28 @@ function fmtMoney(minor, currency = 'IDR') {
     return `${currency} ${num.toLocaleString('en-US')}`;
 }
 
+const PRICING_LABELS = {
+    per_stay: 'per stay',
+    per_night: 'per night',
+    per_guest: 'per guest',
+    per_guest_per_night: 'per guest per night',
+};
+
+/** Same rule as the server (BookingPolicyService::depositDue): what is paid now on a total. */
+function depositDue(terms, total, nights) {
+    if (!terms) return total;
+    const n = Math.max(1, nights);
+    const percent = Math.max(0, Math.min(100, parseInt(terms.deposit_percent ?? 0, 10) || 0));
+    let amount = 0;
+    switch (terms.deposit_type ?? 'full_stay') {
+        case 'first_night': amount = Math.floor(total / n); break;
+        case 'percent': amount = Math.floor((total * percent + 50) / 100); break;
+        case 'full_stay': amount = total; break;
+        default: amount = 0;
+    }
+    return Math.min(amount, total);
+}
+
 const PROMO_REASONS = {
     not_found: 'This promo code is not valid.',
     inactive: 'This promo code has ended.',
@@ -21,7 +43,7 @@ const PROMO_REASONS = {
     min_nights: 'This promo code needs a longer stay.',
 };
 
-export default function PublicBook({ property, search, offers = [], policy = null, promo = null }) {
+export default function PublicBook({ property, search, offers = [], addons = [], policy = null, promo = null }) {
     const [checkIn, setCheckIn] = useState(search.check_in);
     const [checkOut, setCheckOut] = useState(search.check_out);
     const [adults, setAdults] = useState(search.adults);
@@ -42,7 +64,17 @@ export default function PublicBook({ property, search, offers = [], policy = nul
         nationality_code: 'ID',
         notes: '',
         promo_code: appliedPromo,
+        addons: [],
     });
+
+    // C8.2c: extras picked in the checkout; the total and what is paid now include them.
+    const pickedAddons = addons.filter((a) => form.data.addons.includes(a.id));
+    const addonsTotal = pickedAddons.reduce((sum, a) => sum + Number(a.total_minor || 0), 0);
+    const grandTotal = selectedOffer ? Number(selectedOffer.plan.total_minor || 0) + addonsTotal : 0;
+    const dueNow = selectedOffer
+        ? (addonsTotal === 0 ? Number(selectedOffer.plan.deposit_due_minor ?? grandTotal) : depositDue(selectedOffer.plan.policy, grandTotal, search.nights))
+        : 0;
+    const toggleAddon = (id) => form.setData('addons', form.data.addons.includes(id) ? form.data.addons.filter((x) => x !== id) : [...form.data.addons, id]);
 
     const handleSearch = (e) => {
         e.preventDefault();
@@ -264,7 +296,7 @@ export default function PublicBook({ property, search, offers = [], policy = nul
                 title={selectedOffer ? `Complete Reservation · ${selectedOffer.roomType.name}` : 'Complete Reservation'}
                 subtitle={
                     selectedOffer
-                        ? `${selectedOffer.plan.name} · ${search.check_in} to ${search.check_out} (${search.nights} night(s)) · Total ${fmtMoney(selectedOffer.plan.total_minor, property.currency_code)}`
+                        ? `${selectedOffer.plan.name} · ${search.check_in} to ${search.check_out} (${search.nights} night(s)) · Total ${fmtMoney(grandTotal, property.currency_code)}`
                         : ''
                 }
             >
@@ -300,6 +332,30 @@ export default function PublicBook({ property, search, offers = [], policy = nul
                             <input type="text" placeholder="Airport pickup, late check-in..." value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} className={inputCls} />
                         </div>
                     </div>
+                    {addons.length > 0 && (
+                        <fieldset className="space-y-1.5">
+                            <legend className="text-[11px] font-medium text-zinc-500 mb-1">Add extras to your stay</legend>
+                            {addons.map((addon) => (
+                                <label key={addon.id} className={`flex items-start gap-2.5 rounded-md border px-3 py-2 cursor-pointer ${form.data.addons.includes(addon.id) ? 'border-zinc-900 bg-[#FAFAF8]' : 'border-[#E7E5E0] bg-white hover:bg-[#FAFAF8]'}`}>
+                                    <input type="checkbox" className="mt-0.5" checked={form.data.addons.includes(addon.id)} onChange={() => toggleAddon(addon.id)} />
+                                    <span className="flex-1 min-w-0">
+                                        <span className="block font-medium text-zinc-900">{addon.name}</span>
+                                        {addon.description && <span className="block text-[11px] text-zinc-500">{addon.description}</span>}
+                                        <span className="block text-[11px] text-zinc-500">
+                                            {fmtMoney(addon.unit_price_minor, property.currency_code)} {PRICING_LABELS[addon.pricing] ?? addon.pricing} · {addon.quantity} for this stay
+                                        </span>
+                                    </span>
+                                    <span className="font-mono text-zinc-900 whitespace-nowrap">{fmtMoney(addon.total_minor, property.currency_code)}</span>
+                                </label>
+                            ))}
+                            {addonsTotal > 0 && (
+                                <div className="flex justify-between px-1 text-[11px] text-zinc-600">
+                                    <span>Room {fmtMoney(selectedOffer?.plan.total_minor, property.currency_code)} + extras {fmtMoney(addonsTotal, property.currency_code)} (taxes included)</span>
+                                    <span className="font-mono font-semibold text-zinc-900">{fmtMoney(grandTotal, property.currency_code)}</span>
+                                </div>
+                            )}
+                        </fieldset>
+                    )}
                     {form.data.promo_code && (
                         <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800">
                             Promo <span className="font-mono font-semibold">{form.data.promo_code}</span> applied to this booking.
@@ -313,9 +369,9 @@ export default function PublicBook({ property, search, offers = [], policy = nul
                         <button type="submit" disabled={form.processing} className="px-4 py-2 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
                             {form.processing
                                 ? 'Securing Room...'
-                                : selectedOffer && selectedOffer.plan.deposit_due_minor === 0
+                                : selectedOffer && dueNow === 0
                                     ? 'Confirm Reservation'
-                                    : `Confirm & Pay ${fmtMoney(selectedOffer?.plan.deposit_due_minor ?? selectedOffer?.plan.total_minor, property.currency_code)}`}
+                                    : `Confirm & Pay ${fmtMoney(dueNow, property.currency_code)}`}
                         </button>
                     </div>
                 </form>

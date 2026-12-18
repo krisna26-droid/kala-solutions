@@ -57,6 +57,12 @@ class Reservation extends Model
         return $this->hasMany(ReservationRoom::class);
     }
 
+    /** C8.2c: extras booked with the stay. */
+    public function addons(): HasMany
+    {
+        return $this->hasMany(ReservationAddon::class);
+    }
+
     public function reservationGuests(): HasMany
     {
         return $this->hasMany(ReservationGuest::class);

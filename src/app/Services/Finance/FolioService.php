@@ -304,10 +304,18 @@ final class FolioService
         bool $applyTaxes = true,
         ?int $userId = null,
         ?CatalogItem $item = null,
-        ?int $quantity = null
+        ?int $quantity = null,
+        ?string $idempotencyKey = null
     ): array {
         if ($amountMinor <= 0) {
             throw new \InvalidArgumentException('Add-on charge amount must be positive.');
+        }
+        // A keyed posting (an extra booked with the stay, C8.2c) is made at most once per reservation.
+        if ($idempotencyKey !== null) {
+            $reservationFolios = Folio::query()->where('reservation_id', $folio->reservation_id)->select('id');
+            if (FolioEntry::query()->whereIn('folio_id', $reservationFolios)->where('idempotency_key', $idempotencyKey)->exists()) {
+                return [];
+            }
         }
         // A catalog sale records what was sold and how many on the charge line itself.
         $sold = $item === null ? [] : ['catalog_item_id' => $item->id, 'quantity' => $quantity];
@@ -333,6 +341,7 @@ final class FolioService
                 'description' => $description,
                 'amount_minor' => $calc['net_minor'],
                 'currency_code' => $folio->currency_code,
+                'idempotency_key' => $idempotencyKey,
                 'posted_by_user_id' => $userId,
             ] + $sold);
 
@@ -349,6 +358,7 @@ final class FolioService
                     'description' => "{$line['name']} - {$description}",
                     'amount_minor' => $line['amount_minor'],
                     'currency_code' => $folio->currency_code,
+                    'idempotency_key' => $idempotencyKey !== null ? "{$idempotencyKey}:tax:{$line['code']}" : null,
                     'posted_by_user_id' => $userId,
                     'parent_entry_id' => $charge->id,
                 ]);
@@ -363,6 +373,7 @@ final class FolioService
                 'description' => $description,
                 'amount_minor' => $amountMinor,
                 'currency_code' => $folio->currency_code,
+                'idempotency_key' => $idempotencyKey,
                 'posted_by_user_id' => $userId,
             ] + $sold);
         }

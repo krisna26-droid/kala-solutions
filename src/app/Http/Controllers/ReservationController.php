@@ -14,6 +14,7 @@ use App\Models\PaymentTransaction;
 use App\Models\MaintenanceTicket;
 use App\Models\Property;
 use App\Models\Reservation;
+use App\Models\ReservationAddon;
 use App\Models\ReservationGuest;
 use App\Models\ReservationRoom;
 use App\Models\Room;
@@ -735,6 +736,7 @@ class ReservationController extends Controller
                 'discount_value' => $model->promo_snapshot['discount_value'] ?? null,
                 'discount_minor' => (int) ($model->promo_snapshot['discount_minor'] ?? 0),
             ] : null,
+            'addons' => ReservationAddon::summariesFor($model),
             'deposit' => is_array($model->policy_snapshot) ? (function () use ($model, $folios, $policyService): array {
                 $required = $policyService->depositDueFor($model);
                 // Payments are negative ledger lines; online refunds give money back.
