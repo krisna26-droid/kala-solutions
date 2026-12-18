@@ -16,6 +16,9 @@ use Inertia\Response;
 /** C4.1: the property's item catalog, kept by staff who manage rates (owner, manager, finance). */
 class CatalogItemController extends Controller
 {
+    /** Fields recorded before and after in the audit log. */
+    private const AUDITED = ['name', 'category', 'price_minor', 'apply_taxes', 'sold_online', 'online_pricing', 'description'];
+
     public function index(): Response
     {
         $property = Property::activeOrFail();
@@ -23,6 +26,7 @@ class CatalogItemController extends Controller
         return Inertia::render('Items/Index', [
             'currencyCode' => $property->currency_code ?? 'IDR',
             'categories' => CatalogItem::CATEGORIES,
+            'onlinePricings' => CatalogItem::ONLINE_PRICINGS,
             'items' => CatalogItem::query()
                 ->where('property_id', $property->id)
                 ->orderByDesc('is_active')
@@ -37,6 +41,9 @@ class CatalogItemController extends Controller
                     'price_minor' => (int) $item->price_minor,
                     'apply_taxes' => (bool) $item->apply_taxes,
                     'is_active' => (bool) $item->is_active,
+                    'sold_online' => (bool) $item->sold_online,
+                    'online_pricing' => $item->online_pricing,
+                    'description' => $item->description,
                 ])
                 ->values(),
         ]);
@@ -65,30 +72,45 @@ class CatalogItemController extends Controller
             'price_minor' => (int) $data['price_minor'],
             'apply_taxes' => (bool) ($data['apply_taxes'] ?? true),
             'is_active' => true,
+            'sold_online' => (bool) ($data['sold_online'] ?? false),
+            'online_pricing' => $data['online_pricing'] ?? 'per_stay',
+            'description' => self::description($data['description'] ?? null),
         ]);
 
-        $this->audit($property, 'catalog_item.created', $item, [], $item->only(['name', 'category', 'price_minor', 'apply_taxes']));
+        $this->audit($property, 'catalog_item.created', $item, [], $item->only(self::AUDITED));
 
         return back()->with('success', "Item {$item->code} ditambahkan ke katalog.");
     }
 
-    /** Name, category, price and tax flag can change; the code cannot. Past folio lines keep their price. */
+    /**
+     * Name, category, price, tax flag and how it is sold online can change; the code cannot. Past
+     * folio lines keep their price. Online fields left out of the request stay as they are.
+     */
     public function update(int $item, Request $request): RedirectResponse
     {
         $property = Property::activeOrFail();
         $model = CatalogItem::query()->where('property_id', $property->id)->findOrFail($item);
         $data = $request->validate($this->fieldRules());
 
-        $fields = ['name', 'category', 'price_minor', 'apply_taxes'];
-        $before = $model->only($fields);
-        $model->update([
+        $before = $model->only(self::AUDITED);
+        $changes = [
             'name' => trim($data['name']),
             'category' => $data['category'],
             'price_minor' => (int) $data['price_minor'],
             'apply_taxes' => (bool) ($data['apply_taxes'] ?? $model->apply_taxes),
-        ]);
+        ];
+        if (array_key_exists('sold_online', $data)) {
+            $changes['sold_online'] = (bool) $data['sold_online'];
+        }
+        if (array_key_exists('online_pricing', $data)) {
+            $changes['online_pricing'] = $data['online_pricing'];
+        }
+        if (array_key_exists('description', $data)) {
+            $changes['description'] = self::description($data['description']);
+        }
+        $model->update($changes);
 
-        $this->audit($property, 'catalog_item.updated', $model, $before, $model->only($fields));
+        $this->audit($property, 'catalog_item.updated', $model, $before, $model->only(self::AUDITED));
 
         return back()->with('success', "Item {$model->code} diperbarui.");
     }
@@ -113,7 +135,18 @@ class CatalogItemController extends Controller
             'category' => ['required', Rule::in(CatalogItem::CATEGORIES)],
             'price_minor' => ['required', 'integer', 'min:1', 'max:1000000000000'],
             'apply_taxes' => ['sometimes', 'boolean'],
+            'sold_online' => ['sometimes', 'boolean'],
+            'online_pricing' => ['sometimes', Rule::in(CatalogItem::ONLINE_PRICINGS)],
+            'description' => ['sometimes', 'nullable', 'string', 'max:300'],
         ];
+    }
+
+    /** What the guest reads on the booking engine; blank means none. */
+    private static function description(mixed $value): ?string
+    {
+        $text = is_string($value) ? trim($value) : '';
+
+        return $text === '' ? null : $text;
     }
 
     /**
