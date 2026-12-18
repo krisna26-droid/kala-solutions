@@ -45,8 +45,99 @@ function toggle(url, confirmText) {
     router.post(url, {}, { preserveScroll: true });
 }
 
+const MAX_PHOTOS = 10;
+
+/** C8.3: one gallery photo with its caption, order buttons and delete. */
+function PhotoCard({ roomType, photo, index, count, t }) {
+    const form = useForm({ caption: photo.caption || '' });
+    const base = `/rates/room-types/${roomType.id}/photos/${photo.id}`;
+    const move = (direction) => router.post(`${base}/move`, { direction }, { preserveScroll: true });
+    const remove = () => {
+        if (!window.confirm(t('rates.photo_delete_confirm'))) return;
+        router.post(`${base}/delete`, {}, { preserveScroll: true });
+    };
+
+    return (
+        <li className="rounded-md border border-[#E7E5E0] bg-white overflow-hidden">
+            <div className="relative aspect-[4/3] bg-zinc-100">
+                <img src={photo.url} alt={photo.caption || roomType.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+                {index === 0 && (
+                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-zinc-900/80 text-white text-[10px] font-medium">{t('rates.photo_cover')}</span>
+                )}
+            </div>
+            <form
+                onSubmit={(e) => { e.preventDefault(); form.post(base, { preserveScroll: true }); }}
+                className="p-2 space-y-1.5"
+            >
+                <input type="text" maxLength={150} value={form.data.caption} placeholder={t('rates.photo_caption_ph')}
+                    aria-label={t('rates.photo_caption')} onChange={(e) => form.setData('caption', e.target.value)} className={inputCls} />
+                <FieldError message={form.errors.caption} />
+                <div className="flex items-center gap-1">
+                    <button type="button" disabled={index === 0} onClick={() => move('up')} className={btnGhost} title={t('rates.photo_move_up')} aria-label={t('rates.photo_move_up')}>←</button>
+                    <button type="button" disabled={index === count - 1} onClick={() => move('down')} className={btnGhost} title={t('rates.photo_move_down')} aria-label={t('rates.photo_move_down')}>→</button>
+                    {form.isDirty && <button type="submit" disabled={form.processing} className={btnGhost}>{t('rates.save')}</button>}
+                    <button type="button" onClick={remove} className={`${btnGhost} ml-auto text-red-700`}>{t('rates.photo_delete')}</button>
+                </div>
+            </form>
+        </li>
+    );
+}
+
+/** C8.3: the room type's gallery, as guests will see it on the booking engine. */
+function PhotoGallery({ roomType, t }) {
+    const photos = roomType.photos || [];
+    const form = useForm({ photo: null, caption: '' });
+    const [inputKey, setInputKey] = useState(0);
+    const full = photos.length >= MAX_PHOTOS;
+
+    const submit = (e) => {
+        e.preventDefault();
+        form.post(`/rates/room-types/${roomType.id}/photos`, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => { form.reset(); setInputKey((k) => k + 1); },
+        });
+    };
+
+    return (
+        <div className="space-y-3 text-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <div className="font-medium text-zinc-800">{t('rates.photos_title')} <span className="text-zinc-400">({photos.length}/{MAX_PHOTOS})</span></div>
+                <div className="text-[11px] text-zinc-500">{t('rates.photos_hint')}</div>
+            </div>
+            {photos.length > 0 ? (
+                <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                    {photos.map((photo, index) => (
+                        <PhotoCard key={photo.id} roomType={roomType} photo={photo} index={index} count={photos.length} t={t} />
+                    ))}
+                </ul>
+            ) : (
+                <div className="rounded-md border border-dashed border-[#DCD9D0] px-4 py-6 text-center text-zinc-400">{t('rates.photos_empty')}</div>
+            )}
+            {!full && (
+                <form onSubmit={submit} className="flex flex-col sm:flex-row sm:items-end gap-2">
+                    <Field label={t('rates.photo_file')} error={form.errors.photo}>
+                        <input key={inputKey} type="file" required accept="image/jpeg,image/png"
+                            onChange={(e) => form.setData('photo', e.target.files?.[0] ?? null)} className="block text-[11px]" />
+                    </Field>
+                    <div className="flex-1">
+                        <Field label={t('rates.photo_caption')} error={form.errors.caption}>
+                            <input type="text" maxLength={150} value={form.data.caption} placeholder={t('rates.photo_caption_ph')}
+                                onChange={(e) => form.setData('caption', e.target.value)} className={inputCls} />
+                        </Field>
+                    </div>
+                    <button type="submit" disabled={form.processing || !form.data.photo} className={btnPrimary}>
+                        {form.processing ? t('rates.photo_uploading') : t('rates.photo_upload')}
+                    </button>
+                </form>
+            )}
+        </div>
+    );
+}
+
 function RoomTypeRow({ roomType, t }) {
     const [editing, setEditing] = useState(false);
+    const [showPhotos, setShowPhotos] = useState(false);
     const form = useForm({
         name: roomType.name,
         description: roomType.description || '',
@@ -76,6 +167,9 @@ function RoomTypeRow({ roomType, t }) {
                 </td>
                 <td className="px-4 py-2.5"><StatusBadge active={roomType.is_active} t={t} /></td>
                 <td className="px-4 py-2.5 text-right whitespace-nowrap space-x-1.5">
+                    <button type="button" onClick={() => setShowPhotos((v) => !v)} className={btnGhost} aria-expanded={showPhotos}>
+                        {t('rates.photos_button')} ({(roomType.photos || []).length})
+                    </button>
                     <button type="button" onClick={() => setEditing((v) => !v)} className={btnGhost}>
                         {editing ? t('rates.cancel') : t('rates.edit')}
                     </button>
@@ -116,6 +210,13 @@ function RoomTypeRow({ roomType, t }) {
                                 <button type="button" onClick={() => { form.reset(); form.clearErrors(); setEditing(false); }} className={btnGhost}>{t('rates.cancel')}</button>
                             </div>
                         </form>
+                    </td>
+                </tr>
+            )}
+            {showPhotos && (
+                <tr className="bg-[#FAFAF8]">
+                    <td colSpan="7" className="px-4 py-3">
+                        <PhotoGallery roomType={roomType} t={t} />
                     </td>
                 </tr>
             )}

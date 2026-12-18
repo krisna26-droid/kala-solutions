@@ -40,6 +40,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('public-booking', static fn (Request $request) => Limit::perMinute($limit('public_booking_per_minute'))
             ->by('public-booking|' . $request->ip()));
 
+        // Gallery photos: a page shows several and browsers cache them for a year, so allow plenty.
+        RateLimiter::for('public-photos', static fn (Request $request) => Limit::perMinute(600)->by('public-photos|' . $request->ip()));
+
         // Creating reservations is expensive and holds inventory: keep it tight, answer with a form error.
         RateLimiter::for('public-checkout', static fn (Request $request) => Limit::perMinutes(10, $limit('public_checkout_per_10_minutes'))
             ->by('public-checkout|' . $request->ip())

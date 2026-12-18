@@ -35,6 +35,7 @@ use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\RateCalendarController;
 use App\Http\Controllers\PromoCodeController;
 use App\Http\Controllers\RatesAndSettingsController;
+use App\Http\Controllers\RoomTypePhotoController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\TapeChartController;
 use App\Http\Controllers\TaxRuleController;
@@ -202,6 +203,10 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/rates/room-types', [RatesAndSettingsController::class, 'storeRoomType'])->name('rates.room-types.store');
         Route::post('/rates/room-types/{roomType}', [RatesAndSettingsController::class, 'updateRoomType'])->whereNumber('roomType')->name('rates.room-types.update');
         Route::post('/rates/room-types/{roomType}/toggle', [RatesAndSettingsController::class, 'toggleRoomType'])->whereNumber('roomType')->name('rates.room-types.toggle');
+        Route::post('/rates/room-types/{roomType}/photos', [RoomTypePhotoController::class, 'store'])->whereNumber('roomType')->name('rates.room-types.photos.store');
+        Route::post('/rates/room-types/{roomType}/photos/{photo}', [RoomTypePhotoController::class, 'update'])->whereNumber(['roomType', 'photo'])->name('rates.room-types.photos.update');
+        Route::post('/rates/room-types/{roomType}/photos/{photo}/move', [RoomTypePhotoController::class, 'move'])->whereNumber(['roomType', 'photo'])->name('rates.room-types.photos.move');
+        Route::post('/rates/room-types/{roomType}/photos/{photo}/delete', [RoomTypePhotoController::class, 'destroy'])->whereNumber(['roomType', 'photo'])->name('rates.room-types.photos.destroy');
         Route::post('/rates/rooms', [RatesAndSettingsController::class, 'storeRoom'])->name('rates.rooms.store');
         Route::post('/rates/rooms/{room}/toggle', [RatesAndSettingsController::class, 'toggleRoomActive'])->name('rates.rooms.toggle');
         Route::post('/rates/plans', [RatesAndSettingsController::class, 'storeRatePlan'])->name('rates.plans.store');
@@ -254,6 +259,13 @@ Route::prefix('book')->name('public.book.')->group(function (): void {
     Route::post('/{propertyCode}/checkout', [DirectBookingController::class, 'checkout'])->middleware('throttle:public-checkout')->name('checkout');
     Route::get('/{propertyCode}/confirmation/{confirmationCode}', [DirectBookingController::class, 'confirmation'])->middleware('throttle:public-booking')->name('confirmation');
 });
+
+// C8.3: gallery photos load without a session, so a cached image never carries a cookie.
+Route::get('/book/{propertyCode}/photos/{uuid}.jpg', [RoomTypePhotoController::class, 'show'])
+    ->whereUuid('uuid')
+    ->withoutMiddleware(['web'])
+    ->middleware('throttle:public-photos')
+    ->name('public.book.photo');
 
 Route::post('/webhooks/payments/{provider}/{propertyCode?}', PaymentWebhookController::class)
     ->withoutMiddleware(['web'])

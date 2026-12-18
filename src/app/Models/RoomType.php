@@ -44,4 +44,10 @@ class RoomType extends Model
     {
         return $this->hasMany(Room::class);
     }
+
+    /** C8.3: gallery, first photo first. */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(RoomTypePhoto::class)->orderBy('sort_order')->orderBy('id');
+    }
 }
