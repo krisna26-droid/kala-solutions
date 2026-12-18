@@ -13,6 +13,7 @@ use App\Models\RatePlan;
 use App\Models\RateRestriction;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Models\RoomTypePhoto;
 use App\Models\User;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReadCommittedTransaction;
@@ -48,6 +49,7 @@ class RatesAndSettingsController extends Controller
         $roomTypes = RoomType::query()
             ->where('property_id', $property->id)
             ->withCount(['rooms', 'rooms as active_rooms_count' => fn ($q) => $q->where('is_active', true)])
+            ->with('photos')
             ->orderBy('code')
             ->get()
             ->map(fn (RoomType $rt) => [
@@ -61,6 +63,7 @@ class RatesAndSettingsController extends Controller
                 'rooms_count' => $rt->rooms_count,
                 'active_rooms_count' => (int) $rt->active_rooms_count,
                 'is_active' => (bool) $rt->is_active,
+                'photos' => $rt->photos->map(fn (RoomTypePhoto $photo): array => $photo->toGallery($property))->values()->all(),
             ])->values();
 
         $rooms = Room::query()

@@ -334,7 +334,21 @@
         "has_children": "Other plans derive from this one, so it must keep a fixed rate.",
         "plan_policy": "Cancellation policy",
         "policy_default": "Property default (:name)",
-        "policy_none": "Property default (no policy yet)"
+        "policy_none": "Property default (no policy yet)",
+        "photos_button": "Photos",
+        "photos_title": "Photo gallery",
+        "photos_hint": "The first photo is the cover on the booking engine. JPEG or PNG, up to 10 MB, at least 400 × 300 px.",
+        "photos_empty": "No photos yet. Guests see this room type without a photo.",
+        "photo_file": "Photo",
+        "photo_caption": "Caption",
+        "photo_caption_ph": "E.g. Private pool at sunset",
+        "photo_upload": "Upload photo",
+        "photo_uploading": "Uploading…",
+        "photo_cover": "Cover",
+        "photo_move_up": "Move left",
+        "photo_move_down": "Move right",
+        "photo_delete": "Delete",
+        "photo_delete_confirm": "Delete this photo? It cannot be restored."
     },
     "rate_calendar": {
         "title": "Rate Calendar",

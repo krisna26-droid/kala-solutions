@@ -334,7 +334,21 @@
         "has_children": "Plan ini menjadi induk plan lain, jadi harus bertarif tetap.",
         "plan_policy": "Kebijakan pembatalan",
         "policy_default": "Default properti (:name)",
-        "policy_none": "Default properti (belum ada kebijakan)"
+        "policy_none": "Default properti (belum ada kebijakan)",
+        "photos_button": "Foto",
+        "photos_title": "Galeri foto",
+        "photos_hint": "Foto pertama jadi sampul di booking engine. JPEG atau PNG, maks 10 MB, minimal 400 × 300 px.",
+        "photos_empty": "Belum ada foto. Tamu melihat tipe kamar ini tanpa foto.",
+        "photo_file": "Foto",
+        "photo_caption": "Keterangan",
+        "photo_caption_ph": "Mis. Kolam pribadi saat senja",
+        "photo_upload": "Unggah foto",
+        "photo_uploading": "Mengunggah…",
+        "photo_cover": "Sampul",
+        "photo_move_up": "Geser ke kiri",
+        "photo_move_down": "Geser ke kanan",
+        "photo_delete": "Hapus",
+        "photo_delete_confirm": "Hapus foto ini? Foto tidak bisa dikembalikan."
     },
     "rate_calendar": {
         "title": "Kalender Tarif",
