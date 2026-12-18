@@ -65,6 +65,13 @@
                     View live booking &amp; payment status: <a href="{{ $confirmationUrl }}" style="color: #18181b;">{{ $confirmationUrl }}</a>
                 </p>
             @endif
+
+            @if ($manageUrl !== '')
+                <p style="font-size: 12px; color: #52525b;">
+                    <a href="{{ $manageUrl }}" style="color: #18181b; font-weight: 600;">Manage your booking</a>
+                    &middot; This link is personal to you; please do not share it.
+                </p>
+            @endif
         </div>
     </div>
 </body>

@@ -14,6 +14,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FrontDeskController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\DirectBookingController;
+use App\Http\Controllers\GuestBookingController;
 use App\Http\Controllers\BillingIdentityController;
 use App\Http\Controllers\CardHoldController;
 use App\Http\Controllers\CatalogItemController;
@@ -258,6 +259,10 @@ Route::prefix('book')->name('public.book.')->group(function (): void {
     Route::get('/{propertyCode}', [DirectBookingController::class, 'show'])->middleware('throttle:public-booking')->name('show');
     Route::post('/{propertyCode}/checkout', [DirectBookingController::class, 'checkout'])->middleware('throttle:public-checkout')->name('checkout');
     Route::get('/{propertyCode}/confirmation/{confirmationCode}', [DirectBookingController::class, 'confirmation'])->middleware('throttle:public-booking')->name('confirmation');
+    // C8.4: guests manage their own booking through a signed link.
+    Route::get('/{propertyCode}/manage', [GuestBookingController::class, 'lookupForm'])->middleware('throttle:public-booking')->name('manage');
+    Route::post('/{propertyCode}/manage', [GuestBookingController::class, 'lookup'])->middleware('throttle:public-manage')->name('manage.lookup');
+    Route::get('/{propertyCode}/manage/{confirmationCode}', [GuestBookingController::class, 'show'])->middleware(['signed:relative', 'throttle:public-booking'])->name('manage.show');
 });
 
 // C8.3: gallery photos load without a session, so a cached image never carries a cookie.

@@ -40,6 +40,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('public-booking', static fn (Request $request) => Limit::perMinute($limit('public_booking_per_minute'))
             ->by('public-booking|' . $request->ip()));
 
+        // Finding a booking by code and email: few honest tries are needed, so guessing stays slow.
+        RateLimiter::for('public-manage', static fn (Request $request) => Limit::perMinutes(10, 10)
+            ->by('public-manage|' . $request->ip())
+            ->response(static fn (Request $request, array $headers) => back()
+                ->withErrors(['confirmation_code' => 'Too many attempts. Please try again in a few minutes.'])
+                ->withHeaders($headers)));
+
         // Gallery photos: a page shows several and browsers cache them for a year, so allow plenty.
         RateLimiter::for('public-photos', static fn (Request $request) => Limit::perMinute(600)->by('public-photos|' . $request->ip()));
 

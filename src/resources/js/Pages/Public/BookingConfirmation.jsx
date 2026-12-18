@@ -14,7 +14,12 @@ const PRICING_LABELS = {
     per_guest_per_night: 'per guest per night',
 };
 
-export default function BookingConfirmation({ property, booking, payment, policy = null }) {
+/**
+ * The guest's view of a booking. `mode="manage"` is the signed manage page (C8.4), which can add
+ * guest actions below the summary through `children`.
+ */
+export default function BookingConfirmation({ property, booking, payment, policy = null, mode = 'confirmation', children = null }) {
+    const managing = mode === 'manage';
     const isPaid = booking.is_paid;
     const depositMet = booking.deposit_minor > 0 && booking.paid_minor >= booking.deposit_minor;
     const badge = isPaid
@@ -27,13 +32,13 @@ export default function BookingConfirmation({ property, booking, payment, policy
 
     return (
         <div className="min-h-screen bg-[#F6F5F1] text-zinc-900">
-            <Head title={`Confirmation ${booking.confirmation_code} · ${property.name}`} />
+            <Head title={`${managing ? 'Manage booking' : 'Confirmation'} ${booking.confirmation_code} · ${property.name}`} />
 
             <header className="bg-[#14171A] text-white border-b border-zinc-800">
                 <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
                     <div>
                         <div className="text-sm sm:text-base font-semibold tracking-tight">{property.name}</div>
-                        <div className="text-[11px] text-zinc-400">Reservation Confirmation</div>
+                        <div className="text-[11px] text-zinc-400">{managing ? 'Manage Your Booking' : 'Reservation Confirmation'}</div>
                     </div>
                     <Link
                         href={`/book/${property.code}`}
@@ -157,6 +162,16 @@ export default function BookingConfirmation({ property, booking, payment, policy
                         )}
                     </div>
                 </div>
+
+                {children}
+
+                {!managing && (
+                    <p className="text-[11px] text-zinc-500 text-center">
+                        Need to review this booking later?{' '}
+                        <Link href={`/book/${property.code}/manage`} className="text-zinc-900 font-medium underline underline-offset-2">Manage your booking</Link>
+                        {' '}with your confirmation code and email.
+                    </p>
+                )}
             </main>
         </div>
     );

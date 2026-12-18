@@ -22,3 +22,6 @@ Payment Link: {{ $payment->checkout_url }}
 @if ($confirmationUrl !== '')
 Confirmation Page: {{ $confirmationUrl }}
 @endif
+@if ($manageUrl !== '')
+Manage your booking (keep this link private): {{ $manageUrl }}
+@endif
