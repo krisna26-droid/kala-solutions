@@ -727,7 +727,8 @@
         "room_folio": "Room :room folio",
         "master_folio": "Master folio (shared charges)",
         "split_per_room": "Split Folio per Room",
-        "split_per_room_hint": "Each room gets its own folio and its next nightly charges go there. Charges already posted stay on the master folio."
+        "split_per_room_hint": "Each room gets its own folio and its next nightly charges go there. Charges already posted stay on the master folio.",
+        "promo_used": "Promo code :code used at booking, :amount off the room price."
     },
     "policy": {
         "title": "Cancellation Policy",
@@ -1127,6 +1128,7 @@
         "no_show": "No-show",
         "total": "Total",
         "unknown": "Unknown",
-        "notes": "Only nights inside the range are counted, so stays crossing the start or end of the range count in part. Revenue uses the nightly room prices locked at booking. Lead time runs from the booking date in the property's time zone to the arrival date. Cancellations and no-shows are counted for arrivals inside the range."
+        "notes": "Only nights inside the range are counted, so stays crossing the start or end of the range count in part. Revenue uses the nightly room prices locked at booking. Lead time runs from the booking date in the property's time zone to the arrival date. Cancellations and no-shows are counted for arrivals inside the range.",
+        "stay_nights": ":count nights"
     }
 }
