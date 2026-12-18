@@ -20,15 +20,16 @@ export default function Modal({ open, onClose, title, subtitle, maxWidth = 'max-
                 if (e.target === e.currentTarget) onClose();
             }}
         >
-            <div className={`w-full ${maxWidth} bg-white rounded-lg border border-[#E7E5E0] shadow-xl overflow-hidden`}>
-                <div className="px-5 py-3.5 border-b border-[#ECEAE4] flex items-start justify-between gap-3">
+            {/* Capped to the screen with a scrolling body, so a long form keeps its submit button reachable on a phone. */}
+            <div role="dialog" aria-modal="true" className={`w-full ${maxWidth} max-h-[calc(100dvh-2rem)] flex flex-col bg-white rounded-lg border border-[#E7E5E0] shadow-xl overflow-hidden`}>
+                <div className="shrink-0 px-5 py-3.5 border-b border-[#ECEAE4] flex items-start justify-between gap-3">
                     <div className="min-w-0">
                         {title && <h3 className="text-sm font-semibold text-zinc-900 leading-snug">{title}</h3>}
                         {subtitle && <p className="text-xs text-zinc-500 mt-0.5">{subtitle}</p>}
                     </div>
                     <CloseButton onClick={onClose} />
                 </div>
-                <div className="p-5">{children}</div>
+                <div className="p-5 overflow-y-auto overscroll-contain">{children}</div>
             </div>
         </div>
     );

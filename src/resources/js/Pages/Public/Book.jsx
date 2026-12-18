@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import Modal from '../../Components/Modal';
 import FlashBanner from '../../Components/FlashBanner';
@@ -43,6 +43,123 @@ const PROMO_REASONS = {
     min_nights: 'This promo code needs a longer stay.',
 };
 
+/** C8.3: the room type's cover photo; tapping it opens the gallery. */
+function RoomCover({ roomType, onOpen }) {
+    const cover = roomType.photos[0];
+    const count = roomType.photos.length;
+
+    return (
+        <button
+            type="button"
+            onClick={() => onOpen(0)}
+            className="group relative block w-full md:w-72 shrink-0 aspect-[4/3] md:aspect-auto md:min-h-48 bg-zinc-100 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900"
+            aria-label={`View ${count} photo${count > 1 ? 's' : ''} of ${roomType.name}`}
+        >
+            <img
+                src={cover.url}
+                alt={cover.caption || roomType.name}
+                width={cover.width}
+                height={cover.height}
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            />
+            {count > 1 && (
+                <span className="absolute bottom-2 right-2 px-2 py-1 rounded-md bg-zinc-950/70 text-white text-[11px] font-medium">
+                    {count} photos
+                </span>
+            )}
+        </button>
+    );
+}
+
+/** C8.3: room description, folded to three lines when it is long. */
+function RoomDescription({ text }) {
+    const [open, setOpen] = useState(false);
+    const long = text.length > 180 || text.split('\n').length > 3;
+
+    return (
+        <div className="text-xs text-zinc-600 leading-relaxed">
+            <p className={`whitespace-pre-line ${long && !open ? 'line-clamp-3' : ''}`}>{text}</p>
+            {long && (
+                <button type="button" onClick={() => setOpen((v) => !v)} className="mt-1 text-[11px] font-medium text-zinc-900 underline underline-offset-2">
+                    {open ? 'Show less' : 'Read more'}
+                </button>
+            )}
+        </div>
+    );
+}
+
+/** C8.3: full-screen gallery with buttons, arrow keys and swipe. */
+function Lightbox({ roomType, index, onIndex, onClose }) {
+    const photos = roomType.photos;
+    const photo = photos[index];
+    const touchX = useRef(null);
+    const go = (step) => onIndex((index + step + photos.length) % photos.length);
+
+    useEffect(() => {
+        const onKey = (e) => {
+            if (e.key === 'Escape') onClose();
+            if (e.key === 'ArrowRight') go(1);
+            if (e.key === 'ArrowLeft') go(-1);
+        };
+        window.addEventListener('keydown', onKey);
+        const overflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            window.removeEventListener('keydown', onKey);
+            document.body.style.overflow = overflow;
+        };
+    });
+
+    return (
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${roomType.name} photos`}
+            className="fixed inset-0 z-50 flex flex-col bg-zinc-950/95 text-white"
+            onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+            onTouchEnd={(e) => {
+                if (touchX.current === null) return;
+                const dx = e.changedTouches[0].clientX - touchX.current;
+                touchX.current = null;
+                if (Math.abs(dx) > 40 && photos.length > 1) go(dx < 0 ? 1 : -1);
+            }}
+        >
+            <div className="flex items-center justify-between px-4 py-3 text-xs">
+                <span className="font-medium truncate">{roomType.name}</span>
+                <div className="flex items-center gap-3 shrink-0">
+                    <span className="font-mono text-zinc-300">{index + 1} / {photos.length}</span>
+                    <button type="button" onClick={onClose} className="px-2.5 py-1 rounded-md border border-white/30 hover:bg-white/10" aria-label="Close gallery">Close</button>
+                </div>
+            </div>
+            <div className="relative flex-1 min-h-0 flex items-center justify-center px-2 sm:px-14">
+                <img
+                    key={photo.id}
+                    src={photo.url}
+                    alt={photo.caption || roomType.name}
+                    width={photo.width}
+                    height={photo.height}
+                    className="max-h-full max-w-full object-contain select-none"
+                    draggable={false}
+                />
+                {photos.length > 1 && (
+                    <>
+                        <button type="button" onClick={() => go(-1)} aria-label="Previous photo"
+                            className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-lg">‹</button>
+                        <button type="button" onClick={() => go(1)} aria-label="Next photo"
+                            className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-lg">›</button>
+                    </>
+                )}
+            </div>
+            <div className="px-4 py-3 min-h-12 text-center text-xs text-zinc-200">
+                {photo.caption || ''}
+                {photos.length > 1 && <div className="sm:hidden mt-1 text-[10px] text-zinc-400">Swipe to see more</div>}
+            </div>
+        </div>
+    );
+}
+
 export default function PublicBook({ property, search, offers = [], addons = [], policy = null, promo = null }) {
     const [checkIn, setCheckIn] = useState(search.check_in);
     const [checkOut, setCheckOut] = useState(search.check_out);
@@ -50,6 +167,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
     const [promoCode, setPromoCode] = useState(promo?.code ?? '');
     const appliedPromo = promo?.status === 'applied' ? promo.code : '';
     const [selectedOffer, setSelectedOffer] = useState(null); // { roomType, plan }
+    const [gallery, setGallery] = useState(null); // { roomType, index }
 
     const form = useForm({
         room_type_id: '',
@@ -103,8 +221,9 @@ export default function PublicBook({ property, search, offers = [], addons = [],
         form.post(`/book/${property.code}/checkout`);
     };
 
+    // 16px text on phones: iOS zooms the page into any smaller field the guest taps.
     const inputCls =
-        'w-full rounded-md border border-[#DCD9D0] bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+        'w-full rounded-md border border-[#DCD9D0] bg-white px-3 py-2 text-base sm:text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
     return (
         <div className="min-h-screen bg-[#F6F5F1] text-zinc-900">
@@ -132,7 +251,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                 {/* Search Strip */}
                 <form
                     onSubmit={handleSearch}
-                    className="bg-white rounded-xl border border-[#E7E5E0] p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end shadow-xs"
+                    className="bg-white rounded-xl border border-[#E7E5E0] p-4 sm:p-5 grid grid-cols-2 lg:grid-cols-5 gap-3 items-end shadow-xs"
                 >
                     <div>
                         <label className="block text-[11px] font-medium text-zinc-500 mb-1">Check-in</label>
@@ -157,7 +276,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                     </div>
                     <button
                         type="submit"
-                        className="w-full py-2 px-4 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors"
+                        className="col-span-2 lg:col-span-1 w-full py-2.5 lg:py-2 px-4 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors"
                     >
                         Check Availability ({search.nights} night{search.nights > 1 ? 's' : ''})
                     </button>
@@ -188,27 +307,35 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                     ) : (
                         offers.map((rt) => (
                             <div key={rt.id} className="bg-white rounded-xl border border-[#E7E5E0] overflow-hidden">
-                                <div className="px-5 py-4 border-b border-[#ECEAE4] flex flex-wrap items-center justify-between gap-2 bg-[#FAFAF8]">
-                                    <div>
-                                        <div className="flex items-center gap-2">
-                                            <h2 className="text-sm font-semibold text-zinc-900">{rt.name}</h2>
-                                            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#E7E5E0] text-zinc-600">
-                                                {rt.code}
+                                <div className="flex flex-col md:flex-row border-b border-[#ECEAE4] bg-[#FAFAF8]">
+                                    {rt.photos?.length > 0 && (
+                                        <RoomCover roomType={rt} onOpen={(index) => setGallery({ roomType: rt, index })} />
+                                    )}
+                                    <div className="flex-1 min-w-0 px-5 py-4 space-y-2">
+                                        <div className="flex flex-wrap items-start justify-between gap-2">
+                                            <div>
+                                                <div className="flex items-center gap-2">
+                                                    <h2 className="text-sm font-semibold text-zinc-900">{rt.name}</h2>
+                                                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#E7E5E0] text-zinc-600">
+                                                        {rt.code}
+                                                    </span>
+                                                </div>
+                                                <p className="text-[11px] text-zinc-500 mt-0.5">
+                                                    Up to {rt.max_occupancy} guest(s) &middot; {search.nights} night(s) ({search.check_in} &rarr; {search.check_out})
+                                                </p>
+                                            </div>
+                                            <span
+                                                className={`px-2.5 py-1 rounded-md border font-mono text-[11px] font-medium ${
+                                                    rt.available_units > 0
+                                                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                                        : 'bg-rose-50 text-rose-800 border-rose-200'
+                                                }`}
+                                            >
+                                                {rt.available_units > 0 ? `${rt.available_units} room(s) left` : 'Sold Out'}
                                             </span>
                                         </div>
-                                        <p className="text-[11px] text-zinc-500 mt-0.5">
-                                            Up to {rt.max_occupancy} guest(s) &middot; {search.nights} night(s) ({search.check_in} &rarr; {search.check_out})
-                                        </p>
+                                        {rt.description && <RoomDescription text={rt.description} />}
                                     </div>
-                                    <span
-                                        className={`px-2.5 py-1 rounded-md border font-mono text-[11px] font-medium ${
-                                            rt.available_units > 0
-                                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                                : 'bg-rose-50 text-rose-800 border-rose-200'
-                                        }`}
-                                    >
-                                        {rt.available_units > 0 ? `${rt.available_units} room(s) left` : 'Sold Out'}
-                                    </span>
                                 </div>
 
                                 <div className="divide-y divide-[#F1EFEA]">
@@ -288,6 +415,15 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                     )}
                 </div>
             </main>
+
+            {gallery && (
+                <Lightbox
+                    roomType={gallery.roomType}
+                    index={gallery.index}
+                    onIndex={(index) => setGallery((g) => (g ? { ...g, index } : g))}
+                    onClose={() => setGallery(null)}
+                />
+            )}
 
             {/* Checkout Modal */}
             <Modal
