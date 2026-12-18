@@ -19,6 +19,7 @@ use App\Models\Reservation;
 use App\Models\ReservationAddon;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Models\RoomTypePhoto;
 use App\Models\RoomTypeDailyInventory;
 use App\Models\TaxRule;
 use App\Models\Tenant;
@@ -105,6 +106,7 @@ class DirectBookingController extends Controller
             $roomTypes = RoomType::query()
                 ->where('property_id', $property->id)
                 ->where('is_active', true)
+                ->with('photos')
                 ->orderBy('base_rate_minor')
                 ->get();
 
@@ -171,6 +173,7 @@ class DirectBookingController extends Controller
             };
 
             $offers = $roomTypes->map(function (RoomType $rt) use (
+                $property,
                 $applyPromo,
                 $typesWithPlans,
                 $activeRoomCounts,
@@ -280,6 +283,9 @@ class DirectBookingController extends Controller
                     'id' => $rt->id,
                     'code' => $rt->code,
                     'name' => $rt->name,
+                    // C8.3: what the guest is buying, cover photo first.
+                    'description' => $rt->description,
+                    'photos' => $rt->photos->map(fn (RoomTypePhoto $photo): array => $photo->toGallery($property))->values()->all(),
                     'max_occupancy' => (int) $rt->max_occupancy,
                     'total_rooms' => $totalRooms,
                     'available_units' => $availableUnits,
