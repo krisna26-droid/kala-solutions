@@ -24,6 +24,8 @@ use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReservationBookingService;
 use App\Services\Finance\FolioService;
+use App\Services\Booking\PromoCodeService;
+use App\Services\Booking\PromoCodeUsedUp;
 use App\Services\Finance\TaxCalculatorService;
 use App\Services\Payments\PaymentGatewayService;
 use App\Services\Pricing\RateRestrictionService;
@@ -143,7 +145,30 @@ class DirectBookingController extends Controller
                 ->map(fn ($id) => (int) $id)
                 ->all();
 
+            // C8.2b: a promo code the guest entered. A code that fails for the whole stay is
+            // explained once; a plan the code is not for shows its own reason.
+            $promoService = app(PromoCodeService::class);
+            $promoInput = PromoCodeService::normalize((string) $request->query('promo', ''));
+            $promo = $promoInput !== '' ? $promoService->find($property, $promoInput) : null;
+            $promoReason = $promoInput !== ''
+                ? $promoService->refusalForStay($promo, $checkInCarbon, $nights, CarbonImmutable::parse($defaultCheckIn))
+                : null;
+            $activePromo = $promoInput !== '' && $promoReason === null ? $promo : null;
+            $applyPromo = function (array $nightly, ?int $planId) use ($activePromo, $promoService): array {
+                if ($activePromo === null) {
+                    return [$nightly, ['promo_applied' => false, 'promo_refusal' => null, 'promo_discount_minor' => 0]];
+                }
+                $refusal = $promoService->refusalForPlan($activePromo, $planId);
+                if ($refusal !== null) {
+                    return [$nightly, ['promo_applied' => false, 'promo_refusal' => $refusal, 'promo_discount_minor' => 0]];
+                }
+                $discounted = $promoService->discount($activePromo, $nightly);
+
+                return [$discounted['rates'], ['promo_applied' => $discounted['discount'] > 0, 'promo_refusal' => null, 'promo_discount_minor' => $discounted['discount']]];
+            };
+
             $offers = $roomTypes->map(function (RoomType $rt) use (
+                $applyPromo,
                 $typesWithPlans,
                 $activeRoomCounts,
                 $blockedByTypeDate,
@@ -183,9 +208,13 @@ class DirectBookingController extends Controller
                 $planQuotes = [];
 
                 if ($plans->isEmpty()) {
-                    $baseSubtotal = (int) $rt->base_rate_minor * $nights;
+                    [$nightly, $promoFields] = $applyPromo(array_fill_keys($stayDates, (int) $rt->base_rate_minor), null);
+                    $baseSubtotal = array_sum($nightly);
                     $taxed = $taxCalculator->calculate($baseSubtotal, $taxRules);
-                    $planQuotes[] = [
+                    $original = $promoFields['promo_applied']
+                        ? $taxCalculator->calculate((int) $rt->base_rate_minor * $nights, $taxRules)['total_minor']
+                        : $taxed['total_minor'];
+                    $planQuotes[] = $promoFields + ['original_total_minor' => $original] + [
                         'id' => null,
                         'code' => 'STANDARD',
                         'name' => 'Best Available Rate',
@@ -201,8 +230,17 @@ class DirectBookingController extends Controller
                     foreach ($plans as $plan) {
                         try {
                             $quote = $rateService->quoteStay($plan, $checkIn, $checkOut, $adults);
-                            $taxed = $taxCalculator->calculate((int) $quote['total_minor'], $taxRules);
-                            $planQuotes[] = [
+                            $nightly = [];
+                            foreach ($quote['nightly_breakdown'] as $line) {
+                                $nightly[$line['date']] = (int) $line['subtotal_minor'];
+                            }
+                            [$discounted, $promoFields] = $applyPromo($nightly, (int) $plan->id);
+                            $roomSubtotal = $promoFields['promo_applied'] ? array_sum($discounted) : (int) $quote['total_minor'];
+                            $taxed = $taxCalculator->calculate($roomSubtotal, $taxRules);
+                            $original = $promoFields['promo_applied']
+                                ? $taxCalculator->calculate((int) $quote['total_minor'], $taxRules)['total_minor']
+                                : $taxed['total_minor'];
+                            $planQuotes[] = $promoFields + ['original_total_minor' => $original] + [
                                 'id' => $plan->id,
                                 'code' => $plan->code,
                                 'name' => $plan->name,
@@ -212,10 +250,14 @@ class DirectBookingController extends Controller
                                 'subtotal_minor' => $taxed['net_minor'],
                                 'tax_lines' => $taxed['lines'],
                                 'total_minor' => $taxed['total_minor'],
-                                'per_night_minor' => $nights > 0 ? intdiv((int) $quote['total_minor'], $nights) : (int) $quote['total_minor'],
+                                'per_night_minor' => $nights > 0 ? intdiv($roomSubtotal, $nights) : $roomSubtotal,
                             ];
                         } catch (DomainException $e) {
                             $planQuotes[] = [
+                                'promo_applied' => false,
+                                'promo_refusal' => null,
+                                'promo_discount_minor' => 0,
+                                'original_total_minor' => (int) $plan->base_rate_minor * $nights,
                                 'id' => $plan->id,
                                 'code' => $plan->code,
                                 'name' => $plan->name,
@@ -275,6 +317,14 @@ class DirectBookingController extends Controller
                 ],
                 'offers' => $offers,
                 'policy' => $policy?->only(BookingPolicy::PUBLIC_FIELDS),
+                'promo' => $promoInput === '' ? null : [
+                    'code' => $promoInput,
+                    'name' => $activePromo?->name,
+                    'discount_type' => $activePromo?->discount_type,
+                    'discount_value' => $activePromo !== null ? (int) $activePromo->discount_value : null,
+                    'status' => $promoReason === null ? 'applied' : 'invalid',
+                    'reason' => $promoReason,
+                ],
             ]);
         });
     }
@@ -321,6 +371,7 @@ class DirectBookingController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
             'nationality_code' => ['nullable', 'string', 'size:2'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'promo_code' => ['nullable', 'string', 'max:30'],
         ]);
 
         return $tenantContext->runAs($tenant, function () use (
@@ -384,6 +435,25 @@ class DirectBookingController extends Controller
                 }
             }
 
+            // 1b. A promo code must still apply to this stay and plan; its discount comes off the
+            // nightly prices that get locked, so tax, deposit, folios and reports follow.
+            $promoService = app(PromoCodeService::class);
+            $promo = null;
+            $promoDiscount = 0;
+            $promoCode = PromoCodeService::normalize($data['promo_code'] ?? null);
+            if ($promoCode !== '') {
+                $promo = $promoService->find($property, $promoCode);
+                $businessDate = CarbonImmutable::parse($property->current_business_date ?? now($property->timezone ?: 'UTC')->toDateString());
+                $reason = $promoService->refusalForStay($promo, $checkIn, count($stayDates), $businessDate)
+                    ?? $promoService->refusalForPlan($promo, isset($ratePlan) ? (int) $ratePlan->id : null);
+                if ($reason !== null) {
+                    return back()->withErrors(['promo_code' => self::promoMessage($reason)])->withInput();
+                }
+                $discounted = $promoService->discount($promo, $nightlyRates);
+                $nightlyRates = $discounted['rates'];
+                $promoDiscount = $discounted['discount'];
+            }
+
             // 2. Ensure booking horizon exists for this room type
             $existingHorizon = RoomTypeDailyInventory::query()
                 ->where('property_id', $property->id)
@@ -436,24 +506,48 @@ class DirectBookingController extends Controller
                 : null;
 
             try {
-                $reservation = $bookingService->createReservation(
-                    property: $property,
-                    primaryGuest: $guest,
-                    checkIn: $checkIn,
-                    checkOut: $checkOut,
-                    roomRequests: [[
-                        'room_type_id' => $roomType->id,
-                        'room_id' => $allocatedRoomId,
-                        'nightly_rates' => $nightlyRates,
-                    ]],
-                    source: 'booking_engine',
-                    notes: $data['notes'] ?? null,
-                    policy: $planPolicy,
-                );
+                // The code is used up in the same transaction as the booking, so a failed booking
+                // gives the use back and two guests cannot both take the last use.
+                $reservation = DB::transaction(function () use (
+                    $bookingService, $property, $guest, $checkIn, $checkOut, $roomType, $allocatedRoomId,
+                    $nightlyRates, $data, $planPolicy, $promo, $promoService, $promoDiscount
+                ) {
+                    if ($promo !== null && ! $promoService->redeem($promo)) {
+                        throw new PromoCodeUsedUp();
+                    }
+
+                    $reservation = $bookingService->createReservation(
+                        property: $property,
+                        primaryGuest: $guest,
+                        checkIn: $checkIn,
+                        checkOut: $checkOut,
+                        roomRequests: [[
+                            'room_type_id' => $roomType->id,
+                            'room_id' => $allocatedRoomId,
+                            'nightly_rates' => $nightlyRates,
+                        ]],
+                        source: 'booking_engine',
+                        notes: $data['notes'] ?? null,
+                        policy: $planPolicy,
+                    );
+
+                    if ($promo !== null) {
+                        $reservation->update([
+                            'promo_code_id' => $promo->id,
+                            'promo_snapshot' => $promoService->snapshot($promo, $promoDiscount),
+                        ]);
+                    }
+
+                    return $reservation;
+                });
             } catch (\Throwable $e) {
                 // The guest was created only for this booking (the reservation rolled back): do not
                 // keep their name, email and phone without one.
                 $guest->delete();
+
+                if ($e instanceof PromoCodeUsedUp) {
+                    return back()->withErrors(['promo_code' => self::promoMessage('used_up')])->withInput();
+                }
 
                 return back()->with('error', $e instanceof BookingConflictException
                     ? $e->getMessage()
@@ -600,6 +694,21 @@ class DirectBookingController extends Controller
     /**
      * @return array{0: Tenant, 1: Property}
      */
+    /** What the guest is told when a promo code cannot be used. */
+    private static function promoMessage(string $reason): string
+    {
+        return match ($reason) {
+            'not_found' => 'This promo code is not valid.',
+            'inactive', 'expired' => 'This promo code has ended.',
+            'scheduled' => 'This promo code is not available yet.',
+            'used_up' => 'This promo code has been fully used.',
+            'stay_dates' => 'This promo code is not valid for these arrival dates.',
+            'min_nights' => 'This promo code needs a longer stay.',
+            'rate_plan' => 'This promo code does not apply to the selected rate.',
+            default => 'This promo code cannot be used for this booking.',
+        };
+    }
+
     private function resolveActivePublicProperty(string $propertyCode): array
     {
         $property = Property::findByPublicCode($propertyCode);

@@ -727,7 +727,8 @@
         "room_folio": "Folio kamar :room",
         "master_folio": "Folio induk (tagihan bersama)",
         "split_per_room": "Pisah Folio per Kamar",
-        "split_per_room_hint": "Setiap kamar mendapat folio sendiri dan tagihan malam berikutnya masuk ke folio kamarnya. Tagihan yang sudah ada tetap di folio induk."
+        "split_per_room_hint": "Setiap kamar mendapat folio sendiri dan tagihan malam berikutnya masuk ke folio kamarnya. Tagihan yang sudah ada tetap di folio induk.",
+        "promo_used": "Kode promo :code dipakai saat booking, potongan :amount dari harga kamar."
     },
     "policy": {
         "title": "Kebijakan Pembatalan",
@@ -1127,6 +1128,7 @@
         "no_show": "No-show",
         "total": "Total",
         "unknown": "Tidak diketahui",
-        "notes": "Hanya malam yang jatuh di dalam rentang yang dihitung, jadi menginap yang melewati awal atau akhir rentang ikut sebagian. Pendapatan memakai harga kamar per malam yang terkunci saat booking. Lead time dihitung dari tanggal booking di zona waktu properti sampai tanggal kedatangan. Batal dan no-show dihitung untuk kedatangan di dalam rentang."
+        "notes": "Hanya malam yang jatuh di dalam rentang yang dihitung, jadi menginap yang melewati awal atau akhir rentang ikut sebagian. Pendapatan memakai harga kamar per malam yang terkunci saat booking. Lead time dihitung dari tanggal booking di zona waktu properti sampai tanggal kedatangan. Batal dan no-show dihitung untuk kedatangan di dalam rentang.",
+        "stay_nights": ":count malam"
     }
 }

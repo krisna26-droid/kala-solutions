@@ -728,6 +728,13 @@ class ReservationController extends Controller
                 'no_show_penalty_type' => $model->policy_snapshot['no_show_penalty_type'] ?? 'none',
                 'no_show_penalty_percent' => $model->policy_snapshot['no_show_penalty_percent'] ?? null,
             ] : null,
+            'promo' => is_array($model->promo_snapshot) ? [
+                'code' => $model->promo_snapshot['code'] ?? null,
+                'name' => $model->promo_snapshot['name'] ?? null,
+                'discount_type' => $model->promo_snapshot['discount_type'] ?? null,
+                'discount_value' => $model->promo_snapshot['discount_value'] ?? null,
+                'discount_minor' => (int) ($model->promo_snapshot['discount_minor'] ?? 0),
+            ] : null,
             'deposit' => is_array($model->policy_snapshot) ? (function () use ($model, $folios, $policyService): array {
                 $required = $policyService->depositDueFor($model);
                 // Payments are negative ledger lines; online refunds give money back.

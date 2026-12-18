@@ -432,7 +432,7 @@ function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
     );
 }
 
-export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null, deposit = null, add_room_options = [] }) {
+export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null, deposit = null, add_room_options = [], promo = null }) {
     const [editingDates, setEditingDates] = useState(false);
     const [editingDetails, setEditingDetails] = useState(false);
     const [editingGuest, setEditingGuest] = useState(false);
@@ -812,6 +812,14 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                     <section className={card}>
                         <h2 className={cardTitle}>{t('policy.title')}</h2>
                         <PolicySummary policy={policy} deposit={deposit} currency={currency} t={t} />
+                        {promo && (
+                            <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800">
+                                {t('reservation_detail.promo_used')
+                                    .replace(':code', promo.code)
+                                    .replace(':amount', formatMoney(promo.discount_minor, currency))}
+                                {promo.name ? ` (${promo.name})` : ''}
+                            </div>
+                        )}
                     </section>
 
                     {(actions.can_cancel || actions.can_no_show) && (

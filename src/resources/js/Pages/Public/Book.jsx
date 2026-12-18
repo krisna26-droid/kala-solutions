@@ -11,10 +11,22 @@ function fmtMoney(minor, currency = 'IDR') {
     return `${currency} ${num.toLocaleString('en-US')}`;
 }
 
-export default function PublicBook({ property, search, offers = [], policy = null }) {
+const PROMO_REASONS = {
+    not_found: 'This promo code is not valid.',
+    inactive: 'This promo code has ended.',
+    expired: 'This promo code has ended.',
+    scheduled: 'This promo code is not available yet.',
+    used_up: 'This promo code has been fully used.',
+    stay_dates: 'This promo code is not valid for these arrival dates.',
+    min_nights: 'This promo code needs a longer stay.',
+};
+
+export default function PublicBook({ property, search, offers = [], policy = null, promo = null }) {
     const [checkIn, setCheckIn] = useState(search.check_in);
     const [checkOut, setCheckOut] = useState(search.check_out);
     const [adults, setAdults] = useState(search.adults);
+    const [promoCode, setPromoCode] = useState(promo?.code ?? '');
+    const appliedPromo = promo?.status === 'applied' ? promo.code : '';
     const [selectedOffer, setSelectedOffer] = useState(null); // { roomType, plan }
 
     const form = useForm({
@@ -29,13 +41,14 @@ export default function PublicBook({ property, search, offers = [], policy = nul
         phone: '',
         nationality_code: 'ID',
         notes: '',
+        promo_code: appliedPromo,
     });
 
     const handleSearch = (e) => {
         e.preventDefault();
         router.get(
             `/book/${property.code}`,
-            { check_in: checkIn, check_out: checkOut, adults },
+            { check_in: checkIn, check_out: checkOut, adults, ...(promoCode.trim() ? { promo: promoCode.trim() } : {}) },
             { preserveState: false }
         );
     };
@@ -49,6 +62,7 @@ export default function PublicBook({ property, search, offers = [], policy = nul
             check_in_date: search.check_in,
             check_out_date: search.check_out,
             adults: search.adults,
+            promo_code: plan.promo_applied ? appliedPromo : '',
         });
     };
 
@@ -62,7 +76,7 @@ export default function PublicBook({ property, search, offers = [], policy = nul
 
     return (
         <div className="min-h-screen bg-[#F6F5F1] text-zinc-900">
-            <Head title={`Book Direct ? ${property.name}`} />
+            <Head title={`Book Direct · ${property.name}`} />
 
             {/* Editorial Top Header */}
             <header className="bg-[#14171A] text-white border-b border-zinc-800">
@@ -86,7 +100,7 @@ export default function PublicBook({ property, search, offers = [], policy = nul
                 {/* Search Strip */}
                 <form
                     onSubmit={handleSearch}
-                    className="bg-white rounded-xl border border-[#E7E5E0] p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end shadow-xs"
+                    className="bg-white rounded-xl border border-[#E7E5E0] p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end shadow-xs"
                 >
                     <div>
                         <label className="block text-[11px] font-medium text-zinc-500 mb-1">Check-in</label>
@@ -104,6 +118,11 @@ export default function PublicBook({ property, search, offers = [], policy = nul
                             ))}
                         </select>
                     </div>
+                    <div>
+                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Promo code</label>
+                        <input type="text" maxLength={30} placeholder="Optional" value={promoCode}
+                            onChange={(e) => setPromoCode(e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
+                    </div>
                     <button
                         type="submit"
                         className="w-full py-2 px-4 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors"
@@ -111,6 +130,22 @@ export default function PublicBook({ property, search, offers = [], policy = nul
                         Check Availability ({search.nights} night{search.nights > 1 ? 's' : ''})
                     </button>
                 </form>
+
+                {promo && (
+                    promo.status === 'applied' ? (
+                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">
+                            Promo <span className="font-mono font-semibold">{promo.code}</span> applied
+                            {promo.name ? ` (${promo.name})` : ''}:{' '}
+                            {promo.discount_type === 'percent'
+                                ? `${promo.discount_value}% off the room price`
+                                : `${fmtMoney(promo.discount_value, property.currency_code)} off the stay`}.
+                        </div>
+                    ) : (
+                        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+                            <span className="font-mono font-semibold">{promo.code}</span>: {PROMO_REASONS[promo.reason] ?? 'This promo code cannot be used.'}
+                        </div>
+                    )
+                )}
 
                 {/* Room Offers */}
                 <div className="space-y-4">
@@ -177,9 +212,22 @@ export default function PublicBook({ property, search, offers = [], policy = nul
 
                                             <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
                                                 <div className="text-left sm:text-right">
+                                                    {plan.promo_applied && (
+                                                        <div className="text-[10px] font-mono text-zinc-400 line-through tabular-nums">
+                                                            {fmtMoney(plan.original_total_minor, property.currency_code)}
+                                                        </div>
+                                                    )}
                                                     <div className="text-sm font-semibold font-mono text-zinc-900 tabular-nums">
                                                         {fmtMoney(plan.total_minor, property.currency_code)}
                                                     </div>
+                                                    {plan.promo_applied && (
+                                                        <div className="text-[10px] font-mono text-emerald-700">
+                                                            Promo −{fmtMoney(plan.promo_discount_minor, property.currency_code)} room price
+                                                        </div>
+                                                    )}
+                                                    {plan.promo_refusal === 'rate_plan' && (
+                                                        <div className="text-[10px] text-amber-700">Promo not valid for this rate</div>
+                                                    )}
                                                     <div className="text-[10px] text-zinc-500 font-mono">
                                                         Total incl. taxes ({search.nights}n)
                                                     </div>
@@ -252,6 +300,11 @@ export default function PublicBook({ property, search, offers = [], policy = nul
                             <input type="text" placeholder="Airport pickup, late check-in..." value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} className={inputCls} />
                         </div>
                     </div>
+                    {form.data.promo_code && (
+                        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800">
+                            Promo <span className="font-mono font-semibold">{form.data.promo_code}</span> applied to this booking.
+                        </div>
+                    )}
                     <PublicPolicySummary policy={selectedOffer?.plan.policy ?? policy} />
                     <div className="pt-2 flex justify-end gap-2">
                         <button type="button" onClick={() => setSelectedOffer(null)} className="px-3.5 py-2 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">

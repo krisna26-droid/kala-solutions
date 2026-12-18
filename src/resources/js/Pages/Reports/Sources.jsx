@@ -45,6 +45,7 @@ export default function SourcesReport({ report }) {
     };
     const days = (v) => t('source_report.days').replace(':count', Number(v).toLocaleString());
     const nights = (v) => t('source_report.nights').replace(':count', Number(v).toLocaleString());
+    const stayLength = (v) => t('source_report.stay_nights').replace(':count', Number(v).toLocaleString());
 
     const apply = (e) => {
         e.preventDefault();
@@ -131,7 +132,7 @@ export default function SourcesReport({ report }) {
                                             <td className={`${td} text-zinc-900`}>{money(row.room_revenue_minor)}</td>
                                             <td className={`${td} text-zinc-700`}>{money(row.adr_minor)}</td>
                                             <td className={`${td} text-zinc-700`}>{days(row.avg_lead_days)}</td>
-                                            <td className={`${td} text-zinc-700`}>{nights(row.avg_length_of_stay)}</td>
+                                            <td className={`${td} text-zinc-700`}>{stayLength(row.avg_length_of_stay)}</td>
                                             <td className={`${td} ${row.cancelled > 0 ? 'text-rose-700' : 'text-zinc-400'}`}>{row.cancelled}</td>
                                             <td className={`${td} ${row.no_show > 0 ? 'text-rose-700' : 'text-zinc-400'}`}>{row.no_show}</td>
                                         </tr>
@@ -144,7 +145,7 @@ export default function SourcesReport({ report }) {
                                         <td className={td}>{money(totals.room_revenue_minor)}</td>
                                         <td className={td}>{money(totals.adr_minor)}</td>
                                         <td className={td}>{days(totals.avg_lead_days)}</td>
-                                        <td className={td}>{nights(totals.avg_length_of_stay)}</td>
+                                        <td className={td}>{stayLength(totals.avg_length_of_stay)}</td>
                                         <td className={td}>{totals.cancelled}</td>
                                         <td className={td}>{totals.no_show}</td>
                                     </tr>

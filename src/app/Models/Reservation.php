@@ -30,6 +30,8 @@ class Reservation extends Model
         'group_name',
         'booking_policy_id',
         'policy_snapshot',
+        'promo_code_id',
+        'promo_snapshot',
     ];
 
     protected $casts = [
@@ -39,6 +41,7 @@ class Reservation extends Model
         'adults' => 'integer',
         'children' => 'integer',
         'policy_snapshot' => 'array',
+        'promo_snapshot' => 'array',
     ];
 
     /** Booking sources staff can pick; channel-specific sources (e.g. OTA codes) are kept as-is. */
