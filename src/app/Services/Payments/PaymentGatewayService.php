@@ -174,6 +174,56 @@ class PaymentGatewayService
             throw new DomainException('Invalid webhook signature.');
         }
 
+        return $this->applyEvent($adapter, $eventId, $rawPayload, $payload, $externalRef, $scopedProperty);
+    }
+
+    /**
+     * Local demos and QA (PAYMENTS_LOCAL_CHECKOUT, never production): settles a transaction made
+     * by the local checkout exactly as a verified gateway webhook would, without a signature.
+     *
+     * @return array<string, mixed>
+     */
+    public function simulateStatus(PaymentTransaction $transaction, string $status): array
+    {
+        if (! LocalCheckout::owns($transaction)) {
+            throw new DomainException('Only payment links made by the local checkout can be simulated.');
+        }
+        if (! in_array($status, ['paid', 'expired'], true)) {
+            throw new DomainException("Unsupported simulated status: {$status}");
+        }
+        // A link that is already paid, expired or canceled stays as it is.
+        if ($transaction->status !== 'pending') {
+            return ['idempotent_skip' => true, 'status' => $transaction->status];
+        }
+
+        $payload = [
+            'external_id' => $transaction->external_reference,
+            'status' => strtoupper($status),
+            'paid_amount' => (int) $transaction->amount_minor,
+            'simulated' => true,
+        ];
+        $rawPayload = (string) json_encode($payload);
+        $property = Property::withoutGlobalScopes()->find($transaction->property_id);
+
+        return $this->applyEvent(
+            $this->adapter($transaction->provider),
+            'simulated-' . Str::uuid(),
+            $rawPayload,
+            $payload,
+            $transaction->external_reference,
+            $property,
+        );
+    }
+
+    /**
+     * Applies a verified payment event: idempotent per event id, updates the transaction and
+     * posts a payment to its folio.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function applyEvent(PaymentGatewayInterface $adapter, string $eventId, string $rawPayload, array $payload, string $externalRef, ?Property $scopedProperty): array
+    {
         return DB::transaction(function () use ($adapter, $eventId, $rawPayload, $payload, $externalRef, $scopedProperty) {
             $alreadyProcessed = PaymentWebhookEvent::query()
                 ->where('provider', $adapter->provider())

@@ -33,7 +33,7 @@ class FlywireGatewayAdapter implements PaymentGatewayInterface
 
             return [
                 'provider_payment_id' => $paymentId,
-                'checkout_url' => "https://pay.flywire.com/checkout/{$paymentId}",
+                'checkout_url' => LocalCheckout::enabled() ? LocalCheckout::urlFor($transaction) : "https://pay.flywire.com/checkout/{$paymentId}",
                 'expires_at' => now()->addHours(48),
             ];
         }

@@ -7,6 +7,7 @@ services:
     working_dir: /var/www/html
     volumes:
       - ./src:/var/www/html
+      - ./docker/php/uploads-dev.ini:/usr/local/etc/php/conf.d/zz-uploads-dev.ini:ro
     environment:
       - APP_ENV=${APP_ENV:-local}
     depends_on:
@@ -44,6 +45,16 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    networks:
+      - kala_internal
+
+  # Local mail catcher: every email the app sends shows at http://localhost:8025 (nothing leaves the laptop).
+  # In src/.env: MAIL_MAILER=smtp, MAIL_HOST=mailpit, MAIL_PORT=1025
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: kala_mailpit
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
     networks:
       - kala_internal
 

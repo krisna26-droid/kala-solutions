@@ -34,7 +34,7 @@ class XenditGatewayAdapter implements PaymentGatewayInterface
 
             return [
                 'provider_payment_id' => $invoiceId,
-                'checkout_url' => "https://checkout.xendit.co/web/{$invoiceId}",
+                'checkout_url' => LocalCheckout::enabled() ? LocalCheckout::urlFor($transaction) : "https://checkout.xendit.co/web/{$invoiceId}",
                 'expires_at' => now()->addHours(24),
             ];
         }

@@ -45,6 +45,11 @@ return [
         'failure_redirect_url' => env('XENDIT_FAILURE_REDIRECT_URL'),
     ],
 
+    // Local demos and QA only: simulated payment links open a local checkout page. Ignored in production.
+    'payments' => [
+        'local_checkout' => (bool) env('PAYMENTS_LOCAL_CHECKOUT', false),
+    ],
+
     'flywire' => [
         'api_key' => env('FLYWIRE_API_KEY', ''),
         'base_url' => env('FLYWIRE_BASE_URL', 'https://payment-api.flywire.com'),
