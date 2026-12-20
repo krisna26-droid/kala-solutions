@@ -738,7 +738,13 @@
             "website": "Website",
             "ota": "OTA",
             "agent": "Agen perjalanan",
-            "corporate": "Korporat"
+            "corporate": "Korporat",
+            "booking_engine": "Booking engine",
+            "booking_com": "Booking.com",
+            "agoda": "Agoda",
+            "expedia": "Expedia",
+            "airbnb": "Airbnb",
+            "channex": "Channel manager"
         },
         "locked_rate_hint": "Harga malam ini terkunci saat dipesan dan dipakai Night Audit.",
         "group_name": "Nama grup",

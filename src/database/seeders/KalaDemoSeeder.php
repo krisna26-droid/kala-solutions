@@ -32,6 +32,7 @@ use App\Support\ReservationTotals;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -158,6 +159,12 @@ final class KalaDemoSeeder extends Seeder
         [1, 'V3', 6, 9, 'booking_engine', 'BAR', 2, 'cancel_today', true, []],
     ];
 
+    /**
+     * Typical days between booking and arrival per source. Each stay adds a little on top, so the
+     * Sources report shows lead times like a real property's rather than "booked today".
+     */
+    private const LEAD_DAYS = ['booking_com' => 24, 'agoda' => 17, 'expedia' => 32, 'booking_engine' => 19, 'direct' => 8];
+
     /** Things guests buy at the desk during their stay: [stay index, day offset, item, quantity]. */
     private const DESK_SALES = [
         [6, -4, 'BINTANG', 4],
@@ -254,7 +261,7 @@ final class KalaDemoSeeder extends Seeder
         $policies = [
             'BAR' => BookingPolicy::create($base + [
                 'name' => 'Flexible',
-                'description' => 'Free cancellation until 2 days before arrival. 30% deposit when booking.',
+                'description' => 'For plans that may still change.',
                 'free_cancellation_days' => 2,
                 'cancellation_penalty_type' => 'first_night',
                 'no_show_penalty_type' => 'first_night',
@@ -264,7 +271,7 @@ final class KalaDemoSeeder extends Seeder
             ]),
             'NRF' => BookingPolicy::create($base + [
                 'name' => 'Non-refundable',
-                'description' => 'Paid in full when booking. Not refundable.',
+                'description' => 'Our lowest price, for dates that are settled.',
                 'free_cancellation_days' => null,
                 'cancellation_penalty_type' => 'full_stay',
                 'no_show_penalty_type' => 'full_stay',
@@ -422,6 +429,31 @@ final class KalaDemoSeeder extends Seeder
             }
         }
         $this->setRoomStatus($rooms['103'], 'dirty');
+
+        $this->backdateBookings($reservations, $today);
+    }
+
+    /**
+     * Every stay was created at seeding time; give each one the moment a guest would have booked it,
+     * some days before arrival and never later than yesterday, at a daytime hour at the property.
+     *
+     * @param array<int, Reservation> $reservations
+     */
+    private function backdateBookings(array $reservations, CarbonImmutable $today): void
+    {
+        $latest = $today->subDay();
+        foreach (self::STAYS as $index => [, , $in, , $source]) {
+            $booked = $today->addDays($in)->subDays((self::LEAD_DAYS[$source] ?? 14) + ($index % 5) * 3);
+            if ($booked->greaterThan($latest)) {
+                $booked = $latest;
+            }
+            $at = CarbonImmutable::parse($booked->toDateString() . ' 09:00:00', self::TIMEZONE)
+                ->addHours($index % 10)
+                ->addMinutes(($index * 17) % 60)
+                ->utc();
+
+            DB::table('reservations')->where('id', $reservations[$index]->id)->update(['created_at' => $at->format('Y-m-d H:i:s')]);
+        }
     }
 
     /**

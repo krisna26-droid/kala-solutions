@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
-import { formatMoney, useI18n } from '../../i18n';
+import { formatMoney, sourceLabel, useI18n } from '../../i18n';
 
 const card = 'bg-white rounded-lg border border-[#E7E5E0]';
 const th = 'px-3 py-2 text-right font-medium whitespace-nowrap';
 const td = 'px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap';
-const KNOWN = ['direct', 'walk_in', 'phone', 'email', 'website', 'ota', 'agent', 'corporate'];
 
 function Stat({ label, value, hint }) {
     return (
@@ -31,7 +30,7 @@ function Share({ pct }) {
 }
 
 export default function SourcesReport({ report }) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const { errors = {} } = usePage().props;
     const [from, setFrom] = useState(report.from);
     const [to, setTo] = useState(report.to);
@@ -39,9 +38,8 @@ export default function SourcesReport({ report }) {
     const { totals, sources } = report;
     const query = new URLSearchParams({ from: report.from, to: report.to }).toString();
     const label = (source) => {
-        if (KNOWN.includes(source)) return t(`reservation_detail.sources.${source}`);
         if (source === 'unknown') return t('source_report.unknown');
-        return source;
+        return sourceLabel(source, locale);
     };
     const days = (v) => t('source_report.days').replace(':count', Number(v).toLocaleString());
     const nights = (v) => t('source_report.nights').replace(':count', Number(v).toLocaleString());

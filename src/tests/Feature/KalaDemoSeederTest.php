@@ -18,6 +18,8 @@ use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Finance\BookingSourceService;
+use Carbon\CarbonImmutable;
 use Database\Seeders\KalaDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -146,6 +148,26 @@ class KalaDemoSeederTest extends TestCase
 
         $owner = User::query()->where('email', KalaDemoSeeder::USERS['owner'])->firstOrFail();
         $this->actingAs($owner)->withSession(['active_property_id' => $property->id])->get('/reservations')->assertOk();
+    }
+
+    public function test_bookings_were_made_ahead_of_arrival_like_real_ones(): void
+    {
+        $this->seed(KalaDemoSeeder::class);
+        $property = $this->property();
+
+        foreach ($this->reservations() as $reservation) {
+            $this->assertTrue($reservation->created_at->lessThanOrEqualTo(now()), "{$reservation->confirmation_code} was booked in the future");
+            $bookedLocally = $reservation->created_at->copy()->setTimezone(KalaDemoSeeder::TIMEZONE)->toDateString();
+            $this->assertLessThan($reservation->check_in_date->toDateString(), $bookedLocally, "{$reservation->confirmation_code} was booked on or after arrival");
+        }
+
+        $report = app(BookingSourceService::class)->forRange(
+            $property,
+            CarbonImmutable::parse('2026-12-11'),
+            CarbonImmutable::parse('2027-01-15'),
+        );
+        $this->assertGreaterThanOrEqual(7.0, $report['totals']['avg_lead_days']);
+        $this->assertLessThanOrEqual(60.0, $report['totals']['avg_lead_days']);
     }
 
     public function test_the_demo_is_built_once_and_never_in_production(): void
