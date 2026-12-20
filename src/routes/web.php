@@ -15,6 +15,7 @@ use App\Http\Controllers\FrontDeskController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\DirectBookingController;
 use App\Http\Controllers\GuestBookingController;
+use App\Http\Controllers\LocalCheckoutController;
 use App\Http\Controllers\BillingIdentityController;
 use App\Http\Controllers\CardHoldController;
 use App\Http\Controllers\CatalogItemController;
@@ -265,6 +266,11 @@ Route::prefix('book')->name('public.book.')->group(function (): void {
     Route::get('/{propertyCode}/manage/{confirmationCode}', [GuestBookingController::class, 'show'])->middleware(['signed:relative', 'throttle:public-booking'])->name('manage.show');
     Route::post('/{propertyCode}/manage/{confirmationCode}/cancel', [GuestBookingController::class, 'cancel'])->middleware(['signed:relative', 'throttle:public-manage'])->name('manage.cancel');
 });
+
+// Local demos and QA: checkout page for simulated payment links (404 unless enabled, never in production).
+Route::get('/payments/simulated/{reference}', [LocalCheckoutController::class, 'show'])->middleware('throttle:public-booking')->name('payments.simulated.show');
+Route::post('/payments/simulated/{reference}/pay', [LocalCheckoutController::class, 'pay'])->middleware('throttle:public-booking')->name('payments.simulated.pay');
+Route::post('/payments/simulated/{reference}/expire', [LocalCheckoutController::class, 'expire'])->middleware('throttle:public-booking')->name('payments.simulated.expire');
 
 // C8.3: gallery photos load without a session, so a cached image never carries a cookie.
 Route::get('/book/{propertyCode}/photos/{uuid}.jpg', [RoomTypePhotoController::class, 'show'])
