@@ -11,6 +11,11 @@ function fmtMoney(minor, currency = 'IDR') {
     return `${currency} ${num.toLocaleString('en-US')}`;
 }
 
+/** True when a policy's own name already tells the guest there is no refund ("Non-refundable"). */
+function saysNonRefundable(name) {
+    return /non[\s-]?refundable/i.test(String(name ?? ''));
+}
+
 const PRICING_LABELS = {
     per_stay: 'per stay',
     per_night: 'per night',
@@ -363,7 +368,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                                                 {plan.policy && (
                                                     <div className={`text-[11px] font-medium ${plan.policy.free_cancellation_days === null ? 'text-amber-700' : 'text-emerald-700'}`}>
                                                         {plan.policy.free_cancellation_days === null
-                                                            ? `${plan.policy.name}: non-refundable`
+                                                            ? (saysNonRefundable(plan.policy.name) ? plan.policy.name : `${plan.policy.name}: non-refundable`)
                                                             : `${plan.policy.name}: free cancellation until ${plan.policy.free_cancellation_days} day(s) before arrival`}
                                                     </div>
                                                 )}

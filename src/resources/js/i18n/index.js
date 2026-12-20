@@ -38,3 +38,17 @@ export function formatMoney(minor, currency = 'IDR') {
         maximumFractionDigits: currency === 'IDR' ? 0 : 2,
     }).format(Number(minor || 0));
 }
+
+/**
+ * A reservation source as staff read it: the translated name when there is one (Direct,
+ * Booking.com), otherwise the code made readable ("travel_agent" becomes "Travel agent").
+ */
+export function sourceLabel(source, locale) {
+    const code = String(source ?? '').trim();
+    if (code === '') return '';
+    const key = `reservation_detail.sources.${code}`;
+    const label = t(key, locale);
+    if (label !== key) return label;
+    const words = code.replace(/[_-]+/g, ' ').trim();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+}

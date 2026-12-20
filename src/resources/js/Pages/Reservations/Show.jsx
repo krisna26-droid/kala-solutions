@@ -3,7 +3,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import ReservationStatus from '../../Components/ReservationStatus';
 import { GuestAlert, GuestBadges } from '../../Components/GuestFlags';
-import { formatMoney, useI18n } from '../../i18n';
+import { formatMoney, sourceLabel, useI18n } from '../../i18n';
 
 const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
 const cardTitle = 'text-xs font-semibold uppercase tracking-wider text-zinc-800 mb-3';
@@ -167,7 +167,7 @@ function DetailsForm({ reservation, sourceOptions, canEditOccupancy, t, onDone }
                     <select id="source" value={form.data.source} disabled={!canEditOccupancy}
                         onChange={(e) => form.setData('source', e.target.value)} className={inputBase}>
                         {sourceOptions.map((option) => (
-                            <option key={option} value={option}>{t(`reservation_detail.sources.${option}`) === `reservation_detail.sources.${option}` ? option : t(`reservation_detail.sources.${option}`)}</option>
+                            <option key={option} value={option}>{sourceLabel(option)}</option>
                         ))}
                     </select>
                 </div>
@@ -508,7 +508,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                             <Field name={t('reservation_detail.check_in')}><span className="font-mono">{reservation.check_in_date}</span></Field>
                             <Field name={t('reservation_detail.check_out')}><span className="font-mono">{reservation.check_out_date}</span></Field>
                             <Field name={t('reservation_detail.nights')}>{reservation.nights}</Field>
-                            <Field name={t('reservation_detail.source')}><span className="capitalize">{String(reservation.source).replace(/_/g, ' ')}</span></Field>
+                            <Field name={t('reservation_detail.source')}>{sourceLabel(reservation.source, locale)}</Field>
                             {reservation.group_name && <Field name={t('reservation_detail.group_name')}>{reservation.group_name}</Field>}
                             <Field name={t('reservation_detail.occupancy')}>
                                 {reservation.adults} {t('reservation_detail.adults').toLowerCase()} · {reservation.children} {t('reservation_detail.children').toLowerCase()}
@@ -886,7 +886,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                     <div className="text-[11px] text-zinc-500">
                                         {formatDateTime(h.at, locale)}
                                         {h.actor_name ? ` · ${h.actor_name}` : ''}
-                                        {h.details?.source ? ` · ${h.details.source}` : ''}
+                                        {h.details?.source ? ` · ${sourceLabel(h.details.source, locale)}` : ''}
                                     </div>
                                     {h.details?.reason && <div className="text-[11px] text-zinc-600 italic">{h.details.reason}</div>}
                                     {h.details?.fee_minor > 0 && (
