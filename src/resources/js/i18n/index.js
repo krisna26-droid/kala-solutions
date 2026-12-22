@@ -52,3 +52,14 @@ export function sourceLabel(source, locale) {
     const words = code.replace(/[_-]+/g, ' ').trim();
     return words.charAt(0).toUpperCase() + words.slice(1);
 }
+
+/**
+ * A folio's state as staff read it. A folio that owes money back to the guest (a negative
+ * balance: a prepaid deposit, or the deposit of a cancelled booking) is shown as a credit.
+ */
+export function folioStatusLabel(status, balanceMinor, locale) {
+    if (Number(balanceMinor) < 0) return t('folio_status.credit', locale);
+    const key = `folio_status.${status}`;
+    const label = t(key, locale);
+    return label === key ? String(status ?? '') : label;
+}

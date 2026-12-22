@@ -3,7 +3,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import ReservationStatus from '../../Components/ReservationStatus';
 import { GuestAlert, GuestBadges } from '../../Components/GuestFlags';
-import { formatMoney, sourceLabel, useI18n } from '../../i18n';
+import { folioStatusLabel, formatMoney, sourceLabel, useI18n } from '../../i18n';
 
 const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
 const cardTitle = 'text-xs font-semibold uppercase tracking-wider text-zinc-800 mb-3';
@@ -653,7 +653,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                                     : folios.some((f) => f.room_number)
                                                         ? t('reservation_detail.master_folio')
                                                         : null}
-                                                <span className="capitalize ml-1">{folio.status}</span>
+                                                <span className={`ml-1 ${folio.balance_minor < 0 ? 'text-amber-700 font-medium' : ''}`}>{folioStatusLabel(folio.status, folio.balance_minor, locale)}</span>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-3">

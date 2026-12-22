@@ -1163,5 +1163,11 @@
         "unknown": "Unknown",
         "notes": "Only nights inside the range are counted, so stays crossing the start or end of the range count in part. Revenue uses the nightly room prices locked at booking. Lead time runs from the booking date in the property's time zone to the arrival date. Cancellations and no-shows are counted for arrivals inside the range.",
         "stay_nights": ":count nights"
+    },
+    "folio_status": {
+        "open": "Open",
+        "settled": "Settled",
+        "closed": "Closed",
+        "credit": "Credit"
     }
 }

@@ -112,6 +112,16 @@ export default function BookingConfirmation({ property, booking, payment, policy
                             </div>
                         )}
 
+                        {booking.promo && (
+                            <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800">
+                                <span>
+                                    Promo <span className="font-mono font-semibold">{booking.promo.code}</span>
+                                    {booking.promo.name ? ` (${booking.promo.name})` : ''}, already taken off the room price
+                                </span>
+                                <span className="font-mono">−{fmtMoney(booking.promo.discount_minor, property.currency_code)}</span>
+                            </div>
+                        )}
+
                         {/* Folio Summary */}
                         <div className="rounded-lg border border-[#ECEAE4] bg-[#FAFAF8] p-4 space-y-2 font-mono">
                             <div className="flex justify-between text-zinc-600">

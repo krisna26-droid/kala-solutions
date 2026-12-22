@@ -62,6 +62,11 @@ final class PublicBookingSummary
                 'is_paid' => $balanceMinor <= 0 && $totals['total_minor'] > 0,
                 'deposit_minor' => app(BookingPolicyService::class)->depositDueFor($reservation),
                 'addons' => ReservationAddon::summariesFor($reservation),
+                'promo' => is_array($reservation->promo_snapshot) ? [
+                    'code' => $reservation->promo_snapshot['code'] ?? null,
+                    'name' => $reservation->promo_snapshot['name'] ?? null,
+                    'discount_minor' => (int) ($reservation->promo_snapshot['discount_minor'] ?? 0),
+                ] : null,
             ],
             'policy' => is_array($reservation->policy_snapshot)
                 ? array_intersect_key($reservation->policy_snapshot, array_flip(BookingPolicy::PUBLIC_FIELDS))
