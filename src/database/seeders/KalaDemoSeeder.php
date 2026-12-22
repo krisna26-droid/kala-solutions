@@ -26,6 +26,7 @@ use App\Services\Booking\ReservationBookingService;
 use App\Services\Finance\FolioService;
 use App\Services\Finance\ManualNightAuditService;
 use App\Services\Operations\FrontDeskService;
+use App\Services\Operations\HousekeepingService;
 use App\Services\Payments\PaymentGatewayService;
 use App\Services\Security\RbacSetupService;
 use App\Support\ReservationTotals;
@@ -398,7 +399,7 @@ final class KalaDemoSeeder extends Seeder
 
             foreach (self::STAYS as $index => $stay) {
                 if ($stay[2] === $offset && in_array($stay[7], ['stay', 'open'], true)) {
-                    $this->setRoomStatus($rooms[$stay[1]], 'clean');
+                    $this->setRoomStatus($rooms[$stay[1]], 'clean', $ownerId);
                     $frontDesk->checkIn($reservations[$index]->fresh(), $ownerId);
                 }
             }
@@ -425,10 +426,10 @@ final class KalaDemoSeeder extends Seeder
         // Rooms for today's arrivals are inspected and ready; the rest keep what the day left them.
         foreach (self::STAYS as $stay) {
             if ($stay[2] === 0) {
-                $this->setRoomStatus($rooms[$stay[1]], 'inspected');
+                $this->setRoomStatus($rooms[$stay[1]], 'inspected', $ownerId);
             }
         }
-        $this->setRoomStatus($rooms['103'], 'dirty');
+        $this->setRoomStatus($rooms['103'], 'dirty', $ownerId);
 
         $this->backdateBookings($reservations, $today);
     }
@@ -457,12 +458,13 @@ final class KalaDemoSeeder extends Seeder
     }
 
     /**
-     * Written straight to the row: check-out marks a room dirty in the database, so the model held
-     * here may still say "clean" and saving it would change nothing.
+     * Housekeeping marks the room the way staff would, which also closes its open turnover tasks.
+     * The room is read fresh: check-out marks a room dirty in the database, so the model held here
+     * may still say "clean" and saving it would change nothing.
      */
-    private function setRoomStatus(Room $room, string $status): void
+    private function setRoomStatus(Room $room, string $status, int $userId): void
     {
-        Room::query()->whereKey($room->id)->update(['housekeeping_status' => $status]);
+        app(HousekeepingService::class)->updateRoomStatus($room->fresh(), $status, $userId);
     }
 
     /** A guest paying the booking deposit on the (simulated) payment link. */

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
-import { useI18n } from '../../i18n';
+import { formatMoney, useI18n } from '../../i18n';
 
-const fmt = (amount, currency) => `${currency} ${Number(amount || 0).toLocaleString('id-ID')}`;
+const fmt = (amount, currency) => formatMoney(amount, currency);
 
 const MEAL_PLANS = ['RO', 'BB', 'HB', 'FB', 'AI'];
 
@@ -236,7 +236,7 @@ function derivationLabel(plan, t) {
     if (!plan.parent_rate_plan_id) return null;
     const v = Number(plan.derived_value);
     const sign = v > 0 ? '+' : v < 0 ? '−' : '±';
-    const amount = plan.derived_type === 'percent' ? `${Math.abs(v)}%` : Math.abs(v).toLocaleString('id-ID');
+    const amount = plan.derived_type === 'percent' ? `${Math.abs(v)}%` : formatMoney(Math.abs(v), plan.currency_code || 'IDR');
     return t('rates.derived_label').replace(':parent', plan.parent_code || '?').replace(':adj', `${sign}${amount}`);
 }
 

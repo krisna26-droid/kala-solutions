@@ -107,7 +107,7 @@ function CardHoldPanel({ reservation, payment, currency, t }) {
                 <div className="mt-3 flex flex-wrap items-end gap-2">
                     <div>
                         <label htmlFor="ci_hold_amount" className={labelCls}>{t('check_in.hold_amount')} ({currency})</label>
-                        <input id="ci_hold_amount" type="number" min={1} step={1000} value={holdForm.data.amount_minor}
+                        <input id="ci_hold_amount" type="number" min={1} step={1} value={holdForm.data.amount_minor}
                             onChange={(e) => holdForm.setData('amount_minor', e.target.value)}
                             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); request(); } }}
                             className={`${inputCls} w-40 font-mono`} />
@@ -155,7 +155,9 @@ export default function CheckIn({ business_date, reservation, guest, id_required
 
     return (
         <AppLayout title={`${t('check_in.title')} · ${reservation.confirmation_code}`}>
-            <form onSubmit={submit} className="max-w-3xl space-y-4">
+            {/* noValidate: the card hold amount sits inside this form but is optional and posts on its own;
+                the browser must never hold up check-in over it. The server checks every field. */}
+            <form onSubmit={submit} noValidate className="max-w-3xl space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <Link href="/front-desk" className="text-xs text-zinc-500 hover:text-zinc-900">&larr; {t('front_desk.title')}</Link>

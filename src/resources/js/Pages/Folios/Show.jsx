@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
-import { useI18n } from '../../i18n';
+import { formatMoney, useI18n } from '../../i18n';
 
 /** Capture, release and refund for one online payment (finance). Each step needs a second click or a reason. */
 function OnlinePaymentActions({ tx, folioId, t }) {
@@ -73,7 +73,7 @@ function DiscountRow({ entry, currency, onDone, t }) {
         ? 0
         : form.data.type === 'percent' ? Math.round(entry.amount_minor * raw / 100) : Math.round(raw);
     const tooMuch = amount > entry.discountable_minor;
-    const money = (minor) => `${currency} ${Number(minor || 0).toLocaleString('id-ID')}`;
+    const money = (minor) => formatMoney(minor, currency);
 
     const submit = (e) => {
         e.preventDefault();
@@ -117,7 +117,7 @@ function InvoicesPanel({ folio, invoices, canIssue, t }) {
     const form = useForm({ bill_to: 'guest', company_name: '', company_address: '', company_tax_id: '', company_email: '' });
     const voidForm = useForm({ reason: '' });
     const [voiding, setVoiding] = useState(null);
-    const money = (minor) => `${folio.currency_code} ${Number(minor || 0).toLocaleString('id-ID')}`;
+    const money = (minor) => formatMoney(minor, folio.currency_code);
     const input = 'w-full rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs';
 
     const issue = (e) => {
@@ -225,7 +225,7 @@ function ItemSaleForm({ folio, items, t }) {
     const item = items.find((i) => String(i.id) === String(form.data.catalog_item_id));
     const quantity = Number(form.data.quantity) || 0;
     const total = item ? item.price_minor * quantity : 0;
-    const money = (minor) => `${folio.currency_code} ${Number(minor || 0).toLocaleString('id-ID')}`;
+    const money = (minor) => formatMoney(minor, folio.currency_code);
     const categories = [...new Set(items.map((i) => i.category))];
 
     const submit = (e) => {
@@ -335,7 +335,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
         holdForm.post(`/folios/${folio.id}/card-holds`, { preserveScroll: true });
     };
 
-    const fmt = (val) => `${folio.currency_code} ${Number(val || 0).toLocaleString('id-ID')}`;
+    const fmt = (val) => formatMoney(val, folio.currency_code);
 
     const submitAddon = (e) => {
         e.preventDefault();
@@ -693,9 +693,9 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                             )}
                                         </td>
                                         <td className="px-4 py-2 text-right font-mono tabular-nums text-zinc-900">
-                                            {tx.currency} {Number(tx.amount_minor).toLocaleString('id-ID')}
+                                            {formatMoney(tx.amount_minor, tx.currency)}
                                             {tx.is_hold && tx.captured_amount_minor > 0 && (
-                                                <div className="text-[10px] text-zinc-500">{t('folios.hold_captured')}: {Number(tx.captured_amount_minor).toLocaleString('id-ID')}</div>
+                                                <div className="text-[10px] text-zinc-500">{t('folios.hold_captured')}: {formatMoney(tx.captured_amount_minor, tx.currency)}</div>
                                             )}
                                             {tx.is_hold && tx.status === 'authorized' && tx.authorization_expires_at && (
                                                 <div className={`text-[10px] ${tx.expires_soon ? 'font-semibold text-amber-700' : 'text-zinc-500'}`}>
