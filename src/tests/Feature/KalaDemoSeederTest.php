@@ -189,6 +189,15 @@ class KalaDemoSeederTest extends TestCase
         $this->assertSame([], $stale);
     }
 
+    public function test_online_bookings_remember_their_rate_plan(): void
+    {
+        $this->seed(KalaDemoSeeder::class);
+
+        $online = $this->reservations()->where('source', 'booking_engine')->pluck('id');
+        $this->assertNotEmpty($online);
+        $this->assertSame(0, ReservationRoom::withoutGlobalScopes()->whereIn('reservation_id', $online)->whereNull('rate_plan_id')->count());
+    }
+
     public function test_the_demo_is_built_once_and_never_in_production(): void
     {
         $this->seed(KalaDemoSeeder::class);
