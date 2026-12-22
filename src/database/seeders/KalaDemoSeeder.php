@@ -357,6 +357,7 @@ final class KalaDemoSeeder extends Seeder
                 $checkIn,
                 $checkOut,
                 [['room_type_id' => $room->room_type_id, 'room_id' => $room->id,
+                    'rate_plan_id' => $source === 'booking_engine' ? (int) $plan->id : null,
                     'nightly_rates' => array_fill_keys($nights, (int) $plan->base_rate_minor)]],
                 $source,
                 null,

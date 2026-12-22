@@ -560,12 +560,15 @@ class DirectBookingController extends Controller
                 ? BookingPolicy::query()->where('property_id', $property->id)->find($ratePlan->booking_policy_id)
                 : null;
 
+            $ratePlanId = isset($ratePlan) ? (int) $ratePlan->id : null;
+
             try {
                 // The code is used up in the same transaction as the booking, so a failed booking
                 // gives the use back and two guests cannot both take the last use.
                 $reservation = DB::transaction(function () use (
                     $bookingService, $property, $guest, $checkIn, $checkOut, $roomType, $allocatedRoomId,
-                    $nightlyRates, $data, $planPolicy, $promo, $promoService, $promoDiscount, $addonIds, $addonItems, $adults
+                    $nightlyRates, $data, $planPolicy, $promo, $promoService, $promoDiscount, $addonIds, $addonItems, $adults,
+                    $ratePlanId
                 ) {
                     if ($promo !== null && ! $promoService->redeem($promo)) {
                         throw new PromoCodeUsedUp();
@@ -579,6 +582,7 @@ class DirectBookingController extends Controller
                         roomRequests: [[
                             'room_type_id' => $roomType->id,
                             'room_id' => $allocatedRoomId,
+                            'rate_plan_id' => $ratePlanId,
                             'nightly_rates' => $nightlyRates,
                         ]],
                         source: 'booking_engine',

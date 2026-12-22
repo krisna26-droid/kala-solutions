@@ -19,6 +19,7 @@ class ReservationRoom extends Model
         'reservation_id',
         'room_type_id',
         'room_id',
+        'rate_plan_id',
         'check_in_date',
         'check_out_date',
         'status',

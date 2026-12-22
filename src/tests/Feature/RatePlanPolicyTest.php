@@ -236,4 +236,13 @@ class RatePlanPolicyTest extends TestCase
         DB::table('booking_policies')->where('id', $this->nonRefundable->id)->update(['name' => 'Renamed']);
         $this->assertSame('Non-refundable', Reservation::withoutGlobalScopes()->findOrFail($prepaid->id)->policy_snapshot['name']);
     }
+
+    public function test_a_booking_remembers_the_rate_plan_it_was_sold_on(): void
+    {
+        $prepaid = $this->checkout($this->prepaidPlan);
+        $flexible = $this->checkout($this->flexiblePlan);
+
+        $this->assertSame($this->prepaidPlan->id, (int) DB::table('reservation_rooms')->where('reservation_id', $prepaid->id)->value('rate_plan_id'));
+        $this->assertSame($this->flexiblePlan->id, (int) DB::table('reservation_rooms')->where('reservation_id', $flexible->id)->value('rate_plan_id'));
+    }
 }

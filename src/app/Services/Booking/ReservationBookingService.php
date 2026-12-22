@@ -35,7 +35,7 @@ final class ReservationBookingService
      * Each night is locked at its price: `nightly_rates` when given (rate plan quote or negotiated
      * rate), otherwise the room type's daily rate.
      *
-     * @param array<int, array{room_type_id: int, room_id?: int|null, nightly_rates?: array<string, int>}> $roomRequests
+     * @param array<int, array{room_type_id: int, room_id?: int|null, rate_plan_id?: int|null, nightly_rates?: array<string, int>}> $roomRequests
      */
     public function createReservation(
         Property $property,
@@ -151,6 +151,7 @@ final class ReservationBookingService
                     'reservation_id' => $reservation->id,
                     'room_type_id' => (int) $req['room_type_id'],
                     'room_id' => $roomId,
+                    'rate_plan_id' => isset($req['rate_plan_id']) ? (int) $req['rate_plan_id'] : null,
                     'check_in_date' => $reservation->check_in_date->toDateString(),
                     'check_out_date' => $reservation->check_out_date->toDateString(),
                     'status' => 'active',
