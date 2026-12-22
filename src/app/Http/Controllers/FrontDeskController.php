@@ -238,7 +238,7 @@ class FrontDeskController extends Controller
             return back()->withErrors(['card_hold' => 'Card hold tidak bisa dibuat: ' . $e->getMessage()]);
         }
 
-        return back()->with('success', "Card hold {$hold->external_reference} dibuat. Minta tamu membuka link dan mengotorisasi kartunya.");
+        return back()->with('success', __('flash.card_hold_created', ['ref' => $hold->external_reference]));
     }
 
     /** @return Collection<int, PaymentTransaction> */
@@ -354,7 +354,7 @@ class FrontDeskController extends Controller
             return back()->withErrors(['status' => $e->getMessage()]);
         }
 
-        return redirect("/reservations/{$model->id}")->with('success', "Check-in {$model->confirmation_code} berhasil.");
+        return redirect("/reservations/{$model->id}")->with('success', __('flash.checked_in', ['code' => $model->confirmation_code]));
     }
 
     /**
@@ -508,7 +508,7 @@ class FrontDeskController extends Controller
             return back()->withErrors(['folio_id' => $e->getMessage()]);
         }
 
-        return back()->with('success', "{$line->description} ditambahkan ke folio {$folio->folio_number}.");
+        return back()->with('success', __('flash.item_added_to_folio', ['item' => $line->description, 'folio' => $folio->folio_number]));
     }
 
     /** Takes a cash or EDC payment on one of this stay's folios, never more than its balance. */
@@ -550,7 +550,7 @@ class FrontDeskController extends Controller
                 : $e->getMessage()]);
         }
 
-        return back()->with('success', 'Pembayaran dicatat ke folio.');
+        return back()->with('success', __('flash.payment_recorded'));
     }
 
     /** Adds a late check-out fee (taxed like other charges) to the master folio. */
@@ -584,7 +584,7 @@ class FrontDeskController extends Controller
             'metadata' => ['amount_minor' => (int) $data['amount_minor']],
         ]);
 
-        return back()->with('success', 'Biaya late check-out ditambahkan ke folio.');
+        return back()->with('success', __('flash.late_fee_added'));
     }
 
     /**
@@ -623,7 +623,7 @@ class FrontDeskController extends Controller
             return back()->withErrors(['card_hold' => "Capture {$hold->external_reference} gagal di Xendit; hold tetap terotorisasi. " . $e->getMessage()]);
         }
 
-        return back()->with('success', "Tagihan {$amount} ditagih ke kartu ({$hold->external_reference}) dan dicatat ke folio.");
+        return back()->with('success', __('flash.card_hold_captured', ['amount' => $amount, 'ref' => $hold->external_reference]));
     }
 
     /** Releases the card held for this stay; the blocked funds go back to the guest. */
@@ -645,7 +645,7 @@ class FrontDeskController extends Controller
             return back()->withErrors(['card_hold' => "Release {$hold->external_reference} gagal di Xendit; hold masih aktif. " . $e->getMessage()]);
         }
 
-        return back()->with('success', "Card hold {$hold->external_reference} dilepas; dana dikembalikan ke kartu tamu.");
+        return back()->with('success', __('flash.card_hold_released', ['ref' => $hold->external_reference]));
     }
 
     /**
@@ -732,13 +732,13 @@ class FrontDeskController extends Controller
         if ($sent) {
             // The log mailer only writes the message to the server log: nothing reaches the guest.
             $note = config('mail.default') === 'log'
-                ? ' Kuitansi belum terkirim ke tamu: pengiriman email belum dikonfigurasi.'
-                : ' Kuitansi dikirim ke email tamu.';
+                ? ' ' . __('flash.receipt_not_sent')
+                : ' ' . __('flash.receipt_sent');
         }
 
         $note .= PaymentLinkCanceller::openLinksWarning($paymentLinks->pendingReferences($model));
 
-        return redirect("/reservations/{$model->id}")->with('success', "Check-out {$model->confirmation_code} selesai.{$note}");
+        return redirect("/reservations/{$model->id}")->with('success', __('flash.checked_out', ['code' => $model->confirmation_code]) . $note);
     }
 
     /** Printable receipt for one folio of this stay, for staff without finance access. */

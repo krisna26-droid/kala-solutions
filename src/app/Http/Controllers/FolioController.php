@@ -153,7 +153,7 @@ class FolioController extends Controller
                 $data['note'] ?? null
             );
 
-            return back()->with('success', 'Pembayaran berhasil dicatat ke folio.');
+            return back()->with('success', __('flash.payment_recorded'));
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -189,7 +189,7 @@ class FolioController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Refund berhasil dicatat ke folio.');
+        return back()->with('success', __('flash.refund_recorded'));
     }
 
     public function addCharge(int $folio, Request $request, FolioService $folioService): RedirectResponse
@@ -213,7 +213,7 @@ class FolioController extends Controller
                 (int) $request->user()->id
             );
 
-            return back()->with('success', 'Add-on / extra charge berhasil ditambahkan ke folio.');
+            return back()->with('success', __('flash.charge_added'));
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -253,7 +253,7 @@ class FolioController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "{$line->description} ditambahkan ke folio.");
+        return back()->with('success', __('flash.item_added', ['item' => $line->description]));
     }
 
     /**
@@ -293,7 +293,7 @@ class FolioController extends Controller
             return back()->withErrors(['entry' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Diskon dicatat di folio.');
+        return back()->with('success', __('flash.discount_recorded'));
     }
 
     public function split(int $folio, FolioService $folioService): RedirectResponse
@@ -306,7 +306,7 @@ class FolioController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('folios.show', $newFolio)->with('success', "Split folio {$newFolio->folio_number} berhasil dibuat.");
+        return redirect()->route('folios.show', $newFolio)->with('success', __('flash.folio_split', ['folio' => $newFolio->folio_number]));
     }
 
     public function transfer(int $entry, Request $request, FolioService $folioService): RedirectResponse
@@ -321,7 +321,7 @@ class FolioController extends Controller
         try {
             $folioService->transferEntry($entry, $targetFolio, (int) $request->user()->id);
 
-            return back()->with('success', "Item berhasil ditransfer ke {$targetFolio->folio_number}.");
+            return back()->with('success', __('flash.entry_transferred', ['folio' => $targetFolio->folio_number]));
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -336,7 +336,7 @@ class FolioController extends Controller
 
         try {
             $folioService->reverseEntry($entry, $data['reason'], (int) $request->user()->id);
-            return back()->with('success', 'Entri reversal berhasil dicatat (append-only).');
+            return back()->with('success', __('flash.entry_reversed'));
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -372,7 +372,7 @@ class FolioController extends Controller
                 ]
             );
 
-            return back()->with('success', "Payment link {$tx->provider} dibuat ({$tx->external_reference}).");
+            return back()->with('success', __('flash.link_created', ['provider' => $tx->provider, 'ref' => $tx->external_reference]));
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -398,7 +398,7 @@ class FolioController extends Controller
         $outcome = $paymentLinks->cancelOne($tx->id, 'staff', (int) $request->user()->id);
 
         return match ($outcome['status']) {
-            'canceled' => back()->with('success', "Link {$tx->external_reference} dibatalkan. Tamu tidak bisa lagi membayar lewat link ini."),
+            'canceled' => back()->with('success', __('flash.link_cancelled', ['ref' => $tx->external_reference])),
             'skipped' => back()->withErrors(['payment_link' => "Link {$tx->external_reference} sudah tidak pending lagi. Muat ulang halaman."]),
             default => back()->withErrors(['payment_link' => "Link {$tx->external_reference} belum bisa dibatalkan di gateway dan masih aktif. Coba lagi, atau batalkan dari dashboard gateway."]),
         };
