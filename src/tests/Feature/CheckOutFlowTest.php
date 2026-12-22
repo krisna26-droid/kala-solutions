@@ -327,4 +327,20 @@ class CheckOutFlowTest extends TestCase
         $out = $this->submit("/reservations/{$indonesian->id}/check-out", ['email_receipt' => true], 'id');
         $this->assertSame("Check-out {$indonesian->confirmation_code} selesai. Kuitansi dikirim ke email tamu.", $out->getSession()->get('success'));
     }
+
+    public function test_refusals_follow_the_language_the_staff_picked(): void
+    {
+        $reservation = $this->inHouse('2026-12-08', '2026-12-12', charge: 500_000);
+        $folio = $this->masterFolio($reservation);
+
+        $this->submit("/reservations/{$reservation->id}/check-out/payments", ['folio_id' => $folio->id, 'method' => 'cash', 'amount_minor' => 500_000], 'en')
+            ->assertSessionHasErrors(['payment' => 'A cash payment needs an open cash shift. Open one in Cash Shift & Audit.']);
+        $this->submit("/reservations/{$reservation->id}/check-out/payments", ['folio_id' => $folio->id, 'method' => 'edc', 'amount_minor' => 600_000], 'en')
+            ->assertSessionHasErrors(['amount_minor' => 'The amount is more than the folio balance. Overpayments are not recorded here.']);
+        $this->submit("/reservations/{$reservation->id}/check-out", [], 'en')
+            ->assertSessionHasErrors(['status' => 'The guest is booked to check out on 2026-12-12. Confirm the early departure to release the remaining nights.']);
+
+        $this->submit("/reservations/{$reservation->id}/check-out", [], 'id')
+            ->assertSessionHasErrors(['status' => 'Tamu dijadwalkan check-out 2026-12-12. Konfirmasi early check-out untuk melepas malam yang tersisa.']);
+    }
 }

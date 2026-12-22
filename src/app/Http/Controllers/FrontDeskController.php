@@ -134,7 +134,7 @@ class FrontDeskController extends Controller
             ->findOrFail($reservation);
 
         if ($model->status !== 'confirmed') {
-            return redirect("/reservations/{$model->id}")->withErrors(['status' => 'Hanya reservasi terkonfirmasi yang dapat check-in.']);
+            return redirect("/reservations/{$model->id}")->withErrors(['status' => __('errors.check_in_confirmed_only')]);
         }
 
         $rooms = $model->reservationRooms->where('status', 'active')->values();
@@ -212,11 +212,11 @@ class FrontDeskController extends Controller
         ]);
 
         if (! in_array($model->status, ['confirmed', 'checked_in'], true)) {
-            return back()->withErrors(['card_hold' => "Card hold hanya untuk reservasi terkonfirmasi atau tamu in-house (status: {$model->status})."]);
+            return back()->withErrors(['card_hold' => __('errors.card_hold_wrong_status', ['status' => $model->status])]);
         }
 
         if ($this->cardHolds($model)->contains(fn (PaymentTransaction $tx): bool => self::blocksNewHold($tx))) {
-            return back()->withErrors(['card_hold' => 'Reservasi ini sudah punya card hold yang masih terbuka. Tunggu tamu mengotorisasi kartunya atau sampai link kedaluwarsa.']);
+            return back()->withErrors(['card_hold' => __('errors.card_hold_already_open')]);
         }
 
         $guest = $model->primaryGuest;
@@ -288,10 +288,10 @@ class FrontDeskController extends Controller
         // 0. Status and dates first, so a check-in that cannot happen never assigns rooms or stores an ID.
         $businessDate = CarbonImmutable::parse($property->current_business_date)->toDateString();
         if ($model->status !== 'confirmed') {
-            return back()->withErrors(['status' => "Hanya reservasi terkonfirmasi yang dapat check-in (status: {$model->status})."]);
+            return back()->withErrors(['status' => __('errors.check_in_wrong_status', ['status' => $model->status])]);
         }
         if ($model->check_in_date->toDateString() > $businessDate) {
-            return back()->withErrors(['status' => "Check-in dibuka pada tanggal kedatangan ({$model->check_in_date->toDateString()})."]);
+            return back()->withErrors(['status' => __('errors.check_in_not_yet', ['date' => $model->check_in_date->toDateString()])]);
         }
 
         // 1. Rooms: only active rooms of the booked type that are clean and free for the whole stay.
@@ -300,11 +300,11 @@ class FrontDeskController extends Controller
             /** @var ReservationRoom|null $stay */
             $stay = ReservationRoom::query()->where('reservation_id', $model->id)->where('status', 'active')->find((int) $stayId);
             if ($stay === null || $stay->room_id !== null) {
-                return back()->withErrors(['rooms' => 'Kamar reservasi tidak ditemukan atau sudah memiliki nomor kamar.']);
+                return back()->withErrors(['rooms' => __('errors.room_line_not_found')]);
             }
             $candidateIds = array_column($this->assignableRooms($stay), 'id');
             if (! in_array((int) $roomId, $candidateIds, true) || in_array((int) $roomId, $assignments, true)) {
-                return back()->withErrors(['rooms' => 'Pilih kamar bersih yang kosong selama masa menginap dan sesuai tipe yang dipesan.']);
+                return back()->withErrors(['rooms' => __('errors.pick_clean_free_room')]);
             }
             $assignments[$stay->id] = (int) $roomId;
         }
@@ -317,13 +317,13 @@ class FrontDeskController extends Controller
         if ($placed->isNotEmpty()) {
             $numbers = $placed->map(fn (ReservationRoom $rr) => $rr->room?->room_number)->implode(', ');
 
-            return back()->withErrors(['rooms' => "Kamar {$numbers} sedang out of service. Pindahkan tamu ke kamar lain atau selesaikan tiket maintenance-nya dulu."]);
+            return back()->withErrors(['rooms' => __('errors.room_out_of_service', ['rooms' => $numbers])]);
         }
 
         // 2. Identity: required when the property says so and nothing is on file yet.
         $idGiven = filled($data['id_number'] ?? null);
         if ($property->require_id_at_check_in && ! $idGiven && ! self::hasIdDocument($model->primaryGuest)) {
-            return back()->withErrors(['id_number' => 'Properti ini mewajibkan dokumen identitas tamu sebelum check-in.']);
+            return back()->withErrors(['id_number' => __('errors.id_required')]);
         }
 
         // 3. Write: assignments, identity, then the check-in itself.
@@ -370,7 +370,7 @@ class FrontDeskController extends Controller
             ->findOrFail($reservation);
 
         if ($model->status !== 'checked_in') {
-            return redirect("/reservations/{$model->id}")->withErrors(['status' => 'Hanya tamu in-house yang dapat check-out.']);
+            return redirect("/reservations/{$model->id}")->withErrors(['status' => __('errors.check_out_in_house_only')]);
         }
 
         $businessDate = CarbonImmutable::parse($property->current_business_date)->toDateString();
@@ -480,12 +480,12 @@ class FrontDeskController extends Controller
         ]);
 
         if ($model->status !== 'checked_in') {
-            return back()->withErrors(['status' => 'Item hanya bisa dijual ke tamu in-house.']);
+            return back()->withErrors(['status' => __('errors.item_in_house_only')]);
         }
 
         $folio = Folio::query()->where('reservation_id', $model->id)->find((int) $data['folio_id']);
         if ($folio === null || $folio->status === 'closed') {
-            return back()->withErrors(['folio_id' => 'Folio tidak ditemukan pada menginap ini atau sudah ditutup.']);
+            return back()->withErrors(['folio_id' => __('errors.folio_not_on_stay')]);
         }
 
         $item = CatalogItem::query()
@@ -493,7 +493,7 @@ class FrontDeskController extends Controller
             ->where('is_active', true)
             ->find((int) $data['catalog_item_id']);
         if ($item === null) {
-            return back()->withErrors(['catalog_item_id' => 'Item tidak ada di katalog properti ini atau sedang tidak dijual.']);
+            return back()->withErrors(['catalog_item_id' => __('errors.item_not_in_catalog')]);
         }
 
         try {
@@ -527,7 +527,7 @@ class FrontDeskController extends Controller
         $folio = Folio::query()->where('reservation_id', $model->id)->where('property_id', $property->id)->findOrFail((int) $data['folio_id']);
 
         if ((int) $data['amount_minor'] > $folio->balanceMinor()) {
-            return back()->withErrors(['amount_minor' => 'Jumlah melebihi saldo folio. Lebih bayar tidak dicatat di sini.']);
+            return back()->withErrors(['amount_minor' => __('errors.amount_over_balance')]);
         }
 
         $shift = $data['method'] === 'cash'
@@ -546,7 +546,7 @@ class FrontDeskController extends Controller
             );
         } catch (\RuntimeException|\InvalidArgumentException $e) {
             return back()->withErrors(['payment' => $data['method'] === 'cash' && $shift === null
-                ? 'Pembayaran tunai butuh shift kas yang terbuka. Buka shift di menu Kas & Audit.'
+                ? __('errors.cash_needs_shift')
                 : $e->getMessage()]);
         }
 
@@ -562,7 +562,7 @@ class FrontDeskController extends Controller
         $data = $request->validate(['amount_minor' => ['required', 'integer', 'min:1', 'max:1000000000000']]);
 
         if ($model->status !== 'checked_in') {
-            return back()->withErrors(['status' => 'Biaya late check-out hanya untuk tamu in-house.']);
+            return back()->withErrors(['status' => __('errors.late_fee_in_house_only')]);
         }
 
         $businessDate = CarbonImmutable::parse($property->current_business_date)->toDateString();
@@ -599,18 +599,18 @@ class FrontDeskController extends Controller
         $amount = (int) $data['amount_minor'];
 
         if ($model->status !== 'checked_in') {
-            return back()->withErrors(['card_hold' => 'Card hold hanya bisa ditagih saat tamu masih in-house.']);
+            return back()->withErrors(['card_hold' => __('errors.card_hold_capture_in_house_only')]);
         }
         if (! $hold->isLiveAuthorization()) {
-            return back()->withErrors(['card_hold' => "Card hold {$hold->external_reference} tidak lagi terotorisasi atau sudah kedaluwarsa."]);
+            return back()->withErrors(['card_hold' => __('errors.card_hold_not_authorized', ['ref' => $hold->external_reference])]);
         }
         if ($amount > (int) $hold->authorized_amount_minor) {
-            return back()->withErrors(['amount_minor' => 'Jumlah melebihi dana yang diotorisasi kartu (' . (int) $hold->authorized_amount_minor . ').']);
+            return back()->withErrors(['amount_minor' => __('errors.amount_over_authorized', ['amount' => (int) $hold->authorized_amount_minor])]);
         }
 
         $owed = Folio::query()->whereKey($hold->folio_id)->firstOrFail()->balanceMinor();
         if ($amount > $owed) {
-            return back()->withErrors(['amount_minor' => "Jumlah melebihi saldo folio ({$owed}). Lepas sisa hold, jangan ditagih."]);
+            return back()->withErrors(['amount_minor' => __('errors.capture_over_balance', ['owed' => $owed])]);
         }
 
         try {
@@ -632,7 +632,7 @@ class FrontDeskController extends Controller
         [$model, $hold] = $this->departingHold($reservation, $transaction);
 
         if ($model->status !== 'checked_in') {
-            return back()->withErrors(['card_hold' => 'Lepas card hold untuk tamu yang sudah check-out dilakukan staf keuangan dari halaman folio.']);
+            return back()->withErrors(['card_hold' => __('errors.release_after_check_out')]);
         }
 
         try {
@@ -678,7 +678,7 @@ class FrontDeskController extends Controller
         ]);
 
         if ($model->status !== 'checked_in') {
-            return back()->withErrors(['status' => "Hanya tamu in-house yang dapat check-out (status: {$model->status})."]);
+            return back()->withErrors(['status' => __('errors.check_out_wrong_status', ['status' => $model->status])]);
         }
 
         $businessDate = CarbonImmutable::parse($property->current_business_date)->startOfDay();
@@ -688,21 +688,21 @@ class FrontDeskController extends Controller
         // Checked again inside the check-out itself; here so an early departure is not shortened first.
         $liveHold = $this->cardHolds($model)->first(fn (PaymentTransaction $tx): bool => $tx->isLiveAuthorization());
         if ($liveHold !== null) {
-            return back()->withErrors(['status' => "Masih ada card hold terotorisasi ({$liveHold->external_reference}). Tagih tagihan ke kartu itu atau lepas hold-nya dulu, lalu check-out."]);
+            return back()->withErrors(['status' => __('errors.live_hold_blocks_check_out', ['ref' => $liveHold->external_reference])]);
         }
 
         if ($early) {
             if (! ($data['early_departure'] ?? false)) {
-                return back()->withErrors(['status' => "Tamu dijadwalkan check-out {$bookedOut}. Konfirmasi early check-out untuk melepas malam yang tersisa."]);
+                return back()->withErrors(['status' => __('errors.confirm_early_departure', ['date' => $bookedOut])]);
             }
             if ($model->check_in_date->toDateString() >= $businessDate->toDateString()) {
-                return back()->withErrors(['status' => 'Tamu baru tiba hari ini: ubah tanggal atau batalkan reservasi alih-alih early check-out.']);
+                return back()->withErrors(['status' => __('errors.early_departure_on_arrival_day')]);
             }
 
             // Settle first: never shorten a stay that cannot be checked out afterwards.
             $unsettled = Folio::query()->where('reservation_id', $model->id)->get()->sum(fn (Folio $f): int => $f->balanceMinor());
             if ($unsettled !== 0) {
-                return back()->withErrors(['status' => 'Lunasi semua folio sebelum early check-out.']);
+                return back()->withErrors(['status' => __('errors.settle_before_early_departure')]);
             }
 
             $booking->changeDates($model, CarbonImmutable::parse($model->check_in_date), $businessDate);
