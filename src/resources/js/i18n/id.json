@@ -1163,5 +1163,11 @@
         "unknown": "Tidak diketahui",
         "notes": "Hanya malam yang jatuh di dalam rentang yang dihitung, jadi menginap yang melewati awal atau akhir rentang ikut sebagian. Pendapatan memakai harga kamar per malam yang terkunci saat booking. Lead time dihitung dari tanggal booking di zona waktu properti sampai tanggal kedatangan. Batal dan no-show dihitung untuk kedatangan di dalam rentang.",
         "stay_nights": ":count malam"
+    },
+    "folio_status": {
+        "open": "Terbuka",
+        "settled": "Lunas",
+        "closed": "Ditutup",
+        "credit": "Kredit"
     }
 }

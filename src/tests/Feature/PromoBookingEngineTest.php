@@ -226,4 +226,25 @@ class PromoBookingEngineTest extends TestCase
         $this->assertNull($reservation->promo_snapshot);
         $this->assertSame(1_800_000, (int) $reservation->estimated_total_minor);
     }
+
+    public function test_the_guest_sees_the_code_they_used_on_their_booking(): void
+    {
+        $this->withoutVite();
+        $this->checkout($this->prepaidPlan, 'early20')->assertSessionHasNoErrors();
+        $promoted = $this->reservations()->sole();
+
+        $this->get("/book/{$this->property->code}/confirmation/{$promoted->confirmation_code}")
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('booking.promo.code', 'EARLY20')
+                ->where('booking.promo.discount_minor', 360_000)
+                ->has('booking.promo.name'));
+
+        $this->checkout($this->prepaidPlan, null)->assertSessionHasNoErrors();
+        $plain = $this->reservations()->last();
+
+        $this->get("/book/{$this->property->code}/confirmation/{$plain->confirmation_code}")
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('booking.promo', null));
+    }
 }

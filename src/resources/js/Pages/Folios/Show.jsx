@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
-import { formatMoney, useI18n } from '../../i18n';
+import { folioStatusLabel, formatMoney, useI18n } from '../../i18n';
 
 /** Capture, release and refund for one online payment (finance). Each step needs a second click or a reason. */
 function OnlinePaymentActions({ tx, folioId, t }) {
@@ -286,7 +286,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
         preserveScroll: true,
         onFinish: () => setCancellingLink(null),
     });
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const [transferTarget, setTransferTarget] = useState({});
     const [reverseReason, setReverseReason] = useState({});
     const [discountFor, setDiscountFor] = useState(null);
@@ -377,6 +377,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
     const canPost = folio.can_post !== false;
     const otherFolios = siblingFolios.filter((f) => f.id !== folio.id && f.status !== 'closed');
     const isSettled = folio.status === 'settled' || folio.status === 'closed';
+    const owesGuest = folio.balance_minor < 0;
     const inputCls =
         'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
@@ -391,12 +392,12 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                 {folio.folio_number}
                             </h2>
                             <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium uppercase ${
-                                isSettled
+                                isSettled && !owesGuest
                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                     : 'bg-amber-50 text-amber-800 border-amber-200'
                             }`}>
-                                <span className={`w-1.5 h-1.5 rounded-full ${isSettled ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                                {folio.status}
+                                <span className={`w-1.5 h-1.5 rounded-full ${isSettled && !owesGuest ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                                {folioStatusLabel(folio.status, folio.balance_minor, locale)}
                             </span>
                         </div>
                         <p className="mt-1 text-xs text-zinc-500">
