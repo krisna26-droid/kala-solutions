@@ -135,10 +135,10 @@ class CheckOutFlowTest extends TestCase
         return $this->asTenant(fn (): int => $folio->fresh()->balanceMinor());
     }
 
-    private function submit(string $uri, array $payload = [])
+    private function submit(string $uri, array $payload = [], string $locale = 'id')
     {
         return $this->actingAs($this->frontDesk)
-            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->property->id])
+            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->property->id, 'locale' => $locale])
             ->post($uri, ['_token' => self::TOKEN] + $payload, ['X-CSRF-TOKEN' => self::TOKEN]);
     }
 
@@ -310,5 +310,21 @@ class CheckOutFlowTest extends TestCase
         $message = (string) $response->getSession()->get('success');
         $this->assertStringNotContainsString('Kuitansi dikirim', $message);
         $this->assertStringContainsString('belum terkirim', $message);
+    }
+
+    public function test_messages_follow_the_language_the_staff_picked(): void
+    {
+        $english = $this->inHouse(charge: 1_000_000);
+        $folio = $this->masterFolio($english);
+
+        $paid = $this->submit("/reservations/{$english->id}/check-out/payments", ['folio_id' => $folio->id, 'method' => 'edc', 'amount_minor' => 1_000_000], 'en');
+        $this->assertSame('Payment recorded on the folio.', $paid->getSession()->get('success'));
+
+        $out = $this->submit("/reservations/{$english->id}/check-out", ['email_receipt' => true], 'en');
+        $this->assertSame("Checked out {$english->confirmation_code}. Receipt emailed to the guest.", $out->getSession()->get('success'));
+
+        $indonesian = $this->inHouse(room: $this->rooms['102']);
+        $out = $this->submit("/reservations/{$indonesian->id}/check-out", ['email_receipt' => true], 'id');
+        $this->assertSame("Check-out {$indonesian->confirmation_code} selesai. Kuitansi dikirim ke email tamu.", $out->getSession()->get('success'));
     }
 }

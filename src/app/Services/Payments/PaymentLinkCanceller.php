@@ -105,8 +105,7 @@ class PaymentLinkCanceller
             return '';
         }
 
-        return ' Perhatian: link pembayaran ' . implode(', ', $references)
-            . ' masih aktif di gateway dan belum bisa dibatalkan otomatis. Batalkan dari dashboard gateway agar tamu tidak membayar lagi.';
+        return ' ' . __('flash.open_links_warning', ['refs' => implode(', ', $references)]);
     }
 
     /** @return list<string> external references of links the guest can still pay */

@@ -59,7 +59,7 @@ class CashAndAuditController extends Controller
 
         try {
             $service->openShift($property, (int) $request->user()->id, (int) $data['opening_cash_minor']);
-            return back()->with('success', 'Shift kasir berhasil dibuka.');
+            return back()->with('success', __('flash.shift_opened'));
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -82,7 +82,7 @@ class CashAndAuditController extends Controller
 
         try {
             $service->closeShift($shift, (int) $data['actual_cash_minor'], $data['notes'] ?? null);
-            return back()->with('success', 'Shift kasir berhasil ditutup.');
+            return back()->with('success', __('flash.shift_closed'));
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -95,7 +95,11 @@ class CashAndAuditController extends Controller
 
         try {
             $run = $service->run($property, (int) $request->user()->id, $data['business_date']);
-            return back()->with('success', "Night Audit {$run->business_date->toDateString()} selesai ({$run->room_nights_posted} malam diposting, {$run->no_shows_marked} no-show)."
+            return back()->with('success', __('flash.night_audit_done', [
+                'date' => $run->business_date->toDateString(),
+                'nights' => $run->room_nights_posted,
+                'no_shows' => $run->no_shows_marked,
+            ])
                 . PaymentLinkCanceller::openLinksWarning($run->openLinkReferences));
         } catch (BusinessDateMismatchException $e) {
             return back()->withErrors(['business_date' => $e->getMessage()]);

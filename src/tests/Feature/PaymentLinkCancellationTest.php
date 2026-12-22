@@ -100,10 +100,10 @@ class PaymentLinkCancellationTest extends TestCase
         return app(TenantContext::class)->runAs($this->tenant, $callback);
     }
 
-    private function submit(string $uri, array $payload = [])
+    private function submit(string $uri, array $payload = [], string $locale = 'id')
     {
         return $this->actingAs($this->owner)
-            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->property->id])
+            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->property->id, 'locale' => $locale])
             ->post($uri, ['_token' => self::TOKEN] + $payload, ['X-CSRF-TOKEN' => self::TOKEN]);
     }
 
@@ -471,5 +471,12 @@ class PaymentLinkCancellationTest extends TestCase
         $this->assertStringContainsString('Night Audit 2026-12-10 selesai', $message);
         $this->assertStringContainsString($deposit->external_reference, $message);
         $this->assertStringContainsString('masih aktif', $message);
+    }
+
+    public function test_night_audit_reports_in_the_language_the_staff_picked(): void
+    {
+        $response = $this->submit('/night-audit/run', ['business_date' => '2026-12-10'], 'en')->assertSessionHasNoErrors();
+
+        $this->assertStringStartsWith('Night Audit 2026-12-10 completed (', (string) $response->getSession()->get('success'));
     }
 }
