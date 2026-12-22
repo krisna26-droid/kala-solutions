@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
-import { useI18n } from '../../i18n';
+import { formatMoney, useI18n } from '../../i18n';
 
 const inputCls =
     'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
@@ -129,7 +129,7 @@ function ItemRow({ item, categories, pricings, money, t }) {
 
 export default function ItemsIndex({ currencyCode, categories, onlinePricings = [], items }) {
     const { t } = useI18n();
-    const money = (minor) => `${currencyCode} ${Number(minor || 0).toLocaleString('id-ID')}`;
+    const money = (minor) => formatMoney(minor, currencyCode);
     const form = useForm({
         code: '',
         name: '',

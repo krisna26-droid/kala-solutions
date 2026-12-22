@@ -5,6 +5,7 @@ import CloseButton from '../../Components/CloseButton';
 import Modal from '../../Components/Modal';
 import FormErrors from '../../Components/FormErrors';
 import { useTapeChartRealtime } from '../../hooks/useTapeChartRealtime';
+import { formatMoney } from '../../i18n';
 
 const STATUS_COLORS = {
     confirmed: 'bg-sky-600 hover:bg-sky-700 text-white border-sky-700/80',
@@ -367,7 +368,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                 <div>
                                     <div className="text-[11px] text-zinc-400">Est. Total</div>
                                     <div className="font-mono font-semibold text-zinc-900 mt-0.5 tabular-nums">
-                                        {property.currency_code} {Number(selectedRes.estimated_total_minor || 0).toLocaleString('id-ID')}
+                                        {formatMoney(selectedRes.estimated_total_minor, property.currency_code)}
                                     </div>
                                 </div>
                                 <div>

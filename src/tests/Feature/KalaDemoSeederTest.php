@@ -8,6 +8,7 @@ use App\Events\TapeChartUpdated;
 use App\Models\CatalogItem;
 use App\Models\Folio;
 use App\Models\FolioEntry;
+use App\Models\HousekeepingTask;
 use App\Models\NightAuditRun;
 use App\Models\PromoCode;
 use App\Models\Property;
@@ -168,6 +169,24 @@ class KalaDemoSeederTest extends TestCase
         );
         $this->assertGreaterThanOrEqual(7.0, $report['totals']['avg_lead_days']);
         $this->assertLessThanOrEqual(60.0, $report['totals']['avg_lead_days']);
+    }
+
+    public function test_rooms_made_ready_for_guests_close_their_housekeeping_tasks(): void
+    {
+        $this->seed(KalaDemoSeeder::class);
+        $property = $this->property();
+
+        $tasks = HousekeepingTask::withoutGlobalScopes()->where('property_id', $property->id)->get();
+        $this->assertGreaterThan(0, $tasks->whereNotIn('status', HousekeepingTask::OPEN_STATUSES)->count(), 'no turnover task was ever closed');
+
+        $stale = [];
+        foreach ($tasks->whereIn('status', HousekeepingTask::OPEN_STATUSES) as $task) {
+            $room = Room::withoutGlobalScopes()->findOrFail($task->room_id);
+            if ($room->housekeeping_status !== 'dirty') {
+                $stale[] = "room {$room->room_number} is {$room->housekeeping_status} but still has an open task from {$task->business_date->toDateString()}";
+            }
+        }
+        $this->assertSame([], $stale);
     }
 
     public function test_the_demo_is_built_once_and_never_in_production(): void
