@@ -16,5 +16,5 @@ Under the cancellation terms of your booking, {{ $property->name }} will contact
 @endif
 @if ($manageUrl !== '')
 
-View your booking (keep this link private): {{ $manageUrl }}
+View your booking (keep this link private): {!! $manageUrl !!}
 @endif

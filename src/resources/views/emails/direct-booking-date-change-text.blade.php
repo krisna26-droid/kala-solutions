@@ -12,7 +12,7 @@ Paid: {{ $currency }} {{ number_format($paidMinor) }}
 @if ($payNowMinor > 0)
 Deposit to pay now: {{ $currency }} {{ number_format($payNowMinor) }}
 @if ($paymentUrl)
-Pay the deposit: {{ $paymentUrl }}
+Pay the deposit: {!! $paymentUrl !!}
 The rest of your stay is paid at {{ $property->name }}.
 @else
 {{ $property->name }} will contact you about the deposit. The rest of your stay is paid at the property.
@@ -25,5 +25,5 @@ Free cancellation is now possible until {{ $freeUntil }}.
 @endif
 @if ($manageUrl !== '')
 
-View your booking (keep this link private): {{ $manageUrl }}
+View your booking (keep this link private): {!! $manageUrl !!}
 @endif
