@@ -48,6 +48,20 @@ final class PromoCodeService
             return $status;
         }
 
+        return $this->refusalForChangedStay($promo, $checkIn, $nights);
+    }
+
+    /**
+     * For a booking that already used the code and moves to other dates: only the rules about the
+     * stay itself count. Whether the code is still on sale (active, bookable window, uses left)
+     * decided the booking when it was made and does not take the discount away now.
+     */
+    public function refusalForChangedStay(?PromoCode $promo, CarbonImmutable $checkIn, int $nights): ?string
+    {
+        if ($promo === null) {
+            return 'not_found';
+        }
+
         $arrival = $checkIn->toDateString();
         if (($promo->stay_from !== null && $arrival < $promo->stay_from->toDateString())
             || ($promo->stay_until !== null && $arrival > $promo->stay_until->toDateString())) {
@@ -120,6 +134,12 @@ final class PromoCodeService
             ->where('is_active', true)
             ->where(fn ($q) => $q->whereNull('max_uses')->orWhereColumn('times_used', '<', 'max_uses'))
             ->increment('times_used') === 1;
+    }
+
+    /** Gives one use of the code back, when a booking no longer has its discount. */
+    public function release(int $promoCodeId): void
+    {
+        DB::table('promo_codes')->where('id', $promoCodeId)->where('times_used', '>', 0)->decrement('times_used');
     }
 
     /** @return array<string, mixed> what the booking keeps of the code */

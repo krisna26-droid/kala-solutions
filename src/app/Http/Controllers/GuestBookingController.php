@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\DateChangeRefused;
 use App\Mail\DirectBookingCancellationMail;
+use App\Mail\DirectBookingDateChangeMail;
 use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\Tenant;
 use App\Services\Booking\BookingPolicyService;
+use App\Services\Booking\GuestDateChangeService;
 use App\Services\Operations\FrontDeskService;
 use App\Support\PublicBookingSummary;
 use App\Support\ReservationTotals;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -36,6 +40,11 @@ class GuestBookingController extends Controller
 
     /** The emailed link works until this many days after check-out. */
     private const EMAIL_LINK_DAYS_AFTER_CHECKOUT = 30;
+
+    private const DATE_RULES = [
+        'check_in_date' => ['required', 'date_format:Y-m-d'],
+        'check_out_date' => ['required', 'date_format:Y-m-d', 'after:check_in_date'],
+    ];
 
     private const NOT_FOUND = 'We could not find a booking with that confirmation code and email.';
 
@@ -93,6 +102,7 @@ class GuestBookingController extends Controller
 
             return Inertia::render('Public/ManageBooking', PublicBookingSummary::for($property, $reservation) + [
                 'cancellation' => $this->cancellation($property, $reservation),
+                'date_change' => $this->dateChange($property, $reservation),
             ]);
         });
     }
@@ -147,6 +157,81 @@ class GuestBookingController extends Controller
         });
     }
 
+    /** What moving the booking to other dates would cost (signed). Nothing is changed. */
+    public function quoteDates(Request $request, string $propertyCode, string $confirmationCode, TenantContext $tenantContext, GuestDateChangeService $dates): JsonResponse
+    {
+        [$tenant, $property] = $this->resolve($propertyCode);
+        $data = $request->validate(self::DATE_RULES);
+
+        return $tenantContext->runAs($tenant, function () use ($property, $confirmationCode, $dates, $data): JsonResponse {
+            $reservation = $this->findReservation($property, $confirmationCode);
+
+            try {
+                return response()->json($dates->quote(
+                    $property,
+                    $reservation,
+                    CarbonImmutable::parse($data['check_in_date']),
+                    CarbonImmutable::parse($data['check_out_date']),
+                ));
+            } catch (DateChangeRefused $e) {
+                return response()->json(['reason' => $e->reason, 'message' => $e->getMessage()], 422);
+            }
+        });
+    }
+
+    /**
+     * The guest confirms the dates they were quoted (signed). The change goes through only while
+     * the total is still the one they saw; the deposit difference gets a new payment link.
+     */
+    public function changeDates(Request $request, string $propertyCode, string $confirmationCode, TenantContext $tenantContext, GuestDateChangeService $dates): RedirectResponse
+    {
+        [$tenant, $property] = $this->resolve($propertyCode);
+        $data = $request->validate(self::DATE_RULES + [
+            'expected_total_minor' => ['required', 'integer', 'min:0'],
+        ]);
+
+        return $tenantContext->runAs($tenant, function () use ($property, $confirmationCode, $dates, $data): RedirectResponse {
+            $reservation = $this->findReservation($property, $confirmationCode);
+            $back = redirect(self::manageUrl($property, $reservation, CarbonImmutable::now()->addHours(self::LOOKUP_LINK_HOURS), absolute: false));
+
+            try {
+                $result = $dates->change(
+                    $property,
+                    $reservation,
+                    CarbonImmutable::parse($data['check_in_date']),
+                    CarbonImmutable::parse($data['check_out_date']),
+                    (int) $data['expected_total_minor'],
+                );
+            } catch (DateChangeRefused $e) {
+                return $back->withErrors(['dates' => $e->getMessage()]);
+            }
+
+            $changed = $reservation->fresh(['primaryGuest']);
+            $quote = $result['quote'];
+
+            $email = (string) $changed->primaryGuest?->email;
+            if ($email !== '') {
+                Mail::to($email)->send(new DirectBookingDateChangeMail(
+                    property: $property,
+                    reservation: $changed,
+                    previousCheckIn: (string) $quote['previous_check_in_date'],
+                    previousCheckOut: (string) $quote['previous_check_out_date'],
+                    totalMinor: (int) $quote['total_minor'],
+                    paidMinor: (int) $quote['paid_minor'],
+                    payNowMinor: (int) $quote['pay_now_minor'],
+                    paymentUrl: $result['payment']?->checkout_url,
+                    freeUntil: $quote['free_until'],
+                    manageUrl: self::manageUrl($property, $changed),
+                ));
+            }
+
+            $back = redirect(self::manageUrl($property, $changed, CarbonImmutable::now()->addHours(self::LOOKUP_LINK_HOURS), absolute: false))
+                ->with('success', "Booking {$changed->confirmation_code} now runs from {$quote['check_in_date']} to {$quote['check_out_date']}.");
+
+            return $result['payment_error'] !== null ? $back->with('error', $result['payment_error']) : $back;
+        });
+    }
+
     /**
      * Signed link to the guest's manage page. Without an expiry it lasts until a month after
      * check-out, end of that day at the property, which is what the confirmation email carries.
@@ -197,6 +282,41 @@ class GuestBookingController extends Controller
                 'confirmationCode' => $reservation->confirmation_code,
             ], absolute: false) : null,
         ];
+    }
+
+    /**
+     * Whether the guest can move the booking online, and the signed addresses to do it.
+     *
+     * @return array<string, mixed>
+     */
+    private function dateChange(Property $property, Reservation $reservation): array
+    {
+        $dates = app(GuestDateChangeService::class);
+        $reason = $dates->refusal($property, $reservation);
+        $sign = fn (string $route): ?string => $reason !== null ? null : URL::temporarySignedRoute($route, CarbonImmutable::now()->addHours(self::LOOKUP_LINK_HOURS), [
+            'propertyCode' => $property->code,
+            'confirmationCode' => $reservation->confirmation_code,
+        ], absolute: false);
+
+        return [
+            'allowed' => $reason === null,
+            'reason' => $reason,
+            'message' => $reason === null ? null : GuestDateChangeService::message($reason, $property),
+            'min_check_in' => $this->businessDate($property)->toDateString(),
+            'max_nights' => GuestDateChangeService::MAX_NIGHTS,
+            'free_until' => $dates->freeUntil($reservation),
+            'quote_url' => $sign('public.book.manage.dates.quote'),
+            'change_url' => $sign('public.book.manage.dates.change'),
+        ];
+    }
+
+    private function findReservation(Property $property, string $confirmationCode): Reservation
+    {
+        return Reservation::query()
+            ->with('primaryGuest')
+            ->where('property_id', $property->id)
+            ->where('confirmation_code', $confirmationCode)
+            ->firstOrFail();
     }
 
     /** Why the guest cannot cancel online, or null when they can. */

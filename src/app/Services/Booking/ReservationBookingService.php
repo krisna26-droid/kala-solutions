@@ -269,10 +269,16 @@ final class ReservationBookingService
      * the room itself). The estimated total is recomputed from the daily rates of the new nights.
      * Policy checks (status, business date) belong to the caller.
      *
+     * By default nights kept from the old stay keep their price and only added nights are priced
+     * at the daily rate. With `$nightlyPrices` for a booked room (keyed by reservation_room_id),
+     * every night of its new stay is locked again at the given prices instead.
+     *
+     * @param  array<int, array<string, int>>|null  $nightlyPrices
+     *
      * @throws BookingConflictException  when an added night is sold out or the assigned room is taken
      * @throws BookingHorizonException   when an added night is outside the inventory horizon
      */
-    public function changeDates(Reservation $reservation, CarbonInterface $checkIn, CarbonInterface $checkOut): Reservation
+    public function changeDates(Reservation $reservation, CarbonInterface $checkIn, CarbonInterface $checkOut, ?array $nightlyPrices = null): Reservation
     {
         $newIn = CarbonImmutable::parse($checkIn)->startOfDay();
         $newOut = CarbonImmutable::parse($checkOut)->startOfDay();
@@ -283,7 +289,7 @@ final class ReservationBookingService
 
         $newNights = $this->inventory->expandNights($newIn, $newOut);
 
-        return ReadCommittedTransaction::run(function () use ($reservation, $newIn, $newOut, $newNights): Reservation {
+        return ReadCommittedTransaction::run(function () use ($reservation, $newIn, $newOut, $newNights, $nightlyPrices): Reservation {
             /** @var Reservation $locked */
             $locked = Reservation::query()->whereKey($reservation->id)->lockForUpdate()->firstOrFail();
 
@@ -381,6 +387,14 @@ final class ReservationBookingService
                 $roomStay->check_in_date = $newIn->toDateString();
                 $roomStay->check_out_date = $newOut->toDateString();
                 $roomStay->save();
+
+                if (isset($nightlyPrices[$roomStay->id])) {
+                    // Every night of the new stay is priced again (a guest re-quoting on today's prices).
+                    ReservationRoomRate::query()->where('reservation_room_id', $roomStay->id)->delete();
+                    $this->lockRates($roomStay, $newNights, $nightlyPrices[$roomStay->id]);
+
+                    continue;
+                }
 
                 // Nights kept from the old stay keep the price they were sold at; only new nights are priced now.
                 if ($dropped !== []) {
