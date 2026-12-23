@@ -17,11 +17,11 @@ Cancellation policy: {{ $policy['name'] ?? '' }}
 @endif
 
 @if ($payment && $payment->checkout_url)
-Payment Link: {{ $payment->checkout_url }}
+Payment Link: {!! $payment->checkout_url !!}
 @endif
 @if ($confirmationUrl !== '')
-Confirmation Page: {{ $confirmationUrl }}
+Confirmation Page: {!! $confirmationUrl !!}
 @endif
 @if ($manageUrl !== '')
-Manage your booking (keep this link private): {{ $manageUrl }}
+Manage your booking (keep this link private): {!! $manageUrl !!}
 @endif

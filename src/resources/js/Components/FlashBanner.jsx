@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import CloseButton from './CloseButton';
 
-export default function FlashBanner({ flash }) {
+/** Success and error messages of the last request. Without a `flash` prop it reads the page's shared flash. */
+export default function FlashBanner({ flash: flashProp }) {
+    const pageFlash = usePage().props.flash;
+    const flash = flashProp ?? pageFlash;
     const [dismissedSuccess, setDismissedSuccess] = useState(null);
     const [dismissedError, setDismissedError] = useState(null);
 

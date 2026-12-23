@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Events\TapeChartUpdated;
 use App\Http\Controllers\GuestBookingController;
+use App\Mail\DirectBookingConfirmationMail;
 use App\Mail\DirectBookingDateChangeMail;
 use App\Models\AuditLog;
 use App\Models\BookingPolicy;
@@ -500,6 +501,23 @@ class GuestChangeDatesTest extends TestCase
         $this->quote($url, '2026-12-10', '2026-12-12')->assertStatus(422)->assertJsonPath('reason', 'same');
         $this->quote($url, '2026-12-10', '2027-01-10')->assertStatus(422)->assertJsonPath('reason', 'dates');
         $this->quote($url, '2026-12-12', '2026-12-10')->assertStatus(422);
+    }
+
+    public function test_links_in_the_plain_text_emails_still_work_when_clicked(): void
+    {
+        $reservation = $this->book();
+        $this->change($this->dateChange($reservation)['change_url'], '2026-12-14', '2026-12-16', 2_000_000)->assertSessionHasNoErrors();
+
+        // A signed link escaped like HTML ("&amp;signature=") fails its signature in a text-only mail reader.
+        foreach ([DirectBookingConfirmationMail::class, DirectBookingDateChangeMail::class] as $mailable) {
+            Mail::assertSent($mailable, function ($mail): bool {
+                $text = view($mail->content()->text, $mail->buildViewData())->render();
+                $this->assertStringContainsString('&signature=', $text);
+                $this->assertStringNotContainsString('&amp;', $text);
+
+                return true;
+            });
+        }
     }
 
     public function test_the_booking_keeps_the_number_of_guests_it_was_priced_for(): void

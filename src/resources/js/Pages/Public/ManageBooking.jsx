@@ -84,7 +84,8 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
     const confirm = () => {
         form.transform(() => ({ ...dates, expected_total_minor: quote.total_minor }));
         form.post(dateChange.change_url, {
-            preserveScroll: true,
+            // On success the page scrolls up to the message; a refusal stays at the form.
+            preserveScroll: 'errors',
             onSuccess: () => setQuote(null),
         });
     };
@@ -235,7 +236,7 @@ function CancellationPanel({ property, booking, cancellation }) {
 
     const submit = (e) => {
         e.preventDefault();
-        form.post(cancellation.url, { preserveScroll: true });
+        form.post(cancellation.url, { preserveScroll: 'errors' });
     };
 
     return (
