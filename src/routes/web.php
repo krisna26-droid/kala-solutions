@@ -265,6 +265,9 @@ Route::prefix('book')->name('public.book.')->group(function (): void {
     Route::post('/{propertyCode}/manage', [GuestBookingController::class, 'lookup'])->middleware('throttle:public-manage')->name('manage.lookup');
     Route::get('/{propertyCode}/manage/{confirmationCode}', [GuestBookingController::class, 'show'])->middleware(['signed:relative', 'throttle:public-booking'])->name('manage.show');
     Route::post('/{propertyCode}/manage/{confirmationCode}/cancel', [GuestBookingController::class, 'cancel'])->middleware(['signed:relative', 'throttle:public-manage'])->name('manage.cancel');
+    // C8.4 step 3: the guest moves their own booking; the quote changes nothing.
+    Route::post('/{propertyCode}/manage/{confirmationCode}/dates/quote', [GuestBookingController::class, 'quoteDates'])->middleware(['signed:relative', 'throttle:public-booking'])->name('manage.dates.quote');
+    Route::post('/{propertyCode}/manage/{confirmationCode}/dates', [GuestBookingController::class, 'changeDates'])->middleware(['signed:relative', 'throttle:public-booking'])->name('manage.dates.change');
 });
 
 // Local demos and QA: checkout page for simulated payment links (404 unless enabled, never in production).

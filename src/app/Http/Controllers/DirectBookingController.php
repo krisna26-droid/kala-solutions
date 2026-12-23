@@ -590,6 +590,9 @@ class DirectBookingController extends Controller
                         policy: $planPolicy,
                     );
 
+                    // How many guests the stay was priced for; a later re-quote prices the same party.
+                    $reservation->update(['adults' => $adults]);
+
                     if ($promo !== null) {
                         $reservation->update([
                             'promo_code_id' => $promo->id,
