@@ -29,7 +29,7 @@ final class InvoiceService
                 ->where('status', Invoice::STATUS_ISSUED)
                 ->first();
             if ($live !== null) {
-                throw new InvoiceStateException("Folio ini sudah punya invoice {$live->number}. Batalkan dulu bila perlu diterbitkan ulang.");
+                throw new InvoiceStateException(__('errors.invoice_already_live', ['number' => $live->number]));
             }
 
             $year = CarbonImmutable::parse($property->current_business_date ?? now($property->timezone ?: 'UTC'))->year;
@@ -90,13 +90,13 @@ final class InvoiceService
     {
         $reason = trim($reason);
         if ($reason === '') {
-            throw new \InvalidArgumentException('Alasan pembatalan wajib diisi.');
+            throw new \InvalidArgumentException(__('errors.void_reason_required'));
         }
 
         return DB::transaction(function () use ($invoice, $reason, $actorId): Invoice {
             $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             if ($locked->isVoid()) {
-                throw new InvoiceStateException("Invoice {$locked->number} sudah dibatalkan.");
+                throw new InvoiceStateException(__('errors.invoice_already_void', ['number' => $locked->number]));
             }
 
             $locked->update([

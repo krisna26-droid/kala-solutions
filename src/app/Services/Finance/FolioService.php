@@ -183,16 +183,16 @@ final class FolioService
         ?string $note = null
     ): FolioEntry {
         if ($amountMinor <= 0) {
-            throw new \InvalidArgumentException('Payment amount must be positive.');
+            throw new \InvalidArgumentException(__('errors.amount_positive'));
         }
         ClosedFolioException::unlessOpen($folio);
 
         if (! in_array($method, ['cash', 'edc'], true)) {
-            throw new \InvalidArgumentException("Unsupported Phase 1 payment method: {$method}");
+            throw new \InvalidArgumentException(__('errors.payment_method_unsupported', ['method' => $method]));
         }
 
         if ($method === 'cash' && ($cashShift === null || $cashShift->status !== 'open')) {
-            throw new \RuntimeException('Cash payment requires an open CashShift.');
+            throw new \RuntimeException(__('errors.cash_needs_shift'));
         }
 
         $entry = FolioEntry::create([
@@ -219,29 +219,29 @@ final class FolioService
     public function reverseEntry(FolioEntry $entry, string $reason, int $actorId): FolioEntry
     {
         if (trim($reason) === '') {
-            throw new \InvalidArgumentException('Reversal reason is mandatory.');
+            throw new \InvalidArgumentException(__('errors.reversal_reason_required'));
         }
 
         if ($entry->entry_type === 'reversal') {
-            throw new \RuntimeException('Cannot reverse a reversal entry.');
+            throw new \RuntimeException(__('errors.reverse_a_reversal'));
         }
 
         if (FolioEntry::query()->where('reversed_entry_id', $entry->id)->exists()) {
-            throw new \RuntimeException('Entry has already been reversed.');
+            throw new \RuntimeException(__('errors.already_reversed'));
         }
 
         if ($this->activeDiscounts($entry)->isNotEmpty()) {
-            throw new \RuntimeException('Baris ini masih punya diskon. Batalkan (reverse) diskonnya dulu.');
+            throw new \RuntimeException(__('errors.reverse_discount_first'));
         }
 
         $parent = $entry->parent_entry_id !== null ? FolioEntry::query()->find($entry->parent_entry_id) : null;
         if ($parent !== null && $parent->entry_type === 'discount') {
-            throw new \RuntimeException('Potongan pajak ini bagian dari diskon. Batalkan diskonnya, potongannya ikut batal.');
+            throw new \RuntimeException(__('errors.tax_cut_part_of_discount'));
         }
         // A service charge or tax line of a discounted charge stays until the discount is undone.
         // (A discount's own parent is the charge it reduces: that is the discount being undone.)
         if ($parent !== null && $entry->entry_type !== 'discount' && $this->activeDiscounts($parent)->isNotEmpty()) {
-            throw new \RuntimeException('Baris induknya masih punya diskon. Batalkan diskonnya dulu.');
+            throw new \RuntimeException(__('errors.parent_has_discount'));
         }
 
         if ($entry->entry_type === 'discount') {
@@ -308,7 +308,7 @@ final class FolioService
         ?string $idempotencyKey = null
     ): array {
         if ($amountMinor <= 0) {
-            throw new \InvalidArgumentException('Add-on charge amount must be positive.');
+            throw new \InvalidArgumentException(__('errors.amount_positive'));
         }
         // A keyed posting (an extra booked with the stay, C8.2c) is made at most once per reservation.
         if ($idempotencyKey !== null) {
@@ -396,7 +396,7 @@ final class FolioService
     public function sellCatalogItem(Folio $folio, CatalogItem $item, int $quantity, string $businessDate, ?int $userId = null): array
     {
         if ($quantity < 1) {
-            throw new \InvalidArgumentException('Quantity must be at least 1.');
+            throw new \InvalidArgumentException(__('errors.quantity_min'));
         }
 
         return $this->postAddonCharge(
@@ -462,7 +462,7 @@ final class FolioService
     public function createSplitFolio(Reservation $reservation): Folio
     {
         if ($reservation->status === 'checked_out') {
-            throw new \RuntimeException("Reservasi {$reservation->confirmation_code} sudah check-out; folionya sudah ditutup dan tidak bisa dipecah lagi.");
+            throw new \RuntimeException(__('errors.split_after_check_out', ['code' => $reservation->confirmation_code]));
         }
 
         $count = Folio::query()
@@ -521,7 +521,7 @@ final class FolioService
     {
         $reason = trim($reason);
         if ($reason === '') {
-            throw new \InvalidArgumentException('A discount needs a reason.');
+            throw new \InvalidArgumentException(__('errors.discount_reason_required'));
         }
 
         return DB::transaction(function () use ($entry, $type, $value, $reason, $actorId): FolioEntry {
@@ -530,16 +530,16 @@ final class FolioService
 
             $remaining = $this->discountableMinor($entry);
             if ($remaining === null) {
-                throw new DiscountNotAllowedException('Hanya baris tarif kamar atau tambahan yang bisa didiskon.');
+                throw new DiscountNotAllowedException(__('errors.discount_not_allowed'));
             }
 
             $base = (int) $entry->amount_minor;
             $amount = $type === 'percent' ? (int) round($base * $value / 10000) : $value;
             if ($amount < 1) {
-                throw new DiscountTooLargeException('Diskon terlalu kecil.');
+                throw new DiscountTooLargeException(__('errors.discount_too_small'));
             }
             if ($amount > $remaining) {
-                throw new DiscountTooLargeException("Diskon melebihi sisa baris ini ({$remaining}).");
+                throw new DiscountTooLargeException(__('errors.discount_over_remaining', ['remaining' => $remaining]));
             }
 
             $discount = FolioEntry::create([
@@ -628,18 +628,18 @@ final class FolioService
     public function transferEntry(FolioEntry $entry, Folio $targetFolio, int $actorId): array
     {
         if ($entry->folio_id === $targetFolio->id) {
-            throw new \InvalidArgumentException('Target folio must be different from source folio.');
+            throw new \InvalidArgumentException(__('errors.transfer_same_folio'));
         }
 
         $sourceFolio = Folio::query()->findOrFail($entry->folio_id);
         if ($sourceFolio->reservation_id !== $targetFolio->reservation_id) {
-            throw new \RuntimeException('Can only transfer entries between folios of the same reservation.');
+            throw new \RuntimeException(__('errors.transfer_other_reservation'));
         }
         ClosedFolioException::unlessOpen($sourceFolio);
         ClosedFolioException::unlessOpen($targetFolio);
 
         if ($this->activeDiscounts($entry)->isNotEmpty()) {
-            throw new \RuntimeException('Baris yang sudah didiskon tidak bisa dipindah. Batalkan diskonnya dulu.');
+            throw new \RuntimeException(__('errors.transfer_discounted'));
         }
 
         $out = FolioEntry::create([
@@ -699,13 +699,13 @@ final class FolioService
         string $note
     ): FolioEntry {
         if ($amountMinor <= 0) {
-            throw new \InvalidArgumentException('Refund amount must be positive.');
+            throw new \InvalidArgumentException(__('errors.amount_positive'));
         }
         if (! in_array($method, FolioEntry::REFUND_METHODS, true)) {
-            throw new \InvalidArgumentException("Unsupported refund method: {$method}");
+            throw new \InvalidArgumentException(__('errors.payment_method_unsupported', ['method' => $method]));
         }
         if ($method === 'cash' && ($cashShift === null || $cashShift->status !== 'open')) {
-            throw new \RuntimeException('Refund tunai membutuhkan shift kas yang terbuka atas nama Anda.');
+            throw new \RuntimeException(__('errors.cash_refund_needs_shift'));
         }
 
         return ReadCommittedTransaction::run(function () use ($folio, $method, $amountMinor, $businessDate, $cashShift, $userId, $note): FolioEntry {
@@ -744,7 +744,7 @@ final class FolioService
         ?int $userId = null
     ): FolioEntry {
         if ($amountMinor <= 0) {
-            throw new \InvalidArgumentException('Refund amount must be positive.');
+            throw new \InvalidArgumentException(__('errors.amount_positive'));
         }
 
         $idempotencyKey = "payment_refund:{$refundId}";

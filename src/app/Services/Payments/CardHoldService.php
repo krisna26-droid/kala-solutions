@@ -36,7 +36,7 @@ final class CardHoldService
     public function requestHold(Folio $folio, int $amountMinor, string $purpose = 'deposit', array $customer = [], ?int $actorId = null): PaymentTransaction
     {
         if ($amountMinor <= 0) {
-            throw new DomainException('Hold amount must be greater than zero.');
+            throw new DomainException(__('errors.amount_positive'));
         }
 
         if (! in_array($purpose, self::PURPOSES, true)) {
@@ -44,7 +44,7 @@ final class CardHoldService
         }
 
         if ($folio->status === 'closed') {
-            throw new DomainException('Cannot place a card hold on a closed folio.');
+            throw new DomainException(__('errors.card_hold_closed_folio'));
         }
 
         $property = Property::withoutGlobalScopes()->findOrFail($folio->property_id);
@@ -127,11 +127,11 @@ final class CardHoldService
             $locked->assertCanTransitionTo(PaymentTransaction::STATUS_CAPTURED);
 
             if ($amountMinor <= 0 || $amountMinor > (int) $locked->authorized_amount_minor) {
-                throw new DomainException('Capture amount must be between 1 and the authorized amount.');
+                throw new DomainException(__('errors.capture_range'));
             }
 
             if ($locked->authorization_expires_at !== null && $locked->authorization_expires_at->isPast()) {
-                throw new DomainException('This card hold has expired and can no longer be captured.');
+                throw new DomainException(__('errors.card_hold_expired'));
             }
 
             $result = $this->xendit->captureAuthorization($locked, $amountMinor);
@@ -304,7 +304,7 @@ final class CardHoldService
             $locked = $this->lock($tx);
 
             if ($locked->status !== PaymentTransaction::STATUS_AUTHORIZED) {
-                throw new DomainException('Only an authorized card hold can be released.');
+                throw new DomainException(__('errors.release_authorized_only'));
             }
 
             $this->xendit->cancelAuthorization($locked);
@@ -325,7 +325,7 @@ final class CardHoldService
     {
         $reason = trim($reason);
         if ($reason === '') {
-            throw new DomainException('A refund reason is required.');
+            throw new DomainException(__('errors.refund_reason_required'));
         }
 
         [$refund, $providerStatus] = DB::transaction(function () use ($tx, $amountMinor, $reason, $actorId): array {
@@ -336,7 +336,7 @@ final class CardHoldService
                 PaymentTransaction::STATUS_CAPTURED,
                 PaymentTransaction::STATUS_PARTIALLY_REFUNDED,
             ], true)) {
-                throw new DomainException('Only collected payments can be refunded.');
+                throw new DomainException(__('errors.refund_collected_only'));
             }
 
             $reserved = (int) PaymentRefund::query()
@@ -346,7 +346,7 @@ final class CardHoldService
             $refundable = $locked->collectedAmountMinor() - $reserved;
 
             if ($amountMinor <= 0 || $amountMinor > $refundable) {
-                throw new DomainException("Refund amount must be between 1 and {$refundable}.");
+                throw new DomainException(__('errors.refund_range', ['max' => $refundable]));
             }
 
             $refund = PaymentRefund::create([
@@ -460,7 +460,7 @@ final class CardHoldService
         $folio = Folio::withoutGlobalScopes()->findOrFail($tx->folio_id);
 
         if ((int) $folio->property_id !== (int) $tx->property_id || (int) $folio->tenant_id !== (int) $tx->tenant_id) {
-            throw new DomainException('Folio does not belong to the payment property.');
+            throw new DomainException(__('errors.folio_other_property'));
         }
 
         return $folio;

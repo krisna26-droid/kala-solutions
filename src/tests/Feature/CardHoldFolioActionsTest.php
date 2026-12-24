@@ -259,4 +259,25 @@ class CardHoldFolioActionsTest extends TestCase
                     && collect($links)->firstWhere('id', $later->id)['is_hold'] === true)
                 ->where('can_request_hold', true));
     }
+
+    public function test_refusals_and_results_follow_the_language_the_staff_picked(): void
+    {
+        $hold = $this->authorizedHold(1_000_000);
+        $post = fn (string $locale, string $uri, array $payload = []) => $this->actingAs($this->finance)
+            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->property->id, 'locale' => $locale])
+            ->post($uri, ['_token' => self::TOKEN] + $payload, ['X-CSRF-TOKEN' => self::TOKEN]);
+
+        $post('en', "/folios/{$this->folio->id}/card-holds/{$hold->id}/capture", ['amount_minor' => 1_000_001])
+            ->assertSessionHasErrors(['amount_minor' => 'The capture is more than the authorized amount (1000000).']);
+        $post('id', "/folios/{$this->folio->id}/card-holds/{$hold->id}/capture", ['amount_minor' => 1_000_001])
+            ->assertSessionHasErrors(['amount_minor' => 'Jumlah capture melebihi jumlah yang diotorisasi (1000000).']);
+
+        $post('en', "/folios/{$this->folio->id}/card-holds/{$hold->id}/capture", ['amount_minor' => 400_000])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', "Card hold {$hold->external_reference} charged and recorded on the folio.");
+        $post('en', "/folios/{$this->folio->id}/card-holds/{$hold->id}/release")
+            ->assertSessionHasErrors(['card_hold' => 'Only an authorized card hold can be released.']);
+        $post('id', "/folios/{$this->folio->id}/card-holds/{$hold->id}/release")
+            ->assertSessionHasErrors(['card_hold' => 'Hanya card hold yang terotorisasi yang bisa dilepas.']);
+    }
 }

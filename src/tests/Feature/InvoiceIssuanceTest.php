@@ -246,4 +246,17 @@ class InvoiceIssuanceTest extends TestCase
                 ->where('invoices.0.bill_to_name', 'Komang Tamu')
                 ->where('can_issue_invoice', false));
     }
+
+    public function test_refusals_and_results_follow_the_language_the_staff_picked(): void
+    {
+        $folio = $this->folio();
+        $number = 'INV-' . $this->property->code . '-2026-00001';
+        $post = fn (string $locale) => $this->actingAs($this->finance)
+            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->property->id, 'locale' => $locale])
+            ->post("/folios/{$folio->id}/invoices", ['_token' => self::TOKEN, 'bill_to' => 'guest'], ['X-CSRF-TOKEN' => self::TOKEN]);
+
+        $post('en')->assertSessionHasNoErrors()->assertSessionHas('success', "Invoice {$number} issued.");
+        $post('en')->assertSessionHasErrors(['invoice' => "This folio already has invoice {$number}. Void it first if it must be issued again."]);
+        $post('id')->assertSessionHasErrors(['invoice' => "Folio ini sudah punya invoice {$number}. Batalkan dulu bila perlu diterbitkan ulang."]);
+    }
 }

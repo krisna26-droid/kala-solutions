@@ -53,7 +53,7 @@ class InvoiceController extends Controller
             return back()->withErrors(['invoice' => $e->getMessage()]);
         }
 
-        return back()->with('success', "Invoice {$invoice->number} diterbitkan.");
+        return back()->with('success', __('flash.invoice_issued', ['number' => $invoice->number]));
     }
 
     /** The invoice exactly as issued; the logo is the property's current one. */
@@ -88,7 +88,7 @@ class InvoiceController extends Controller
             return back()->withErrors(['invoice' => $e->getMessage()]);
         }
 
-        return back()->with('success', "Invoice {$model->number} dibatalkan.");
+        return back()->with('success', __('flash.invoice_voided', ['number' => $model->number]));
     }
 
     private static function clean(?string $value): ?string

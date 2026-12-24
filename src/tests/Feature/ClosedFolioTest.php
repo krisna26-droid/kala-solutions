@@ -197,4 +197,19 @@ class ClosedFolioTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('folio.can_post', true));
     }
+
+    public function test_refusals_follow_the_language_the_staff_picked(): void
+    {
+        [$closed] = $this->checkedOutStay();
+        $post = fn (string $locale, string $uri, array $payload) => $this->actingAs($this->owner)
+            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->property->id, 'locale' => $locale])
+            ->post($uri, ['_token' => self::TOKEN] + $payload, ['X-CSRF-TOKEN' => self::TOKEN]);
+
+        $post('en', "/folios/{$closed->id}/charges", ['description' => 'Spa', 'amount_minor' => 300_000])
+            ->assertSessionHas('error', "Folio {$closed->folio_number} was closed at check-out. Corrections only go through a reversal.");
+        $post('id', "/folios/{$closed->id}/charges", ['description' => 'Spa', 'amount_minor' => 300_000])
+            ->assertSessionHas('error', "Folio {$closed->folio_number} sudah ditutup saat check-out. Koreksi hanya bisa lewat reversal.");
+        $post('en', "/folios/{$closed->id}/payment-links", ['provider' => 'xendit', 'amount_minor' => 100_000])
+            ->assertSessionHas('error', "Folio {$closed->folio_number} was closed at check-out, so no new payment link can be made.");
+    }
 }
