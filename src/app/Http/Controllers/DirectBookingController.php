@@ -25,6 +25,7 @@ use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReservationBookingService;
 use App\Services\Finance\FolioService;
+use App\Services\Guests\GuestMailer;
 use App\Services\Booking\PromoCodeService;
 use App\Services\Booking\PromoCodeUsedUp;
 use App\Services\Finance\TaxCalculatorService;
@@ -39,7 +40,6 @@ use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -686,7 +686,7 @@ class DirectBookingController extends Controller
 
             if (! empty($guest->email)) {
                 $reservation->setRelation('primaryGuest', $guest);
-                Mail::to($guest->email)->send(new DirectBookingConfirmationMail(
+                app(GuestMailer::class)->send($property, $reservation, (string) $guest->email, 'confirmation', new DirectBookingConfirmationMail(
                     property: $property,
                     reservation: $reservation,
                     totalMinor: max($grandTotalMinor, (int) $reservation->estimated_total_minor),

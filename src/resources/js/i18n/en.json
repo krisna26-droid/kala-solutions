@@ -1204,5 +1204,23 @@
         "house_rules": "House rules",
         "house_rules_placeholder": "e.g. Quiet hours after 22:00. No smoking inside the rooms.",
         "save": "Save Stay Rules"
+    },
+    "guest_emails": {
+        "title": "Guest Emails",
+        "send_confirmation": "Send confirmation",
+        "none": "No email sent to this guest yet.",
+        "kinds": {
+            "confirmation": "Booking confirmation",
+            "cancellation": "Cancellation",
+            "date_change": "Date change",
+            "receipt": "Receipt",
+            "pre_arrival": "Before arrival",
+            "post_stay": "After the stay"
+        },
+        "statuses": {
+            "sent": "Sent",
+            "failed": "Failed",
+            "log_only": "Not delivered (log only)"
+        }
     }
 }

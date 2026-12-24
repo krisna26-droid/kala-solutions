@@ -28,6 +28,8 @@ class DirectBookingConfirmationMail extends Mailable
         public readonly ?array $policy = null,
         /** C8.4: signed link where the guest manages the booking. */
         public readonly string $manageUrl = '',
+        /** Paid so far, when known (a confirmation sent again by staff); null on a new booking. */
+        public readonly ?int $paidMinor = null,
     ) {}
 
     public function envelope(): Envelope

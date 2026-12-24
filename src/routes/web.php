@@ -15,6 +15,7 @@ use App\Http\Controllers\FrontDeskController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\DirectBookingController;
 use App\Http\Controllers\GuestBookingController;
+use App\Http\Controllers\GuestEmailController;
 use App\Http\Controllers\LocalCheckoutController;
 use App\Http\Controllers\BillingIdentityController;
 use App\Http\Controllers\CardHoldController;
@@ -95,6 +96,7 @@ Route::middleware(['auth'])->group(function (): void {
             ->whereNumber('reservation')
             ->name('reservations.folios.per-room');
         Route::post('/reservations/{reservation}/details', [ReservationController::class, 'updateDetails'])->whereNumber('reservation')->name('reservations.details');
+        Route::post('/reservations/{reservation}/emails/confirmation', [GuestEmailController::class, 'sendConfirmation'])->whereNumber('reservation')->name('reservations.emails.confirmation');
         Route::post('/reservations/{reservation}/guest', [ReservationController::class, 'updatePrimaryGuest'])->whereNumber('reservation')->name('reservations.guest');
         Route::post('/reservations/{reservation}/guests', [ReservationController::class, 'addGuest'])->whereNumber('reservation')->name('reservations.guests.store');
         Route::post('/reservations/{reservation}/guests/{guest}/remove', [ReservationController::class, 'removeGuest'])
