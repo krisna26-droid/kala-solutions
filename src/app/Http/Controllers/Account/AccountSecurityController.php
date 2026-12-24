@@ -50,7 +50,7 @@ class AccountSecurityController extends Controller
         $user = $request->user();
 
         if ($user->hasTwoFactorEnabled()) {
-            return redirect()->route('account.security')->with('error', '2FA sudah aktif.');
+            return redirect()->route('account.security')->with('error', __('errors.two_factor_already_on'));
         }
 
         $request->session()->put(self::SETUP_SECRET_KEY, $this->twoFactor->generateSecret());
@@ -66,13 +66,13 @@ class AccountSecurityController extends Controller
         $secret = $request->session()->get(self::SETUP_SECRET_KEY);
 
         if ($user->hasTwoFactorEnabled() || ! is_string($secret)) {
-            return redirect()->route('account.security')->with('error', 'Mulai ulang pengaturan 2FA.');
+            return redirect()->route('account.security')->with('error', __('errors.two_factor_restart'));
         }
 
         $step = $this->twoFactor->matchCode($secret, $data['code']);
 
         if ($step === null) {
-            return back()->withErrors(['code' => 'Kode verifikasi tidak valid. Periksa jam perangkat Anda dan coba lagi.']);
+            return back()->withErrors(['code' => __('errors.two_factor_invalid_clock')]);
         }
 
         $codes = $this->twoFactor->enable($user, $secret, $step);
@@ -80,7 +80,7 @@ class AccountSecurityController extends Controller
 
         return redirect()->route('account.security')
             ->with(self::RECOVERY_CODES_FLASH, $codes)
-            ->with('success', '2FA berhasil diaktifkan. Simpan recovery code Anda sekarang.');
+            ->with('success', __('flash.two_factor_enabled'));
     }
 
     public function disable(Request $request): RedirectResponse
@@ -89,7 +89,7 @@ class AccountSecurityController extends Controller
         $user = $request->user();
 
         if ($user->requiresTwoFactor()) {
-            return back()->with('error', '2FA wajib untuk akun platform admin dan tidak dapat dinonaktifkan.');
+            return back()->with('error', __('errors.two_factor_required_admin'));
         }
 
         $data = $request->validate([
@@ -102,12 +102,12 @@ class AccountSecurityController extends Controller
         }
 
         if (! $this->twoFactor->verifyCode($user, $data['code']) && ! $this->twoFactor->useRecoveryCode($user, $data['code'])) {
-            return back()->withErrors(['code' => 'Kode verifikasi tidak valid.']);
+            return back()->withErrors(['code' => __('errors.two_factor_invalid')]);
         }
 
         $this->twoFactor->disable($user);
 
-        return redirect()->route('account.security')->with('success', '2FA dinonaktifkan.');
+        return redirect()->route('account.security')->with('success', __('flash.two_factor_disabled'));
     }
 
     public function regenerateRecoveryCodes(Request $request): RedirectResponse
@@ -124,6 +124,6 @@ class AccountSecurityController extends Controller
 
         return redirect()->route('account.security')
             ->with(self::RECOVERY_CODES_FLASH, $codes)
-            ->with('success', 'Recovery code baru dibuat. Code lama tidak berlaku lagi.');
+            ->with('success', __('flash.recovery_codes_renewed'));
     }
 }

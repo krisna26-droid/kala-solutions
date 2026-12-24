@@ -32,7 +32,7 @@ final class SetTenantContext
 
                 if ($tenant !== null) {
                     if ($tenant->status !== 'active' && ! (bool) $user->is_platform_admin) {
-                        abort(403, 'This property account is currently suspended. Please contact Kala Solutions support.');
+                        abort(403, __('errors.tenant_suspended'));
                     }
 
                     $this->tenantContext->set($tenant);

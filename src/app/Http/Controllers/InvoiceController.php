@@ -33,7 +33,7 @@ class InvoiceController extends Controller
             }],
             'company_email' => ['nullable', 'email', 'max:150'],
         ], [
-            'company_name.required_if' => 'Nama perusahaan wajib diisi untuk invoice atas nama perusahaan.',
+            'company_name.required_if' => __('errors.invoice_company_required'),
             'company_tax_id.regex' => 'NPWP hanya boleh berisi angka, titik, dan tanda minus.',
         ]);
 
@@ -79,7 +79,7 @@ class InvoiceController extends Controller
         $model = Invoice::query()->where('property_id', $property->id)->findOrFail($invoice);
 
         $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:200']], [
-            'reason.required' => 'Alasan pembatalan invoice wajib diisi.',
+            'reason.required' => __('errors.invoice_void_reason'),
         ]);
 
         try {

@@ -130,7 +130,7 @@ class ChannelManagerController extends Controller
 
         $conn->save();
 
-        return back()->with('success', "Channel {$conn->name} ({$conn->channel_code}) saved for {$property->code}.");
+        return back()->with('success', __('flash.channel_saved', ['name' => $conn->name, 'channel' => $conn->channel_code, 'code' => $property->code]));
     }
 
     public function updateWebhookSecret(int $connection, Request $request): RedirectResponse
@@ -149,7 +149,7 @@ class ChannelManagerController extends Controller
             'webhook_secret_encrypted' => trim($data['webhook_secret']),
         ]);
 
-        return back()->with('success', "Webhook secret updated for {$conn->name}.");
+        return back()->with('success', __('flash.channel_secret_updated', ['name' => $conn->name]));
     }
 
     public function storeMapping(int $connection, Request $request): RedirectResponse
@@ -190,7 +190,7 @@ class ChannelManagerController extends Controller
             ]
         );
 
-        return back()->with('success', "Room mapping {$data['external_room_id']} / {$data['external_rate_id']} saved.");
+        return back()->with('success', __('flash.channel_mapping_saved', ['room' => $data['external_room_id'], 'rate' => $data['external_rate_id']]));
     }
 
     public function pushAri(int $connection, Request $request, ChannelManagerService $cm): RedirectResponse
@@ -213,7 +213,7 @@ class ChannelManagerController extends Controller
                 (int) ($data['days'] ?? 14)
             );
 
-            return back()->with('success', "ARI berhasil disinkronkan ({$result['items_pushed']} item, Batch: {$result['batch_id']}).");
+            return back()->with('success', __('flash.channel_ari_pushed', ['items' => $result['items_pushed'], 'batch' => $result['batch_id']]));
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }

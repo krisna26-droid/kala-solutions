@@ -160,7 +160,7 @@ class TwoFactorAuthenticationTest extends TestCase
         $response = $this->postForm('/login/two-factor', ['code' => $this->currentTotp($secret)]);
 
         $response->assertSessionHasErrors('code');
-        $this->assertStringContainsString('Terlalu banyak', (string) session('errors')->first('code'));
+        $this->assertStringContainsString('Too many code attempts', (string) session('errors')->first('code'));
         $this->assertGuest();
     }
 

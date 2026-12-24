@@ -89,7 +89,7 @@ class RateRestrictionService
     public function quoteStay(RatePlan $ratePlan, string $checkIn, string $checkOut, int $adults = 2): array
     {
         if (! $ratePlan->is_active) {
-            throw new DomainException('Rate plan is not active.');
+            throw new DomainException(__('errors.rr_plan_inactive'));
         }
 
         $period = CarbonPeriod::create($checkIn, '1 day', $checkOut)->excludeEndDate();
@@ -100,7 +100,7 @@ class RateRestrictionService
 
         $nights = count($stayDates);
         if ($nights < 1) {
-            throw new DomainException('Check-out date must be after check-in date.');
+            throw new DomainException(__('errors.rr_dates_order'));
         }
 
         $effective = $this->effectiveNights($ratePlan, array_merge($stayDates, [$checkOut]));
@@ -109,20 +109,20 @@ class RateRestrictionService
         $arrivalRule = $effective[$checkIn]['rule'];
         if ($arrivalRule) {
             if ($arrivalRule->closed_to_arrival) {
-                throw new DomainException("Rate plan is Closed to Arrival (CTA) on {$checkIn}.");
+                throw new DomainException(__('errors.rr_cta', ['date' => $checkIn]));
             }
             if ($nights < $arrivalRule->min_los) {
-                throw new DomainException("Minimum length of stay is {$arrivalRule->min_los} night(s) for arrival on {$checkIn}.");
+                throw new DomainException(__('errors.rr_min_los', ['nights' => $arrivalRule->min_los, 'date' => $checkIn]));
             }
             if ($arrivalRule->max_los !== null && $nights > $arrivalRule->max_los) {
-                throw new DomainException("Maximum length of stay is {$arrivalRule->max_los} night(s) for arrival on {$checkIn}.");
+                throw new DomainException(__('errors.rr_max_los', ['nights' => $arrivalRule->max_los, 'date' => $checkIn]));
             }
         }
 
         // 2. Check Departure Restriction (CTD)
         $departureRule = $effective[$checkOut]['rule'];
         if ($departureRule && $departureRule->closed_to_departure) {
-            throw new DomainException("Rate plan is Closed to Departure (CTD) on {$checkOut}.");
+            throw new DomainException(__('errors.rr_ctd', ['date' => $checkOut]));
         }
 
         // 3. Check Stop-Sell & Calculate Nightly Pricing
@@ -136,7 +136,7 @@ class RateRestrictionService
         foreach ($stayDates as $date) {
             $rule = $effective[$date]['rule'];
             if ($rule && $rule->stop_sell) {
-                throw new DomainException("Rate plan is Stop-Sell on {$date}.");
+                throw new DomainException(__('errors.rr_stop_sell', ['date' => $date]));
             }
 
             $nightlyRate = $effective[$date]['rate_minor'];

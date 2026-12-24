@@ -44,7 +44,7 @@ final class EnforceReadOnlyImpersonation
 
         if (in_array($routeName, self::BLOCKED_READ_ROUTES, true)) {
             $this->logBlocked($request, $routeName);
-            abort(403, 'Guest personal data cannot be exported while impersonating a tenant.');
+            abort(403, __('errors.impersonation_no_export'));
         }
 
         if ($request->isMethodSafe() || $this->isAllowedWrite($routeName)) {

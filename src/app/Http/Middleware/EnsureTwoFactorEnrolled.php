@@ -38,7 +38,7 @@ final class EnsureTwoFactorEnrolled
             }
         }
 
-        $message = 'Akun platform admin wajib mengaktifkan autentikasi dua faktor (2FA) sebelum melanjutkan.';
+        $message = __('errors.two_factor_enrol_required');
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message], 403);

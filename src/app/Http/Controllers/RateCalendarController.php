@@ -70,22 +70,22 @@ class RateCalendarController extends Controller
             'changes.closed_to_departure' => ['boolean'],
             'changes.stop_sell' => ['boolean'],
         ], [
-            'changes.required' => 'Pilih minimal satu hal yang diubah.',
-            'changes.array' => 'Ada isian perubahan yang tidak dikenal.',
-            'weekdays.required' => 'Pilih minimal satu hari.',
+            'changes.required' => __('errors.rc_changes_required'),
+            'changes.array' => __('errors.rc_changes_unknown'),
+            'weekdays.required' => __('errors.rc_weekdays_required'),
         ]);
 
         $validator->after(function ($v) use ($request): void {
             $changes = (array) $request->input('changes', []);
             if (isset($changes['min_los'], $changes['max_los']) && (int) $changes['max_los'] < (int) $changes['min_los']) {
-                $v->errors()->add('changes.max_los', 'Max LOS tidak boleh di bawah min LOS.');
+                $v->errors()->add('changes.max_los', __('errors.rc_max_below_min'));
             }
 
             $start = $request->input('start_date');
             $end = $request->input('end_date');
             if (is_string($start) && is_string($end) && strtotime($start) !== false && strtotime($end) !== false
                 && CarbonImmutable::parse($start)->diffInDays(CarbonImmutable::parse($end)) >= self::MAX_RANGE_DAYS) {
-                $v->errors()->add('end_date', 'Rentang tanggal paling panjang ' . self::MAX_RANGE_DAYS . ' hari.');
+                $v->errors()->add('end_date', __('errors.report_range_max', ['days' => self::MAX_RANGE_DAYS]));
             }
         });
 
@@ -94,7 +94,7 @@ class RateCalendarController extends Controller
         $ids = array_map('intval', $data['rate_plan_ids']);
         $plans = RatePlan::query()->where('property_id', $property->id)->whereIn('id', $ids)->orderBy('code')->get();
         if ($plans->count() !== count($ids)) {
-            throw ValidationException::withMessages(['rate_plan_ids' => 'Ada rate plan yang tidak ditemukan di properti ini.']);
+            throw ValidationException::withMessages(['rate_plan_ids' => __('errors.rc_plans_not_here')]);
         }
 
         // Only the fields that were sent change; booleans arrive as "1"/"0" from forms.
@@ -116,6 +116,6 @@ class RateCalendarController extends Controller
             $request->user()?->id,
         );
 
-        return back()->with('success', "Kalender tarif diperbarui: {$cells} malam-plan berubah.");
+        return back()->with('success', __('flash.rate_calendar_updated', ['cells' => $cells]));
     }
 }

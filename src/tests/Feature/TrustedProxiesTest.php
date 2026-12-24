@@ -90,6 +90,6 @@ class TrustedProxiesTest extends TestCase
         }
 
         $response->assertSessionHasErrors('email');
-        $this->assertStringContainsString('Terlalu banyak', (string) session('errors')->first('email'));
+        $this->assertStringContainsString('Too many sign-in attempts', (string) session('errors')->first('email'));
     }
 }

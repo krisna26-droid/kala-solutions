@@ -83,7 +83,7 @@ class RateLimitingTest extends TestCase
         $response = $this->attemptLogin($this->user->email, self::PASSWORD);
 
         $response->assertSessionHasErrors('email');
-        $this->assertStringContainsString('Terlalu banyak percobaan login', session('errors')->first('email'));
+        $this->assertStringContainsString('Too many sign-in attempts', session('errors')->first('email'));
         $this->assertGuest();
     }
 

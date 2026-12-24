@@ -200,7 +200,8 @@ class FolioRefundTest extends TestCase
             $this->asTenant(fn () => app(FrontDeskService::class)->checkOut($reservation, $this->owner->id));
             $this->fail('Check-out should not go through while the guest is owed money.');
         } catch (\RuntimeException $e) {
-            $this->assertStringContainsString('kredit', $e->getMessage());
+            // The service answers in the app's default language (English) outside a staff request.
+            $this->assertStringContainsString('credit', $e->getMessage());
             $this->assertStringContainsString('500000', $e->getMessage());
         }
 
