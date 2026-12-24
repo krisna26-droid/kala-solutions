@@ -228,5 +228,10 @@
   "errors.staff_cannot_deactivate_self": "Anda tidak bisa menonaktifkan akun sendiri.",
   "errors.staff_last_owner": "Properti harus punya minimal satu owner aktif. Jadikan staf lain owner terlebih dahulu.",
   "flash.stay_rules_saved": "Aturan menginap sudah disimpan.",
-  "errors.late_check_out_after_check_out": "Batas late check-out harus setelah jam check-out biasa."
+  "errors.late_check_out_after_check_out": "Batas late check-out harus setelah jam check-out biasa.",
+  "flash.confirmation_sent": "Konfirmasi sudah dikirim ke :email.",
+  "flash.email_log_only": "Konfirmasi untuk :email hanya tertulis di log server: server ini belum diatur untuk mengirim email.",
+  "errors.confirmation_only_live": "Konfirmasi hanya bisa dikirim untuk booking yang masih confirmed atau sedang menginap.",
+  "errors.guest_has_no_email": "Tamu belum punya alamat email. Tambahkan email tamu terlebih dahulu.",
+  "errors.email_not_sent": "Email gagal dikirim: :error"
 }

@@ -1204,5 +1204,23 @@
         "house_rules": "Peraturan properti",
         "house_rules_placeholder": "mis. Jam tenang setelah 22:00. Dilarang merokok di dalam kamar.",
         "save": "Simpan Aturan Menginap"
+    },
+    "guest_emails": {
+        "title": "Email ke Tamu",
+        "send_confirmation": "Kirim konfirmasi",
+        "none": "Belum ada email yang dikirim ke tamu ini.",
+        "kinds": {
+            "confirmation": "Konfirmasi booking",
+            "cancellation": "Pembatalan",
+            "date_change": "Perubahan tanggal",
+            "receipt": "Kuitansi",
+            "pre_arrival": "Sebelum kedatangan",
+            "post_stay": "Setelah menginap"
+        },
+        "statuses": {
+            "sent": "Terkirim",
+            "failed": "Gagal",
+            "log_only": "Tidak terkirim (hanya log)"
+        }
     }
 }

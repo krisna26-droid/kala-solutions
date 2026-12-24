@@ -57,6 +57,7 @@ final class GoLiveReset
             'guest_documents' => DB::table('guest_documents')->where('property_id', $p)->count(),
             'apoa_reports' => DB::table('apoa_reports')->where('property_id', $p)->count(),
             'channel_sync_logs' => DB::table('channel_sync_logs')->where('property_id', $p)->count(),
+            'guest_emails' => DB::table('guest_emails')->where('property_id', $p)->count(),
             'guests' => $this->guestsOnlyHere($property)->count(),
         ];
     }
@@ -109,6 +110,7 @@ final class GoLiveReset
             DB::table('maintenance_tickets')->where('property_id', $p)->delete();
             DB::table('reservation_room_rates')->where('property_id', $p)->delete();
             DB::table('reservation_addons')->where('property_id', $p)->delete();
+            DB::table('guest_emails')->where('property_id', $p)->orWhereIn('guest_id', $guestIds)->delete();
             DB::table('reservation_guests')->whereIn('reservation_id', $reservationIds)->delete();
             DB::table('reservation_rooms')->where('property_id', $p)->delete();
             DB::table('reservations')->where('property_id', $p)->delete();

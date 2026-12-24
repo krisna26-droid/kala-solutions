@@ -130,6 +130,63 @@ const inputBase =
 const primaryBtn = 'px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50';
 const secondaryBtn = 'px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium';
 
+const EMAIL_STATUS_CLS = {
+    sent: 'bg-emerald-50 text-emerald-800',
+    failed: 'bg-rose-50 text-rose-800',
+    log_only: 'bg-amber-50 text-amber-800',
+};
+
+/** C9.1: what was emailed to the guest and whether it went out; the desk can send the confirmation again. */
+function GuestEmails({ reservationId, emails, canSend }) {
+    const { t } = useI18n();
+    const { errors = {} } = usePage().props;
+    const [sending, setSending] = useState(false);
+
+    const send = () => {
+        router.post(`/reservations/${reservationId}/emails/confirmation`, {}, {
+            preserveScroll: true,
+            onStart: () => setSending(true),
+            onFinish: () => setSending(false),
+        });
+    };
+
+    return (
+        <section className={card}>
+            <div className="flex items-center justify-between gap-3 mb-3">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-800">{t('guest_emails.title')}</h2>
+                {canSend && (
+                    <button type="button" onClick={send} disabled={sending}
+                        className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-[11px] font-medium disabled:opacity-50">
+                        {t('guest_emails.send_confirmation')}
+                    </button>
+                )}
+            </div>
+            {errors.email && <p className="mb-2 text-[11px] text-rose-600" role="alert">{errors.email}</p>}
+            {emails.length === 0 ? (
+                <p className="text-[11px] text-zinc-500">{t('guest_emails.none')}</p>
+            ) : (
+                <ul className="divide-y divide-[#F1EFEA]">
+                    {emails.map((e) => (
+                        <li key={e.id} className="py-2 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="font-medium text-zinc-900">{t(`guest_emails.kinds.${e.kind}`)}</span>
+                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${EMAIL_STATUS_CLS[e.status] ?? 'bg-zinc-100 text-zinc-700'}`}>
+                                    {t(`guest_emails.statuses.${e.status}`)}
+                                </span>
+                            </div>
+                            <div className="text-[11px] text-zinc-500 break-all">{e.recipient}</div>
+                            <div className="text-[11px] text-zinc-400 font-mono tabular-nums">
+                                {e.sent_at}{e.sent_by ? ` · ${e.sent_by}` : ''}
+                            </div>
+                            {e.error && <div className="text-[11px] text-rose-700 break-words">{e.error}</div>}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
+}
+
 function FirstError({ errors, keys }) {
     const message = keys.map((k) => errors[k]).find(Boolean);
     return message ? <div className="text-[11px] text-rose-600" role="alert">{message}</div> : null;
@@ -432,7 +489,7 @@ function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
     );
 }
 
-export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null, deposit = null, add_room_options = [], promo = null, addons = [] }) {
+export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null, deposit = null, add_room_options = [], promo = null, addons = [], emails = [], can_send_confirmation = false }) {
     const [editingDates, setEditingDates] = useState(false);
     const [editingDetails, setEditingDetails] = useState(false);
     const [editingGuest, setEditingGuest] = useState(false);
@@ -875,6 +932,8 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                             </div>
                         </section>
                     )}
+
+                    <GuestEmails reservationId={reservation.id} emails={emails} canSend={can_send_confirmation} />
 
                     <section className={card}>
                         <h2 className={cardTitle}>{t('reservation_detail.history')}</h2>

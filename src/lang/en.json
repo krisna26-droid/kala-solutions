@@ -228,5 +228,10 @@
   "errors.staff_cannot_deactivate_self": "You cannot switch off your own account.",
   "errors.staff_last_owner": "The property needs at least one active owner. Make another staff member owner first.",
   "flash.stay_rules_saved": "Stay rules saved.",
-  "errors.late_check_out_after_check_out": "Late check-out must end after the usual check-out time."
+  "errors.late_check_out_after_check_out": "Late check-out must end after the usual check-out time.",
+  "flash.confirmation_sent": "Confirmation sent to :email.",
+  "flash.email_log_only": "The confirmation for :email was written to the server log only: this server is not set up to deliver email yet.",
+  "errors.confirmation_only_live": "A confirmation can only be sent for a booking that is confirmed or in house.",
+  "errors.guest_has_no_email": "The guest has no email address. Add one to the guest first.",
+  "errors.email_not_sent": "The email could not be sent: :error"
 }

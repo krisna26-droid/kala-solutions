@@ -5,8 +5,15 @@ Guest: {{ trim(($reservation->primaryGuest?->first_name ?? '') . ' ' . ($reserva
 Check-in: {{ $reservation->check_in_date->toDateString() }}
 Check-out: {{ $reservation->check_out_date->toDateString() }}
 Total (incl. taxes): {{ $property->currency_code ?? 'IDR' }} {{ number_format($totalMinor) }}
+@if (($paidMinor ?? 0) > 0)
+Paid so far: {{ $property->currency_code ?? 'IDR' }} {{ number_format($paidMinor) }}
+@endif
 @if ($depositMinor > 0)
 Due now: {{ $property->currency_code ?? 'IDR' }} {{ number_format($depositMinor) }}
+@elseif (($paidMinor ?? 0) >= $totalMinor && $totalMinor > 0)
+Payment: paid in full
+@elseif (($paidMinor ?? 0) > 0)
+Payment: balance of {{ $property->currency_code ?? 'IDR' }} {{ number_format($totalMinor - $paidMinor) }} at the property
 @else
 Payment: pay at the property
 @endif

@@ -8,7 +8,7 @@
     <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border: 1px solid #e7e5e0; border-radius: 10px; overflow: hidden;">
         <div style="background: #14171a; color: #ffffff; padding: 20px 24px;">
             <div style="font-size: 16px; font-weight: 600;">{{ $property->name }} ({{ $property->code }})</div>
-            <div style="font-size: 12px; color: #a1a1aa; margin-top: 2px;">Direct Reservation Confirmation</div>
+            <div style="font-size: 12px; color: #a1a1aa; margin-top: 2px;">Reservation Confirmation</div>
         </div>
         <div style="padding: 24px; font-size: 13px; line-height: 1.6;">
             <p style="margin-top: 0;">Hello <strong>{{ $reservation->primaryGuest?->first_name }}</strong>,</p>
@@ -33,11 +33,21 @@
                         {{ $property->currency_code ?? 'IDR' }} {{ number_format($totalMinor) }}
                     </td>
                 </tr>
+                @if (($paidMinor ?? 0) > 0)
+                <tr>
+                    <td style="padding: 6px 0; color: #71717a;">Paid so far</td>
+                    <td style="padding: 6px 0; font-family: monospace; text-align: right;">{{ $property->currency_code ?? 'IDR' }} {{ number_format($paidMinor) }}</td>
+                </tr>
+                @endif
                 <tr>
                     <td style="padding: 6px 0; color: #71717a;">{{ $depositMinor > 0 ? 'Due now' : 'Payment' }}</td>
                     <td style="padding: 6px 0; font-family: monospace; text-align: right;">
                         @if ($depositMinor > 0)
                             {{ $property->currency_code ?? 'IDR' }} {{ number_format($depositMinor) }}
+                        @elseif (($paidMinor ?? 0) >= $totalMinor && $totalMinor > 0)
+                            Paid in full
+                        @elseif (($paidMinor ?? 0) > 0)
+                            Balance of {{ $property->currency_code ?? 'IDR' }} {{ number_format($totalMinor - $paidMinor) }} at the property
                         @else
                             Pay at the property
                         @endif

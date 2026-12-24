@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Mail\FolioReceiptMail;
+use App\Models\GuestEmail;
 use App\Models\AuditLog;
 use App\Models\CashShift;
 use App\Models\CatalogItem;
@@ -27,6 +28,7 @@ use App\Services\Operations\FrontDeskService;
 use App\Services\Payments\CardHoldService;
 use App\Services\Payments\PaymentLinkCanceller;
 use App\Services\Operations\TapeChartService;
+use App\Services\Guests\GuestMailer;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +36,6 @@ use Illuminate\Http\Request;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -723,14 +724,11 @@ class FrontDeskController extends Controller
 
         $sent = false;
         if (($data['email_receipt'] ?? false) && filled($model->primaryGuest?->email)) {
-            try {
-                Folio::query()->where('reservation_id', $model->id)->orderBy('id')->get()
-                    ->each(fn (Folio $folio) => Mail::to($model->primaryGuest->email)->send(new FolioReceiptMail($folio)));
-                $sent = true;
-            } catch (\Throwable $e) {
-                // A mail outage must not undo a completed check-out; staff can resend from the receipt page.
-                Log::warning('Check-out receipt email failed', ['reservation_id' => $model->id, 'error' => $e->getMessage()]);
-            }
+            // A mail outage must not undo a completed check-out: failures are logged on the reservation.
+            $mailer = app(GuestMailer::class);
+            $sent = Folio::query()->where('reservation_id', $model->id)->orderBy('id')->get()
+                ->map(fn (Folio $folio) => $mailer->send($property, $model, (string) $model->primaryGuest->email, 'receipt', new FolioReceiptMail($folio), (int) $request->user()->id))
+                ->every(fn (GuestEmail $email): bool => $email->status !== GuestEmail::STATUS_FAILED);
         }
 
         $note = '';

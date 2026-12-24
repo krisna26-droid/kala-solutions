@@ -114,6 +114,12 @@ class PaymentLinkCanceller
         return $this->pendingLinksQuery($reservation)->orderBy('id')->pluck('external_reference')->all();
     }
 
+    /** The most recent payment link of the stay the guest can still pay, if any. */
+    public function latestOpenLink(Reservation $reservation): ?PaymentTransaction
+    {
+        return $this->pendingLinksQuery($reservation)->whereNotNull('checkout_url')->latest('id')->first();
+    }
+
     /** @return Builder<PaymentTransaction> */
     private function pendingLinksQuery(Reservation $reservation): Builder
     {

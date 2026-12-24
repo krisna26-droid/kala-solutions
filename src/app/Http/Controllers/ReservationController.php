@@ -720,6 +720,8 @@ class ReservationController extends Controller
                 'created_at' => $tx->created_at?->toIso8601String(),
             ])->values(),
             'history' => $history->values(),
+            'emails' => GuestEmailController::forReservation($model, $property),
+            'can_send_confirmation' => GuestEmailController::canSendConfirmation($model),
             'policy' => is_array($model->policy_snapshot) ? [
                 'name' => $model->policy_snapshot['name'] ?? null,
                 'description' => $model->policy_snapshot['description'] ?? null,

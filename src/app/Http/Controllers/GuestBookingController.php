@@ -18,12 +18,12 @@ use App\Services\Operations\FrontDeskService;
 use App\Support\PublicBookingSummary;
 use App\Support\ReservationTotals;
 use App\Tenancy\TenantContext;
+use App\Services\Guests\GuestMailer;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -141,7 +141,7 @@ class GuestBookingController extends Controller
 
             $email = (string) $cancelled->primaryGuest?->email;
             if ($email !== '') {
-                Mail::to($email)->send(new DirectBookingCancellationMail(
+                app(GuestMailer::class)->send($property, $cancelled, $email, 'cancellation', new DirectBookingCancellationMail(
                     property: $property,
                     reservation: $cancelled,
                     feeMinor: $fee,
@@ -211,7 +211,7 @@ class GuestBookingController extends Controller
 
             $email = (string) $changed->primaryGuest?->email;
             if ($email !== '') {
-                Mail::to($email)->send(new DirectBookingDateChangeMail(
+                app(GuestMailer::class)->send($property, $changed, $email, 'date_change', new DirectBookingDateChangeMail(
                     property: $property,
                     reservation: $changed,
                     previousCheckIn: (string) $quote['previous_check_in_date'],
