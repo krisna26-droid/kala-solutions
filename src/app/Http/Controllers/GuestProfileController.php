@@ -110,10 +110,10 @@ class GuestProfileController extends Controller
 
         $duplicate = Guest::query()->where('tenant_id', $property->tenant_id)->find((int) $data['duplicate_id']);
         if ($duplicate === null || (int) $duplicate->id === (int) $keep->id) {
-            throw ValidationException::withMessages(['duplicate_id' => 'Pilih profil tamu lain dari properti grup ini untuk digabung.']);
+            throw ValidationException::withMessages(['duplicate_id' => __('errors.merge_pick_other')]);
         }
         if (self::isAnonymized($keep) || self::isAnonymized($duplicate)) {
-            throw ValidationException::withMessages(['duplicate_id' => 'Profil yang sudah dianonimkan (UU PDP) tidak bisa digabung.']);
+            throw ValidationException::withMessages(['duplicate_id' => __('errors.merge_anonymized')]);
         }
 
         $result = $merger->merge($keep, $duplicate);
@@ -128,7 +128,7 @@ class GuestProfileController extends Controller
             'metadata' => ['merged_guest_id' => $duplicate->id, 'property_id' => $property->id] + $result,
         ]);
 
-        return redirect("/guests/{$keep->id}")->with('success', 'Profil duplikat digabung ke profil ini.');
+        return redirect("/guests/{$keep->id}")->with('success', __('flash.guest_merged'));
     }
 
     /**
@@ -185,7 +185,7 @@ class GuestProfileController extends Controller
         $model = $this->find($guest, $property);
 
         if (self::isAnonymized($model)) {
-            return back()->withErrors(['guest' => 'Data tamu ini sudah dianonimkan (UU PDP) dan tidak bisa diubah lagi.']);
+            return back()->withErrors(['guest' => __('errors.guest_anonymized')]);
         }
 
         $data = $request->validate([
@@ -202,7 +202,7 @@ class GuestProfileController extends Controller
         abort_if($blacklistChanges && ! self::canBlacklist($request), 403);
 
         if ($blacklisted && ($reason === null || mb_strlen($reason) < 3)) {
-            throw ValidationException::withMessages(['blacklist_reason' => 'Alasan blacklist wajib diisi (minimal 3 karakter).']);
+            throw ValidationException::withMessages(['blacklist_reason' => __('errors.blacklist_reason_required')]);
         }
 
         $values = [
@@ -221,7 +221,7 @@ class GuestProfileController extends Controller
         }
 
         if ($changed === []) {
-            return back()->with('success', 'Tidak ada perubahan.');
+            return back()->with('success', __('flash.nothing_changed'));
         }
 
         $model->save();
@@ -241,7 +241,7 @@ class GuestProfileController extends Controller
             ],
         ]);
 
-        return back()->with('success', 'Catatan tamu diperbarui.');
+        return back()->with('success', __('flash.guest_notes_updated'));
     }
 
     /**
@@ -296,7 +296,7 @@ class GuestProfileController extends Controller
         $model = $this->find($guest, $property);
 
         if (self::isAnonymized($model)) {
-            return back()->withErrors(['guest' => 'Data tamu ini sudah dianonimkan (UU PDP) dan tidak bisa diubah lagi.']);
+            return back()->withErrors(['guest' => __('errors.guest_anonymized')]);
         }
 
         $data = $request->validate([
@@ -324,9 +324,9 @@ class GuestProfileController extends Controller
         // so a number on file cannot lose either of them.
         if ($newIdNumber !== null || $model->getRawOriginal('id_number_encrypted') !== null) {
             $missing = [];
-            foreach (['doc_type' => 'Jenis dokumen', 'issuing_country' => 'Negara penerbit'] as $field => $label) {
+            foreach (['doc_type' => 'errors.doc_type_required_with_id', 'issuing_country' => 'errors.country_required_with_id'] as $field => $message) {
                 if ($values[$field] === null) {
-                    $missing[$field] = "{$label} wajib diisi selama nomor identitas tersimpan.";
+                    $missing[$field] = __($message);
                 }
             }
             if ($missing !== []) {
@@ -347,7 +347,7 @@ class GuestProfileController extends Controller
         }
 
         if ($changed === []) {
-            return back()->with('success', 'Tidak ada perubahan.');
+            return back()->with('success', __('flash.nothing_changed'));
         }
 
         $model->save();
@@ -362,7 +362,7 @@ class GuestProfileController extends Controller
             'metadata' => ['fields' => $changed, 'property_id' => $property->id],
         ]);
 
-        return back()->with('success', 'Data tamu diperbarui.');
+        return back()->with('success', __('flash.guest_updated'));
     }
 
     public static function isAnonymized(Guest $guest): bool

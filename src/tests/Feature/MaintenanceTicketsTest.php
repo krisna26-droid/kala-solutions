@@ -255,4 +255,20 @@ class MaintenanceTicketsTest extends TestCase
 
         $this->as($this->staff('finance', 'Finance'))->get('/maintenance')->assertForbidden();
     }
+
+    public function test_refusals_and_results_follow_the_language_the_staff_picked(): void
+    {
+        $block = ['room_id' => $this->room101->id, 'title' => 'Renovasi kamar mandi', 'priority' => 'medium',
+            'blocks_room' => true, 'ooo_start_date' => '2026-12-12', 'ooo_end_date' => '2026-12-14'];
+        $in = fn (string $locale) => $this->actingAs($this->desk)
+            ->withSession(['active_property_id' => $this->property->id, 'locale' => $locale]);
+
+        $in('en')->post('/maintenance', $block)
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'Maintenance ticket created for room R101.');
+        $in('en')->post('/maintenance', $block)
+            ->assertSessionHasErrors(['maintenance' => 'Room already has an active reservation or OOO block in the selected date range.']);
+        $in('id')->post('/maintenance', $block)
+            ->assertSessionHasErrors(['maintenance' => 'Kamar ini sudah punya reservasi aktif atau blok OOO pada rentang tanggal tersebut.']);
+    }
 }
