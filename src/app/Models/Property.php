@@ -16,6 +16,21 @@ class Property extends Model
         'timezone' => 'Asia/Makassar',
         'currency_code' => 'IDR',
         'night_audit_hour' => 2,
+        'check_in_time' => '14:00',
+        'check_out_time' => '12:00',
+        'children_allowed' => true,
+        'pets_allowed' => false,
+    ];
+
+    /** Fields that make up the stay rules, in the order guests read them. */
+    public const STAY_RULE_FIELDS = [
+        'check_in_time',
+        'check_out_time',
+        'late_check_out_until',
+        'late_check_out_fee_minor',
+        'children_allowed',
+        'pets_allowed',
+        'house_rules',
     ];
 
     protected $fillable = [
@@ -36,6 +51,13 @@ class Property extends Model
         'night_audit_hour',
         'require_id_at_check_in',
         'prices_include_tax',
+        'check_in_time',
+        'check_out_time',
+        'late_check_out_until',
+        'late_check_out_fee_minor',
+        'children_allowed',
+        'pets_allowed',
+        'house_rules',
     ];
 
     protected $casts = [
@@ -43,7 +65,28 @@ class Property extends Model
         'night_audit_hour' => 'integer',
         'require_id_at_check_in' => 'boolean',
         'prices_include_tax' => 'boolean',
+        'late_check_out_fee_minor' => 'integer',
+        'children_allowed' => 'boolean',
+        'pets_allowed' => 'boolean',
     ];
+
+    /**
+     * The stay rules as guests and staff see them.
+     *
+     * @return array{check_in_time: string, check_out_time: string, late_check_out_until: ?string, late_check_out_fee_minor: ?int, children_allowed: bool, pets_allowed: bool, house_rules: ?string}
+     */
+    public function stayRules(): array
+    {
+        return [
+            'check_in_time' => (string) ($this->check_in_time ?? '14:00'),
+            'check_out_time' => (string) ($this->check_out_time ?? '12:00'),
+            'late_check_out_until' => $this->late_check_out_until,
+            'late_check_out_fee_minor' => $this->late_check_out_fee_minor === null ? null : (int) $this->late_check_out_fee_minor,
+            'children_allowed' => (bool) ($this->children_allowed ?? true),
+            'pets_allowed' => (bool) ($this->pets_allowed ?? false),
+            'house_rules' => $this->house_rules,
+        ];
+    }
 
     /**
      * Property codes are public identifiers (booking URL, webhook URLs) and are

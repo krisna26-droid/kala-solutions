@@ -16,6 +16,8 @@ Cancellation policy: {{ $policy['name'] ?? '' }}
 @include('emails.partials.booking-policy-lines', ['policy' => $policy, 'plain' => true])
 @endif
 
+@include('emails.partials.stay-rules', ['property' => $property, 'rules' => $property->stayRules(), 'plain' => true])
+
 @if ($payment && $payment->checkout_url)
 Payment Link: {!! $payment->checkout_url !!}
 @endif

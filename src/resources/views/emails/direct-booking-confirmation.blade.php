@@ -52,6 +52,8 @@
                 </div>
             @endif
 
+            @include('emails.partials.stay-rules', ['property' => $property, 'rules' => $property->stayRules()])
+
             @if ($payment && $payment->checkout_url)
                 <p style="margin: 20px 0;">
                     <a href="{{ $payment->checkout_url }}" style="display: inline-block; background: #18181b; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 6px; font-weight: 600; font-size: 12px;">

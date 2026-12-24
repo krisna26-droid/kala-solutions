@@ -226,5 +226,7 @@
   "flash.staff_password_reset": "New password set for :name. Their open sessions were signed out.",
   "errors.account_deactivated": "This account has been switched off. Please contact the property owner.",
   "errors.staff_cannot_deactivate_self": "You cannot switch off your own account.",
-  "errors.staff_last_owner": "The property needs at least one active owner. Make another staff member owner first."
+  "errors.staff_last_owner": "The property needs at least one active owner. Make another staff member owner first.",
+  "flash.stay_rules_saved": "Stay rules saved.",
+  "errors.late_check_out_after_check_out": "Late check-out must end after the usual check-out time."
 }

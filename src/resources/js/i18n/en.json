@@ -994,7 +994,9 @@
         "extras_item": "Item",
         "extras_folio": "To folio",
         "extras_add": "Add",
-        "extras_empty": "No catalog items yet (or no open folio). Ask a manager to fill the Item Catalog."
+        "extras_empty": "No catalog items yet (or no open folio). Ask a manager to fill the Item Catalog.",
+        "late_rule": "Usual check-out :check_out, late check-out up to :until.",
+        "late_rule_none": "Usual check-out :check_out. No late check-out set in Settings."
     },
     "maintenance": {
         "page_title": "Maintenance",
@@ -1188,5 +1190,19 @@
         "settled": "Settled",
         "closed": "Closed",
         "credit": "Credit"
+    },
+    "stay_rules": {
+        "title": "Stay Rules",
+        "hint": "Shown to guests on the booking page, their confirmation and the confirmation email.",
+        "check_in_time": "Check-in from",
+        "check_out_time": "Check-out by",
+        "late_until": "Late check-out until",
+        "late_fee": "Usual late check-out fee",
+        "late_hint": "Leave late check-out empty if you do not offer it. The fee is filled in for the desk at check-out and can still be changed there.",
+        "children_allowed": "Children welcome",
+        "pets_allowed": "Pets allowed",
+        "house_rules": "House rules",
+        "house_rules_placeholder": "e.g. Quiet hours after 22:00. No smoking inside the rooms.",
+        "save": "Save Stay Rules"
     }
 }

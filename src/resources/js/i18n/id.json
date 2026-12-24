@@ -994,7 +994,9 @@
         "extras_item": "Item",
         "extras_folio": "Ke folio",
         "extras_add": "Tambahkan",
-        "extras_empty": "Belum ada item di katalog (atau tidak ada folio terbuka). Minta manajer mengisi Katalog Item."
+        "extras_empty": "Belum ada item di katalog (atau tidak ada folio terbuka). Minta manajer mengisi Katalog Item.",
+        "late_rule": "Check-out biasa :check_out, late check-out sampai :until.",
+        "late_rule_none": "Check-out biasa :check_out. Late check-out belum diatur di Pengaturan."
     },
     "maintenance": {
         "page_title": "Maintenance",
@@ -1188,5 +1190,19 @@
         "settled": "Lunas",
         "closed": "Ditutup",
         "credit": "Kredit"
+    },
+    "stay_rules": {
+        "title": "Aturan Menginap",
+        "hint": "Ditampilkan ke tamu di halaman booking, halaman konfirmasi, dan email konfirmasi.",
+        "check_in_time": "Check-in mulai",
+        "check_out_time": "Check-out paling lambat",
+        "late_until": "Late check-out sampai",
+        "late_fee": "Biaya late check-out biasa",
+        "late_hint": "Kosongkan late check-out jika tidak disediakan. Biayanya otomatis terisi untuk front desk saat check-out dan masih bisa diubah di sana.",
+        "children_allowed": "Anak-anak boleh",
+        "pets_allowed": "Hewan peliharaan boleh",
+        "house_rules": "Peraturan properti",
+        "house_rules_placeholder": "mis. Jam tenang setelah 22:00. Dilarang merokok di dalam kamar.",
+        "save": "Simpan Aturan Menginap"
     }
 }
