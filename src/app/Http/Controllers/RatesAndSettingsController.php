@@ -153,7 +153,7 @@ class RatesAndSettingsController extends Controller
             'max_occupancy' => ['required', 'integer', 'min:1', 'max:20'],
             'base_rate_minor' => ['required', 'integer', 'min:0'],
         ], [
-            'code.unique' => 'Kode tipe kamar ini sudah dipakai di properti ini.',
+            'code.unique' => __('errors.room_type_code_taken'),
         ]);
 
         $roomType = RoomType::create([
@@ -171,7 +171,7 @@ class RatesAndSettingsController extends Controller
         // Bookable immediately: every booking path requires inventory rows for the stay dates.
         $horizon->ensureHorizon($roomType, $property->current_business_date);
 
-        return back()->with('success', 'Room type created successfully.');
+        return back()->with('success', __('flash.room_type_created', ['code' => $roomType->code]));
     }
 
     /**
@@ -200,7 +200,7 @@ class RatesAndSettingsController extends Controller
 
         $this->audit($property, 'room_type.updated', $model, $before, $model->only(array_keys($before)));
 
-        return back()->with('success', "Tipe kamar {$model->code} diperbarui.");
+        return back()->with('success', __('flash.room_type_updated', ['code' => $model->code]));
     }
 
     /**
@@ -221,7 +221,7 @@ class RatesAndSettingsController extends Controller
                 ->count();
 
             if ($activeRooms > 0) {
-                return back()->withErrors(['room_type' => "Tipe kamar {$model->code} masih punya {$activeRooms} kamar aktif. Nonaktifkan kamarnya dulu."]);
+                return back()->withErrors(['room_type' => __('errors.room_type_has_active_rooms', ['code' => $model->code, 'count' => $activeRooms])]);
             }
         }
 
@@ -229,8 +229,8 @@ class RatesAndSettingsController extends Controller
         $this->audit($property, $deactivating ? 'room_type.deactivated' : 'room_type.activated', $model, ['is_active' => $deactivating], ['is_active' => ! $deactivating]);
 
         return back()->with('success', $deactivating
-            ? "Tipe kamar {$model->code} dinonaktifkan dan tidak dijual lagi."
-            : "Tipe kamar {$model->code} aktif kembali.");
+            ? __('flash.room_type_deactivated', ['code' => $model->code])
+            : __('flash.room_type_activated', ['code' => $model->code]));
     }
 
     public function storeRoom(Request $request, InventoryHorizonService $horizon): RedirectResponse
@@ -243,7 +243,7 @@ class RatesAndSettingsController extends Controller
             'room_number' => ['required', 'string', 'max:20', Rule::unique('rooms', 'room_number')->where('property_id', $property->id)],
             'floor' => ['nullable', 'string', 'max:20'],
         ], [
-            'room_number.unique' => 'Nomor kamar ini sudah ada di properti ini.',
+            'room_number.unique' => __('errors.room_number_taken'),
         ]);
 
         $roomType = RoomType::query()
@@ -251,7 +251,7 @@ class RatesAndSettingsController extends Controller
             ->findOrFail($data['room_type_id']);
 
         if (! $roomType->is_active) {
-            return back()->withErrors(['room_type_id' => "Tipe kamar {$roomType->code} tidak aktif. Aktifkan dulu sebelum menambah kamar."]);
+            return back()->withErrors(['room_type_id' => __('errors.room_type_inactive_add_room', ['code' => $roomType->code])]);
         }
 
         ReadCommittedTransaction::run(function () use ($property, $roomType, $data, $horizon): void {
@@ -271,7 +271,7 @@ class RatesAndSettingsController extends Controller
 
         $horizon->ensureHorizon($roomType, $property->current_business_date);
 
-        return back()->with('success', "Room {$data['room_number']} added.");
+        return back()->with('success', __('flash.setup_room_added', ['room' => $data['room_number']]));
     }
 
     public function toggleRoomActive(int $room, InventoryHorizonService $horizon): RedirectResponse
@@ -283,7 +283,7 @@ class RatesAndSettingsController extends Controller
         $deactivating = (bool) $model->is_active;
 
         if (! $deactivating && ! $roomType->is_active) {
-            return back()->with('error', "Room {$model->room_number} belongs to inactive room type {$roomType->code}. Activate the room type first.");
+            return back()->with('error', __('errors.room_in_inactive_type', ['room' => $model->room_number, 'code' => $roomType->code]));
         }
 
         if ($deactivating) {
@@ -293,8 +293,7 @@ class RatesAndSettingsController extends Controller
                 ->exists();
 
             if ($hasFutureBlocks) {
-                return back()->with('error', "Room {$model->room_number} still has reservations or OOO blocks from "
-                    . $fromDate->toDateString() . '. Move the reservations or resolve the OOO tickets first.');
+                return back()->with('error', __('errors.room_has_future_blocks', ['room' => $model->room_number, 'date' => $fromDate->toDateString()]));
             }
         }
 
@@ -304,15 +303,14 @@ class RatesAndSettingsController extends Controller
                 $horizon->syncRoomCountDelta($roomType, $deactivating ? -1 : 1, $fromDate);
             });
         } catch (BookingConflictException $e) {
-            return back()->with('error', "Room {$model->room_number} cannot be deactivated: every {$roomType->code} unit is already sold on some dates. "
-                . $e->getMessage());
+            return back()->with('error', __('errors.room_units_sold', ['room' => $model->room_number, 'code' => $roomType->code]) . ' ' . $e->getMessage());
         }
 
         if (! $deactivating) {
             $horizon->ensureHorizon($roomType, $fromDate);
         }
 
-        return back()->with('success', "Room {$model->room_number} status updated.");
+        return back()->with('success', __('flash.setup_room_updated', ['room' => $model->room_number]));
     }
 
     public function storeRatePlan(Request $request): RedirectResponse
@@ -329,8 +327,8 @@ class RatesAndSettingsController extends Controller
             'extra_person_rate_minor' => ['required', 'integer', 'min:0'],
             'booking_policy_id' => $this->policyRule($property),
         ] + self::PRICING_RULES, [
-            'code.unique' => 'Kode rate plan ini sudah dipakai di properti ini.',
-            'booking_policy_id.exists' => 'Kebijakan ini bukan milik properti ini.',
+            'code.unique' => __('errors.rate_plan_code_taken'),
+            'booking_policy_id.exists' => __('errors.policy_not_here'),
         ]);
 
         $roomType = RoomType::query()
@@ -338,7 +336,7 @@ class RatesAndSettingsController extends Controller
             ->findOrFail($data['room_type_id']);
 
         if (! $roomType->is_active) {
-            return back()->withErrors(['room_type_id' => "Tipe kamar {$roomType->code} tidak aktif."]);
+            return back()->withErrors(['room_type_id' => __('errors.room_type_switched_off', ['code' => $roomType->code])]);
         }
 
         $pricing = $this->pricing($data, $property, (int) $roomType->id, null);
@@ -359,7 +357,7 @@ class RatesAndSettingsController extends Controller
             'booking_policy_id' => isset($data['booking_policy_id']) ? (int) $data['booking_policy_id'] : null,
         ] + $pricing['attributes']);
 
-        return back()->with('success', 'Rate plan created successfully.');
+        return back()->with('success', __('flash.rate_plan_created', ['code' => $data['code']]));
     }
 
     /**
@@ -378,7 +376,7 @@ class RatesAndSettingsController extends Controller
             'extra_person_rate_minor' => ['required', 'integer', 'min:0'],
             'booking_policy_id' => $this->policyRule($property),
         ] + self::PRICING_RULES, [
-            'booking_policy_id.exists' => 'Kebijakan ini bukan milik properti ini.',
+            'booking_policy_id.exists' => __('errors.policy_not_here'),
         ]);
         // Only a form that sends the field changes the plan's policy; an empty value means the default.
         $policyChange = $request->exists('booking_policy_id')
@@ -409,7 +407,7 @@ class RatesAndSettingsController extends Controller
 
         $this->audit($property, 'rate_plan.updated', $model, $before, $model->only($fields));
 
-        return back()->with('success', "Rate plan {$model->code} diperbarui.");
+        return back()->with('success', __('flash.rate_plan_updated', ['code' => $model->code]));
     }
 
     /**
@@ -432,7 +430,7 @@ class RatesAndSettingsController extends Controller
         if (! $deactivating) {
             $roomType = RoomType::query()->where('property_id', $property->id)->find($model->room_type_id);
             if ($roomType === null || ! $roomType->is_active) {
-                return back()->withErrors(['rate_plan' => "Tipe kamar rate plan {$model->code} tidak aktif. Aktifkan tipe kamarnya dulu."]);
+                return back()->withErrors(['rate_plan' => __('errors.rate_plan_room_type_inactive', ['code' => $model->code])]);
             }
         }
 
@@ -440,8 +438,8 @@ class RatesAndSettingsController extends Controller
         $this->audit($property, $deactivating ? 'rate_plan.deactivated' : 'rate_plan.activated', $model, ['is_active' => $deactivating], ['is_active' => ! $deactivating]);
 
         return back()->with('success', $deactivating
-            ? "Rate plan {$model->code} dinonaktifkan."
-            : "Rate plan {$model->code} aktif kembali.");
+            ? __('flash.rate_plan_deactivated', ['code' => $model->code])
+            : __('flash.rate_plan_activated', ['code' => $model->code]));
     }
 
     /**
@@ -456,7 +454,7 @@ class RatesAndSettingsController extends Controller
 
         if (empty($data['parent_rate_plan_id'])) {
             if (! isset($data['base_rate_minor']) || $data['base_rate_minor'] === null) {
-                return ['field' => 'base_rate_minor', 'error' => 'Isi tarif dasar, atau pilih plan induk untuk tarif turunan.'];
+                return ['field' => 'base_rate_minor', 'error' => __('errors.rate_base_required')];
             }
 
             return ['attributes' => [
@@ -470,31 +468,31 @@ class RatesAndSettingsController extends Controller
 
         $parent = RatePlan::query()->where('property_id', $property->id)->find((int) $data['parent_rate_plan_id']);
         if ($parent === null) {
-            return ['field' => 'parent_rate_plan_id', 'error' => 'Plan induk tidak ditemukan di properti ini.'];
+            return ['field' => 'parent_rate_plan_id', 'error' => __('errors.rate_parent_not_found')];
         }
         if ($self !== null && $parent->id === $self->id) {
-            return ['field' => 'parent_rate_plan_id', 'error' => 'Rate plan tidak bisa diturunkan dari dirinya sendiri.'];
+            return ['field' => 'parent_rate_plan_id', 'error' => __('errors.rate_parent_self')];
         }
         if ((int) $parent->room_type_id !== $roomTypeId) {
-            return ['field' => 'parent_rate_plan_id', 'error' => 'Plan induk harus untuk tipe kamar yang sama.'];
+            return ['field' => 'parent_rate_plan_id', 'error' => __('errors.rate_parent_other_type')];
         }
         if ($parent->isDerived()) {
-            return ['field' => 'parent_rate_plan_id', 'error' => "Plan {$parent->code} sendiri adalah tarif turunan. Turunkan dari plan dengan tarif tetap."];
+            return ['field' => 'parent_rate_plan_id', 'error' => __('errors.rate_parent_is_derived', ['code' => $parent->code])];
         }
         if ($self !== null && RatePlan::query()->where('parent_rate_plan_id', $self->id)->exists()) {
-            return ['field' => 'parent_rate_plan_id', 'error' => "Plan {$self->code} dipakai sebagai induk plan lain, jadi harus bertarif tetap."];
+            return ['field' => 'parent_rate_plan_id', 'error' => __('errors.rate_is_parent', ['code' => $self->code])];
         }
 
         $raw = (string) $data['derived_value'];
         if ($data['derived_type'] === 'percent') {
             $percent = (float) $raw;
             if ($percent <= -100 || $percent > 1000) {
-                return ['field' => 'derived_value', 'error' => 'Persentase harus di atas -100% dan paling tinggi 1000%.'];
+                return ['field' => 'derived_value', 'error' => __('errors.rate_percent_range')];
             }
             $value = (int) round($percent * 100);
         } else {
             if (preg_match('/^-?\d+$/', $raw) !== 1 || abs((int) $raw) > 1_000_000_000_000) {
-                return ['field' => 'derived_value', 'error' => 'Nominal penyesuaian harus bilangan bulat.'];
+                return ['field' => 'derived_value', 'error' => __('errors.rate_amount_whole')];
             }
             $value = (int) $raw;
         }
@@ -587,7 +585,7 @@ class RatesAndSettingsController extends Controller
             $daysApplied++;
         }
 
-        return back()->with('success', "Rate restrictions applied for {$daysApplied} day(s).");
+        return back()->with('success', __('flash.restrictions_applied', ['days' => $daysApplied]));
     }
 
     public function settingsIndex(TaxCalculatorService $taxCalculator): Response
@@ -694,7 +692,7 @@ class RatesAndSettingsController extends Controller
             'metadata' => ['changed' => array_values(array_diff(array_keys($policy->getChanges() ?: $attributes), ['updated_at', 'created_at']))],
         ]);
 
-        return back()->with('success', 'Kebijakan pembatalan disimpan. Berlaku untuk booking baru.');
+        return back()->with('success', __('flash.cancellation_policy_saved'));
     }
 
     public function updateProperty(Request $request): RedirectResponse
@@ -721,7 +719,7 @@ class RatesAndSettingsController extends Controller
             ? ['auto_night_audit' => (bool) $data['auto_night_audit']]
             : []));
 
-        return back()->with('success', 'Property settings updated.');
+        return back()->with('success', __('flash.property_settings_updated'));
     }
 
     public function storeStaff(Request $request): RedirectResponse
@@ -776,7 +774,7 @@ class RatesAndSettingsController extends Controller
         $property = Property::query()->findOrFail((int) $data['property_id']);
         $request->session()->put('active_property_id', $property->id);
 
-        return back()->with('success', "Switched active property to {$property->name} ({$property->code}).");
+        return back()->with('success', __('flash.property_switched', ['name' => $property->name, 'code' => $property->code]));
     }
 
     public function storeProperty(Request $request): RedirectResponse
@@ -793,7 +791,7 @@ class RatesAndSettingsController extends Controller
             'currency_code' => ['required', 'string', 'size:3'],
             'night_audit_hour' => ['required', 'integer', 'min:0', 'max:23'],
         ], [
-            'code.unique' => 'Property code is already in use. Choose another code.',
+            'code.unique' => __('errors.property_code_taken'),
         ]);
 
         $code = $data['code'];
@@ -813,7 +811,7 @@ class RatesAndSettingsController extends Controller
 
         $request->session()->put('active_property_id', $branch->id);
 
-        return back()->with('success', "Branch property {$branch->name} ({$branch->code}) created and selected.");
+        return back()->with('success', __('flash.branch_created', ['name' => $branch->name, 'code' => $branch->code]));
     }
 
     public function savePaymentGateway(Request $request): RedirectResponse
@@ -848,6 +846,6 @@ class RatesAndSettingsController extends Controller
 
         $gateway->save();
 
-        return back()->with('success', strtoupper($data['provider']) . " credentials updated for {$property->code}.");
+        return back()->with('success', __('flash.gateway_credentials_updated', ['provider' => strtoupper($data['provider']), 'code' => $property->code]));
     }
 }

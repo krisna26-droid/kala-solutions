@@ -125,7 +125,7 @@ class HousekeepingController extends Controller
 
         $service->updateRoomStatus($room, $data['status'], (int) $request->user()->id);
 
-        return back()->with('success', "Status kamar {$room->room_number} diubah menjadi {$data['status']}.");
+        return back()->with('success', __('flash.hk_room_status', ['room' => $room->room_number, 'status' => $data['status']]));
     }
 
     /**
@@ -146,14 +146,14 @@ class HousekeepingController extends Controller
         $roomIds = array_values(array_unique(array_map('intval', $data['room_ids'])));
         $rooms = Room::query()->where('property_id', $property->id)->whereIn('id', $roomIds)->orderBy('room_number')->get();
         if ($rooms->count() !== count($roomIds)) {
-            throw ValidationException::withMessages(['room_ids' => 'Semua kamar harus milik properti aktif.']);
+            throw ValidationException::withMessages(['room_ids' => __('errors.hk_rooms_not_here')]);
         }
 
         $assignee = null;
         if (filled($data['user_id'] ?? null)) {
             $assignee = $this->housekeepers($property)->firstWhere('id', (int) $data['user_id']);
             if ($assignee === null) {
-                throw ValidationException::withMessages(['user_id' => 'Kamar hanya bisa ditugaskan ke petugas housekeeping properti ini.']);
+                throw ValidationException::withMessages(['user_id' => __('errors.hk_not_housekeeper')]);
             }
         }
 
@@ -196,8 +196,8 @@ class HousekeepingController extends Controller
         $numbers = $rooms->pluck('room_number')->implode(', ');
 
         return back()->with('success', $assignee !== null
-            ? "Kamar {$numbers} ditugaskan ke {$assignee->name}."
-            : "Penugasan kamar {$numbers} dilepas.");
+            ? __('flash.hk_assigned', ['rooms' => $numbers, 'name' => $assignee->name])
+            : __('flash.hk_unassigned', ['rooms' => $numbers]));
     }
 
     /** C6.1: the assigned housekeeper (or the desk) marks a room as being cleaned. */
@@ -209,12 +209,12 @@ class HousekeepingController extends Controller
         abort_unless((int) $model->assigned_to_user_id === (int) $request->user()->id || self::canAssign($request), 403);
 
         if ($model->status !== 'pending') {
-            throw ValidationException::withMessages(['task' => 'Tugas ini sudah dimulai atau sudah selesai.']);
+            throw ValidationException::withMessages(['task' => __('errors.hk_task_started')]);
         }
 
         $model->forceFill(['status' => 'in_progress'])->save();
 
-        return back()->with('success', 'Kamar ' . ($model->room?->room_number ?? '') . ' sedang dibersihkan.');
+        return back()->with('success', __('flash.hk_cleaning', ['room' => $model->room?->room_number ?? '']));
     }
 
     /** C6.2: (re)builds today's cleaning list; rooms already listed are left alone. */

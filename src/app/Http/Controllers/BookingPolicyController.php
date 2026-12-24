@@ -83,7 +83,7 @@ class BookingPolicyController extends Controller
 
         $this->audit($request, $policy, 'settings.booking_policy_created', ['name' => $policy->name]);
 
-        return back()->with('success', "Kebijakan {$policy->name} ditambahkan.");
+        return back()->with('success', __('flash.policy_added', ['name' => $policy->name]));
     }
 
     public function update(Request $request, int $policy): RedirectResponse
@@ -98,7 +98,7 @@ class BookingPolicyController extends Controller
             'changed' => array_values(array_diff(array_keys($model->getChanges()), ['updated_at', 'created_at'])),
         ]);
 
-        return back()->with('success', "Kebijakan {$model->name} disimpan. Berlaku untuk booking baru.");
+        return back()->with('success', __('flash.policy_saved', ['name' => $model->name]));
     }
 
     public function makeDefault(Request $request, int $policy): RedirectResponse
@@ -114,7 +114,7 @@ class BookingPolicyController extends Controller
 
         $this->audit($request, $model, 'settings.booking_policy_default_changed', ['name' => $model->name]);
 
-        return back()->with('success', "{$model->name} sekarang kebijakan default untuk booking baru.");
+        return back()->with('success', __('flash.policy_default', ['name' => $model->name]));
     }
 
     private function find(Property $property, int $id): BookingPolicy
@@ -131,7 +131,7 @@ class BookingPolicyController extends Controller
             ->exists();
 
         if ($taken) {
-            throw ValidationException::withMessages(['name' => 'Nama kebijakan ini sudah dipakai di properti ini.']);
+            throw ValidationException::withMessages(['name' => __('errors.policy_name_taken')]);
         }
     }
 

@@ -59,8 +59,8 @@ class CatalogItemController extends Controller
         $data = $request->validate([
             'code' => ['required', 'string', 'max:30', 'regex:/^[A-Z0-9_\-]+$/', Rule::unique('catalog_items', 'code')->where('property_id', $property->id)],
         ] + $this->fieldRules(), [
-            'code.unique' => 'Kode item ini sudah dipakai di properti ini.',
-            'code.regex' => 'Kode hanya boleh huruf, angka, garis bawah, dan tanda minus.',
+            'code.unique' => __('errors.item_code_taken'),
+            'code.regex' => __('errors.code_characters'),
         ]);
 
         $item = CatalogItem::create([
@@ -79,7 +79,7 @@ class CatalogItemController extends Controller
 
         $this->audit($property, 'catalog_item.created', $item, [], $item->only(self::AUDITED));
 
-        return back()->with('success', "Item {$item->code} ditambahkan ke katalog.");
+        return back()->with('success', __('flash.catalog_item_added', ['code' => $item->code]));
     }
 
     /**
@@ -112,7 +112,7 @@ class CatalogItemController extends Controller
 
         $this->audit($property, 'catalog_item.updated', $model, $before, $model->only(self::AUDITED));
 
-        return back()->with('success', "Item {$model->code} diperbarui.");
+        return back()->with('success', __('flash.item_updated', ['code' => $model->code]));
     }
 
     public function toggle(int $item): RedirectResponse
@@ -124,7 +124,7 @@ class CatalogItemController extends Controller
 
         $this->audit($property, $active ? 'catalog_item.activated' : 'catalog_item.deactivated', $model, ['is_active' => ! $active], ['is_active' => $active]);
 
-        return back()->with('success', $active ? "Item {$model->code} dijual lagi." : "Item {$model->code} tidak dijual lagi.");
+        return back()->with('success', __($active ? 'flash.item_activated' : 'flash.item_deactivated', ['code' => $model->code]));
     }
 
     /** @return array<string, list<mixed>> */
