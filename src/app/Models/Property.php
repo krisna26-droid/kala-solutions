@@ -16,6 +16,7 @@ class Property extends Model
         'timezone' => 'Asia/Makassar',
         'currency_code' => 'IDR',
         'night_audit_hour' => 2,
+        'auto_night_audit' => false,
         'check_in_time' => '14:00',
         'check_out_time' => '12:00',
         'children_allowed' => true,
@@ -52,6 +53,7 @@ class Property extends Model
         'currency_code',
         'current_business_date',
         'night_audit_hour',
+        'auto_night_audit',
         'require_id_at_check_in',
         'prices_include_tax',
         'check_in_time',
@@ -71,6 +73,7 @@ class Property extends Model
     protected $casts = [
         'current_business_date' => 'date',
         'night_audit_hour' => 'integer',
+        'auto_night_audit' => 'boolean',
         'require_id_at_check_in' => 'boolean',
         'prices_include_tax' => 'boolean',
         'late_check_out_fee_minor' => 'integer',

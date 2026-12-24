@@ -566,7 +566,9 @@
         "staff_reset_password_title": "New password for :name",
         "staff_reset_password_hint": "Their open sessions are signed out. Give them the new password in person.",
         "staff_new_password": "New password (min 8)",
-        "staff_set_password": "Set password"
+        "staff_set_password": "Set password",
+        "auto_night_audit": "Run the night audit automatically",
+        "auto_night_audit_hint": "At the night audit hour the day closes on its own: room charges are posted and no-shows marked. If the property falls more than a day behind, it waits for staff to audit by hand."
     },
     "common": {
         "close": "Close",
