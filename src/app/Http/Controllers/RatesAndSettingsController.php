@@ -19,6 +19,7 @@ use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReadCommittedTransaction;
 use App\Services\Finance\TaxCalculatorService;
 use App\Services\Security\RbacSetupService;
+use App\Services\Security\StaffAccountService;
 use Illuminate\Support\Facades\DB;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
@@ -597,12 +598,15 @@ class RatesAndSettingsController extends Controller
             ->where('tenant_id', $property->tenant_id)
             ->orderBy('id')
             ->with('roles')
-            ->get(['id', 'name', 'email', 'created_at'])
+            ->get(['id', 'name', 'email', 'deactivated_at', 'created_at'])
             ->map(fn (User $u) => [
                 'id' => $u->id,
                 'name' => $u->name,
                 'email' => $u->email,
                 'role' => $u->getRoleNames()->first() ?? 'owner',
+                'active' => $u->isActive(),
+                'is_me' => $u->id === auth()->id(),
+                'deactivated_at' => $u->deactivated_at?->toDateString(),
                 'created_at' => $u->created_at?->toDateString(),
             ])->values();
 
@@ -737,10 +741,10 @@ class RatesAndSettingsController extends Controller
         RbacSetupService::sync();
         $user->syncRoles([$data['role']]);
 
-        return back()->with('success', "Staff account {$user->email} created with role {$data['role']}.");
+        return back()->with('success', __('flash.staff_created', ['email' => $user->email, 'role' => $data['role']]));
     }
 
-    public function updateStaffRole(Request $request, int $staff): RedirectResponse
+    public function updateStaffRole(Request $request, int $staff, StaffAccountService $accounts): RedirectResponse
     {
         $property = Property::activeOrFail();
         $user = User::query()->where('tenant_id', $property->tenant_id)->findOrFail($staff);
@@ -750,9 +754,10 @@ class RatesAndSettingsController extends Controller
         ]);
 
         RbacSetupService::sync();
+        $accounts->ensureRoleChangeKeepsAnOwner($user, $data['role']);
         $user->syncRoles([$data['role']]);
 
-        return back()->with('success', "Updated role for {$user->name} to {$data['role']}.");
+        return back()->with('success', __('flash.staff_role_updated', ['name' => $user->name, 'role' => $data['role']]));
     }
 
     public function switchProperty(Request $request): RedirectResponse

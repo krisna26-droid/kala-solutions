@@ -18,8 +18,10 @@ const ROLES = [
 
 export default function SettingsIndex({ property, paymentGateways = [], staff, bookingPolicies = [], taxSettings = null, billingIdentity = null }) {
     const { t } = useI18n();
-    const { properties = [] } = usePage().props;
+    const { properties = [], errors: pageErrors = {} } = usePage().props;
     const [showBranchModal, setShowBranchModal] = useState(false);
+    const [editingStaff, setEditingStaff] = useState(null);
+    const [passwordStaff, setPasswordStaff] = useState(null);
 
     const xenditGw = paymentGateways.find((g) => g.provider === 'xendit') || {
         provider: 'xendit',
@@ -81,6 +83,26 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
         password: '',
         role: 'front_desk',
     });
+
+    const editStaffForm = useForm({ name: '', email: '' });
+    const passwordForm = useForm({ password: '' });
+
+    const openEditStaff = (member) => {
+        editStaffForm.clearErrors();
+        editStaffForm.setData({ name: member.name, email: member.email });
+        setEditingStaff(member);
+    };
+
+    const openPasswordStaff = (member) => {
+        passwordForm.clearErrors();
+        passwordForm.reset();
+        setPasswordStaff(member);
+    };
+
+    const toggleStaffActive = (member) => {
+        if (member.active && !window.confirm(t('settings.staff_deactivate_confirm').replace(':name', member.name))) return;
+        router.post(`/settings/staff/${member.id}/${member.active ? 'deactivate' : 'reactivate'}`, {}, { preserveScroll: true });
+    };
 
     const inputCls =
         'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
@@ -391,24 +413,35 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 <span className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.team')}</span>
                                 <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{staff.length} users</span>
                             </div>
+                            {pageErrors.staff && (
+                                <div className="px-4 pt-3">
+                                    <FormErrors errors={{ staff: pageErrors.staff }} />
+                                </div>
+                            )}
                             <table className="w-full text-xs text-left">
                                 <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2.5">Staff</th>
                                         <th className="px-4 py-2.5">Role (RBAC)</th>
-                                        <th className="px-4 py-2.5 text-right">Joined</th>
+                                        <th className="px-4 py-2.5">{t('settings.staff_status')}</th>
+                                        <th className="px-4 py-2.5 text-right">{t('settings.staff_actions')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#F1EFEA]">
                                     {staff.map((s) => (
-                                        <tr key={s.id} className="hover:bg-[#FAFAF8]">
+                                        <tr key={s.id} className={`hover:bg-[#FAFAF8] ${s.active ? '' : 'opacity-60'}`}>
                                             <td className="px-4 py-2.5">
-                                                <div className="font-medium text-zinc-900">{s.name}</div>
+                                                <div className="font-medium text-zinc-900">
+                                                    {s.name}
+                                                    {s.is_me && <span className="ml-1.5 text-[10px] font-normal text-zinc-400">({t('settings.staff_you')})</span>}
+                                                </div>
                                                 <div className="text-[11px] text-zinc-500">{s.email}</div>
+                                                <div className="text-[10px] text-zinc-400 font-mono tabular-nums">{t('settings.staff_joined')} {s.created_at}</div>
                                             </td>
                                             <td className="px-4 py-2.5">
                                                 <select
                                                     value={s.role}
+                                                    disabled={!s.active}
                                                     onChange={(e) => router.post(`/settings/staff/${s.id}/role`, { role: e.target.value }, { preserveScroll: true })}
                                                     className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-xs font-medium text-zinc-800 focus:outline-none focus:border-zinc-900"
                                                 >
@@ -417,7 +450,43 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                                     ))}
                                                 </select>
                                             </td>
-                                            <td className="px-4 py-2.5 text-right font-mono text-[11px] text-zinc-400 tabular-nums">{s.created_at}</td>
+                                            <td className="px-4 py-2.5">
+                                                {s.active ? (
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                                                        {t('settings.staff_active')}
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
+                                                        {t('settings.staff_inactive')}
+                                                        {s.deactivated_at && <span className="font-mono tabular-nums text-zinc-400">{s.deactivated_at}</span>}
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-2.5">
+                                                <div className="flex flex-wrap justify-end gap-1.5">
+                                                    <button type="button" onClick={() => openEditStaff(s)} className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                                                        {t('settings.staff_edit')}
+                                                    </button>
+                                                    <button type="button" onClick={() => openPasswordStaff(s)} className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                                                        {t('settings.staff_reset_password')}
+                                                    </button>
+                                                    {!s.is_me && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => toggleStaffActive(s)}
+                                                            className={`px-2 py-1 rounded-md border text-[11px] font-medium ${
+                                                                s.active
+                                                                    ? 'border-rose-200 bg-white text-rose-700 hover:bg-rose-50'
+                                                                    : 'border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50'
+                                                            }`}
+                                                        >
+                                                            {s.active ? t('settings.staff_deactivate') : t('settings.staff_reactivate')}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -426,6 +495,74 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                     </div>
                 </div>
             </div>
+
+            {/* Modal: Edit Staff */}
+            <Modal open={editingStaff !== null} onClose={() => setEditingStaff(null)} title={t('settings.staff_edit_title')}>
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        editStaffForm.post(`/settings/staff/${editingStaff.id}`, {
+                            preserveScroll: true,
+                            onSuccess: () => setEditingStaff(null),
+                        });
+                    }}
+                    className="space-y-3 text-xs"
+                >
+                    <FormErrors errors={editStaffForm.errors} />
+                    <div>
+                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.staff_name')} *</label>
+                        <input type="text" required maxLength={100} value={editStaffForm.data.name} onChange={(e) => editStaffForm.setData('name', e.target.value)} className={inputCls} />
+                    </div>
+                    <div>
+                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Email *</label>
+                        <input type="email" required maxLength={150} value={editStaffForm.data.email} onChange={(e) => editStaffForm.setData('email', e.target.value)} className={inputCls} />
+                    </div>
+                    <div className="pt-2 flex justify-end gap-2">
+                        <button type="button" onClick={() => setEditingStaff(null)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                            {t('settings.staff_cancel')}
+                        </button>
+                        <button type="submit" disabled={editStaffForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                            {t('settings.staff_save')}
+                        </button>
+                    </div>
+                </form>
+            </Modal>
+
+            {/* Modal: Reset Staff Password */}
+            <Modal
+                open={passwordStaff !== null}
+                onClose={() => setPasswordStaff(null)}
+                title={t('settings.staff_reset_password_title').replace(':name', passwordStaff?.name ?? '')}
+                subtitle={t('settings.staff_reset_password_hint')}
+            >
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        passwordForm.post(`/settings/staff/${passwordStaff.id}/password`, {
+                            preserveScroll: true,
+                            onSuccess: () => {
+                                passwordForm.reset();
+                                setPasswordStaff(null);
+                            },
+                        });
+                    }}
+                    className="space-y-3 text-xs"
+                >
+                    <FormErrors errors={passwordForm.errors} />
+                    <div>
+                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.staff_new_password')} *</label>
+                        <input type="password" required minLength={8} autoComplete="new-password" value={passwordForm.data.password} onChange={(e) => passwordForm.setData('password', e.target.value)} className={inputCls} />
+                    </div>
+                    <div className="pt-2 flex justify-end gap-2">
+                        <button type="button" onClick={() => setPasswordStaff(null)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                            {t('settings.staff_cancel')}
+                        </button>
+                        <button type="submit" disabled={passwordForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                            {t('settings.staff_set_password')}
+                        </button>
+                    </div>
+                </form>
+            </Modal>
 
             {/* Modal: Add Branch Property */}
             <Modal

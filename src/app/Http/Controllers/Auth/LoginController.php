@@ -49,6 +49,12 @@ class LoginController extends Controller
 
         /** @var User $user */
         $user = Auth::getLastAttempted();
+
+        // A switched-off account is told so only after the right password, so emails cannot be probed.
+        if (! $user->isActive()) {
+            return back()->withErrors(['email' => __('errors.account_deactivated')])->onlyInput('email');
+        }
+
         Auth::getProvider()->rehashPasswordIfRequired($user, $credentials);
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
