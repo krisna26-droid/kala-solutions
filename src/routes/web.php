@@ -41,6 +41,7 @@ use App\Http\Controllers\RoomTypePhotoController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\TapeChartController;
 use App\Http\Controllers\TaxRuleController;
+use App\Http\Controllers\StaffController;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureStaffPermission;
 use Illuminate\Support\Facades\Route;
@@ -250,7 +251,11 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/settings/tax-rules/bali-preset', [TaxRuleController::class, 'baliPreset'])->name('settings.tax-rules.bali-preset');
         Route::post('/settings/tax-rules/{taxRule}', [TaxRuleController::class, 'update'])->whereNumber('taxRule')->name('settings.tax-rules.update');
         Route::post('/settings/tax-rules/{taxRule}/toggle', [TaxRuleController::class, 'toggle'])->whereNumber('taxRule')->name('settings.tax-rules.toggle');
-        Route::post('/settings/staff/{staff}/role', [RatesAndSettingsController::class, 'updateStaffRole'])->name('settings.staff.role');
+        Route::post('/settings/staff/{staff}/role', [RatesAndSettingsController::class, 'updateStaffRole'])->whereNumber('staff')->name('settings.staff.role');
+        Route::post('/settings/staff/{staff}', [StaffController::class, 'update'])->whereNumber('staff')->name('settings.staff.update');
+        Route::post('/settings/staff/{staff}/deactivate', [StaffController::class, 'deactivate'])->whereNumber('staff')->name('settings.staff.deactivate');
+        Route::post('/settings/staff/{staff}/reactivate', [StaffController::class, 'reactivate'])->whereNumber('staff')->name('settings.staff.reactivate');
+        Route::post('/settings/staff/{staff}/password', [StaffController::class, 'resetPassword'])->whereNumber('staff')->name('settings.staff.password');
     });
 });
 

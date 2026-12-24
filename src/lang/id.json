@@ -217,5 +217,14 @@
   "errors.doc_type_required_with_id": "Jenis dokumen wajib diisi selama nomor identitas tersimpan.",
   "errors.country_required_with_id": "Negara penerbit wajib diisi selama nomor identitas tersimpan.",
   "errors.guest_profile_not_found": "Profil tamu tidak ditemukan.",
-  "errors.duplicate_profile_not_found": "Profil duplikat tidak ditemukan."
+  "errors.duplicate_profile_not_found": "Profil duplikat tidak ditemukan.",
+  "flash.staff_created": ":email sekarang bisa login sebagai :role.",
+  "flash.staff_role_updated": "Role :name diubah menjadi :role.",
+  "flash.staff_updated": "Data :name sudah disimpan.",
+  "flash.staff_deactivated": ":name tidak bisa login lagi.",
+  "flash.staff_reactivated": ":name bisa login lagi.",
+  "flash.staff_password_reset": "Password baru untuk :name sudah dipasang. Sesi login yang masih terbuka sudah diakhiri.",
+  "errors.account_deactivated": "Akun ini sudah dinonaktifkan. Silakan hubungi pemilik properti.",
+  "errors.staff_cannot_deactivate_self": "Anda tidak bisa menonaktifkan akun sendiri.",
+  "errors.staff_last_owner": "Properti harus punya minimal satu owner aktif. Jadikan staf lain owner terlebih dahulu."
 }

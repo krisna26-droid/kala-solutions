@@ -217,5 +217,14 @@
   "errors.doc_type_required_with_id": "The document type is required while an ID number is on file.",
   "errors.country_required_with_id": "The issuing country is required while an ID number is on file.",
   "errors.guest_profile_not_found": "Guest profile not found.",
-  "errors.duplicate_profile_not_found": "Duplicate profile not found."
+  "errors.duplicate_profile_not_found": "Duplicate profile not found.",
+  "flash.staff_created": ":email can now sign in as :role.",
+  "flash.staff_role_updated": "Role of :name changed to :role.",
+  "flash.staff_updated": "Details of :name saved.",
+  "flash.staff_deactivated": ":name can no longer sign in.",
+  "flash.staff_reactivated": ":name can sign in again.",
+  "flash.staff_password_reset": "New password set for :name. Their open sessions were signed out.",
+  "errors.account_deactivated": "This account has been switched off. Please contact the property owner.",
+  "errors.staff_cannot_deactivate_self": "You cannot switch off your own account.",
+  "errors.staff_last_owner": "The property needs at least one active owner. Make another staff member owner first."
 }
