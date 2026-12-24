@@ -236,7 +236,7 @@ class FolioController extends Controller
             ->where('is_active', true)
             ->find((int) $data['catalog_item_id']);
         if ($item === null) {
-            return back()->withErrors(['catalog_item_id' => 'Item tidak ada di katalog properti ini atau sedang tidak dijual.']);
+            return back()->withErrors(['catalog_item_id' => __('errors.catalog_item_unavailable')]);
         }
 
         $property = Property::query()->findOrFail($folio->property_id);
@@ -268,19 +268,19 @@ class FolioController extends Controller
             'value' => ['required', 'numeric'],
             'reason' => ['required', 'string', 'min:3', 'max:200'],
         ], [
-            'reason.required' => 'Alasan diskon wajib diisi.',
+            'reason.required' => __('errors.discount_reason_required'),
         ]);
 
         $raw = (string) $data['value'];
         if ($data['type'] === 'percent') {
             $percent = (float) $raw;
             if ($percent <= 0 || $percent > 100 || preg_match('/^\d+(\.\d{1,2})?$/', $raw) !== 1) {
-                return back()->withErrors(['value' => 'Persentase diskon harus di atas 0 dan paling tinggi 100, maksimal dua desimal.']);
+                return back()->withErrors(['value' => __('errors.discount_percent_invalid')]);
             }
             $value = (int) round($percent * 100);
         } else {
             if (preg_match('/^\d+$/', $raw) !== 1 || (int) $raw < 1) {
-                return back()->withErrors(['value' => 'Nominal diskon harus bilangan bulat positif.']);
+                return back()->withErrors(['value' => __('errors.discount_amount_invalid')]);
             }
             $value = (int) $raw;
         }
@@ -392,15 +392,15 @@ class FolioController extends Controller
             ->findOrFail($transaction);
 
         if (! PaymentLinkCanceller::isOpenLink($tx)) {
-            return back()->withErrors(['payment_link' => "Link {$tx->external_reference} sudah {$tx->status}; hanya link yang masih pending yang bisa dibatalkan."]);
+            return back()->withErrors(['payment_link' => __('errors.link_not_pending', ['ref' => $tx->external_reference, 'status' => $tx->status])]);
         }
 
         $outcome = $paymentLinks->cancelOne($tx->id, 'staff', (int) $request->user()->id);
 
         return match ($outcome['status']) {
             'canceled' => back()->with('success', __('flash.link_cancelled', ['ref' => $tx->external_reference])),
-            'skipped' => back()->withErrors(['payment_link' => "Link {$tx->external_reference} sudah tidak pending lagi. Muat ulang halaman."]),
-            default => back()->withErrors(['payment_link' => "Link {$tx->external_reference} belum bisa dibatalkan di gateway dan masih aktif. Coba lagi, atau batalkan dari dashboard gateway."]),
+            'skipped' => back()->withErrors(['payment_link' => __('errors.link_no_longer_pending', ['ref' => $tx->external_reference])]),
+            default => back()->withErrors(['payment_link' => __('errors.link_cancel_failed', ['ref' => $tx->external_reference])]),
         };
     }
 

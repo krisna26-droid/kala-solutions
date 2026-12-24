@@ -235,7 +235,7 @@ class FrontDeskController extends Controller
         } catch (\Throwable $e) {
             Log::warning('Check-in card hold failed', ['reservation_id' => $model->id, 'error' => $e->getMessage()]);
 
-            return back()->withErrors(['card_hold' => 'Card hold tidak bisa dibuat: ' . $e->getMessage()]);
+            return back()->withErrors(['card_hold' => __('errors.card_hold_not_created', ['reason' => $e->getMessage()])]);
         }
 
         return back()->with('success', __('flash.card_hold_created', ['ref' => $hold->external_reference]));
@@ -620,7 +620,7 @@ class FrontDeskController extends Controller
         } catch (\Throwable $e) {
             Log::warning('Check-out hold capture failed', ['transaction_id' => $hold->id, 'error' => $e->getMessage()]);
 
-            return back()->withErrors(['card_hold' => "Capture {$hold->external_reference} gagal di Xendit; hold tetap terotorisasi. " . $e->getMessage()]);
+            return back()->withErrors(['card_hold' => __('errors.capture_failed', ['ref' => $hold->external_reference, 'reason' => $e->getMessage()])]);
         }
 
         return back()->with('success', __('flash.card_hold_captured', ['amount' => $amount, 'ref' => $hold->external_reference]));
@@ -642,7 +642,7 @@ class FrontDeskController extends Controller
         } catch (\Throwable $e) {
             Log::warning('Check-out hold release failed', ['transaction_id' => $hold->id, 'error' => $e->getMessage()]);
 
-            return back()->withErrors(['card_hold' => "Release {$hold->external_reference} gagal di Xendit; hold masih aktif. " . $e->getMessage()]);
+            return back()->withErrors(['card_hold' => __('errors.release_failed', ['ref' => $hold->external_reference, 'reason' => $e->getMessage()])]);
         }
 
         return back()->with('success', __('flash.card_hold_released', ['ref' => $hold->external_reference]));

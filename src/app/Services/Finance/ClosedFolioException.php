@@ -12,7 +12,7 @@ final class ClosedFolioException extends RuntimeException
 {
     public function __construct(public readonly string $folioNumber)
     {
-        parent::__construct("Folio {$folioNumber} sudah ditutup saat check-out. Koreksi hanya bisa lewat reversal.");
+        parent::__construct(__('errors.folio_closed', ['folio' => $folioNumber]));
     }
 
     public static function unlessOpen(Folio $folio): void

@@ -12,7 +12,7 @@ final class RefundExceedsCreditException extends RuntimeException
     public function __construct(public readonly int $creditMinor)
     {
         parent::__construct($creditMinor > 0
-            ? "Refund melebihi kredit tamu di folio ini ({$creditMinor})."
-            : 'Folio ini tidak punya kredit untuk dikembalikan.');
+            ? __('errors.refund_over_credit', ['credit' => $creditMinor])
+            : __('errors.no_credit'));
     }
 }

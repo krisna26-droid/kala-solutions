@@ -256,4 +256,26 @@ class FolioDiscountTest extends TestCase
                 ->where('folios.0.payments_minor', 0)
                 ->where('folios.0.balance_minor', 990_000));
     }
+
+    public function test_refusals_follow_the_language_the_staff_picked(): void
+    {
+        [, $spa] = $this->folioWithSpa();
+        $post = fn (string $locale, string $uri, array $payload) => $this->actingAs($this->manager)
+            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->property->id, 'locale' => $locale])
+            ->post($uri, ['_token' => self::TOKEN] + $payload, ['X-CSRF-TOKEN' => self::TOKEN]);
+
+        $post('en', "/folio-entries/{$spa->id}/discount", ['type' => 'amount', 'value' => 1_200_000, 'reason' => 'Loyal guest'])
+            ->assertSessionHasErrors(['value' => 'The discount is more than what is left of this line (1000000).']);
+        $post('id', "/folio-entries/{$spa->id}/discount", ['type' => 'amount', 'value' => 1_200_000, 'reason' => 'Loyal guest'])
+            ->assertSessionHasErrors(['value' => 'Diskon melebihi sisa baris ini (1000000).']);
+        $post('en', "/folio-entries/{$spa->id}/discount", ['type' => 'percent', 'value' => '101', 'reason' => 'Loyal guest'])
+            ->assertSessionHasErrors(['value' => 'A percentage discount must be above 0 and at most 100, with up to two decimals.']);
+
+        $post('en', "/folio-entries/{$spa->id}/discount", ['type' => 'percent', 'value' => '10', 'reason' => 'Loyal guest'])
+            ->assertSessionHasNoErrors();
+        $post('en', "/folio-entries/{$spa->id}/reverse", ['reason' => 'Wrong guest'])
+            ->assertSessionHas('error', 'This line still has a discount. Reverse the discount first.');
+        $post('id', "/folio-entries/{$spa->id}/reverse", ['reason' => 'Wrong guest'])
+            ->assertSessionHas('error', 'Baris ini masih punya diskon. Batalkan (reverse) diskonnya dulu.');
+    }
 }

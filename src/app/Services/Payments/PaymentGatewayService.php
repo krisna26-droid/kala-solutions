@@ -56,7 +56,7 @@ class PaymentGatewayService
         array $customer = []
     ): PaymentTransaction {
         if ($amountMinor <= 0) {
-            throw new DomainException('Payment amount must be greater than zero.');
+            throw new DomainException(__('errors.amount_positive'));
         }
 
         $adapter = $this->adapter($provider);
@@ -69,13 +69,13 @@ class PaymentGatewayService
                 ->exists();
 
             if (! $folioBelongsToProperty) {
-                throw new DomainException('Folio does not belong to this property.');
+                throw new DomainException(__('errors.folio_other_property'));
             }
 
             // A link on a closed folio would let the guest pay a stay that is already settled.
             $closed = Folio::withoutGlobalScopes()->whereKey($folioId)->where('status', 'closed')->value('folio_number');
             if ($closed !== null) {
-                throw new DomainException("Folio {$closed} sudah ditutup saat check-out; link pembayaran baru tidak bisa dibuat.");
+                throw new DomainException(__('errors.folio_closed_no_link', ['folio' => $closed]));
             }
         }
 
