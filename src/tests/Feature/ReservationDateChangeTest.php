@@ -325,4 +325,31 @@ class ReservationDateChangeTest extends TestCase
         $reservation->forceFill(['status' => 'checked_out'])->save();
         $view()->assertInertia(fn (AssertableInertia $page) => $page->where('actions.can_change_dates', false));
     }
+
+    public function test_refusals_and_results_follow_the_language_the_staff_picked(): void
+    {
+        $reservation = $this->book('2026-12-12', '2026-12-14', $this->room101);
+        $this->book('2026-12-19', '2026-12-20', $this->room101);
+        $this->book('2026-12-14', '2026-12-15', $this->room102);
+        $this->book('2026-12-14', '2026-12-15', null); // 2 of 2 deluxe rooms sold on the 14th
+
+        $post = fn (array $payload, string $locale) => $this->actingAs($this->staff)
+            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->property->id, 'locale' => $locale])
+            ->post("/reservations/{$reservation->id}/dates", ['_token' => self::TOKEN] + $payload, ['X-CSRF-TOKEN' => self::TOKEN]);
+
+        $post(['check_in_date' => '2026-12-12', 'check_out_date' => '2026-12-15'], 'en')
+            ->assertSessionHasErrors(['dates' => 'No room of this type is free on 2026-12-14.']);
+        $post(['check_in_date' => '2026-12-12', 'check_out_date' => '2026-12-15'], 'id')
+            ->assertSessionHasErrors(['dates' => 'Tidak ada kamar kosong untuk tipe ini pada 2026-12-14.']);
+        $post(['check_in_date' => '2026-12-19', 'check_out_date' => '2026-12-21'], 'en')
+            ->assertSessionHasErrors(['dates' => 'The room is already occupied or out of order on one or more of these nights.']);
+        $post(['check_in_date' => '2026-12-19', 'check_out_date' => '2026-12-21'], 'id')
+            ->assertSessionHasErrors(['dates' => 'Kamar sudah terisi atau sedang out of order pada salah satu malam ini.']);
+        $post(['check_in_date' => '2026-12-09', 'check_out_date' => '2026-12-13'], 'en')
+            ->assertSessionHasErrors(['dates' => 'Check-in cannot be before the business date 2026-12-10.']);
+
+        $post(['check_in_date' => '2026-12-12', 'check_out_date' => '2026-12-13'], 'en')
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', "Reservation {$reservation->confirmation_code} now runs from 2026-12-12 to 2026-12-13.");
+    }
 }

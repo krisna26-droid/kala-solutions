@@ -337,4 +337,26 @@ class ReservationGroupBookingTest extends TestCase
                 ->where('add_room_options.1.room_type', 'Suite')
                 ->where('add_room_options.1.available', 0));
     }
+
+    public function test_refusals_and_results_follow_the_language_the_staff_picked(): void
+    {
+        $reservation = $this->book([$this->room101]);
+        $this->book([$this->suite201, $this->suite202]); // both suites are taken
+        $only = $this->activeRooms($reservation)->first();
+
+        $post = fn (string $locale, string $uri, array $payload = []) => $this->actingAs($this->frontDesk)
+            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->property->id, 'locale' => $locale])
+            ->post($uri, ['_token' => self::TOKEN] + $payload, ['X-CSRF-TOKEN' => self::TOKEN]);
+
+        $post('en', "/reservations/{$reservation->id}/rooms/{$only->id}/release", ['reason' => 'x'])
+            ->assertSessionHasErrors(['rooms' => 'The last room of a reservation cannot be released. Cancel the reservation instead.']);
+        $post('id', "/reservations/{$reservation->id}/rooms/{$only->id}/release", ['reason' => 'x'])
+            ->assertSessionHasErrors(['rooms' => 'Kamar terakhir di reservasi tidak bisa dilepas. Batalkan reservasinya saja.']);
+        $post('id', "/reservations/{$reservation->id}/rooms", ['room_type_id' => $this->suite->id])
+            ->assertSessionHasErrors(['rooms' => 'Tidak ada kamar kosong untuk tipe ini pada 2026-12-12.']);
+
+        $post('en', "/reservations/{$reservation->id}/rooms", ['room_type_id' => $this->deluxe->id])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', "Deluxe room added to reservation {$reservation->confirmation_code}.");
+    }
 }

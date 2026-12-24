@@ -90,7 +90,7 @@ final class ReservationBookingService
 
                 if ($invRows->count() !== count($dates)) {
                     throw new BookingHorizonException(
-                        'Requested dates fall outside the pre-generated 18-month booking horizon.'
+                        __('errors.outside_booking_horizon')
                     );
                 }
 
@@ -98,7 +98,7 @@ final class ReservationBookingService
                     $available = $inv->total_rooms - $inv->ooo_rooms - $inv->booked_count;
                     if ($available < $neededQty) {
                         throw new BookingConflictException(
-                            "Insufficient inventory for room_type_id={$roomTypeId} on {$inv->stay_date->toDateString()}."
+                            __('errors.room_type_full_on', ['date' => $inv->stay_date->toDateString()])
                         );
                     }
                     $inv->booked_count += $neededQty;
@@ -141,7 +141,7 @@ final class ReservationBookingService
                         ->first();
 
                     if ($room === null) {
-                        throw new BookingConflictException("Room ID {$roomId} is invalid or inactive.");
+                        throw new BookingConflictException(__('errors.room_not_usable'));
                     }
                 }
 
@@ -194,7 +194,7 @@ final class ReservationBookingService
     public function moveRoom(ReservationRoom $resRoom, Room $targetRoom): ReservationRoom
     {
         if ($resRoom->property_id !== $targetRoom->property_id || ! $targetRoom->is_active) {
-            throw new BookingConflictException('Target room must be active within the same property.');
+            throw new BookingConflictException(__('errors.room_not_usable'));
         }
 
         $dates = $this->inventory->expandNights($resRoom->check_in_date, $resRoom->check_out_date);
@@ -217,14 +217,14 @@ final class ReservationBookingService
                         ->get();
 
                     if ($rows->count() !== count($dates)) {
-                        throw new BookingHorizonException('Room move falls outside the pre-generated booking horizon.');
+                        throw new BookingHorizonException(__('errors.outside_booking_horizon'));
                     }
 
                     foreach ($rows as $row) {
                         if ($rtId === $targetRoom->room_type_id) {
                             if (($row->total_rooms - $row->ooo_rooms - $row->booked_count) < 1) {
                                 throw new BookingConflictException(
-                                    "Target room type has no availability on {$row->stay_date->toDateString()}."
+                                    __('errors.room_type_full_on', ['date' => $row->stay_date->toDateString()])
                                 );
                             }
                             $row->booked_count += 1;
@@ -301,7 +301,7 @@ final class ReservationBookingService
                 ->get();
 
             if ($rooms->isEmpty()) {
-                throw new \DomainException('This reservation has no active rooms to move.');
+                throw new \DomainException(__('errors.no_active_rooms'));
             }
 
             // Net change in sold rooms per room type and night.
@@ -347,14 +347,14 @@ final class ReservationBookingService
 
                     if ($row === null) {
                         if ($change > 0) {
-                            throw new BookingHorizonException("New dates fall outside the booking horizon ({$night}).");
+                            throw new BookingHorizonException(__('errors.outside_booking_horizon'));
                         }
 
                         continue;
                     }
 
                     if ($change > 0 && ($row->total_rooms - $row->ooo_rooms - $row->booked_count) < $change) {
-                        throw new BookingConflictException("No availability on {$night}.");
+                        throw new BookingConflictException(__('errors.room_type_full_on', ['date' => $night]));
                     }
 
                     $row->booked_count = max(0, (int) $row->booked_count + $change);
@@ -442,12 +442,12 @@ final class ReservationBookingService
                 ->get();
 
             if ($rows->count() !== count($nights)) {
-                throw new BookingHorizonException('The stay falls outside the booking horizon for this room type.');
+                throw new BookingHorizonException(__('errors.outside_booking_horizon'));
             }
 
             foreach ($rows as $row) {
                 if (($row->total_rooms - $row->ooo_rooms - $row->booked_count) < 1) {
-                    throw new BookingConflictException("No room of this type is available on {$row->stay_date->toDateString()}.");
+                    throw new BookingConflictException(__('errors.room_type_full_on', ['date' => $row->stay_date->toDateString()]));
                 }
                 $row->booked_count += 1;
                 $row->save();
@@ -461,7 +461,7 @@ final class ReservationBookingService
                     ->find($roomId);
 
                 if ($room === null) {
-                    throw new BookingConflictException('The selected room is not an active room of this type.');
+                    throw new BookingConflictException(__('errors.room_not_of_type'));
                 }
             }
 
@@ -512,7 +512,7 @@ final class ReservationBookingService
             /** @var ReservationRoom $current */
             $current = ReservationRoom::query()->whereKey($roomStay->id)->lockForUpdate()->firstOrFail();
             if ($current->status !== 'active') {
-                throw new \DomainException('This room is no longer active on the reservation.');
+                throw new \DomainException(__('errors.room_line_released'));
             }
 
             $activeCount = ReservationRoom::query()
@@ -520,7 +520,7 @@ final class ReservationBookingService
                 ->where('status', 'active')
                 ->count();
             if ($activeCount <= 1) {
-                throw new \DomainException('The last room of a reservation cannot be released. Cancel the reservation instead.');
+                throw new \DomainException(__('errors.last_room'));
             }
 
             $nights = $this->inventory->expandNights(
@@ -688,13 +688,13 @@ final class ReservationBookingService
                 ->get();
 
             if ($invRows->count() !== count($extraDates)) {
-                throw new BookingHorizonException('Extended stay falls outside the 18-month booking horizon.');
+                throw new BookingHorizonException(__('errors.outside_booking_horizon'));
             }
 
             foreach ($invRows as $inv) {
                 if (($inv->total_rooms - $inv->ooo_rooms - $inv->booked_count) < 1) {
                     throw new BookingConflictException(
-                        "Cannot extend stay: no availability on {$inv->stay_date->toDateString()}."
+                        __('errors.room_type_full_on', ['date' => $inv->stay_date->toDateString()])
                     );
                 }
                 $inv->booked_count += 1;

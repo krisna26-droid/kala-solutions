@@ -151,7 +151,7 @@ class TapeChartAndRealtimeTest extends TestCase
             $service->moveReservationRoom($property, $resRoom->id, $roomC->id);
             $this->fail('Expected DomainException when moving onto an OOO room.');
         } catch (DomainException $e) {
-            $this->assertStringContainsString('conflict', $e->getMessage());
+            $this->assertStringContainsString('is already occupied or out of order', $e->getMessage());
         }
 
         Event::assertNotDispatched(TapeChartUpdated::class);
