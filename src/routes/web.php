@@ -16,6 +16,7 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\DirectBookingController;
 use App\Http\Controllers\GuestBookingController;
 use App\Http\Controllers\GuestEmailController;
+use App\Http\Controllers\GuestEmailSettingsController;
 use App\Http\Controllers\LocalCheckoutController;
 use App\Http\Controllers\BillingIdentityController;
 use App\Http\Controllers\CardHoldController;
@@ -247,6 +248,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/settings/staff', [RatesAndSettingsController::class, 'storeStaff'])->name('settings.staff.store');
         Route::post('/settings/booking-policy', [RatesAndSettingsController::class, 'saveBookingPolicy'])->name('settings.booking-policy.save');
         Route::post('/settings/stay-rules', [StayRulesController::class, 'update'])->name('settings.stay-rules.update');
+        Route::post('/settings/guest-emails', [GuestEmailSettingsController::class, 'update'])->name('settings.guest-emails.update');
         Route::post('/settings/booking-policies', [BookingPolicyController::class, 'store'])->name('settings.booking-policies.store');
         Route::post('/settings/booking-policies/{policy}', [BookingPolicyController::class, 'update'])->whereNumber('policy')->name('settings.booking-policies.update');
         Route::post('/settings/booking-policies/{policy}/default', [BookingPolicyController::class, 'makeDefault'])->whereNumber('policy')->name('settings.booking-policies.default');

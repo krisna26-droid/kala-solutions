@@ -649,6 +649,7 @@ class RatesAndSettingsController extends Controller
             'taxSettings' => TaxRuleController::settingsData($property, $taxCalculator),
             'billingIdentity' => BillingIdentityController::settingsData($property),
             'stayRules' => StayRulesController::settingsData($property),
+            'guestEmailSettings' => GuestEmailSettingsController::settingsData($property),
         ]);
     }
 

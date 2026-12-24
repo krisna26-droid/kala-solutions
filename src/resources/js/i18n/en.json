@@ -1222,5 +1222,16 @@
             "failed": "Failed",
             "log_only": "Not delivered (log only)"
         }
+    },
+    "guest_email_settings": {
+        "title": "Guest Emails",
+        "hint": "Sent automatically once per booking, in English, together with your stay rules. Every email is listed on the reservation.",
+        "pre_arrival": "Send a note before arrival",
+        "days_before": "Days before check-in",
+        "message": "Your message",
+        "pre_arrival_placeholder": "e.g. We look forward to welcoming you. Reply to this email to book an airport pick-up.",
+        "post_stay": "Send a thank-you after the stay",
+        "post_stay_placeholder": "e.g. Thank you for staying with us. We hope to welcome you again.",
+        "save": "Save Guest Emails"
     }
 }
