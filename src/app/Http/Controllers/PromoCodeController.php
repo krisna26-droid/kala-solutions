@@ -75,7 +75,7 @@ class PromoCodeController extends Controller
 
         $this->audit($property, 'promo_code.created', $promo, [], $promo->only(self::FIELDS));
 
-        return back()->with('success', "Kode promo {$promo->code} dibuat.");
+        return back()->with('success', __('flash.promo_created', ['code' => $promo->code]));
     }
 
     /** Everything but the code can change; uses already counted stay. */
@@ -89,7 +89,7 @@ class PromoCodeController extends Controller
         $model->update($this->attributes($data));
         $this->audit($property, 'promo_code.updated', $model, $before, $model->only(self::FIELDS));
 
-        return back()->with('success', "Kode promo {$model->code} diperbarui.");
+        return back()->with('success', __('flash.promo_updated', ['code' => $model->code]));
     }
 
     public function toggle(int $promo): RedirectResponse
@@ -101,7 +101,7 @@ class PromoCodeController extends Controller
 
         $this->audit($property, $active ? 'promo_code.activated' : 'promo_code.deactivated', $model, ['is_active' => ! $active], ['is_active' => $active]);
 
-        return back()->with('success', $active ? "Kode promo {$model->code} aktif lagi." : "Kode promo {$model->code} dinonaktifkan.");
+        return back()->with('success', __($active ? 'flash.promo_activated' : 'flash.promo_deactivated', ['code' => $model->code]));
     }
 
     /** @return array<string, list<mixed>> */
@@ -128,9 +128,9 @@ class PromoCodeController extends Controller
     private function messages(): array
     {
         return [
-            'code.unique' => 'Kode promo ini sudah dipakai di properti ini.',
-            'code.regex' => 'Kode hanya boleh huruf, angka, garis bawah, dan tanda minus.',
-            'rate_plan_ids.*.exists' => 'Rate plan ini bukan milik properti ini.',
+            'code.unique' => __('errors.promo_code_taken'),
+            'code.regex' => __('errors.code_characters'),
+            'rate_plan_ids.*.exists' => __('errors.rate_plan_not_here'),
         ];
     }
 

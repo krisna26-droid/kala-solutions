@@ -77,7 +77,7 @@ class TaxRuleController extends Controller
 
         $this->audit($request, $property, $rule, 'settings.tax_rule_created');
 
-        return back()->with('success', "{$rule->name} ditambahkan. Berlaku untuk tagihan baru.");
+        return back()->with('success', __('flash.tax_rule_added', ['name' => $rule->name]));
     }
 
     public function update(Request $request, int $taxRule): RedirectResponse
@@ -90,7 +90,7 @@ class TaxRuleController extends Controller
 
         $this->audit($request, $property, $rule, 'settings.tax_rule_updated', ['changed' => array_keys($rule->getChanges())]);
 
-        return back()->with('success', "{$rule->name} diperbarui. Berlaku untuk tagihan baru.");
+        return back()->with('success', __('flash.tax_rule_updated', ['name' => $rule->name]));
     }
 
     public function toggle(Request $request, int $taxRule): RedirectResponse
@@ -102,7 +102,7 @@ class TaxRuleController extends Controller
 
         $this->audit($request, $property, $rule, $rule->is_active ? 'settings.tax_rule_activated' : 'settings.tax_rule_deactivated');
 
-        return back()->with('success', $rule->is_active ? "{$rule->name} diaktifkan." : "{$rule->name} dinonaktifkan.");
+        return back()->with('success', __($rule->is_active ? 'flash.tax_rule_activated' : 'flash.tax_rule_deactivated', ['name' => $rule->name]));
     }
 
     /** Service charge 10% then PB1 10% on top of it: the usual setup for hotels in Bali. */
@@ -133,7 +133,7 @@ class TaxRuleController extends Controller
         });
 
         if (! $created) {
-            return back()->withErrors(['preset' => 'Properti ini sudah punya aturan pajak. Ubah aturan yang ada.']);
+            return back()->withErrors(['preset' => __('errors.tax_preset_exists')]);
         }
 
         AuditLog::create([
@@ -145,7 +145,7 @@ class TaxRuleController extends Controller
             'metadata' => ['preset' => 'bali'],
         ]);
 
-        return back()->with('success', 'Service Charge 10% dan PB1 10% ditambahkan.');
+        return back()->with('success', __('flash.tax_preset_added'));
     }
 
     /** Nett (prices include tax) or ++ for the whole property; every rule follows it. */
@@ -170,8 +170,8 @@ class TaxRuleController extends Controller
         ]);
 
         return back()->with('success', $inclusive
-            ? 'Harga kini dianggap sudah termasuk pajak (nett).'
-            : 'Pajak kini ditambahkan di atas harga (++).');
+            ? __('flash.tax_mode_nett')
+            : __('flash.tax_mode_plus'));
     }
 
     /** @return array<string, list<mixed>> */

@@ -34,13 +34,13 @@ class RoomTypePhotoController extends Controller
             'photo' => ['required', 'file', 'mimes:jpeg,png', 'max:10240', 'dimensions:min_width=400,min_height=300'],
             'caption' => ['nullable', 'string', 'max:150'],
         ], [
-            'photo.mimes' => 'Upload a JPEG or PNG photo.',
-            'photo.max' => 'The photo must be 10 MB or smaller.',
-            'photo.dimensions' => 'The photo must be at least 400 × 300 pixels.',
+            'photo.mimes' => __('errors.photo_type'),
+            'photo.max' => __('errors.photo_size'),
+            'photo.dimensions' => __('errors.photo_dimensions'),
         ]);
 
         if ($this->photos($model)->count() >= RoomTypePhoto::MAX_PER_ROOM_TYPE) {
-            return back()->withErrors(['photo' => 'A room type holds at most ' . RoomTypePhoto::MAX_PER_ROOM_TYPE . ' photos. Remove one first.']);
+            return back()->withErrors(['photo' => __('errors.photo_limit', ['max' => RoomTypePhoto::MAX_PER_ROOM_TYPE])]);
         }
 
         $uuid = (string) Str::uuid();
@@ -75,12 +75,12 @@ class RoomTypePhotoController extends Controller
         if ($photo === null) {
             Storage::disk(RoomPhotoProcessor::DISK)->delete($stored['path']);
 
-            return back()->withErrors(['photo' => 'A room type holds at most ' . RoomTypePhoto::MAX_PER_ROOM_TYPE . ' photos. Remove one first.']);
+            return back()->withErrors(['photo' => __('errors.photo_limit', ['max' => RoomTypePhoto::MAX_PER_ROOM_TYPE])]);
         }
 
         $this->audit($property, $model, 'room_type.photo_added', $photo);
 
-        return back()->with('success', "Foto ditambahkan ke {$model->code}.");
+        return back()->with('success', __('flash.photo_added', ['code' => $model->code]));
     }
 
     public function update(Request $request, int $roomType, int $photo): RedirectResponse
@@ -92,7 +92,7 @@ class RoomTypePhotoController extends Controller
         $data = $request->validate(['caption' => ['nullable', 'string', 'max:150']]);
         $item->update(['caption' => self::caption($data['caption'] ?? null)]);
 
-        return back()->with('success', 'Keterangan foto disimpan.');
+        return back()->with('success', __('flash.photo_caption_saved'));
     }
 
     /** Swaps the photo with its neighbour; the first photo is the one guests see first. */
@@ -136,7 +136,7 @@ class RoomTypePhotoController extends Controller
         Storage::disk(RoomPhotoProcessor::DISK)->delete($item->path);
         $this->audit($property, $model, 'room_type.photo_removed', $item);
 
-        return back()->with('success', "Foto dihapus dari {$model->code}.");
+        return back()->with('success', __('flash.photo_removed', ['code' => $model->code]));
     }
 
     /** Public: a guest's browser loading a gallery photo. Photos never change, so they cache for a year. */
