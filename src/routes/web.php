@@ -198,6 +198,9 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/housekeeping', [HousekeepingController::class, 'index'])->name('housekeeping.index');
         Route::post('/housekeeping/rooms/{room}/status', [HousekeepingController::class, 'updateStatus'])->whereNumber('room')->name('housekeeping.status');
         Route::post('/housekeeping/assign', [HousekeepingController::class, 'assign'])->name('housekeeping.assign');
+        Route::post('/housekeeping/plan', [HousekeepingController::class, 'plan'])->name('housekeeping.plan');
+        Route::get('/housekeeping/report', [HousekeepingController::class, 'report'])->name('housekeeping.report');
+        Route::get('/housekeeping/report.csv', [HousekeepingController::class, 'reportCsv'])->name('housekeeping.report.csv');
         Route::post('/housekeeping/tasks/{task}/start', [HousekeepingController::class, 'start'])->whereNumber('task')->name('housekeeping.tasks.start');
         Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
         Route::post('/maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');

@@ -152,6 +152,7 @@ final class FrontDeskService
                         'property_id' => $locked->property_id,
                         'room_id' => $room->id,
                         'reservation_id' => $locked->id,
+                        'task_type' => HousekeepingTask::TYPE_TURNOVER,
                         'business_date' => $bizDate,
                         'status' => 'pending',
                         'notes' => "Checkout turnover ({$locked->confirmation_code})",
