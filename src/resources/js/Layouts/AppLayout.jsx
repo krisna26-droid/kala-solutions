@@ -104,6 +104,7 @@ export default function AppLayout({ title, children }) {
             heading: t('nav.group_config'),
             items: [
                 { href: '/settings', label: t('nav.settings'), icon: 'settings', perm: 'manage_settings' },
+                { href: '/settings/activity', label: t('nav.activity'), icon: 'analytics', perm: 'manage_settings' },
                 ...(user?.is_platform_admin
                     ? [{ href: '/admin', label: t('nav.admin'), icon: 'admin', perm: null }]
                     : []),
@@ -154,7 +155,10 @@ export default function AppLayout({ title, children }) {
                             </div>
                             <div className="space-y-0.5">
                                 {group.items.map((item) => {
-                                    const isActive = url === item.href || url.startsWith(item.href + '/');
+                                    const matches = (href) => url === href || url.startsWith(href + '/') || url.startsWith(href + '?');
+                                    // A more specific item (e.g. /settings/activity) wins over its parent (/settings).
+                                    const isActive = matches(item.href)
+                                        && !group.items.some((other) => other.href !== item.href && other.href.startsWith(item.href + '/') && matches(other.href));
                                     return (
                                         <Link
                                             key={item.href}
