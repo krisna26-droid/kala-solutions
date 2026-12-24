@@ -16,3 +16,9 @@ Artisan::command('inspire', function () {
     ->name('kala:reconcile-inventory')
     ->dailyAt('03:30')
     ->withoutOverlapping();
+
+// C9.2: before-arrival and after-stay guest emails; each goes once per booking.
+\Illuminate\Support\Facades\Schedule::command('pms:send-guest-emails')
+    ->name('pms:send-guest-emails')
+    ->hourly()
+    ->withoutOverlapping();

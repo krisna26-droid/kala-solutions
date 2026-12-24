@@ -20,6 +20,9 @@ class Property extends Model
         'check_out_time' => '12:00',
         'children_allowed' => true,
         'pets_allowed' => false,
+        'pre_arrival_email_enabled' => false,
+        'pre_arrival_days' => 2,
+        'post_stay_email_enabled' => false,
     ];
 
     /** Fields that make up the stay rules, in the order guests read them. */
@@ -58,6 +61,11 @@ class Property extends Model
         'children_allowed',
         'pets_allowed',
         'house_rules',
+        'pre_arrival_email_enabled',
+        'pre_arrival_days',
+        'pre_arrival_message',
+        'post_stay_email_enabled',
+        'post_stay_message',
     ];
 
     protected $casts = [
@@ -68,7 +76,26 @@ class Property extends Model
         'late_check_out_fee_minor' => 'integer',
         'children_allowed' => 'boolean',
         'pets_allowed' => 'boolean',
+        'pre_arrival_email_enabled' => 'boolean',
+        'pre_arrival_days' => 'integer',
+        'post_stay_email_enabled' => 'boolean',
     ];
+
+    /**
+     * The notes the property sends on its own before arrival and after the stay.
+     *
+     * @return array{pre_arrival_email_enabled: bool, pre_arrival_days: int, pre_arrival_message: ?string, post_stay_email_enabled: bool, post_stay_message: ?string}
+     */
+    public function guestEmailSettings(): array
+    {
+        return [
+            'pre_arrival_email_enabled' => (bool) ($this->pre_arrival_email_enabled ?? false),
+            'pre_arrival_days' => (int) ($this->pre_arrival_days ?? 2),
+            'pre_arrival_message' => $this->pre_arrival_message,
+            'post_stay_email_enabled' => (bool) ($this->post_stay_email_enabled ?? false),
+            'post_stay_message' => $this->post_stay_message,
+        ];
+    }
 
     /**
      * The stay rules as guests and staff see them.

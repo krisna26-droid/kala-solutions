@@ -233,5 +233,6 @@
   "flash.email_log_only": "Konfirmasi untuk :email hanya tertulis di log server: server ini belum diatur untuk mengirim email.",
   "errors.confirmation_only_live": "Konfirmasi hanya bisa dikirim untuk booking yang masih confirmed atau sedang menginap.",
   "errors.guest_has_no_email": "Tamu belum punya alamat email. Tambahkan email tamu terlebih dahulu.",
-  "errors.email_not_sent": "Email gagal dikirim: :error"
+  "errors.email_not_sent": "Email gagal dikirim: :error",
+  "flash.guest_email_settings_saved": "Pengaturan email tamu sudah disimpan."
 }

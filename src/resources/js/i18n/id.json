@@ -1222,5 +1222,16 @@
             "failed": "Gagal",
             "log_only": "Tidak terkirim (hanya log)"
         }
+    },
+    "guest_email_settings": {
+        "title": "Email Otomatis ke Tamu",
+        "hint": "Dikirim otomatis satu kali per booking, dalam bahasa Inggris, bersama aturan menginap. Setiap email tercatat di halaman reservasi.",
+        "pre_arrival": "Kirim pesan sebelum kedatangan",
+        "days_before": "Hari sebelum check-in",
+        "message": "Pesan Anda",
+        "pre_arrival_placeholder": "mis. Kami menantikan kedatangan Anda. Balas email ini untuk memesan jemputan bandara.",
+        "post_stay": "Kirim ucapan terima kasih setelah menginap",
+        "post_stay_placeholder": "mis. Terima kasih telah menginap bersama kami. Kami berharap dapat menyambut Anda kembali.",
+        "save": "Simpan Email Otomatis"
     }
 }
