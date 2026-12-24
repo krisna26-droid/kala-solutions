@@ -234,5 +234,6 @@
   "errors.confirmation_only_live": "A confirmation can only be sent for a booking that is confirmed or in house.",
   "errors.guest_has_no_email": "The guest has no email address. Add one to the guest first.",
   "errors.email_not_sent": "The email could not be sent: :error",
-  "flash.guest_email_settings_saved": "Guest email settings saved."
+  "flash.guest_email_settings_saved": "Guest email settings saved.",
+  "flash.housekeeping_list_built": "Today's cleaning list is ready: :count room(s) added for stayover service."
 }

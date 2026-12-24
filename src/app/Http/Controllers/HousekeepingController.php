@@ -10,6 +10,7 @@ use App\Models\MaintenanceTicket;
 use App\Models\Property;
 use App\Models\Room;
 use App\Models\User;
+use App\Services\Operations\DailyHousekeepingPlanner;
 use App\Services\Operations\HousekeepingService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HousekeepingController extends Controller
 {
@@ -62,6 +64,7 @@ class HousekeepingController extends Controller
                     'task' => $task === null ? null : [
                         'id' => $task->id,
                         'status' => $task->status,
+                        'task_type' => $task->task_type,
                         'business_date' => $task->business_date->toDateString(),
                         'assigned_to_user_id' => $task->assigned_to_user_id,
                         'assigned_to_name' => $task->assignee?->name,
@@ -83,6 +86,7 @@ class HousekeepingController extends Controller
                 'room_type' => $t->room?->roomType?->name,
                 'housekeeping_status' => $t->room?->housekeeping_status,
                 'status' => $t->status,
+                'task_type' => $t->task_type,
                 'business_date' => $t->business_date->toDateString(),
                 'notes' => $t->notes,
                 'confirmation_code' => $t->reservation?->confirmation_code,
@@ -211,6 +215,102 @@ class HousekeepingController extends Controller
         $model->forceFill(['status' => 'in_progress'])->save();
 
         return back()->with('success', 'Kamar ' . ($model->room?->room_number ?? '') . ' sedang dibersihkan.');
+    }
+
+    /** C6.2: (re)builds today's cleaning list; rooms already listed are left alone. */
+    public function plan(Request $request, DailyHousekeepingPlanner $planner): RedirectResponse
+    {
+        abort_unless(self::canAssign($request), 403);
+
+        $property = Property::activeOrFail();
+        $opened = $planner->plan($property);
+
+        return back()->with('success', __('flash.housekeeping_list_built', ['count' => $opened]));
+    }
+
+    /** C6.2: what was cleaned on a business day, by whom and when. */
+    public function report(Request $request): Response
+    {
+        $property = Property::activeOrFail();
+        $date = $this->reportDate($request, $property);
+
+        return Inertia::render('Housekeeping/Report', ['date' => $date] + $this->reportData($property, $date));
+    }
+
+    public function reportCsv(Request $request): StreamedResponse
+    {
+        $property = Property::activeOrFail();
+        $date = $this->reportDate($request, $property);
+        $rows = $this->reportData($property, $date)['rows'];
+
+        return response()->streamDownload(function () use ($rows): void {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['room', 'type', 'task', 'status', 'housekeeper', 'completed'], ',', '"', '');
+            foreach ($rows as $row) {
+                fputcsv($out, [
+                    $row['room_number'],
+                    $row['room_type'],
+                    $row['task_type'],
+                    $row['status'],
+                    $row['assigned_to_name'] ?? '',
+                    $row['completed_at'] ?? '',
+                ], ',', '"', '');
+            }
+            fclose($out);
+        }, "housekeeping-{$property->code}-{$date}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function reportDate(Request $request, Property $property): string
+    {
+        $data = $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
+
+        return $data['date'] ?? CarbonImmutable::parse($property->current_business_date)->toDateString();
+    }
+
+    /** @return array{rows: array<int, array<string, mixed>>, summary: array<string, mixed>} */
+    private function reportData(Property $property, string $date): array
+    {
+        $timezone = $property->timezone ?: 'Asia/Makassar';
+        $tasks = HousekeepingTask::query()
+            ->with(['room.roomType', 'assignee:id,name'])
+            ->where('property_id', $property->id)
+            ->whereDate('business_date', $date)
+            ->get()
+            ->sortBy(fn (HousekeepingTask $t): string => str_pad((string) $t->room?->room_number, 10, '0', STR_PAD_LEFT) . '-' . str_pad((string) $t->id, 10, '0', STR_PAD_LEFT))
+            ->values();
+
+        $rows = $tasks->map(fn (HousekeepingTask $t): array => [
+            'id' => $t->id,
+            'room_number' => $t->room?->room_number ?? '-',
+            'room_type' => $t->room?->roomType?->name,
+            'task_type' => $t->task_type,
+            'status' => $t->status,
+            'assigned_to_name' => $t->assignee?->name,
+            'completed_at' => $t->completed_at?->setTimezone($timezone)->format('H:i'),
+            'notes' => $t->notes,
+        ])->all();
+
+        $done = $tasks->whereIn('status', HousekeepingTask::DONE_STATUSES);
+
+        return [
+            'rows' => $rows,
+            'summary' => [
+                'total' => $tasks->count(),
+                'done' => $done->count(),
+                'open' => $tasks->count() - $done->count(),
+                'by_type' => collect(HousekeepingTask::TYPES)->mapWithKeys(fn (string $type): array => [$type => $tasks->where('task_type', $type)->count()])->all(),
+                'by_housekeeper' => $tasks->whereNotNull('assigned_to_user_id')
+                    ->groupBy('assigned_to_user_id')
+                    ->map(fn (Collection $group): array => [
+                        'name' => $group->first()->assignee?->name ?? '-',
+                        'assigned' => $group->count(),
+                        'done' => $group->whereIn('status', HousekeepingTask::DONE_STATUSES)->count(),
+                    ])
+                    ->sortBy('name')
+                    ->values()
+                    ->all(),
+            ],
+        ];
     }
 
     /** @return Collection<int, User> */

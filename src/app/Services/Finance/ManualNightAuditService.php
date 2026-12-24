@@ -15,8 +15,10 @@ use App\Models\RoomTypeDailyInventory;
 use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\AddonPricing;
 use App\Services\Booking\ReadCommittedTransaction;
+use App\Services\Operations\DailyHousekeepingPlanner;
 use App\Services\Payments\PaymentLinkCanceller;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
 
 final class ManualNightAuditService
 {
@@ -24,6 +26,7 @@ final class ManualNightAuditService
         private readonly FolioService $folioService,
         private readonly BookingPolicyService $policies,
         private readonly PaymentLinkCanceller $paymentLinks,
+        private readonly DailyHousekeepingPlanner $housekeeping,
     ) {}
 
     /**
@@ -212,6 +215,14 @@ final class ManualNightAuditService
 
             return $run;
         });
+
+        // The new business day starts with its cleaning list. A failure here must not undo the audit:
+        // the desk can build the list again from the housekeeping board.
+        try {
+            $this->housekeeping->plan($property, CarbonImmutable::parse($run->business_date)->addDay()->toDateString());
+        } catch (\Throwable $e) {
+            Log::warning('Daily housekeeping list was not built after the night audit', ['property_id' => $property->id, 'error' => $e->getMessage()]);
+        }
 
         // After the commit, as for a manual no-show: the gateway is called outside the audit's locks,
         // and a refusal there must not undo the audit (links still open are reported to staff).

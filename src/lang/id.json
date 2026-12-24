@@ -234,5 +234,6 @@
   "errors.confirmation_only_live": "Konfirmasi hanya bisa dikirim untuk booking yang masih confirmed atau sedang menginap.",
   "errors.guest_has_no_email": "Tamu belum punya alamat email. Tambahkan email tamu terlebih dahulu.",
   "errors.email_not_sent": "Email gagal dikirim: :error",
-  "flash.guest_email_settings_saved": "Pengaturan email tamu sudah disimpan."
+  "flash.guest_email_settings_saved": "Pengaturan email tamu sudah disimpan.",
+  "flash.housekeeping_list_built": "Daftar kebersihan hari ini siap: :count kamar ditambahkan untuk layanan stayover."
 }

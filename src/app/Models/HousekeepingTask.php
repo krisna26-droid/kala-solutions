@@ -15,8 +15,22 @@ class HousekeepingTask extends Model
     /** Tasks still to be worked on; clean and inspected tasks are done. */
     public const OPEN_STATUSES = ['pending', 'in_progress'];
 
+    public const DONE_STATUSES = ['clean', 'inspected'];
+
+    /** The guest left: the room is made ready for the next one. */
+    public const TYPE_TURNOVER = 'turnover';
+
+    /** The guest stays on: the daily service of an occupied room. */
+    public const TYPE_STAYOVER = 'stayover';
+
+    /** Handed out by the desk. */
+    public const TYPE_MANUAL = 'manual';
+
+    public const TYPES = [self::TYPE_TURNOVER, self::TYPE_STAYOVER, self::TYPE_MANUAL];
+
     protected $attributes = [
         'status' => 'pending',
+        'task_type' => self::TYPE_MANUAL,
     ];
 
     protected $fillable = [
@@ -24,6 +38,7 @@ class HousekeepingTask extends Model
         'property_id',
         'room_id',
         'reservation_id',
+        'task_type',
         'business_date',
         'status',
         'assigned_to_user_id',

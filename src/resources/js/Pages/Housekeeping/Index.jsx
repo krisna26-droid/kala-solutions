@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { useI18n } from '../../i18n';
 
@@ -22,6 +22,15 @@ function StatusPill({ status, t }) {
         <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium ${meta.pill}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
             {t(`housekeeping.status_${status}`)}
+        </span>
+    );
+}
+
+export function TaskTypePill({ type, t }) {
+    if (!type) return null;
+    return (
+        <span className="inline-flex px-2 py-0.5 rounded-md border border-[#E7E5E0] bg-[#FAFAF8] text-zinc-600 text-[11px] font-medium">
+            {t(`housekeeping.type_${type}`)}
         </span>
     );
 }
@@ -62,6 +71,7 @@ function MyTasks({ tasks, t }) {
                                         <div className="text-xs text-zinc-500">{task.room_type}</div>
                                     </div>
                                     <div className="flex flex-col items-end gap-1">
+                                        <TaskTypePill type={task.task_type} t={t} />
                                         <TaskPill status={task.status} t={t} />
                                         {task.housekeeping_status && <StatusPill status={task.housekeeping_status} t={t} />}
                                     </div>
@@ -151,7 +161,20 @@ export default function HousekeepingIndex({ business_date: businessDate, can_ass
     return (
         <AppLayout title={t('housekeeping.title')}>
             <div className="space-y-6">
-                <p className="text-[11px] text-zinc-500">{t('housekeeping.business_date')}: <span className="font-mono">{businessDate}</span></p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] text-zinc-500">{t('housekeeping.business_date')}: <span className="font-mono">{businessDate}</span></p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {canAssign && (
+                            <button type="button" onClick={() => router.post('/housekeeping/plan', {}, { preserveScroll: true })}
+                                className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700">
+                                {t('housekeeping.build_list')}
+                            </button>
+                        )}
+                        <Link href="/housekeeping/report" className="px-3 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800">
+                            {t('housekeeping.daily_report')}
+                        </Link>
+                    </div>
+                </div>
 
                 {(myTasks.length > 0 || !canAssign) && <MyTasks tasks={myTasks} t={t} />}
 
@@ -199,6 +222,7 @@ export default function HousekeepingIndex({ business_date: businessDate, can_ass
                                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-600">
                                         {r.task ? (
                                             <>
+                                                <TaskTypePill type={r.task.task_type} t={t} />
                                                 <TaskPill status={r.task.status} t={t} />
                                                 <span>{r.task.assigned_to_name || t('housekeeping.not_assigned')}</span>
                                             </>
