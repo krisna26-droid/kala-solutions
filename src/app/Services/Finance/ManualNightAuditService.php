@@ -41,12 +41,12 @@ final class ManualNightAuditService
      * property is still on that date, checked under the row lock: a repeated or concurrent submit must
      * not silently audit the following day as well.
      */
-    public function run(Property $property, ?int $userId = null, ?string $expectedBusinessDate = null): NightAuditRun
+    public function run(Property $property, ?int $userId = null, ?string $expectedBusinessDate = null, string $mode = 'manual'): NightAuditRun
     {
         /** @var list<Reservation> $noShowStays */
         $noShowStays = [];
 
-        $run = ReadCommittedTransaction::run(function () use ($property, $userId, $expectedBusinessDate, &$noShowStays): NightAuditRun {
+        $run = ReadCommittedTransaction::run(function () use ($property, $userId, $expectedBusinessDate, $mode, &$noShowStays): NightAuditRun {
             $lockedProp = Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
             $bizDate = $lockedProp->current_business_date->toDateString();
 
@@ -189,7 +189,7 @@ final class ManualNightAuditService
                 'property_id' => $lockedProp->id,
                 'business_date' => $bizDate,
                 'run_by_user_id' => $userId,
-                'mode' => 'manual',
+                'mode' => $mode,
                 'room_nights_posted' => $postedNights,
                 'no_shows_marked' => $noShowCount,
                 'completed_at' => now(),

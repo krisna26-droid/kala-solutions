@@ -566,7 +566,9 @@
         "staff_reset_password_title": "Password baru untuk :name",
         "staff_reset_password_hint": "Sesi login yang masih terbuka akan diakhiri. Sampaikan password baru secara langsung.",
         "staff_new_password": "Password baru (min 8)",
-        "staff_set_password": "Pasang password"
+        "staff_set_password": "Pasang password",
+        "auto_night_audit": "Jalankan night audit otomatis",
+        "auto_night_audit_hint": "Pada jam night audit, hari ditutup otomatis: biaya kamar diposting dan no-show ditandai. Jika properti tertinggal lebih dari satu hari, sistem menunggu staf menjalankan audit secara manual."
     },
     "common": {
         "close": "Tutup",

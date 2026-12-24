@@ -41,6 +41,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
         currency_code: property.currency_code || 'IDR',
         night_audit_hour: property.night_audit_hour ?? 2,
         require_id_at_check_in: Boolean(property.require_id_at_check_in),
+        auto_night_audit: Boolean(property.auto_night_audit),
     });
 
     const branchForm = useForm({
@@ -198,6 +199,14 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 <span>
                                     {t('settings.require_id')}
                                     <span className="block text-zinc-500">{t('settings.require_id_hint')}</span>
+                                </span>
+                            </label>
+                            <label className="flex items-start gap-2 text-[11px] text-zinc-700">
+                                <input type="checkbox" className="mt-0.5" checked={propForm.data.auto_night_audit}
+                                    onChange={(e) => propForm.setData('auto_night_audit', e.target.checked)} />
+                                <span>
+                                    {t('settings.auto_night_audit')}
+                                    <span className="block text-zinc-500">{t('settings.auto_night_audit_hint')}</span>
                                 </span>
                             </label>
                             <button type="submit" disabled={propForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">

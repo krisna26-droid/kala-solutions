@@ -22,3 +22,9 @@ Artisan::command('inspire', function () {
     ->name('pms:send-guest-emails')
     ->hourly()
     ->withoutOverlapping();
+
+// C5.3: automatic night audit for properties that switched it on; it only closes the day that is due.
+\Illuminate\Support\Facades\Schedule::command('pms:auto-night-audit')
+    ->name('pms:auto-night-audit')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
