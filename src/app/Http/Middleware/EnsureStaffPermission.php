@@ -28,7 +28,7 @@ final class EnsureStaffPermission
         // "a|b" means any one of the listed permissions is enough.
         $permissions = array_filter(explode('|', $permission));
         if (! collect($permissions)->contains(fn (string $p): bool => $user->can($p))) {
-            abort(403, "You do not have permission ({$permission}) to access this module.");
+            abort(403, __('errors.no_module_access', ['permission' => $permission]));
         }
 
         return $next($request);

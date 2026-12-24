@@ -39,16 +39,16 @@ final class FrontDeskService
                 ->firstOrFail();
 
             if ($locked->status !== 'confirmed') {
-                throw new \RuntimeException("Only confirmed reservations can check in (current: {$locked->status}).");
+                throw new \RuntimeException(__('errors.svc_check_in_status', ['status' => $locked->status]));
             }
 
             // Guests arrive on (or, if Night Audit has not run yet, after) their arrival date, never before it.
             $businessDate = CarbonImmutable::parse(Property::query()->whereKey($locked->property_id)->value('current_business_date'))->startOfDay();
             if (CarbonImmutable::parse($locked->check_in_date)->startOfDay()->greaterThan($businessDate)) {
-                throw new \RuntimeException("Check-in opens on the arrival date ({$locked->check_in_date->toDateString()}).");
+                throw new \RuntimeException(__('errors.svc_check_in_not_yet', ['date' => $locked->check_in_date->toDateString()]));
             }
             if (CarbonImmutable::parse($locked->check_out_date)->startOfDay()->lessThanOrEqualTo($businessDate)) {
-                throw new \RuntimeException('This stay has already ended; change its dates before checking in.');
+                throw new \RuntimeException(__('errors.svc_stay_ended'));
             }
 
             foreach ($locked->reservationRooms as $rr) {
@@ -56,10 +56,10 @@ final class FrontDeskService
                     continue;
                 }
                 if ($rr->room_id === null || $rr->room === null) {
-                    throw new \RuntimeException('Assign a physical room before check-in.');
+                    throw new \RuntimeException(__('errors.svc_assign_room'));
                 }
                 if (! in_array($rr->room->housekeeping_status, ['clean', 'inspected'], true)) {
-                    throw new \RuntimeException("Room {$rr->room->room_number} is {$rr->room->housekeeping_status} and not ready for check-in.");
+                    throw new \RuntimeException(__('errors.svc_room_not_ready', ['room' => $rr->room->room_number, 'status' => $rr->room->housekeeping_status]));
                 }
             }
 
@@ -92,7 +92,7 @@ final class FrontDeskService
                 ->firstOrFail();
 
             if ($locked->status !== 'checked_in') {
-                throw new \RuntimeException("Only checked-in reservations can check out (current: {$locked->status}).");
+                throw new \RuntimeException(__('errors.svc_check_out_status', ['status' => $locked->status]));
             }
 
             // Every folio of the stay must be settled: the master and, for groups billed per room, each room folio.
@@ -109,7 +109,7 @@ final class FrontDeskService
                 ->filter(fn (PaymentTransaction $tx): bool => $tx->isLiveAuthorization());
             if ($liveHolds->isNotEmpty()) {
                 $references = $liveHolds->pluck('external_reference')->implode(', ');
-                throw new \RuntimeException("Masih ada card hold terotorisasi ({$references}). Tagih tagihan ke kartu itu atau lepas hold-nya dulu, lalu check-out.");
+                throw new \RuntimeException(__('errors.svc_open_card_hold', ['refs' => $references]));
             }
 
             $unsettled = $folios->filter(fn (Folio $f): bool => $f->balanceMinor() !== 0);
@@ -119,12 +119,12 @@ final class FrontDeskService
                 if ($owed->isNotEmpty()) {
                     $balance = $owed->sum(fn (Folio $f): int => $f->balanceMinor());
                     $numbers = $owed->pluck('folio_number')->implode(', ');
-                    throw new \RuntimeException("Cannot check out with unpaid folio balance ({$locked->currency_code} {$balance} on {$numbers}).");
+                    throw new \RuntimeException(__('errors.svc_unpaid_balance', ['currency' => $locked->currency_code, 'amount' => $balance, 'folios' => $numbers]));
                 }
                 // Only credits left: the guest is owed money, which must be handed back first.
                 $credit = -$unsettled->sum(fn (Folio $f): int => $f->balanceMinor());
                 $numbers = $unsettled->pluck('folio_number')->implode(', ');
-                throw new \RuntimeException("Tamu masih punya kredit {$locked->currency_code} {$credit} di folio {$numbers}. Kembalikan dulu lewat Refund di halaman folio, lalu check-out.");
+                throw new \RuntimeException(__('errors.svc_credit_left', ['currency' => $locked->currency_code, 'amount' => $credit, 'folios' => $numbers]));
             }
 
             $property = Property::query()->findOrFail($locked->property_id);
@@ -225,7 +225,7 @@ final class FrontDeskService
                 ->firstOrFail();
 
             if ($locked->status !== 'confirmed') {
-                throw new \RuntimeException("Only confirmed reservations can be marked as {$targetStatus} (current: {$locked->status}).");
+                throw new \RuntimeException(__('errors.svc_mark_status', ['target' => $targetStatus, 'status' => $locked->status]));
             }
 
             /** @var InventoryHorizonService $inventory */

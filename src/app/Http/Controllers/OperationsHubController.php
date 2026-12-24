@@ -96,7 +96,7 @@ class OperationsHubController extends Controller
 
             if ($folio === null) {
                 throw ValidationException::withMessages([
-                    'folio_id' => 'Folio tidak ditemukan di properti aktif.',
+                    'folio_id' => __('errors.folio_not_in_property'),
                 ]);
             }
 

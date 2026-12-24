@@ -71,7 +71,7 @@ class BookingSourceReportController extends Controller
             throw ValidationException::withMessages(['from' => __('validation.before_or_equal', ['attribute' => 'from', 'date' => $to->toDateString()])]);
         }
         if ((int) $from->diffInDays($to) + 1 > self::MAX_DAYS) {
-            throw ValidationException::withMessages(['from' => 'The range may cover at most ' . self::MAX_DAYS . ' days.']);
+            throw ValidationException::withMessages(['from' => __('errors.report_range_max', ['days' => self::MAX_DAYS])]);
         }
 
         return [$from, $to, $businessDate];

@@ -110,7 +110,7 @@ class TapeChartController extends Controller
             return response()->json($result);
         }
 
-        return back()->with('success', 'Reservation room moved successfully.');
+        return back()->with('success', __('flash.tape_chart_moved'));
     }
 
     public function quickBook(Request $request, ReservationBookingService $booking): RedirectResponse
@@ -146,7 +146,7 @@ class TapeChartController extends Controller
                 [['room_type_id' => $room->room_type_id, 'room_id' => $room->id]]
             );
 
-            return back()->with('success', "Quick booking {$res->confirmation_code} created for Room {$room->room_number}.");
+            return back()->with('success', __('flash.quick_booking_created', ['code' => $res->confirmation_code, 'room' => $room->room_number]));
         } catch (\Throwable $e) {
             // The guest was created only for this booking: do not leave an orphan profile behind.
             $guest->delete();

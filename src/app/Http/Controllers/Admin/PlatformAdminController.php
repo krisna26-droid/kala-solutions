@@ -77,7 +77,7 @@ class PlatformAdminController extends Controller
             'owner_email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'owner_password' => ['required', 'string', 'min:8'],
         ], [
-            'property_code.unique' => 'Property code is already in use. Choose another code.',
+            'property_code.unique' => __('errors.property_code_taken'),
         ]);
 
         DB::transaction(function () use ($data): void {
@@ -120,7 +120,7 @@ class PlatformAdminController extends Controller
             $registrar->setPermissionsTeamId(null);
         });
 
-        return back()->with('success', "Tenant '{$data['tenant_name']}' & owner account created successfully.");
+        return back()->with('success', __('flash.tenant_created', ['name' => $data['tenant_name']]));
     }
 
     public function toggleStatus(int $tenant): RedirectResponse
@@ -129,7 +129,7 @@ class PlatformAdminController extends Controller
         $newStatus = $model->status === 'active' ? 'suspended' : 'active';
         $model->update(['status' => $newStatus]);
 
-        return back()->with('success', "Tenant '{$model->name}' is now {$newStatus}.");
+        return back()->with('success', __('flash.tenant_status', ['name' => $model->name, 'status' => $newStatus]));
     }
 
     public function impersonate(Request $request, int $tenant): RedirectResponse
@@ -147,7 +147,7 @@ class PlatformAdminController extends Controller
             'metadata' => ['tenant_slug' => $model->slug],
         ]);
 
-        return redirect('/dashboard')->with('success', "Now viewing PMS as {$model->name}.");
+        return redirect('/dashboard')->with('success', __('flash.impersonation_started', ['name' => $model->name]));
     }
 
     public function stopImpersonating(Request $request): RedirectResponse
@@ -165,6 +165,6 @@ class PlatformAdminController extends Controller
 
         $request->session()->forget(['impersonating_tenant_id', 'active_property_id']);
 
-        return redirect('/admin')->with('success', 'Returned to Platform Super Admin portal.');
+        return redirect('/admin')->with('success', __('flash.impersonation_stopped'));
     }
 }

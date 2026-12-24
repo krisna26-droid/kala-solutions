@@ -57,9 +57,9 @@ class BillingIdentityController extends Controller
             'remove_logo' => ['sometimes', 'boolean'],
         ], [
             'tax_id.regex' => 'NPWP hanya boleh berisi angka, titik, dan tanda minus.',
-            'phone.regex' => 'Nomor telepon hanya boleh berisi angka, spasi, +, (, ), titik, dan tanda minus.',
-            'logo.mimes' => 'Logo harus berupa gambar PNG, JPG, atau WEBP.',
-            'logo.max' => 'Ukuran logo paling besar 512 KB.',
+            'phone.regex' => __('errors.phone_characters'),
+            'logo.mimes' => __('errors.logo_type'),
+            'logo.max' => __('errors.logo_size'),
         ]);
 
         $before = $property->only([...self::TEXT_FIELDS, 'logo_path']);
@@ -94,7 +94,7 @@ class BillingIdentityController extends Controller
             'metadata' => ['before' => $before, 'after' => $property->only([...self::TEXT_FIELDS, 'logo_path'])],
         ]);
 
-        return back()->with('success', 'Identitas invoice disimpan.');
+        return back()->with('success', __('flash.billing_identity_saved'));
     }
 
     /** The logo as a data URI for printed documents, or null when there is none. */

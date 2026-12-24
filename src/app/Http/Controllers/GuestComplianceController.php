@@ -126,7 +126,7 @@ class GuestComplianceController extends Controller
             'id_number_encrypted' => $data['id_number'] ?? null,
         ]);
 
-        return back()->with('success', 'Guest profile created successfully.');
+        return back()->with('success', __('flash.guest_created'));
     }
 
     public function uploadDocument(Request $request, int $guest): RedirectResponse
@@ -154,7 +154,7 @@ class GuestComplianceController extends Controller
             retentionDays: (int) ($data['retention_days'] ?? 30),
         );
 
-        return back()->with('success', 'Document encrypted and stored securely.');
+        return back()->with('success', __('flash.document_stored'));
     }
 
     public function downloadDocument(GuestDocument $document): HttpResponse
@@ -178,7 +178,7 @@ class GuestComplianceController extends Controller
 
         $this->complianceService->purgeSingleDocument($document);
 
-        return back()->with('success', 'Encrypted document permanently purged.');
+        return back()->with('success', __('flash.document_purged'));
     }
 
     public function anonymize(int $guest): RedirectResponse
@@ -189,7 +189,7 @@ class GuestComplianceController extends Controller
 
         $this->complianceService->anonymizeGuestPii($guest);
 
-        return back()->with('success', 'Guest PII anonymized and all identity documents purged (UU PDP Right to Erasure).');
+        return back()->with('success', __('flash.guest_anonymized'));
     }
 
     public function generateApoa(Request $request): RedirectResponse
@@ -252,7 +252,7 @@ class GuestComplianceController extends Controller
             roomGuestEntries: $entries,
         );
 
-        return back()->with('success', "{$report->report_type} report generated for {$reportDate} ({$report->foreign_guest_count} foreign guest(s)).");
+        return back()->with('success', __('flash.apoa_generated', ['type' => $report->report_type, 'date' => $reportDate, 'count' => $report->foreign_guest_count]));
     }
 
     public function downloadApoaJson(ApoaReport $report): StreamedResponse

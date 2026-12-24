@@ -15,7 +15,7 @@ final class EnsurePlatformAdmin
         $user = $request->user();
 
         if ($user === null || ! (bool) $user->is_platform_admin) {
-            abort(403, 'Platform Super Admin access required.');
+            abort(403, __('errors.platform_admin_required'));
         }
 
         return $next($request);

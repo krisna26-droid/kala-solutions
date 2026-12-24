@@ -37,7 +37,7 @@ class TwoFactorChallengeController extends Controller
 
         if ($user === null) {
             return redirect()->route('login')
-                ->withErrors(['email' => 'Sesi verifikasi berakhir. Silakan masuk kembali.']);
+                ->withErrors(['email' => __('errors.two_factor_session_expired')]);
         }
 
         $data = $request->validate([
@@ -52,7 +52,7 @@ class TwoFactorChallengeController extends Controller
         if (RateLimiter::tooManyAttempts($throttleKey, $maxAttempts)) {
             $seconds = RateLimiter::availableIn($throttleKey);
 
-            return back()->withErrors(['code' => "Terlalu banyak percobaan kode. Coba lagi dalam {$seconds} detik."]);
+            return back()->withErrors(['code' => __('errors.two_factor_throttled', ['seconds' => $seconds])]);
         }
 
         $usedRecoveryCode = filled($data['recovery_code'] ?? null);
@@ -64,7 +64,7 @@ class TwoFactorChallengeController extends Controller
             RateLimiter::hit($throttleKey, max(1, (int) config('kala.two_factor.lockout_seconds', 300)));
 
             return back()->withErrors([
-                $usedRecoveryCode ? 'recovery_code' : 'code' => 'Kode verifikasi tidak valid.',
+                $usedRecoveryCode ? 'recovery_code' : 'code' => __('errors.two_factor_invalid'),
             ]);
         }
 

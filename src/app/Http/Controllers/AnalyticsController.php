@@ -91,7 +91,7 @@ class AnalyticsController extends Controller
             throw ValidationException::withMessages(['start_date' => __('validation.before_or_equal', ['attribute' => 'start date', 'date' => $end->toDateString()])]);
         }
         if ((int) $start->diffInDays($end) + 1 > self::MAX_DAYS) {
-            throw ValidationException::withMessages(['start_date' => 'The range may cover at most ' . self::MAX_DAYS . ' days.']);
+            throw ValidationException::withMessages(['start_date' => __('errors.report_range_max', ['days' => self::MAX_DAYS])]);
         }
 
         return [$start->toDateString(), $end->toDateString(), $businessDate->toDateString()];

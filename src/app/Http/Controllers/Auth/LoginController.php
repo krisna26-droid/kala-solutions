@@ -36,7 +36,7 @@ class LoginController extends Controller
             $seconds = RateLimiter::availableIn($throttleKey);
 
             return back()
-                ->withErrors(['email' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik."])
+                ->withErrors(['email' => __('errors.login_throttled', ['seconds' => $seconds])])
                 ->onlyInput('email');
         }
 
@@ -44,7 +44,7 @@ class LoginController extends Controller
         if (! Auth::validate($credentials)) {
             RateLimiter::hit($throttleKey, max(1, (int) config('kala.rate_limits.login_lockout_seconds', 60)));
 
-            return back()->withErrors(['email' => 'Email atau password tidak sesuai.'])->onlyInput('email');
+            return back()->withErrors(['email' => __('errors.login_failed')])->onlyInput('email');
         }
 
         /** @var User $user */
