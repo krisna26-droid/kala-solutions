@@ -45,7 +45,7 @@ final class ReadCommittedTransaction
                 // MySQL Duplicate Key (1062) on room_nights unique constraint -> HTTP 409 Conflict
                 if ($mysqlCode === 1062 && str_contains($e->getMessage(), 'uq_room_nights_guard')) {
                     throw new BookingConflictException(
-                        'Selected room is already occupied or blocked Out-of-Order for one or more dates.',
+                        __('errors.room_taken'),
                         409,
                         $e
                     );

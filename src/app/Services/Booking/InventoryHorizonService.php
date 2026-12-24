@@ -115,7 +115,7 @@ final class InventoryHorizonService
                 $newTotal = $row->total_rooms + $delta;
                 if ($newTotal < ($row->booked_count + $row->ooo_rooms)) {
                     throw new BookingConflictException(
-                        "Cannot reduce room count on {$row->stay_date->toDateString()} below existing bookings + OOO."
+                        __('errors.room_count_below_bookings', ['date' => $row->stay_date->toDateString()])
                     );
                 }
                 $row->total_rooms = $newTotal;
@@ -146,13 +146,13 @@ final class InventoryHorizonService
                 ->get();
 
             if ($invRows->count() !== count($dates)) {
-                throw new BookingHorizonException('OOO dates exceed the pre-generated 18-month inventory horizon.');
+                throw new BookingHorizonException(__('errors.outside_booking_horizon'));
             }
 
             foreach ($invRows as $inv) {
                 if (($inv->booked_count + $inv->ooo_rooms + 1) > $inv->total_rooms) {
                     throw new BookingConflictException(
-                        "Cannot mark room {$room->room_number} OOO on {$inv->stay_date->toDateString()}: no spare inventory."
+                        __('errors.ooo_no_spare', ['room' => $room->room_number, 'date' => $inv->stay_date->toDateString()])
                     );
                 }
                 $inv->ooo_rooms += 1;

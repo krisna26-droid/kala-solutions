@@ -64,22 +64,22 @@ class ReservationController extends Controller
         $reject = fn (string $message): RedirectResponse => back()->withErrors(['dates' => $message]);
 
         if (! in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true)) {
-            return $reject('Hanya reservasi terkonfirmasi atau tamu in-house yang dapat diubah tanggalnya.');
+            return $reject(__('errors.dates_change_not_allowed'));
         }
 
         if ($model->status === 'checked_in') {
             if (! $newIn->equalTo($currentIn)) {
-                return $reject('Tamu sudah check-in: hanya tanggal check-out yang dapat diubah.');
+                return $reject(__('errors.in_house_departure_only'));
             }
             if (! $newOut->gt($businessDate)) {
-                return $reject('Tanggal check-out harus setelah tanggal bisnis ' . $businessDate->toDateString() . '. Gunakan Check-Out untuk mengakhiri menginap hari ini.');
+                return $reject(__('errors.check_out_after_business_date', ['date' => $businessDate->toDateString()]));
             }
         } elseif ($newIn->lt($businessDate)) {
-            return $reject('Tanggal check-in tidak boleh sebelum tanggal bisnis ' . $businessDate->toDateString() . '.');
+            return $reject(__('errors.check_in_before_business_date', ['date' => $businessDate->toDateString()]));
         }
 
         if ($newIn->equalTo($currentIn) && $newOut->equalTo($currentOut)) {
-            return back()->with('success', 'Tidak ada perubahan tanggal.');
+            return back()->with('success', __('flash.dates_unchanged'));
         }
 
         $previousTotal = (int) $model->estimated_total_minor;
@@ -103,7 +103,7 @@ class ReservationController extends Controller
             ],
         ]);
 
-        return back()->with('success', "Tanggal reservasi {$model->confirmation_code} diubah menjadi {$newIn->toDateString()} - {$newOut->toDateString()}.");
+        return back()->with('success', __('flash.dates_changed', ['code' => $model->confirmation_code, 'from' => $newIn->toDateString(), 'to' => $newOut->toDateString()]));
     }
 
     /**
@@ -129,21 +129,21 @@ class ReservationController extends Controller
 
         if (! $this->canMoveRooms($model, $property)) {
             return $reject($model->status === 'checked_in'
-                ? 'Tamu sudah menginap sejak sebelum hari ini: pindah kamar di tengah masa inap belum didukung.'
-                : 'Hanya reservasi terkonfirmasi atau tamu yang tiba hari ini yang dapat pindah kamar.');
+                ? __('errors.move_mid_stay')
+                : __('errors.move_not_allowed'));
         }
 
         $target = Room::query()->with('roomType')->where('property_id', $property->id)->find((int) $data['target_room_id']);
         if ($target === null) {
-            return $reject('Kamar tujuan tidak ditemukan di properti ini.');
+            return $reject(__('errors.target_room_not_found'));
         }
 
         if ((int) $roomStay->room_id === (int) $target->id) {
-            return back()->with('success', 'Kamar tidak berubah.');
+            return back()->with('success', __('flash.room_unchanged'));
         }
 
         if (in_array((int) $target->id, MaintenanceTicket::outOfServiceRoomIds($property->id), true)) {
-            return $reject("Kamar {$target->room_number} sedang out of service dan tidak bisa diberikan ke tamu.");
+            return $reject(__('errors.target_out_of_service', ['room' => $target->room_number]));
         }
 
         $from = ['room_number' => $roomStay->room?->room_number, 'room_type' => $roomStay->roomType?->name];
@@ -177,7 +177,7 @@ class ReservationController extends Controller
             ],
         ]);
 
-        return back()->with('success', "Reservasi {$model->confirmation_code} dipindah ke kamar {$target->room_number}.");
+        return back()->with('success', __('flash.room_moved', ['code' => $model->confirmation_code, 'room' => $target->room_number]));
     }
 
     /**
@@ -212,11 +212,11 @@ class ReservationController extends Controller
         }
 
         if ($changes === []) {
-            return back()->with('success', 'Tidak ada perubahan.');
+            return back()->with('success', __('flash.nothing_changed'));
         }
 
         if (! in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true) && array_diff(array_keys($changes), ['notes']) !== []) {
-            return back()->withErrors(['details' => 'Reservasi ini sudah ditutup: hanya catatan yang dapat diubah.']);
+            return back()->withErrors(['details' => __('errors.closed_notes_only')]);
         }
 
         if (isset($changes['adults']) || isset($changes['children'])) {
@@ -227,7 +227,7 @@ class ReservationController extends Controller
                 ->sum('room_types.max_occupancy');
 
             if ($capacity > 0 && ((int) $data['adults'] + (int) $data['children']) > $capacity) {
-                return back()->withErrors(['adults' => "Jumlah tamu melebihi kapasitas kamar ({$capacity} orang)."]);
+                return back()->withErrors(['adults' => __('errors.over_capacity', ['capacity' => $capacity])]);
             }
         }
 
@@ -241,7 +241,7 @@ class ReservationController extends Controller
 
         $this->auditReservation($model, $request, 'reservation.details_updated', ['changes' => $changes]);
 
-        return back()->with('success', 'Detail reservasi diperbarui.');
+        return back()->with('success', __('flash.details_updated'));
     }
 
     /** Corrects the primary guest's name and contact. Audit records which fields changed, never their values. */
@@ -251,7 +251,7 @@ class ReservationController extends Controller
         $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
 
         if (! in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true)) {
-            return back()->withErrors(['guests' => 'Data tamu hanya dapat diubah pada reservasi terkonfirmasi atau in-house.']);
+            return back()->withErrors(['guests' => __('errors.guests_edit_not_allowed')]);
         }
 
         $data = $request->validate([
@@ -272,13 +272,13 @@ class ReservationController extends Controller
         }
 
         if ($changed === []) {
-            return back()->with('success', 'Tidak ada perubahan.');
+            return back()->with('success', __('flash.nothing_changed'));
         }
 
         $guest->save();
         $this->auditReservation($model, $request, 'reservation.guest_updated', ['guest_id' => $guest->id, 'fields' => $changed]);
 
-        return back()->with('success', 'Data tamu diperbarui.');
+        return back()->with('success', __('flash.guest_updated'));
     }
 
     public function addGuest(int $reservation, Request $request): RedirectResponse
@@ -287,7 +287,7 @@ class ReservationController extends Controller
         $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
 
         if (! in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true)) {
-            return back()->withErrors(['guests' => 'Tamu hanya dapat ditambahkan pada reservasi terkonfirmasi atau in-house.']);
+            return back()->withErrors(['guests' => __('errors.guests_add_not_allowed')]);
         }
 
         $data = $request->validate([
@@ -323,7 +323,7 @@ class ReservationController extends Controller
 
         $this->auditReservation($model, $request, 'reservation.guest_added', ['guest_id' => $guest->id]);
 
-        return back()->with('success', 'Tamu pendamping ditambahkan.');
+        return back()->with('success', __('flash.companion_added'));
     }
 
     /** Detaches an accompanying guest; the guest profile itself is kept. */
@@ -334,17 +334,17 @@ class ReservationController extends Controller
         $link = ReservationGuest::query()->where('reservation_id', $model->id)->where('guest_id', $guest)->firstOrFail();
 
         if (! in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true)) {
-            return back()->withErrors(['guests' => 'Tamu hanya dapat diubah pada reservasi terkonfirmasi atau in-house.']);
+            return back()->withErrors(['guests' => __('errors.guests_change_not_allowed')]);
         }
 
         if ($link->is_primary || (int) $model->primary_guest_id === $guest) {
-            return back()->withErrors(['guests' => 'Tamu utama tidak dapat dihapus dari reservasi.']);
+            return back()->withErrors(['guests' => __('errors.primary_guest_stays')]);
         }
 
         $link->delete();
         $this->auditReservation($model, $request, 'reservation.guest_removed', ['guest_id' => $guest]);
 
-        return back()->with('success', 'Tamu pendamping dihapus dari reservasi.');
+        return back()->with('success', __('flash.companion_removed'));
     }
 
     /** @param  array<string, mixed>  $metadata */
@@ -376,20 +376,20 @@ class ReservationController extends Controller
         ]);
 
         if (! $this->canMoveRooms($model, $property)) {
-            return back()->withErrors(['rooms' => 'Kamar hanya dapat ditambahkan pada reservasi terkonfirmasi atau tamu yang tiba hari ini.']);
+            return back()->withErrors(['rooms' => __('errors.rooms_add_not_allowed')]);
         }
 
         $roomType = RoomType::query()->where('property_id', $property->id)->find((int) $data['room_type_id']);
         if ($roomType === null) {
-            return back()->withErrors(['rooms' => 'Tipe kamar tidak ditemukan di properti ini.']);
+            return back()->withErrors(['rooms' => __('errors.room_type_not_found')]);
         }
         if (! $roomType->is_active) {
-            return back()->withErrors(['rooms' => "Tipe kamar {$roomType->name} tidak aktif dan tidak dijual."]);
+            return back()->withErrors(['rooms' => __('errors.room_type_inactive', ['type' => $roomType->name])]);
         }
 
         $price = isset($data['rate_minor']) ? (int) $data['rate_minor'] : null;
         if ($price !== null && ! $this->canSetRoomRates($request->user())) {
-            return back()->withErrors(['rate_minor' => 'Hanya peran yang mengelola tarif (owner, manager) yang dapat memberi harga khusus.']);
+            return back()->withErrors(['rate_minor' => __('errors.custom_price_role')]);
         }
 
         $before = (int) $model->estimated_total_minor;
@@ -412,7 +412,7 @@ class ReservationController extends Controller
             'estimated_total_minor' => ['from' => $before, 'to' => (int) $model->fresh()->estimated_total_minor],
         ]);
 
-        return back()->with('success', "Kamar {$roomType->name} ditambahkan ke reservasi {$model->confirmation_code}.");
+        return back()->with('success', __('flash.room_added', ['type' => $roomType->name, 'code' => $model->confirmation_code]));
     }
 
     /** Releases one room of a confirmed multi-room reservation; the rest of the booking stays. */
@@ -426,7 +426,7 @@ class ReservationController extends Controller
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:250']]);
 
         if ($model->status !== 'confirmed') {
-            return back()->withErrors(['rooms' => 'Kamar hanya dapat dilepas dari reservasi yang belum check-in.']);
+            return back()->withErrors(['rooms' => __('errors.rooms_release_not_allowed')]);
         }
 
         $before = (int) $model->estimated_total_minor;
@@ -444,7 +444,7 @@ class ReservationController extends Controller
             'estimated_total_minor' => ['from' => $before, 'to' => (int) $model->fresh()->estimated_total_minor],
         ]);
 
-        return back()->with('success', "Satu kamar dilepas dari reservasi {$model->confirmation_code}.");
+        return back()->with('success', __('flash.room_released', ['code' => $model->confirmation_code]));
     }
 
     /**
@@ -457,25 +457,25 @@ class ReservationController extends Controller
         $model = Reservation::query()->where('property_id', $property->id)->findOrFail($reservation);
 
         if (! in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true)) {
-            return back()->withErrors(['folios' => 'Folio per kamar hanya untuk reservasi terkonfirmasi atau in-house.']);
+            return back()->withErrors(['folios' => __('errors.room_folios_status')]);
         }
 
         $activeRooms = ReservationRoom::query()->where('reservation_id', $model->id)->where('status', 'active')->count();
         if ($activeRooms < 2) {
-            return back()->withErrors(['folios' => 'Folio per kamar hanya untuk reservasi dengan lebih dari satu kamar.']);
+            return back()->withErrors(['folios' => __('errors.room_folios_single')]);
         }
 
         $created = DB::transaction(fn (): array => $folioService->createRoomFolios($model));
 
         if ($created === []) {
-            return back()->with('success', 'Setiap kamar sudah memiliki folio sendiri.');
+            return back()->with('success', __('flash.room_folios_exist'));
         }
 
         $this->auditReservation($model, $request, 'reservation.folios_split', [
             'folio_numbers' => array_map(fn (Folio $folio): string => $folio->folio_number, $created),
         ]);
 
-        return back()->with('success', 'Setiap kamar kini memiliki folio sendiri. Tagihan kamar berikutnya masuk ke folio masing-masing.');
+        return back()->with('success', __('flash.room_folios_created'));
     }
 
     private function canSetRoomRates(?User $user): bool
@@ -926,7 +926,7 @@ class ReservationController extends Controller
         if (filled($data['guest_id'] ?? null)) {
             $existingGuest = Guest::query()->where('tenant_id', $property->tenant_id)->notAnonymized()->find((int) $data['guest_id']);
             if ($existingGuest === null) {
-                return back()->withErrors(['guest_id' => 'Tamu yang dipilih tidak ditemukan atau datanya sudah dianonimkan.'])->withInput();
+                return back()->withErrors(['guest_id' => __('errors.guest_not_found_or_anonymized')])->withInput();
             }
         }
 
@@ -942,7 +942,7 @@ class ReservationController extends Controller
         // Older callers do not send guest counts: only check capacity when staff entered them.
         $countsGiven = isset($data['adults']) || isset($data['children']);
         if ($countsGiven && $capacity > 0 && $adults + $children > $capacity) {
-            return back()->withErrors(['adults' => "Jumlah tamu melebihi kapasitas kamar yang dipesan ({$capacity} orang)."])->withInput();
+            return back()->withErrors(['adults' => __('errors.over_booked_capacity', ['capacity' => $capacity])])->withInput();
         }
 
         // The chosen profile is booked as it is: details typed in the form do not overwrite it.
@@ -981,7 +981,7 @@ class ReservationController extends Controller
             'group_name' => filled($data['group_name'] ?? null) ? trim((string) $data['group_name']) : null,
         ])->save();
 
-        return redirect("/reservations/{$res->id}")->with('success', "Reservasi {$res->confirmation_code} berhasil dibuat.");
+        return redirect("/reservations/{$res->id}")->with('success', __('flash.reservation_created', ['code' => $res->confirmation_code]));
     }
 
     /**
@@ -1033,7 +1033,7 @@ class ReservationController extends Controller
             $ids = ! empty($data['room_ids']) ? $data['room_ids'] : [(int) $data['room_id']];
             $rooms = Room::query()->where('property_id', $property->id)->whereIn('id', $ids)->get();
             if ($rooms->isEmpty()) {
-                return $fail('booking', 'Tidak ada kamar valid yang dipilih.');
+                return $fail('booking', __('errors.no_valid_rooms'));
             }
 
             return $rooms->map(fn (Room $r): array => ['room_type_id' => $r->room_type_id, 'room_id' => $r->id])->values()->all();
@@ -1047,16 +1047,16 @@ class ReservationController extends Controller
         foreach ($data['lines'] as $line) {
             $type = $types->get((int) $line['room_type_id']);
             if ($type === null) {
-                return $fail('lines', 'Tipe kamar tidak ditemukan di properti ini.');
+                return $fail('lines', __('errors.room_type_not_found'));
             }
             if (! $type->is_active) {
-                return $fail('lines', "Tipe kamar {$type->name} tidak aktif dan tidak dijual.");
+                return $fail('lines', __('errors.room_type_inactive', ['type' => $type->name]));
             }
 
             $quantity = (int) $line['quantity'];
             $roomIds = array_values(array_unique(array_map('intval', $line['room_ids'] ?? [])));
             if (count($roomIds) > $quantity) {
-                return $fail('lines', "Kamar {$type->name} yang dipilih lebih banyak dari jumlah yang dipesan.");
+                return $fail('lines', __('errors.more_rooms_than_booked', ['type' => $type->name]));
             }
 
             if ($roomIds !== []) {
@@ -1067,7 +1067,7 @@ class ReservationController extends Controller
                     ->whereIn('id', $roomIds)
                     ->count();
                 if ($valid !== count($roomIds) || array_intersect($roomIds, $assigned) !== []) {
-                    return $fail('lines', "Kamar yang dipilih untuk {$type->name} harus kamar aktif dari tipe tersebut dan tidak dipilih dua kali.");
+                    return $fail('lines', __('errors.rooms_for_type_invalid', ['type' => $type->name]));
                 }
                 $assigned = array_merge($assigned, $roomIds);
             }
@@ -1075,7 +1075,7 @@ class ReservationController extends Controller
             $prices = null;
             if (isset($line['rate_minor']) && $line['rate_minor'] !== '') {
                 if (! $this->canSetRoomRates($user)) {
-                    return $fail('rate_minor', 'Hanya peran yang mengelola tarif (owner, manager) yang dapat memberi harga khusus.');
+                    return $fail('rate_minor', __('errors.custom_price_role'));
                 }
                 $prices = array_fill_keys($nights, (int) $line['rate_minor']);
             }
@@ -1093,7 +1093,7 @@ class ReservationController extends Controller
         }
 
         if (count($requests) > 50) {
-            return $fail('lines', 'Satu reservasi maksimal 50 kamar.');
+            return $fail('lines', __('errors.max_rooms'));
         }
 
         return $requests;
@@ -1104,7 +1104,7 @@ class ReservationController extends Controller
         return $this->closeWithPolicy($reservation, $request, 'cancelled', function (Reservation $model, array $input) use ($frontDesk, $request): string {
             $frontDesk->cancel($model, (int) $request->user()->id, $input['reason'] ?: 'Staff cancelled', $input['waive_fee'], $input['waive_reason']);
 
-            return "Reservasi {$model->confirmation_code} dibatalkan dan inventaris kamar dilepas.";
+            return __('flash.reservation_cancelled', ['code' => $model->confirmation_code]);
         });
     }
 
@@ -1113,7 +1113,7 @@ class ReservationController extends Controller
         return $this->closeWithPolicy($reservation, $request, 'no_show', function (Reservation $model, array $input) use ($frontDesk, $request): string {
             $frontDesk->markNoShow($model, (int) $request->user()->id, $input['reason'] ?: 'Guest no-show', $input['waive_fee'], $input['waive_reason']);
 
-            return "Reservasi {$model->confirmation_code} ditandai No-Show dan inventaris dilepas.";
+            return __('flash.reservation_no_show', ['code' => $model->confirmation_code]);
         });
     }
 
@@ -1136,10 +1136,10 @@ class ReservationController extends Controller
 
         if ($waive) {
             if (! $this->canWaiveFees($request->user())) {
-                return back()->withErrors(['fee' => 'Hanya peran keuangan (manager, finance, owner) yang dapat membebaskan biaya kebijakan.']);
+                return back()->withErrors(['fee' => __('errors.waive_role')]);
             }
             if (blank($data['waive_reason'] ?? null)) {
-                return back()->withErrors(['waive_reason' => 'Alasan pembebasan biaya wajib diisi.']);
+                return back()->withErrors(['waive_reason' => __('errors.waive_reason_required')]);
             }
         }
 

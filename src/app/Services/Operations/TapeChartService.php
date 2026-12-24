@@ -160,11 +160,11 @@ class TapeChartService
                 ->find($reservationRoomId);
 
             if (! $resRoom) {
-                throw new DomainException('Reservation room not found in this property.');
+                throw new DomainException(__('errors.stay_room_not_found'));
             }
 
             if ($resRoom->status !== 'active') {
-                throw new DomainException("Only active reservation rooms can be moved (current: {$resRoom->status}).");
+                throw new DomainException(__('errors.move_inactive_line'));
             }
 
             $targetRoom = Room::query()
@@ -172,7 +172,7 @@ class TapeChartService
                 ->find($targetRoomId);
 
             if (! $targetRoom) {
-                throw new DomainException('Target room not found in this property.');
+                throw new DomainException(__('errors.target_room_not_found'));
             }
 
             $dates = $this->inventory->expandNights($resRoom->check_in_date, $resRoom->check_out_date);
@@ -183,7 +183,7 @@ class TapeChartService
             }
 
             if (! $targetRoom->is_active) {
-                throw new DomainException("Move conflict: room {$targetRoom->room_number} is inactive.");
+                throw new DomainException(__('errors.target_room_inactive', ['room' => $targetRoom->room_number]));
             }
 
             $conflict = DB::table('room_nights')
@@ -195,13 +195,13 @@ class TapeChartService
                 ->exists();
 
             if ($conflict) {
-                throw new DomainException('Target room has a conflict (reservation or OOO) on one or more dates.');
+                throw new DomainException(__('errors.target_room_taken', ['room' => $targetRoom->room_number]));
             }
 
             try {
                 $this->bookingService->moveRoom($resRoom, $targetRoom);
             } catch (BookingConflictException|BookingHorizonException $e) {
-                throw new DomainException('Move conflict: ' . $e->getMessage(), 0, $e);
+                throw new DomainException($e->getMessage(), 0, $e);
             }
 
             return ['moved' => true, 'from_room_id' => $fromRoomId, 'to_room_id' => $targetRoomId, 'dates' => $dates];

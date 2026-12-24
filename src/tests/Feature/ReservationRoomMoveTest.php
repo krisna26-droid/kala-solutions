@@ -276,4 +276,26 @@ class ReservationRoomMoveTest extends TestCase
                 ->where('rooms.0.move_candidates.0.room_type', 'Ocean Suite')
                 ->where('rooms.0.move_candidates.0.same_type', false));
     }
+
+    public function test_refusals_and_results_follow_the_language_the_staff_picked(): void
+    {
+        $reservation = $this->book('2026-12-12', '2026-12-14', $this->room101);
+        $this->book('2026-12-13', '2026-12-15', $this->room102);
+        $stay = $this->roomStay($reservation);
+
+        $move = fn (Room $target, string $locale) => $this->actingAs($this->staff)
+            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->property->id, 'locale' => $locale])
+            ->post("/reservations/{$reservation->id}/rooms/{$stay->id}/move", [
+                '_token' => self::TOKEN, 'target_room_id' => $target->id, 'rate_policy' => 'keep',
+            ], ['X-CSRF-TOKEN' => self::TOKEN]);
+
+        $move($this->room102, 'en')
+            ->assertSessionHasErrors(['room' => 'Room 102 is already occupied or out of order on one or more nights of this stay.']);
+        $move($this->room102, 'id')
+            ->assertSessionHasErrors(['room' => 'Kamar 102 sudah terisi atau sedang out of order pada salah satu malam menginap ini.']);
+
+        $move($this->suite201, 'en')
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', "Reservation {$reservation->confirmation_code} moved to room 201.");
+    }
 }

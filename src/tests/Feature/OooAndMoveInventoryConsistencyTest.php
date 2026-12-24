@@ -197,7 +197,7 @@ class OooAndMoveInventoryConsistencyTest extends TestCase
             $this->oooTicket($this->dlx101);
             $this->fail('Expected DomainException: no spare Deluxe inventory for an OOO block.');
         } catch (DomainException $e) {
-            $this->assertStringContainsString('no spare inventory', $e->getMessage());
+            $this->assertStringContainsString('every room of its type is sold that night', $e->getMessage());
         }
 
         $this->assertSame(0, MaintenanceTicket::query()->count());
@@ -255,7 +255,7 @@ class OooAndMoveInventoryConsistencyTest extends TestCase
             );
             $this->fail('Expected DomainException: Suite is sold out.');
         } catch (DomainException $e) {
-            $this->assertStringContainsString('conflict', strtolower($e->getMessage()));
+            $this->assertStringContainsString('No room of this type is free on', $e->getMessage());
         }
 
         $this->assertSame(
