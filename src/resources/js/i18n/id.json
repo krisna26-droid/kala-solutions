@@ -28,7 +28,8 @@
         "manager_report": "Laporan Manajer",
         "finance_report": "Laporan keuangan",
         "forecast_report": "Forecast okupansi",
-        "source_report": "Sumber booking"
+        "source_report": "Sumber booking",
+        "activity": "Log aktivitas"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -1257,5 +1258,53 @@
         "post_stay": "Kirim ucapan terima kasih setelah menginap",
         "post_stay_placeholder": "mis. Terima kasih telah menginap bersama kami. Kami berharap dapat menyambut Anda kembali.",
         "save": "Simpan Email Otomatis"
+    },
+    "activity": {
+        "title": "Log Aktivitas",
+        "hint": "Semua tindakan yang tercatat di grup ini, terbaru di atas. Waktu memakai zona waktu properti.",
+        "back_to_settings": "Kembali ke pengaturan",
+        "staff": "Staf",
+        "all_staff": "Semua staf",
+        "kind": "Jenis",
+        "all_kinds": "Semua jenis",
+        "from": "Dari",
+        "to": "Sampai",
+        "filter": "Saring",
+        "reset": "Reset",
+        "when": "Kapan",
+        "who": "Siapa",
+        "what": "Apa",
+        "about": "Terkait",
+        "details": "Rincian",
+        "system": "Sistem",
+        "impersonated_by": "lewat :name (platform admin)",
+        "none": "Tidak ada catatan untuk filter ini.",
+        "page": "Halaman :page dari :pages",
+        "prev": "Sebelumnya",
+        "next": "Berikutnya",
+        "groups": {
+            "auth": "Login",
+            "reservation": "Reservasi",
+            "folio": "Folio",
+            "guest": "Tamu",
+            "housekeeping": "Housekeeping",
+            "night_audit": "Night audit",
+            "invoice": "Invoice",
+            "payment": "Pembayaran",
+            "rates": "Tarif",
+            "room_type": "Tipe kamar",
+            "rate_plan": "Rate plan",
+            "settings": "Pengaturan",
+            "property": "Properti",
+            "staff": "Staf",
+            "security": "Keamanan",
+            "platform": "Platform",
+            "maintenance": "Maintenance",
+            "cash_shift": "Shift kas",
+            "card_hold": "Card hold",
+            "promo": "Promo",
+            "catalog": "Katalog",
+            "channel": "Channel"
+        }
     }
 }

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\TwoFactorAuthenticationService;
+use App\Services\Security\SignInAudit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -74,6 +75,7 @@ class TwoFactorChallengeController extends Controller
 
         Auth::login($user, $remember);
         $request->session()->regenerate();
+        SignInAudit::record($user, 'auth.signed_in', $request, ['two_factor' => true, 'recovery_code' => $usedRecoveryCode]);
 
         if ($usedRecoveryCode) {
             Log::notice('User signed in with a 2FA recovery code.', [

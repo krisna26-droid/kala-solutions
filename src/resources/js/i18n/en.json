@@ -28,7 +28,8 @@
         "manager_report": "Manager's Report",
         "finance_report": "Finance report",
         "forecast_report": "Occupancy forecast",
-        "source_report": "Booking sources"
+        "source_report": "Booking sources",
+        "activity": "Activity log"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -1257,5 +1258,53 @@
         "post_stay": "Send a thank-you after the stay",
         "post_stay_placeholder": "e.g. Thank you for staying with us. We hope to welcome you again.",
         "save": "Save Guest Emails"
+    },
+    "activity": {
+        "title": "Activity Log",
+        "hint": "Every recorded action of the group, newest first. Times are in the property time zone.",
+        "back_to_settings": "Back to settings",
+        "staff": "Staff",
+        "all_staff": "All staff",
+        "kind": "Kind",
+        "all_kinds": "All kinds",
+        "from": "From",
+        "to": "To",
+        "filter": "Filter",
+        "reset": "Reset",
+        "when": "When",
+        "who": "Who",
+        "what": "What",
+        "about": "About",
+        "details": "Details",
+        "system": "System",
+        "impersonated_by": "via :name (platform admin)",
+        "none": "Nothing recorded for these filters.",
+        "page": "Page :page of :pages",
+        "prev": "Previous",
+        "next": "Next",
+        "groups": {
+            "auth": "Sign-in",
+            "reservation": "Reservation",
+            "folio": "Folio",
+            "guest": "Guest",
+            "housekeeping": "Housekeeping",
+            "night_audit": "Night audit",
+            "invoice": "Invoice",
+            "payment": "Payment",
+            "rates": "Rates",
+            "room_type": "Room type",
+            "rate_plan": "Rate plan",
+            "settings": "Settings",
+            "property": "Property",
+            "staff": "Staff",
+            "security": "Security",
+            "platform": "Platform",
+            "maintenance": "Maintenance",
+            "cash_shift": "Cash shift",
+            "card_hold": "Card hold",
+            "promo": "Promo",
+            "catalog": "Catalog",
+            "channel": "Channel"
+        }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Account\AccountSecurityController;
 use App\Http\Controllers\Admin\PlatformAdminController;
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
@@ -244,6 +245,7 @@ Route::middleware(['auth'])->group(function (): void {
 
     Route::middleware(EnsureStaffPermission::class.':manage_settings')->group(function (): void {
         Route::get('/settings', [RatesAndSettingsController::class, 'settingsIndex'])->name('settings.index');
+        Route::get('/settings/activity', [ActivityLogController::class, 'index'])->name('settings.activity');
         Route::post('/settings/property', [RatesAndSettingsController::class, 'updateProperty'])->name('settings.property.update');
         Route::post('/settings/billing-identity', [BillingIdentityController::class, 'update'])->name('settings.billing-identity.update');
         Route::post('/settings/properties', [RatesAndSettingsController::class, 'storeProperty'])->name('settings.properties.store');

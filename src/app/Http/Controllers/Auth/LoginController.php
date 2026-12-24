@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Security\SignInAudit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -70,6 +71,7 @@ class LoginController extends Controller
         }
 
         Auth::login($user, true);
+        SignInAudit::record($user, 'auth.signed_in', $request, ['two_factor' => false]);
 
         // Every role has view_dashboard; the calendar needs manage_operations (403 for housekeeping/finance).
         return redirect()->intended(route('dashboard.index'));
@@ -77,6 +79,11 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        $user = $request->user();
+        if ($user !== null) {
+            SignInAudit::record($user, 'auth.signed_out', $request);
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
