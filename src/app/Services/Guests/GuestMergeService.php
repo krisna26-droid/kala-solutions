@@ -33,8 +33,8 @@ class GuestMergeService
         return DB::transaction(function () use ($keep, $duplicate): array {
             // Lock both profiles in id order so two merges of the same pair cannot cross.
             $locked = Guest::query()->whereKey([$keep->id, $duplicate->id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-            $keep = $locked->get($keep->id) ?? throw new \DomainException('Profil tamu tidak ditemukan.');
-            $duplicate = $locked->get($duplicate->id) ?? throw new \DomainException('Profil duplikat tidak ditemukan.');
+            $keep = $locked->get($keep->id) ?? throw new \DomainException(__('errors.guest_profile_not_found'));
+            $duplicate = $locked->get($duplicate->id) ?? throw new \DomainException(__('errors.duplicate_profile_not_found'));
 
             $reservationsMoved = Reservation::query()
                 ->where('tenant_id', $keep->tenant_id)

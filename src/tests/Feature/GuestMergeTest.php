@@ -255,4 +255,21 @@ class GuestMergeTest extends TestCase
             ->get("/guests/{$keep->id}")->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('can_merge', false)->has('duplicates', 0));
     }
+
+    public function test_refusals_and_results_follow_the_language_the_staff_picked(): void
+    {
+        $keep = $this->guest(['first_name' => 'Liam', 'last_name' => 'Connor']);
+        $duplicate = $this->guest(['first_name' => 'Liam', 'last_name' => 'Connor']);
+        $merge = fn (string $locale, int $duplicateId) => $this->actingAs($this->manager)
+            ->withSession(['active_property_id' => $this->property->id, 'locale' => $locale])
+            ->post("/guests/{$keep->id}/merge", ['duplicate_id' => $duplicateId]);
+
+        $merge('en', $keep->id)
+            ->assertSessionHasErrors(['duplicate_id' => 'Pick another guest profile of this property group to merge.']);
+        $merge('id', $keep->id)
+            ->assertSessionHasErrors(['duplicate_id' => 'Pilih profil tamu lain dari properti grup ini untuk digabung.']);
+        $merge('en', $duplicate->id)
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'The duplicate profile was merged into this one.');
+    }
 }

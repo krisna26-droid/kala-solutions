@@ -157,4 +157,16 @@ class CashShiftAccessTest extends TestCase
         $this->submit($housekeeper, "/housekeeping/rooms/{$mainRoom->id}/status", ['status' => 'clean'])->assertSessionHas('success');
         $this->assertSame('clean', Room::withoutGlobalScopes()->whereKey($mainRoom->id)->value('housekeeping_status'));
     }
+
+    public function test_refusals_follow_the_language_the_staff_picked(): void
+    {
+        $frontDesk = $this->staff('front_desk');
+        $this->shiftOf($frontDesk);
+        $open = fn (string $locale) => $this->actingAs($frontDesk)
+            ->withSession(['_token' => self::TOKEN, 'active_property_id' => $this->main->id, 'locale' => $locale])
+            ->post('/cash-shifts/open', ['_token' => self::TOKEN, 'opening_cash_minor' => 300_000], ['X-CSRF-TOKEN' => self::TOKEN]);
+
+        $open('en')->assertSessionHas('error', 'You already have an open cash shift in this property.');
+        $open('id')->assertSessionHas('error', 'Anda sudah punya shift kas yang terbuka di properti ini.');
+    }
 }

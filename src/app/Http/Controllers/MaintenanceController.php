@@ -105,7 +105,7 @@ class MaintenanceController extends Controller
 
         $room = Room::query()->where('property_id', $property->id)->find((int) $data['room_id']);
         if ($room === null) {
-            throw ValidationException::withMessages(['room_id' => 'Pilih kamar dari properti aktif.']);
+            throw ValidationException::withMessages(['room_id' => __('errors.pick_room_of_property')]);
         }
         $assignee = $this->checkedAssignee($data, $property);
 
@@ -132,7 +132,7 @@ class MaintenanceController extends Controller
             'out_of_service' => (bool) $ticket->out_of_service,
         ]);
 
-        return back()->with('success', "Tiket maintenance kamar {$room->room_number} dibuat.");
+        return back()->with('success', __('flash.ticket_created', ['room' => $room->room_number]));
     }
 
     /** Triage: priority, who fixes it, and whether work has started. Resolving is its own step. */
@@ -162,13 +162,13 @@ class MaintenanceController extends Controller
         $model->fill($changes);
         $changed = array_keys($model->getDirty());
         if ($changed === []) {
-            return back()->with('success', 'Tidak ada perubahan.');
+            return back()->with('success', __('flash.nothing_changed'));
         }
         $model->save();
 
         $this->audit($request, $model, 'maintenance.updated', ['fields' => $changed] + array_intersect_key($changes, array_flip($changed)));
 
-        return back()->with('success', 'Tiket maintenance diperbarui.');
+        return back()->with('success', __('flash.ticket_updated'));
     }
 
     public function resolve(int $ticket, Request $request, MaintenanceService $maintenance): RedirectResponse
@@ -185,7 +185,7 @@ class MaintenanceController extends Controller
         $resolved = $maintenance->resolveTicket($model, (int) $request->user()->id, trim($data['resolution_note']));
         $this->audit($request, $resolved, 'maintenance.resolved', ['blocks_room' => (bool) $resolved->blocks_room]);
 
-        return back()->with('success', 'Tiket maintenance diselesaikan' . ($resolved->blocks_room ? ' dan kamar dibuka kembali untuk dijual.' : '.'));
+        return back()->with('success', __($resolved->blocks_room ? 'flash.ticket_resolved_room_reopened' : 'flash.ticket_resolved'));
     }
 
     private function find(int $ticket, Property $property): MaintenanceTicket
@@ -199,7 +199,7 @@ class MaintenanceController extends Controller
     private function ensureOpen(MaintenanceTicket $ticket): void
     {
         if (! in_array($ticket->status, MaintenanceTicket::OPEN_STATUSES, true)) {
-            throw ValidationException::withMessages(['ticket' => 'Tiket ini sudah diselesaikan dan menjadi riwayat.']);
+            throw ValidationException::withMessages(['ticket' => __('errors.ticket_resolved_history')]);
         }
     }
 
@@ -211,7 +211,7 @@ class MaintenanceController extends Controller
 
         $assignee = $this->assignableStaff($property)->firstWhere('id', (int) $data['assigned_to']);
         if ($assignee === null) {
-            throw ValidationException::withMessages(['assigned_to' => 'Tiket hanya bisa ditugaskan ke staf properti ini yang mengurus kamar.']);
+            throw ValidationException::withMessages(['assigned_to' => __('errors.ticket_assignee_invalid')]);
         }
 
         return $assignee;

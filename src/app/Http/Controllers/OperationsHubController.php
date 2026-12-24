@@ -53,7 +53,7 @@ class OperationsHubController extends Controller
             return response()->json(['ticket' => $ticket], 201);
         }
 
-        return back()->with('success', 'Maintenance ticket created.');
+        return back()->with('success', __('flash.ticket_created_plain'));
     }
 
     public function resolveTicket(
@@ -70,7 +70,7 @@ class OperationsHubController extends Controller
             return response()->json(['ticket' => $resolved]);
         }
 
-        return back()->with('success', 'Maintenance ticket resolved and OOO released.');
+        return back()->with('success', __('flash.ticket_resolved_room_reopened'));
     }
 
     public function createPaymentLink(Request $request, PaymentGatewayService $paymentService): RedirectResponse|JsonResponse
@@ -119,7 +119,7 @@ class OperationsHubController extends Controller
             return response()->json(['transaction' => $tx], 201);
         }
 
-        return back()->with('success', "Payment link created ({$tx->external_reference}).");
+        return back()->with('success', __('flash.link_created', ['provider' => $tx->provider, 'ref' => $tx->external_reference]));
     }
 
     public function pushChannelAri(
@@ -155,7 +155,7 @@ class OperationsHubController extends Controller
             return response()->json($result);
         }
 
-        return back()->with('success', "ARI pushed ({$result['items_pushed']} items).");
+        return back()->with('success', __('flash.ari_pushed', ['count' => $result['items_pushed']]));
     }
 
     private function resolveProperty(Request $request): Property

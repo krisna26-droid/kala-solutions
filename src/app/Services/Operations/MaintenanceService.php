@@ -40,13 +40,13 @@ class MaintenanceService
 
         if ($blocksRoom) {
             if (! $startDate || ! $endDate) {
-                throw new DomainException('OOO start and end dates are required when blocking a room.');
+                throw new DomainException(__('errors.ooo_dates_required'));
             }
 
             $start = CarbonImmutable::parse($startDate)->startOfDay();
             $end = CarbonImmutable::parse($endDate)->startOfDay();
             if ($end->lte($start)) {
-                throw new DomainException('End date must be after start date.');
+                throw new DomainException(__('errors.end_after_start'));
             }
 
             $dates = $this->inventory->expandNights($start, $end);
@@ -63,7 +63,7 @@ class MaintenanceService
                         ->exists();
 
                     if ($conflict) {
-                        throw new DomainException('Room already has an active reservation or OOO block in the selected date range.');
+                        throw new DomainException(__('errors.ooo_room_busy'));
                     }
 
                     $this->ensureInventoryHorizon($room, $start, $dates);

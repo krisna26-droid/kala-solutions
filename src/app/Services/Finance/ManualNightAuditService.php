@@ -52,7 +52,7 @@ final class ManualNightAuditService
             }
 
             if (NightAuditRun::query()->where('property_id', $lockedProp->id)->where('business_date', $bizDate)->exists()) {
-                throw new \RuntimeException("Night Audit already completed for {$bizDate}.");
+                throw new \RuntimeException(__('errors.audit_already_done', ['date' => $bizDate]));
             }
 
             $postedNights = 0;

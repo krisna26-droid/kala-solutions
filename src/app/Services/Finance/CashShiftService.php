@@ -22,7 +22,7 @@ final class CashShiftService
                 ->first();
 
             if ($existing !== null) {
-                throw new \RuntimeException('User already has an open cash shift in this property.');
+                throw new \RuntimeException(__('errors.shift_already_open'));
             }
 
             return CashShift::create([
@@ -43,7 +43,7 @@ final class CashShiftService
             $locked = CashShift::query()->whereKey($shift->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== 'open') {
-                throw new \RuntimeException('Cash shift is already closed.');
+                throw new \RuntimeException(__('errors.shift_already_closed'));
             }
 
             // Cash payments are stored negative and cash refunds positive in folio_entries: negating
