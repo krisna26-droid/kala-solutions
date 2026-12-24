@@ -347,6 +347,7 @@ class DirectBookingController extends Controller
                     'currency_code' => $property->currency_code ?? 'IDR',
                     'timezone' => $property->timezone ?? 'Asia/Makassar',
                     'current_business_date' => $defaultCheckIn,
+                    'stay_rules' => $property->stayRules(),
                 ],
                 'search' => [
                     'check_in' => $checkIn,

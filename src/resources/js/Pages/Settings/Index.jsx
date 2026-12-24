@@ -6,6 +6,7 @@ import FormErrors from '../../Components/FormErrors';
 import BookingPolicyList from '../../Components/BookingPolicyList';
 import TaxSettingsForm from '../../Components/TaxSettingsForm';
 import BillingIdentityForm from '../../Components/BillingIdentityForm';
+import StayRulesForm from '../../Components/StayRulesForm';
 import { useI18n } from '../../i18n';
 
 const ROLES = [
@@ -16,7 +17,7 @@ const ROLES = [
     { value: 'finance', label: 'Finance' },
 ];
 
-export default function SettingsIndex({ property, paymentGateways = [], staff, bookingPolicies = [], taxSettings = null, billingIdentity = null }) {
+export default function SettingsIndex({ property, paymentGateways = [], staff, bookingPolicies = [], taxSettings = null, billingIdentity = null, stayRules = null }) {
     const { t } = useI18n();
     const { properties = [], errors: pageErrors = {} } = usePage().props;
     const [showBranchModal, setShowBranchModal] = useState(false);
@@ -202,6 +203,8 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 {t('settings.save_property')}
                             </button>
                         </form>
+
+                        <StayRulesForm rules={stayRules} currency={property.currency_code} />
 
                         <BookingPolicyList policies={bookingPolicies} />
 

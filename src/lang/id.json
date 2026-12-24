@@ -226,5 +226,7 @@
   "flash.staff_password_reset": "Password baru untuk :name sudah dipasang. Sesi login yang masih terbuka sudah diakhiri.",
   "errors.account_deactivated": "Akun ini sudah dinonaktifkan. Silakan hubungi pemilik properti.",
   "errors.staff_cannot_deactivate_self": "Anda tidak bisa menonaktifkan akun sendiri.",
-  "errors.staff_last_owner": "Properti harus punya minimal satu owner aktif. Jadikan staf lain owner terlebih dahulu."
+  "errors.staff_last_owner": "Properti harus punya minimal satu owner aktif. Jadikan staf lain owner terlebih dahulu.",
+  "flash.stay_rules_saved": "Aturan menginap sudah disimpan.",
+  "errors.late_check_out_after_check_out": "Batas late check-out harus setelah jam check-out biasa."
 }

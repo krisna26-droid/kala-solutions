@@ -43,6 +43,7 @@ final class PublicBookingSummary
                 'code' => $property->code,
                 'currency_code' => $property->currency_code ?? 'IDR',
                 'timezone' => $property->timezone ?? 'Asia/Makassar',
+                'stay_rules' => $property->stayRules(),
             ],
             'booking' => [
                 'confirmation_code' => $reservation->confirmation_code,

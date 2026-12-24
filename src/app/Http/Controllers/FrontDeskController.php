@@ -414,6 +414,11 @@ class FrontDeskController extends Controller
                 'full_name' => trim(($model->primaryGuest->first_name ?? '') . ' ' . ($model->primaryGuest->last_name ?? '')),
                 'email' => $model->primaryGuest?->email,
             ],
+            'late_check_out' => [
+                'check_out_time' => $property->stayRules()['check_out_time'],
+                'until' => $property->late_check_out_until,
+                'fee_minor' => $property->late_check_out_fee_minor,
+            ],
             'early_departure' => $model->check_out_date->toDateString() > $businessDate,
             'arrived_today' => $model->check_in_date->toDateString() >= $businessDate,
             'folios' => $rows,

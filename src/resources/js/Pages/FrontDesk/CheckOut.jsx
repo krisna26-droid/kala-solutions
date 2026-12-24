@@ -173,10 +173,10 @@ function ExtrasForm({ reservationId, folios, items, currency, t }) {
     );
 }
 
-export default function CheckOut({ business_date, reservation, guest, early_departure, arrived_today, folios, balance_minor, cash_shift_open, card_holds = [], catalog_items = [] }) {
+export default function CheckOut({ business_date, reservation, guest, early_departure, arrived_today, folios, balance_minor, cash_shift_open, card_holds = [], catalog_items = [], late_check_out = null }) {
     const { t } = useI18n();
     const currency = reservation.currency_code || 'IDR';
-    const lateFee = useForm({ amount_minor: '' });
+    const lateFee = useForm({ amount_minor: late_check_out?.fee_minor ? String(late_check_out.fee_minor) : '' });
     const [confirmEarly, setConfirmEarly] = useState(false);
     const [emailReceipt, setEmailReceipt] = useState(Boolean(guest.email));
     const [processing, setProcessing] = useState(false);
@@ -282,6 +282,13 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
                             {t('check_out.add_late_fee')}
                         </button>
                         <p className="w-full text-[11px] text-zinc-500">{t('check_out.late_fee_hint')}</p>
+                        {late_check_out && (
+                            <p className="w-full text-[11px] text-zinc-500">
+                                {late_check_out.until
+                                    ? t('check_out.late_rule').replace(':check_out', late_check_out.check_out_time).replace(':until', late_check_out.until)
+                                    : t('check_out.late_rule_none').replace(':check_out', late_check_out.check_out_time)}
+                            </p>
+                        )}
                     </form>
                 </section>
 

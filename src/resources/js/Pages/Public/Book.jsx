@@ -5,6 +5,7 @@ import FlashBanner from '../../Components/FlashBanner';
 import FormErrors from '../../Components/FormErrors';
 import LanguageSwitcher from '../../Components/LanguageSwitcher';
 import PublicPolicySummary from '../../Components/PublicPolicySummary';
+import StayRules from '../../Components/StayRules';
 
 function fmtMoney(minor, currency = 'IDR') {
     const num = Number(minor || 0);
@@ -419,6 +420,8 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                         ))
                     )}
                 </div>
+
+                <StayRules rules={property.stay_rules} currency={property.currency_code} />
             </main>
 
             {gallery && (
@@ -503,6 +506,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                         </div>
                     )}
                     <PublicPolicySummary policy={selectedOffer?.plan.policy ?? policy} />
+                    <StayRules rules={property.stay_rules} currency={property.currency_code} />
                     <div className="pt-2 flex justify-end gap-2">
                         <button type="button" onClick={() => setSelectedOffer(null)} className="px-3.5 py-2 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                             Cancel

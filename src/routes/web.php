@@ -42,6 +42,7 @@ use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\TapeChartController;
 use App\Http\Controllers\TaxRuleController;
 use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StayRulesController;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureStaffPermission;
 use Illuminate\Support\Facades\Route;
@@ -243,6 +244,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/settings/payment-gateways', [RatesAndSettingsController::class, 'savePaymentGateway'])->name('settings.payment-gateways.save');
         Route::post('/settings/staff', [RatesAndSettingsController::class, 'storeStaff'])->name('settings.staff.store');
         Route::post('/settings/booking-policy', [RatesAndSettingsController::class, 'saveBookingPolicy'])->name('settings.booking-policy.save');
+        Route::post('/settings/stay-rules', [StayRulesController::class, 'update'])->name('settings.stay-rules.update');
         Route::post('/settings/booking-policies', [BookingPolicyController::class, 'store'])->name('settings.booking-policies.store');
         Route::post('/settings/booking-policies/{policy}', [BookingPolicyController::class, 'update'])->whereNumber('policy')->name('settings.booking-policies.update');
         Route::post('/settings/booking-policies/{policy}/default', [BookingPolicyController::class, 'makeDefault'])->whereNumber('policy')->name('settings.booking-policies.default');

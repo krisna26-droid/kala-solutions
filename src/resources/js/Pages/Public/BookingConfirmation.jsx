@@ -2,6 +2,7 @@ import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import FlashBanner from '../../Components/FlashBanner';
 import PublicPolicySummary from '../../Components/PublicPolicySummary';
+import StayRules from '../../Components/StayRules';
 
 function fmtMoney(minor, currency = 'IDR') {
     return `${currency} ${Number(minor || 0).toLocaleString('en-US')}`;
@@ -154,6 +155,7 @@ export default function BookingConfirmation({ property, booking, payment, policy
 
                         {/* Payment CTA */}
                         <PublicPolicySummary policy={policy} />
+                        <StayRules rules={property.stay_rules} currency={property.currency_code} />
 
                         {!isPaid && payment?.checkout_url && payment.status !== 'paid' && (
                             <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
