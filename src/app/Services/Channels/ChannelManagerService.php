@@ -395,6 +395,18 @@ class ChannelManagerService
             $blockedMap[$row->room_type_id][$row->stay_date] = (int) $row->blocked_count;
         }
 
+        // Rooms sold per type and night, including bookings with no room assigned yet, and OOO rooms.
+        $inventoryMap = [];
+        foreach (DB::table('room_type_daily_inventory')
+            ->where('property_id', $property->id)
+            ->whereIn('room_type_id', $roomTypeIds)
+            ->where('stay_date', '>=', $startDate)
+            ->where('stay_date', '<', $endDate)
+            ->get(['room_type_id', 'stay_date', 'total_rooms', 'ooo_rooms', 'booked_count']) as $row) {
+            $inventoryMap[(int) $row->room_type_id][substr((string) $row->stay_date, 0, 10)]
+                = (int) $row->total_rooms - (int) $row->ooo_rooms - (int) $row->booked_count;
+        }
+
         // Rooms held by allotments are not offered to channels until released.
         $heldMap = app(AllotmentHolds::class)->heldByTypeAndNight($property, array_map('intval', $roomTypeIds), $dates);
 
@@ -414,7 +426,13 @@ class ChannelManagerService
 
             foreach ($dates as $date) {
                 $blocked = $blockedMap[$mapping->room_type_id][$date] ?? 0;
-                $available = max(0, $totalRooms - $blocked - ($heldMap[(int) $mapping->room_type_id][$date] ?? 0));
+                // Free physical rooms, capped by what inventory has left to sell: room nights alone
+                // miss bookings that have no room assigned yet.
+                $free = $totalRooms - $blocked;
+                if (isset($inventoryMap[(int) $mapping->room_type_id][$date])) {
+                    $free = min($free, $inventoryMap[(int) $mapping->room_type_id][$date]);
+                }
+                $available = max(0, $free - ($heldMap[(int) $mapping->room_type_id][$date] ?? 0));
                 $night = $nightsByPlan[$mapping->rate_plan_id][$date] ?? null;
                 $rule = $night['rule'] ?? null;
                 $rateMinor = $night['rate_minor'] ?? 0;
