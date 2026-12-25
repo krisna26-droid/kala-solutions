@@ -650,7 +650,8 @@
         "invoice_view": "Lihat / cetak",
         "invoice_void_action": "Batalkan invoice",
         "invoice_void_reason": "Alasan pembatalan (wajib)",
-        "invoice_live_hint": "Folio ini sudah punya invoice yang berlaku. Batalkan dulu bila perlu menerbitkan ulang."
+        "invoice_live_hint": "Folio ini sudah punya invoice yang berlaku. Batalkan dulu bila perlu menerbitkan ulang.",
+        "charge_category": "Jenis tagihan (menentukan pajaknya)"
     },
     "admin": {
         "title": "Panel Kontrol Platform",
@@ -894,7 +895,15 @@
         "example_plus": "Contoh: tarif :amount, pajak ditambahkan",
         "example_nett": "Contoh: tamu membayar :amount, pajak sudah di dalamnya",
         "example_base": "Tarif dasar",
-        "example_total": "Total dibayar tamu"
+        "example_total": "Total dibayar tamu",
+        "scope": "Berlaku untuk",
+        "scope_everything": "Semua tagihan",
+        "scope_room": "Malam kamar dan biaya kamar",
+        "scope_hint": "Pilih tagihan yang dikenai aturan ini. Item mengikuti kategori katalognya.",
+        "excluded_sources": "Tidak dikenakan pada malam kamar dari",
+        "excluded_hint": "Misalnya channel yang memungut pajak ini sendiri. Item tetap dikenai pajak, siapa pun yang menjual kamarnya.",
+        "scope_summary_some": "Hanya pada: :list",
+        "scope_summary_except": "Tidak pada kamar dari: :list"
     },
     "new_booking": {
         "subtitle": "Walk-in / langsung / grup",

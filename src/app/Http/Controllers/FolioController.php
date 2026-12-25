@@ -199,6 +199,8 @@ class FolioController extends Controller
             'description' => ['required', 'string', 'max:180'],
             'amount_minor' => ['required', 'integer', 'min:1'],
             'apply_taxes' => ['nullable', 'boolean'],
+            // Which taxes apply follows the kind of charge; without one it counts as "other".
+            'category' => ['nullable', 'string', Rule::in(CatalogItem::CATEGORIES)],
         ]);
 
         $property = Property::query()->findOrFail($folio->property_id);
@@ -210,7 +212,8 @@ class FolioController extends Controller
                 (int) $data['amount_minor'],
                 $property->current_business_date->toDateString(),
                 (bool) ($data['apply_taxes'] ?? true),
-                (int) $request->user()->id
+                (int) $request->user()->id,
+                category: $data['category'] ?? null,
             );
 
             return back()->with('success', __('flash.charge_added'));

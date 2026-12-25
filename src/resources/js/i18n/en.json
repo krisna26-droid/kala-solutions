@@ -650,7 +650,8 @@
         "invoice_view": "View / print",
         "invoice_void_action": "Void invoice",
         "invoice_void_reason": "Reason for voiding (required)",
-        "invoice_live_hint": "This folio already has a valid invoice. Void it first if it needs to be issued again."
+        "invoice_live_hint": "This folio already has a valid invoice. Void it first if it needs to be issued again.",
+        "charge_category": "Kind of charge (decides the taxes)"
     },
     "admin": {
         "title": "Platform Control Plane",
@@ -894,7 +895,15 @@
         "example_plus": "Example: rate of :amount, taxes added",
         "example_nett": "Example: guest pays :amount, taxes included",
         "example_base": "Base rate",
-        "example_total": "Total the guest pays"
+        "example_total": "Total the guest pays",
+        "scope": "Applies to",
+        "scope_everything": "Every charge",
+        "scope_room": "Room nights and room fees",
+        "scope_hint": "Pick the charges this rule is added to. Items use their catalog category.",
+        "excluded_sources": "Not on room nights from",
+        "excluded_hint": "For example a channel that collects this tax itself. Items are taxed whoever sold the stay.",
+        "scope_summary_some": "Only on: :list",
+        "scope_summary_except": "Not on rooms from: :list"
     },
     "new_booking": {
         "subtitle": "Walk-in / direct / group",

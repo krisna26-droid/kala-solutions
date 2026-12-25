@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\CatalogItem;
 use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Reservation;
@@ -70,11 +71,7 @@ final class ReservationTotals
             return [0, 0];
         }
 
-        $rules = TaxRule::withoutGlobalScopes()
-            ->where('property_id', $reservation->property_id)
-            ->where('is_active', true)
-            ->orderBy('calculation_order')
-            ->get();
+        $rules = TaxRule::forCharge((int) $reservation->property_id, TaxRule::CATEGORY_ROOM, $reservation->source);
         $calculator = app(TaxCalculatorService::class);
         $horizon = app(InventoryHorizonService::class);
 
@@ -123,11 +120,8 @@ final class ReservationTotals
             return [0, 0];
         }
 
-        $rules = TaxRule::withoutGlobalScopes()
-            ->where('property_id', $reservation->property_id)
-            ->where('is_active', true)
-            ->orderBy('calculation_order')
-            ->get();
+        // Each extra is taxed by the rules that cover its catalog category, as Night Audit posts it.
+        $rulesByCategory = [];
         $pricing = app(AddonPricing::class);
         $stayDates = app(InventoryHorizonService::class)->expandNights($reservation->check_in_date, $reservation->check_out_date);
 
@@ -139,7 +133,10 @@ final class ReservationTotals
                 if (isset($postedKeys[$addon->postingKey($date)])) {
                     continue;
                 }
-                $charge = $pricing->charge((int) $addon->unit_price_minor * $quantity, (bool) $addon->apply_taxes, $rules);
+                $category = (string) ($addon->catalog_item_id === null ? 'other'
+                    : (CatalogItem::withoutGlobalScopes()->whereKey($addon->catalog_item_id)->value('category') ?? 'other'));
+                $rulesByCategory[$category] ??= TaxRule::forCharge((int) $reservation->property_id, $category);
+                $charge = $pricing->charge((int) $addon->unit_price_minor * $quantity, (bool) $addon->apply_taxes, $rulesByCategory[$category]);
                 $net += $charge['net_minor'];
                 $taxes += $charge['taxes_minor'];
             }

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { router, useForm, usePage } from '@inertiajs/react';
 import FormErrors from './FormErrors';
-import { formatMoney, useI18n } from '../i18n';
+import { formatMoney, sourceLabel, useI18n } from '../i18n';
 
 const KINDS = ['service_charge', 'tax'];
 
@@ -42,13 +42,58 @@ function RuleFields({ form, t, idPrefix }) {
     );
 }
 
-function EditRule({ rule, t, onDone }) {
+const categoryLabel = (category, t) => (category === 'room' ? t('tax.scope_room') : t(`items.categories.${category}`));
+
+/** Which charges the rule is added to, and the booking sources whose room nights it leaves out. */
+function ScopeFields({ form, t, locale, categories, sources, idPrefix }) {
+    const everything = form.data.applies_to.includes('everything');
+    const toggleIn = (field, value) => {
+        const list = form.data[field].filter((item) => item !== 'everything');
+        form.setData(field, list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
+    };
+
+    return (
+        <div className="col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-[#ECEAE4] bg-white p-2.5">
+            <fieldset className="space-y-1">
+                <legend className={labelCls}>{t('tax.scope')}</legend>
+                <label className="flex items-center gap-2 text-[11px] text-zinc-700">
+                    <input type="checkbox" checked={everything}
+                        onChange={(e) => form.setData('applies_to', e.target.checked ? ['everything'] : [...categories])} />
+                    {t('tax.scope_everything')}
+                </label>
+                {!everything && categories.map((category) => (
+                    <label key={category} htmlFor={`${idPrefix}_cat_${category}`} className="flex items-center gap-2 pl-4 text-[11px] text-zinc-700">
+                        <input id={`${idPrefix}_cat_${category}`} type="checkbox" checked={form.data.applies_to.includes(category)} onChange={() => toggleIn('applies_to', category)} />
+                        {categoryLabel(category, t)}
+                    </label>
+                ))}
+                <p className="text-[10px] text-zinc-500">{t('tax.scope_hint')}</p>
+            </fieldset>
+            <fieldset className="space-y-1">
+                <legend className={labelCls}>{t('tax.excluded_sources')}</legend>
+                <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+                    {sources.map((source) => (
+                        <label key={source} htmlFor={`${idPrefix}_src_${source}`} className="flex items-center gap-2 text-[11px] text-zinc-700">
+                            <input id={`${idPrefix}_src_${source}`} type="checkbox" checked={form.data.excluded_sources.includes(source)} onChange={() => toggleIn('excluded_sources', source)} />
+                            {sourceLabel(source, locale)}
+                        </label>
+                    ))}
+                </div>
+                <p className="text-[10px] text-zinc-500">{t('tax.excluded_hint')}</p>
+            </fieldset>
+        </div>
+    );
+}
+
+function EditRule({ rule, t, locale, categories, sources, onDone }) {
     const form = useForm({
         name: rule.name,
         kind: rule.kind,
         rate_percent: rule.rate_percent,
         calculation_order: rule.calculation_order,
         is_compound: rule.is_compound,
+        applies_to: rule.applies_to ?? ['everything'],
+        excluded_sources: rule.excluded_sources ?? [],
     });
 
     const submit = (e) => {
@@ -61,6 +106,7 @@ function EditRule({ rule, t, onDone }) {
             <FormErrors errors={form.errors} />
             <div className="grid grid-cols-3 gap-2.5">
                 <RuleFields form={form} t={t} idPrefix={`edit_${rule.id}`} />
+                <ScopeFields form={form} t={t} locale={locale} categories={categories} sources={sources} idPrefix={`edit_${rule.id}`} />
             </div>
             <div className="flex justify-end gap-2">
                 <button type="button" onClick={onDone} className={smallBtn}>{t('tax.cancel')}</button>
@@ -74,8 +120,10 @@ function EditRule({ rule, t, onDone }) {
 
 /** Taxes and service charges of the active property, with a worked example of what they add up to. */
 export default function TaxSettingsForm({ settings }) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const { errors = {} } = usePage().props;
+    const categories = settings?.categories ?? ['room'];
+    const sources = settings?.sources ?? [];
     const [editing, setEditing] = useState(null);
     const rules = settings?.rules ?? [];
     const example = settings?.example;
@@ -84,7 +132,10 @@ export default function TaxSettingsForm({ settings }) {
     const modeForm = useForm({ prices_include_tax: inclusive });
     // Next free position in the calculation order, kept current when rules are added (e.g. by the preset).
     const nextOrder = rules.reduce((max, rule) => Math.max(max, Number(rule.calculation_order) || 0), 0) + 1;
-    const addForm = useForm({ code: '', name: '', kind: 'tax', rate_percent: '', calculation_order: nextOrder, is_compound: false });
+    const addForm = useForm({
+        code: '', name: '', kind: 'tax', rate_percent: '', calculation_order: nextOrder, is_compound: false,
+        applies_to: ['everything'], excluded_sources: [],
+    });
     useEffect(() => {
         if (!addForm.data.code && !addForm.data.name) {
             addForm.setData('calculation_order', nextOrder);
@@ -154,6 +205,8 @@ export default function TaxSettingsForm({ settings }) {
                                                 {[
                                                     rule.name.trim().toLowerCase() === t(`tax.kinds.${rule.kind}`).toLowerCase() ? null : t(`tax.kinds.${rule.kind}`),
                                                     rule.is_compound ? t('tax.compound_short') : null,
+                                                    rule.applies_to ? t('tax.scope_summary_some').replace(':list', rule.applies_to.map((c) => categoryLabel(c, t)).join(', ')) : null,
+                                                    rule.excluded_sources ? t('tax.scope_summary_except').replace(':list', rule.excluded_sources.map((src) => sourceLabel(src, locale)).join(', ')) : null,
                                                     rule.is_active ? null : t('tax.inactive'),
                                                 ].filter(Boolean).join(' · ')}
                                             </div>
@@ -167,7 +220,7 @@ export default function TaxSettingsForm({ settings }) {
                                     {editing === rule.id && (
                                         <tr>
                                             <td colSpan={4} className="py-2">
-                                                <EditRule rule={rule} t={t} onDone={() => setEditing(null)} />
+                                                <EditRule rule={rule} t={t} locale={locale} categories={categories} sources={sources} onDone={() => setEditing(null)} />
                                             </td>
                                         </tr>
                                     )}
@@ -209,6 +262,7 @@ export default function TaxSettingsForm({ settings }) {
                         <input id="tax_code" required maxLength={24} value={addForm.data.code} onChange={(e) => addForm.setData('code', e.target.value)} className={`${inputCls} font-mono uppercase`} placeholder="PB1" />
                     </div>
                     <RuleFields form={addForm} t={t} idPrefix="add" />
+                    <ScopeFields form={addForm} t={t} locale={locale} categories={categories} sources={sources} idPrefix="add" />
                 </div>
                 <p className="text-[11px] text-zinc-500">{t('tax.compound_hint')}</p>
                 <button type="submit" disabled={addForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">

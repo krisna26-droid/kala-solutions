@@ -32,7 +32,10 @@ class TaxRuleController extends Controller
             ->orderBy('id')
             ->get();
 
-        $example = $calculator->calculate(self::EXAMPLE_BASE_MINOR, $rules->where('is_active', true)->values());
+        // The example is a room night of a booking from no excluded source.
+        $example = $calculator->calculate(self::EXAMPLE_BASE_MINOR, $rules
+            ->filter(fn (TaxRule $rule): bool => $rule->is_active && $rule->appliesTo(TaxRule::CATEGORY_ROOM))
+            ->values());
 
         return [
             'prices_include_tax' => (bool) $property->prices_include_tax,
@@ -45,7 +48,11 @@ class TaxRuleController extends Controller
                 'calculation_order' => $rule->calculation_order,
                 'is_compound' => (bool) $rule->is_compound,
                 'is_active' => (bool) $rule->is_active,
+                'applies_to' => $rule->applies_to,
+                'excluded_sources' => $rule->excluded_sources,
             ])->values()->all(),
+            'categories' => TaxRule::categories(),
+            'sources' => TaxRule::sources(),
             'example' => [
                 'base_minor' => self::EXAMPLE_BASE_MINOR,
                 'net_minor' => $example['net_minor'],
@@ -67,7 +74,7 @@ class TaxRuleController extends Controller
             ],
         ]);
 
-        $rule = TaxRule::create($this->attributes($data) + [
+        $rule = TaxRule::create($this->attributes($data) + $this->scope($data) + [
             'tenant_id' => $property->tenant_id,
             'property_id' => $property->id,
             'code' => $data['code'],
@@ -86,7 +93,8 @@ class TaxRuleController extends Controller
         $rule = $this->ruleOf($property, $taxRule);
 
         $data = $request->validate($this->ruleFields());
-        $rule->fill($this->attributes($data))->save();
+        // Forms that do not send the scope leave it as it is.
+        $rule->fill($this->attributes($data) + $this->scope($data))->save();
 
         $this->audit($request, $property, $rule, 'settings.tax_rule_updated', ['changed' => array_keys($rule->getChanges())]);
 
@@ -183,7 +191,34 @@ class TaxRuleController extends Controller
             'rate_percent' => ['required', 'numeric', 'gt:0', 'max:100', 'decimal:0,2'],
             'calculation_order' => ['required', 'integer', 'min:1', 'max:20'],
             'is_compound' => ['sometimes', 'boolean'],
+            // "everything" (or every kind) means the rule applies to every charge.
+            'applies_to' => ['sometimes', 'array', 'min:1'],
+            'applies_to.*' => ['string', 'distinct', Rule::in(['everything', ...TaxRule::categories()])],
+            'excluded_sources' => ['sometimes', 'nullable', 'array'],
+            'excluded_sources.*' => ['string', 'distinct', Rule::in(TaxRule::sources())],
         ];
+    }
+
+    /**
+     * The scope fields that were sent, stored as null when they cover everything.
+     *
+     * @return array<string, list<string>|null>
+     */
+    private function scope(array $data): array
+    {
+        $scope = [];
+        if (array_key_exists('applies_to', $data)) {
+            $categories = array_values(array_unique($data['applies_to']));
+            $everything = in_array('everything', $categories, true) || array_diff(TaxRule::categories(), $categories) === [];
+            // Kept in the order the categories are listed, whatever order the form sent them in.
+            $scope['applies_to'] = $everything ? null : array_values(array_intersect(TaxRule::categories(), $categories));
+        }
+        if (array_key_exists('excluded_sources', $data)) {
+            $sources = array_values(array_unique($data['excluded_sources'] ?? []));
+            $scope['excluded_sources'] = $sources === [] ? null : array_values(array_intersect(TaxRule::sources(), $sources));
+        }
+
+        return $scope;
     }
 
     /** @return array<string, mixed> */

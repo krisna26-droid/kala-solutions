@@ -3,6 +3,9 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { folioStatusLabel, formatMoney, useI18n } from '../../i18n';
 
+/** Kinds of charge typed by hand; the taxes that apply follow the kind (C4.4c). */
+const CHARGE_CATEGORIES = ['food_beverage', 'minibar', 'laundry', 'transport', 'spa', 'activity', 'other'];
+
 /** Capture, release and refund for one online payment (finance). Each step needs a second click or a reason. */
 function OnlinePaymentActions({ tx, folioId, t }) {
     const [mode, setMode] = useState(null);
@@ -298,6 +301,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
         description: '',
         amount_minor: '',
         apply_taxes: true,
+        category: 'other',
     });
 
     const payForm = useForm({
@@ -511,6 +515,18 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                     + Tax
                                 </label>
                             </div>
+                            {addonForm.data.apply_taxes && (
+                                <select
+                                    aria-label={t('folios.charge_category')}
+                                    value={addonForm.data.category}
+                                    onChange={(e) => addonForm.setData('category', e.target.value)}
+                                    className={inputCls}
+                                >
+                                    {CHARGE_CATEGORIES.map((category) => (
+                                        <option key={category} value={category}>{t(`items.categories.${category}`)}</option>
+                                    ))}
+                                </select>
+                            )}
                         </div>
                         <button type="submit" disabled={addonForm.processing} className="w-full rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
                             Post Charge
