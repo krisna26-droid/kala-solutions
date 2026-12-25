@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class TaxRule extends Model
 {
@@ -16,6 +17,55 @@ class TaxRule extends Model
     public const KIND_SERVICE_CHARGE = 'service_charge';
 
     public const KINDS = [self::KIND_TAX, self::KIND_SERVICE_CHARGE];
+
+    /** Room nights and room revenue such as a late check-out fee. */
+    public const CATEGORY_ROOM = 'room';
+
+    /** Booking sources the system sets itself, next to the ones staff pick (Reservation::SOURCE_OPTIONS). */
+    public const SYSTEM_SOURCES = ['booking_engine', 'booking_com', 'agoda', 'expedia', 'airbnb', 'channex'];
+
+    /** @return list<string> Kinds of charge a rule can apply to. */
+    public static function categories(): array
+    {
+        return [self::CATEGORY_ROOM, ...CatalogItem::CATEGORIES];
+    }
+
+    /** @return list<string> Booking sources a rule can leave out. */
+    public static function sources(): array
+    {
+        return array_values(array_unique([...Reservation::SOURCE_OPTIONS, ...self::SYSTEM_SOURCES]));
+    }
+
+    /**
+     * The property's active rules that apply to one kind of charge, in calculation order. The
+     * booking source only matters for room revenue: items are taxed the same whoever sold the stay.
+     *
+     * @return Collection<int, TaxRule>
+     */
+    public static function forCharge(int $propertyId, string $category, ?string $source = null): Collection
+    {
+        return self::withoutGlobalScopes()
+            ->where('property_id', $propertyId)
+            ->where('is_active', true)
+            ->orderBy('calculation_order')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (TaxRule $rule): bool => $rule->appliesTo($category, $source))
+            ->values();
+    }
+
+    public function appliesTo(string $category, ?string $source = null): bool
+    {
+        $categories = $this->applies_to;
+        if (is_array($categories) && ! in_array($category, $categories, true)) {
+            return false;
+        }
+
+        return ! ($category === self::CATEGORY_ROOM
+            && $source !== null
+            && is_array($this->excluded_sources)
+            && in_array($source, $this->excluded_sources, true));
+    }
 
     /** Folio entry type a rule's lines are posted as. */
     public static function inferKind(string $code): string
@@ -62,6 +112,8 @@ class TaxRule extends Model
         'is_compound',
         'is_inclusive',
         'is_active',
+        'applies_to',
+        'excluded_sources',
     ];
 
     protected $casts = [
@@ -70,5 +122,7 @@ class TaxRule extends Model
         'is_compound' => 'boolean',
         'is_inclusive' => 'boolean',
         'is_active' => 'boolean',
+        'applies_to' => 'array',
+        'excluded_sources' => 'array',
     ];
 }

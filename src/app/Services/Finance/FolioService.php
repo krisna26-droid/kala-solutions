@@ -120,11 +120,9 @@ final class FolioService
             return [];
         }
 
-        $rules = TaxRule::query()
-            ->where('property_id', $folio->property_id)
-            ->where('is_active', true)
-            ->orderBy('calculation_order', 'asc')
-            ->get();
+        // Rules left out for the booking's source (for example a channel that collects the tax) are not charged.
+        $source = Reservation::withoutGlobalScopes()->whereKey($resRoom->reservation_id)->value('source');
+        $rules = TaxRule::forCharge((int) $folio->property_id, TaxRule::CATEGORY_ROOM, $source === null ? null : (string) $source);
 
         $calc = $this->taxCalculator->calculate($rateMinor, $rules);
         $entries = [];
@@ -305,7 +303,8 @@ final class FolioService
         ?int $userId = null,
         ?CatalogItem $item = null,
         ?int $quantity = null,
-        ?string $idempotencyKey = null
+        ?string $idempotencyKey = null,
+        ?string $category = null
     ): array {
         if ($amountMinor <= 0) {
             throw new \InvalidArgumentException(__('errors.amount_positive'));
@@ -324,11 +323,13 @@ final class FolioService
         $entries = [];
 
         if ($applyTaxes) {
-            $rules = TaxRule::query()
-                ->where('property_id', $folio->property_id)
-                ->where('is_active', true)
-                ->orderBy('calculation_order', 'asc')
-                ->get();
+            // Taxed by the rules that cover the charge's kind: the item's category, or what staff
+            // picked, else "other". Room revenue (a late check-out fee) also follows the booking source.
+            $category ??= $item?->category ?? 'other';
+            $source = $category === TaxRule::CATEGORY_ROOM && $folio->reservation_id !== null
+                ? Reservation::withoutGlobalScopes()->whereKey($folio->reservation_id)->value('source')
+                : null;
+            $rules = TaxRule::forCharge((int) $folio->property_id, $category, $source === null ? null : (string) $source);
 
             $calc = $this->taxCalculator->calculate($amountMinor, $rules);
 

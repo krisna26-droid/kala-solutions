@@ -96,11 +96,8 @@ class DirectBookingController extends Controller
             }
             $nights = count($stayDates);
 
-            $taxRules = TaxRule::query()
-                ->where('property_id', $property->id)
-                ->where('is_active', true)
-                ->orderBy('calculation_order')
-                ->get();
+            // Room nights booked here carry the booking engine source; extras follow their category.
+            $taxRules = TaxRule::forCharge((int) $property->id, TaxRule::CATEGORY_ROOM, 'booking_engine');
 
             $roomTypes = RoomType::query()
                 ->where('property_id', $property->id)
@@ -322,12 +319,12 @@ class DirectBookingController extends Controller
                 ->orderBy('name')
                 ->orderBy('code')
                 ->get()
-                ->map(function (CatalogItem $item) use ($addonPricing, $stayDates, $adults, $taxRules): array {
+                ->map(function (CatalogItem $item) use ($addonPricing, $stayDates, $adults, $property): array {
                     $quote = $addonPricing->quote(
                         (int) $item->price_minor,
                         (bool) $item->apply_taxes,
                         AddonPricing::schedule($item->online_pricing, $adults, $stayDates),
-                        $taxRules,
+                        TaxRule::forCharge((int) $property->id, (string) $item->category),
                     );
 
                     return [

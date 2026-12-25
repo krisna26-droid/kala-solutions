@@ -654,11 +654,7 @@ final class ReservationBookingService
      */
     public function stayTotal(Reservation $reservation): int
     {
-        $rules = TaxRule::query()
-            ->where('property_id', $reservation->property_id)
-            ->where('is_active', true)
-            ->orderBy('calculation_order')
-            ->get();
+        $rules = TaxRule::forCharge((int) $reservation->property_id, TaxRule::CATEGORY_ROOM, $reservation->source);
 
         $nightly = ReservationRoomRate::query()
             ->whereIn('reservation_room_id', ReservationRoom::query()

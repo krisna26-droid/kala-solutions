@@ -9,6 +9,7 @@ use App\Models\GuestEmail;
 use App\Models\AuditLog;
 use App\Models\CashShift;
 use App\Models\CatalogItem;
+use App\Models\TaxRule;
 use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Guest;
@@ -579,6 +580,7 @@ class FrontDeskController extends Controller
             $businessDate,
             true,
             (int) $request->user()->id,
+            category: TaxRule::CATEGORY_ROOM, // room revenue: taxed like the nights, source included
         );
 
         AuditLog::create([
