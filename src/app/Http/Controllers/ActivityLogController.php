@@ -26,6 +26,9 @@ class ActivityLogController extends Controller
 {
     private const PER_PAGE = 50;
 
+    /** Most values shown per level of an entry's details. */
+    private const MAX_DETAILS = 25;
+
     /** Where staff can open the record an entry is about. */
     private const LINKS = [
         Reservation::class => '/reservations/%d',
@@ -79,6 +82,7 @@ class ActivityLogController extends Controller
 
         return Inertia::render('Settings/Activity', [
             'entries' => $page,
+            'currency_code' => $property->currency_code ?? 'IDR',
             'filters' => [
                 'user_id' => isset($data['user_id']) ? (int) $data['user_id'] : null,
                 'group' => $data['group'] ?? null,
@@ -104,7 +108,7 @@ class ActivityLogController extends Controller
 
     /**
      * @param  Collection<int, AuditLog>  $entries
-     * @return array<int, array{label: string, url: ?string}>
+     * @return array<int, array{label: string, type: ?string, id: int, url: ?string}>
      */
     private function targets(Collection $entries): array
     {
@@ -118,11 +122,13 @@ class ActivityLogController extends Controller
                 continue;
             }
             $id = (int) $entry->auditable_id;
-            $label = $entry->auditable_type === Reservation::class && isset($codes[$id])
-                ? (string) $codes[$id]
-                : class_basename($entry->auditable_type) . ' #' . $id;
+            $code = $entry->auditable_type === Reservation::class ? ($codes[$id] ?? null) : null;
+            $type = class_basename($entry->auditable_type);
             $targets[$entry->id] = [
-                'label' => $label,
+                'label' => $code !== null ? (string) $code : $type . ' #' . $id,
+                // The page names the kind of record in the staff's language; a booking shows its code.
+                'type' => $code !== null ? null : $type,
+                'id' => $id,
                 'url' => isset(self::LINKS[$entry->auditable_type]) ? sprintf(self::LINKS[$entry->auditable_type], $id) : null,
             ];
         }
@@ -131,27 +137,29 @@ class ActivityLogController extends Controller
     }
 
     /**
-     * A short, readable summary of what the entry recorded (first level of the metadata only).
+     * What the entry recorded, trimmed for display; the page names and formats it in the staff's
+     * language. The property's id says nothing to staff and is left out.
      *
      * @param  array<string, mixed>|null  $metadata
+     * @return array<string, mixed>|null
      */
-    private function details(?array $metadata): ?string
+    private function details(?array $metadata): ?array
     {
-        if ($metadata === null || $metadata === []) {
-            return null;
-        }
+        $details = $this->trimmed(array_diff_key($metadata ?? [], ['property_id' => true]));
 
-        $parts = [];
-        foreach ($metadata as $key => $value) {
-            $text = match (true) {
-                is_bool($value) => $value ? 'yes' : 'no',
-                is_scalar($value) => (string) $value,
-                $value === null => '-',
-                default => Str::limit((string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 80),
-            };
-            $parts[] = str_replace('_', ' ', (string) $key) . ': ' . $text;
-        }
+        return $details === [] ? null : $details;
+    }
 
-        return Str::limit(implode(' · ', $parts), 300);
+    /**
+     * @param  array<array-key, mixed>  $values
+     * @return array<array-key, mixed>
+     */
+    private function trimmed(array $values): array
+    {
+        return array_map(fn (mixed $value): mixed => match (true) {
+            is_array($value) => $this->trimmed($value),
+            is_string($value) => Str::limit($value, 160),
+            default => $value,
+        }, array_slice($values, 0, self::MAX_DETAILS, true));
     }
 }

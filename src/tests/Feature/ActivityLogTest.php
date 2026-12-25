@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\GrantsRoles;
@@ -110,6 +111,48 @@ class ActivityLogTest extends TestCase
                 ->where('entries.data.1.target.url', "/reservations/{$reservation->id}")
                 ->has('staff', 2)
                 ->has('groups'));
+    }
+
+    public function test_details_keep_their_structure_so_the_page_can_translate_them(): void
+    {
+        $this->log($this->desk, 'guest.flags_updated', '2026-12-10 03:00:00', [
+            'auditable_type' => Guest::class,
+            'auditable_id' => 7,
+            'metadata' => ['fields' => ['is_vip'], 'is_vip' => true, 'property_id' => $this->property->id, 'reason' => str_repeat('x', 500)],
+        ]);
+
+        $this->page($this->owner)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('entries.data.0.details.fields', ['is_vip'])
+                ->where('entries.data.0.details.is_vip', true)
+                ->missing('entries.data.0.details.property_id')
+                ->where('entries.data.0.details.reason', fn (string $reason): bool => mb_strlen($reason) <= 163)
+                ->where('entries.data.0.target.type', 'Guest')
+                ->where('entries.data.0.target.id', 7)
+                ->where('currency_code', $this->property->currency_code ?? 'IDR'));
+    }
+
+    public function test_every_recorded_action_has_a_name_in_both_languages(): void
+    {
+        $actions = [];
+        foreach (File::allFiles(app_path()) as $file) {
+            $code = $file->getContents();
+            if (! str_contains($code, 'AuditLog') && ! str_contains($code, 'SignInAudit')) {
+                continue;
+            }
+            preg_match_all("/'((?:allotment|auth|catalog_item|folio|guest|housekeeping|invoice|maintenance|market_segment|night_audit|payment|platform|promo_code|property|rate_plan|rates|reservation|room_type|security|settings|staff)\\.[a-z_.]+)'/", $code, $matches);
+            $actions = array_merge($actions, $matches[1]);
+        }
+        $actions = array_unique($actions);
+        $this->assertGreaterThan(70, count($actions));
+
+        foreach (['en', 'id'] as $locale) {
+            $names = json_decode(File::get(resource_path("js/i18n/{$locale}.json")), true)['activity'];
+            foreach ($actions as $action) {
+                $this->assertIsString(data_get($names['actions'], $action), "{$locale}: {$action} has no name");
+                $this->assertArrayHasKey(Str::before($action, '.'), $names['groups'], "{$locale}: {$action} has no group name");
+            }
+        }
     }
 
     public function test_entries_are_filtered_by_person_kind_and_local_date(): void

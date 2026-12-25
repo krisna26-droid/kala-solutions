@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Events\TapeChartUpdated;
 use App\Mail\DirectBookingConfirmationMail;
 use App\Models\BookingPolicy;
+use App\Models\FolioEntry;
 use App\Models\PaymentTransaction;
 use App\Models\Property;
 use App\Models\PropertyPaymentGateway;
@@ -16,6 +17,9 @@ use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Finance\FolioService;
+use App\Support\ReservationTotals;
+use App\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
@@ -280,5 +284,22 @@ class DepositPolicyTest extends TestCase
                 ->where('deposit.required_minor', 600_000)
                 ->where('deposit.paid_minor', 600_000)
                 ->where('deposit.is_met', true));
+
+        // A payment that is undone with a reversal is no longer paid, for staff and for the guest.
+        app(TenantContext::class)->runAs($this->tenant, function () use ($staff): void {
+            $payment = FolioEntry::query()->where('entry_type', 'payment_online')->sole();
+            app(FolioService::class)->reverseEntry($payment, 'Posted to the wrong booking', $staff->id);
+        });
+        $this->actingAs($staff)
+            ->withSession(['active_property_id' => $this->property->id])
+            ->get("/reservations/{$reservation->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('deposit.paid_minor', 0)
+                ->where('deposit.is_met', false));
+
+        $totals = ReservationTotals::for($reservation->fresh());
+        $this->assertSame(0, $totals['paid_minor']);
+        $this->assertSame(2_000_000, $totals['total_minor']);
+        $this->assertSame(2_000_000, $totals['balance_minor']);
     }
 }

@@ -10,13 +10,7 @@ import StayRulesForm from '../../Components/StayRulesForm';
 import GuestEmailSettingsForm from '../../Components/GuestEmailSettingsForm';
 import { useI18n } from '../../i18n';
 
-const ROLES = [
-    { value: 'owner', label: 'Owner (Full Access)' },
-    { value: 'manager', label: 'Manager' },
-    { value: 'front_desk', label: 'Front Desk' },
-    { value: 'housekeeping', label: 'Housekeeping' },
-    { value: 'finance', label: 'Finance' },
-];
+const ROLES = ['owner', 'manager', 'front_desk', 'housekeeping', 'finance'];
 
 export default function SettingsIndex({ property, paymentGateways = [], staff, bookingPolicies = [], taxSettings = null, billingIdentity = null, stayRules = null, guestEmailSettings = null }) {
     const { t } = useI18n();
@@ -117,7 +111,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                 <div className="bg-white rounded-lg border border-[#E7E5E0] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                            Tenant Properties ({properties.length || 1})
+                            {t('settings.tenant_properties')} ({properties.length || 1})
                         </span>
                         {properties.map((p) => (
                             <button
@@ -142,7 +136,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 rel="noreferrer"
                                 className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-[#FAFAF8] text-zinc-700 text-xs font-medium hover:bg-zinc-100"
                             >
-                                Direct Booking Page &#8599;
+                                {t('settings.booking_page')} &#8599;
                             </a>
                         )}
                         <button
@@ -150,7 +144,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             onClick={() => setShowBranchModal(true)}
                             className="px-3 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800"
                         >
-                            + Add Branch Property
+                            + {t('settings.add_branch')}
                         </button>
                     </div>
                 </div>
@@ -168,27 +162,27 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             <div>
                                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.profile')}</h2>
                                 <p className="text-zinc-500 mt-1">
-                                    Code: <span className="font-mono font-medium text-zinc-800">{property.code}</span> &middot; Business Date:{' '}
+                                    {t('settings.code')}: <span className="font-mono font-medium text-zinc-800">{property.code}</span> &middot; {t('settings.business_date')}:{' '}
                                     <span className="font-mono font-medium text-zinc-800">{property.current_business_date}</span>
                                 </p>
                             </div>
                             <FormErrors errors={propForm.errors} />
                             <div className="space-y-3">
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">Property Name</label>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.property_name')}</label>
                                     <input type="text" required value={propForm.data.name} onChange={(e) => propForm.setData('name', e.target.value)} className={inputCls} />
                                 </div>
                                 <div className="grid grid-cols-3 gap-2.5">
                                     <div>
-                                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Timezone</label>
+                                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.timezone')}</label>
                                         <input type="text" required value={propForm.data.timezone} onChange={(e) => propForm.setData('timezone', e.target.value)} className={`${inputCls} font-mono`} />
                                     </div>
                                     <div>
-                                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Currency</label>
+                                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.currency')}</label>
                                         <input type="text" required maxLength={3} value={propForm.data.currency_code} onChange={(e) => propForm.setData('currency_code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
                                     </div>
                                     <div>
-                                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Night Audit Hour</label>
+                                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.night_audit_hour')}</label>
                                         <input type="number" required min={0} max={23} value={propForm.data.night_audit_hour} onChange={(e) => propForm.setData('night_audit_hour', e.target.value)} className={`${inputCls} font-mono`} />
                                     </div>
                                 </div>
@@ -238,10 +232,10 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             <div className="flex items-start justify-between gap-2">
                                 <div>
                                     <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
-                                        Xendit Payment Gateway ({property.code})
+                                        {t('settings.xendit_title')} ({property.code})
                                     </h2>
                                     <p className="text-[11px] text-zinc-500 mt-0.5">
-                                        Stored encrypted at rest per property. Leave key fields blank to keep existing credentials.
+                                        {t('settings.xendit_hint')}
                                     </p>
                                 </div>
                                 <span className={`px-2 py-0.5 rounded-md border font-mono text-[10px] uppercase font-medium ${
@@ -249,7 +243,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                         : 'bg-zinc-100 text-zinc-600 border-zinc-200'
                                 }`}>
-                                    {xenditGw.has_secret_key ? 'Key Set' : 'Simulated'}
+                                    {xenditGw.has_secret_key ? t('settings.key_set') : t('settings.simulated')}
                                 </span>
                             </div>
 
@@ -257,25 +251,25 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">Mode</label>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.gateway_mode')}</label>
                                     <select value={xenditForm.data.mode} onChange={(e) => xenditForm.setData('mode', e.target.value)} className={inputCls}>
-                                        <option value="simulated">Simulated (Local / QA)</option>
-                                        <option value="sandbox">Xendit Sandbox (Test Key)</option>
-                                        <option value="live">Xendit Production (Live Key)</option>
+                                        <option value="simulated">{t('settings.mode_simulated')}</option>
+                                        <option value="sandbox">{t('settings.mode_xendit_sandbox')}</option>
+                                        <option value="live">{t('settings.mode_xendit_live')}</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">API Base URL</label>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.api_base_url')}</label>
                                     <input type="url" value={xenditForm.data.base_url} onChange={(e) => xenditForm.setData('base_url', e.target.value)} className={`${inputCls} font-mono`} />
                                 </div>
                                 <div>
                                     <label className="block text-[11px] font-medium text-zinc-500 mb-1">
-                                        Secret API Key {xenditGw.has_secret_key ? '(Configured)' : ''}
+                                        {t('settings.secret_key')} {xenditGw.has_secret_key ? t('settings.configured') : ''}
                                     </label>
                                     <input
                                         type="password"
                                         autoComplete="new-password"
-                                        placeholder={xenditGw.has_secret_key ? '•••••••• (enter to rotate)' : 'xnd_development_...'}
+                                        placeholder={xenditGw.has_secret_key ? t('settings.rotate_placeholder') : 'xnd_development_...'}
                                         value={xenditForm.data.secret_key}
                                         onChange={(e) => xenditForm.setData('secret_key', e.target.value)}
                                         className={`${inputCls} font-mono`}
@@ -283,12 +277,12 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 </div>
                                 <div>
                                     <label className="block text-[11px] font-medium text-zinc-500 mb-1">
-                                        Webhook Verification Token {xenditGw.has_webhook_token ? '(Configured)' : ''}
+                                        {t('settings.webhook_token')} {xenditGw.has_webhook_token ? t('settings.configured') : ''}
                                     </label>
                                     <input
                                         type="password"
                                         autoComplete="new-password"
-                                        placeholder={xenditGw.has_webhook_token ? '•••••••• (enter to rotate)' : 'X-Callback-Token'}
+                                        placeholder={xenditGw.has_webhook_token ? t('settings.rotate_placeholder') : 'X-Callback-Token'}
                                         value={xenditForm.data.webhook_token}
                                         onChange={(e) => xenditForm.setData('webhook_token', e.target.value)}
                                         className={`${inputCls} font-mono`}
@@ -298,7 +292,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
 
                             <div className="p-2.5 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
                                 <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                                    Property Webhook Endpoint (Paste in Xendit Dashboard)
+                                    {t('settings.xendit_webhook')}
                                 </div>
                                 <div className="mt-1 font-mono text-[11px] text-zinc-800 break-all select-all">
                                     {xenditGw.webhook_url}
@@ -306,7 +300,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             </div>
 
                             <button type="submit" disabled={xenditForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                                Save Xendit Configuration
+                                {t('settings.save_xendit')}
                             </button>
                         </form>
 
@@ -324,10 +318,10 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             <div className="flex items-start justify-between gap-2">
                                 <div>
                                     <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
-                                        Flywire International Gateway ({property.code})
+                                        {t('settings.flywire_title')} ({property.code})
                                     </h2>
                                     <p className="text-[11px] text-zinc-500 mt-0.5">
-                                        Encrypted per-property credentials for international wire/card settlements.
+                                        {t('settings.flywire_hint')}
                                     </p>
                                 </div>
                                 <span className={`px-2 py-0.5 rounded-md border font-mono text-[10px] uppercase font-medium ${
@@ -335,7 +329,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                         : 'bg-zinc-100 text-zinc-600 border-zinc-200'
                                 }`}>
-                                    {flywireGw.has_secret_key ? 'Key Set' : 'Simulated'}
+                                    {flywireGw.has_secret_key ? t('settings.key_set') : t('settings.simulated')}
                                 </span>
                             </div>
 
@@ -343,25 +337,25 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">Mode</label>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.gateway_mode')}</label>
                                     <select value={flywireForm.data.mode} onChange={(e) => flywireForm.setData('mode', e.target.value)} className={inputCls}>
-                                        <option value="simulated">Simulated (Local / QA)</option>
-                                        <option value="sandbox">Flywire Sandbox</option>
-                                        <option value="live">Flywire Production (Live)</option>
+                                        <option value="simulated">{t('settings.mode_simulated')}</option>
+                                        <option value="sandbox">{t('settings.mode_flywire_sandbox')}</option>
+                                        <option value="live">{t('settings.mode_flywire_live')}</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">API Base URL</label>
+                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.api_base_url')}</label>
                                     <input type="url" value={flywireForm.data.base_url} onChange={(e) => flywireForm.setData('base_url', e.target.value)} className={`${inputCls} font-mono`} />
                                 </div>
                                 <div>
                                     <label className="block text-[11px] font-medium text-zinc-500 mb-1">
-                                        API Secret Key {flywireGw.has_secret_key ? '(Configured)' : ''}
+                                        {t('settings.secret_key')} {flywireGw.has_secret_key ? t('settings.configured') : ''}
                                     </label>
                                     <input
                                         type="password"
                                         autoComplete="new-password"
-                                        placeholder={flywireGw.has_secret_key ? '•••••••• (enter to rotate)' : 'fw_live_or_test_...'}
+                                        placeholder={flywireGw.has_secret_key ? t('settings.rotate_placeholder') : 'fw_live_or_test_...'}
                                         value={flywireForm.data.secret_key}
                                         onChange={(e) => flywireForm.setData('secret_key', e.target.value)}
                                         className={`${inputCls} font-mono`}
@@ -369,12 +363,12 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 </div>
                                 <div>
                                     <label className="block text-[11px] font-medium text-zinc-500 mb-1">
-                                        Webhook HMAC Secret {flywireGw.has_webhook_token ? '(Configured)' : ''}
+                                        {t('settings.webhook_hmac')} {flywireGw.has_webhook_token ? t('settings.configured') : ''}
                                     </label>
                                     <input
                                         type="password"
                                         autoComplete="new-password"
-                                        placeholder={flywireGw.has_webhook_token ? '•••••••• (enter to rotate)' : 'HMAC-SHA256 Secret'}
+                                        placeholder={flywireGw.has_webhook_token ? t('settings.rotate_placeholder') : 'HMAC-SHA256 Secret'}
                                         value={flywireForm.data.webhook_token}
                                         onChange={(e) => flywireForm.setData('webhook_token', e.target.value)}
                                         className={`${inputCls} font-mono`}
@@ -384,7 +378,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
 
                             <div className="p-2.5 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
                                 <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                                    Property Flywire Webhook Endpoint
+                                    {t('settings.flywire_webhook')}
                                 </div>
                                 <div className="mt-1 font-mono text-[11px] text-zinc-800 break-all select-all">
                                     {flywireGw.webhook_url}
@@ -392,7 +386,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             </div>
 
                             <button type="submit" disabled={flywireForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                                Save Flywire Configuration
+                                {t('settings.save_flywire')}
                             </button>
                         </form>
                     </div>
@@ -409,12 +403,12 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.add_staff')}</h2>
                             <FormErrors errors={staffForm.errors} />
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <input type="text" required placeholder="Full Name" value={staffForm.data.name} onChange={(e) => staffForm.setData('name', e.target.value)} className={inputCls} />
+                                <input type="text" required placeholder={t('settings.staff_name')} value={staffForm.data.name} onChange={(e) => staffForm.setData('name', e.target.value)} className={inputCls} />
                                 <input type="email" required placeholder="Email" value={staffForm.data.email} onChange={(e) => staffForm.setData('email', e.target.value)} className={inputCls} />
-                                <input type="password" required minLength={8} placeholder="Password (min 8)" value={staffForm.data.password} onChange={(e) => staffForm.setData('password', e.target.value)} className={inputCls} />
+                                <input type="password" required minLength={8} placeholder={t('settings.new_staff_password')} value={staffForm.data.password} onChange={(e) => staffForm.setData('password', e.target.value)} className={inputCls} />
                                 <select value={staffForm.data.role} onChange={(e) => staffForm.setData('role', e.target.value)} className={inputCls}>
                                     {ROLES.map((r) => (
-                                        <option key={r.value} value={r.value}>{r.label}</option>
+                                        <option key={r} value={r}>{t(`settings.roles.${r}`)}</option>
                                     ))}
                                 </select>
                             </div>
@@ -426,7 +420,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                         <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
                             <div className="px-4 py-2.5 border-b border-[#ECEAE4] flex items-center justify-between">
                                 <span className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.team')}</span>
-                                <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{staff.length} users</span>
+                                <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{t('settings.staff_count').replace(':count', staff.length)}</span>
                             </div>
                             {pageErrors.staff && (
                                 <div className="px-4 pt-3">
@@ -436,8 +430,8 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             <table className="w-full text-xs text-left">
                                 <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
                                     <tr>
-                                        <th className="px-4 py-2.5">Staff</th>
-                                        <th className="px-4 py-2.5">Role (RBAC)</th>
+                                        <th className="px-4 py-2.5">{t('settings.staff_column')}</th>
+                                        <th className="px-4 py-2.5">{t('settings.role_column')}</th>
                                         <th className="px-4 py-2.5">{t('settings.staff_status')}</th>
                                         <th className="px-4 py-2.5 text-right">{t('settings.staff_actions')}</th>
                                     </tr>
@@ -461,7 +455,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                                     className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-xs font-medium text-zinc-800 focus:outline-none focus:border-zinc-900"
                                                 >
                                                     {ROLES.map((r) => (
-                                                        <option key={r.value} value={r.value}>{r.value}</option>
+                                                        <option key={r} value={r}>{t(`settings.roles.${r}`)}</option>
                                                     ))}
                                                 </select>
                                             </td>
@@ -583,8 +577,8 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
             <Modal
                 open={showBranchModal}
                 onClose={() => setShowBranchModal(false)}
-                title="Add Branch Property"
-                subtitle="Create another hotel or villa under the same tenant with isolated inventory & payment keys."
+                title={t('settings.add_branch')}
+                subtitle={t('settings.branch_hint')}
             >
                 <form
                     onSubmit={(e) => {
@@ -600,35 +594,35 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                 >
                     <FormErrors errors={branchForm.errors} />
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Property Name *</label>
-                        <input type="text" required placeholder="e.g. Surya Ubud Boutique Suites" value={branchForm.data.name} onChange={(e) => branchForm.setData('name', e.target.value)} className={inputCls} />
+                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.property_name')} *</label>
+                        <input type="text" required placeholder={t('settings.branch_name_example')} value={branchForm.data.name} onChange={(e) => branchForm.setData('name', e.target.value)} className={inputCls} />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Property Code *</label>
-                            <input type="text" required maxLength={16} placeholder="e.g. SUB" value={branchForm.data.code} onChange={(e) => branchForm.setData('code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.property_code')} *</label>
+                            <input type="text" required maxLength={16} placeholder={t('settings.branch_code_example')} value={branchForm.data.code} onChange={(e) => branchForm.setData('code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Currency *</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.currency')} *</label>
                             <input type="text" required maxLength={3} value={branchForm.data.currency_code} onChange={(e) => branchForm.setData('currency_code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
                         </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Timezone *</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.timezone')} *</label>
                             <input type="text" required value={branchForm.data.timezone} onChange={(e) => branchForm.setData('timezone', e.target.value)} className={`${inputCls} font-mono`} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Night Audit Hour *</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.night_audit_hour')} *</label>
                             <input type="number" required min={0} max={23} value={branchForm.data.night_audit_hour} onChange={(e) => branchForm.setData('night_audit_hour', e.target.value)} className={`${inputCls} font-mono`} />
                         </div>
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
                         <button type="button" onClick={() => setShowBranchModal(false)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
-                            Cancel
+                            {t('settings.staff_cancel')}
                         </button>
                         <button type="submit" disabled={branchForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                            Create Branch
+                            {t('settings.create_branch')}
                         </button>
                     </div>
                 </form>

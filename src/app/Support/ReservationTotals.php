@@ -36,12 +36,12 @@ final class ReservationTotals
         $folioIds = Folio::withoutGlobalScopes()->where('reservation_id', $reservation->id)->pluck('id');
         $entries = $folioIds->isEmpty()
             ? collect()
-            : FolioEntry::withoutGlobalScopes()->whereIn('folio_id', $folioIds)->get(['entry_type', 'amount_minor', 'idempotency_key']);
+            : FolioEntry::withoutGlobalScopes()->whereIn('folio_id', $folioIds)->get(['id', 'entry_type', 'amount_minor', 'idempotency_key', 'reversed_entry_id']);
 
-        $payments = $entries->whereIn('entry_type', FolioEntry::PAYMENT_TYPES);
-        $charges = $entries->whereNotIn('entry_type', FolioEntry::PAYMENT_TYPES);
-        $postedTaxes = (int) $charges->whereIn('entry_type', self::TAX_TYPES)->sum('amount_minor');
-        $postedCharges = (int) $charges->sum('amount_minor') - $postedTaxes;
+        // A reversed payment is money the guest did not pay, not an extra charge.
+        $posted = FolioEntry::totals($entries);
+        $postedTaxes = (int) $entries->whereIn('entry_type', self::TAX_TYPES)->sum('amount_minor');
+        $postedCharges = $posted['charges'] - $postedTaxes;
         $postedKeys = $entries->pluck('idempotency_key')->filter()->flip();
 
         [$projectedNet, $projectedTaxes] = self::projectUnpostedNights($reservation, $postedKeys->all());
@@ -56,7 +56,7 @@ final class ReservationTotals
             'charges_minor' => $chargesMinor,
             'taxes_minor' => $taxesMinor,
             'total_minor' => $chargesMinor + $taxesMinor,
-            'paid_minor' => -(int) $payments->sum('amount_minor'),
+            'paid_minor' => $posted['payments'],
             'balance_minor' => (int) $entries->sum('amount_minor') + $projectedNet + $projectedTaxes,
         ];
     }
