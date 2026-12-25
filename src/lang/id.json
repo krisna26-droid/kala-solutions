@@ -377,5 +377,12 @@
   "flash.segment_added": "Segmen pasar :code ditambahkan.",
   "flash.segment_updated": "Segmen pasar :code diperbarui.",
   "flash.segment_activated": "Segmen pasar :code bisa dipilih lagi.",
-  "flash.segment_deactivated": "Segmen pasar :code dinonaktifkan. Reservasi yang sudah memakainya tetap menyimpannya."
+  "flash.segment_deactivated": "Segmen pasar :code dinonaktifkan. Reservasi yang sudah memakainya tetap menyimpannya.",
+  "errors.allotment_code_taken": "Kode allotment ini sudah dipakai di properti ini.",
+  "errors.allotment_not_enough_rooms": "Kamar kosong tidak cukup pada :date: hanya tersisa :free kamar tipe ini.",
+  "errors.allotment_stay_mismatch": "Booking ini tidak sesuai dengan allotment: allotment harus aktif, dan booking harus memakai tipe kamarnya serta berada di dalam rentang malamnya.",
+  "flash.allotment_added": "Allotment :code ditambahkan. Kamarnya sekarang ditahan.",
+  "flash.allotment_updated": "Allotment :code diperbarui.",
+  "flash.allotment_activated": "Allotment :code aktif lagi. Kamarnya ditahan.",
+  "flash.allotment_deactivated": "Allotment :code dinonaktifkan. Kamar yang ditahan kembali dijual, dan booking yang dibuat untuknya tetap terhubung."
 }

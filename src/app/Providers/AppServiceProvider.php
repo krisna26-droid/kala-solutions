@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\Booking\AllotmentHolds;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -14,7 +15,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One instance per request or job, so ignoring() set around a channel booking reaches the checks.
+        $this->app->scoped(AllotmentHolds::class);
     }
 
     /**

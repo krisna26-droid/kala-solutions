@@ -150,6 +150,7 @@ export default function ReservationsIndex({
     roomTypes = [],
     sourceOptions = [],
     segmentOptions = [],
+    allotmentOptions = [],
     canSetRoomRate = false,
     pagination = { current_page: 1, last_page: 1, total: 0 },
     filters = { status: 'all', q: '' },
@@ -193,6 +194,7 @@ export default function ReservationsIndex({
         children: 0,
         source: 'direct',
         market_segment_id: '',
+        allotment_id: '',
         group_name: '',
         notes: '',
         lines: [emptyLine()],
@@ -334,6 +336,20 @@ export default function ReservationsIndex({
                                 </select>
                             </div>
                         </div>
+                        {allotmentOptions.length > 0 && (
+                            <div>
+                                <label htmlFor="nb_allotment" className={labelCls}>{t('reservation_detail.allotment')}</label>
+                                <select id="nb_allotment" value={data.allotment_id} onChange={(e) => setData('allotment_id', e.target.value)} className={inputCls}>
+                                    <option value="">{t('reservation_detail.no_allotment')}</option>
+                                    {allotmentOptions.map((allotment) => (
+                                        <option key={allotment.id} value={allotment.id}>
+                                            {allotment.code} · {allotment.name} ({roomTypes.find((type) => type.id === allotment.room_type_id)?.name ?? ''}, {allotment.start_date} → {allotment.end_date})
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="mt-1 text-[11px] text-zinc-500">{t('reservation_detail.allotment_hint')}</p>
+                            </div>
+                        )}
                         {segmentOptions.length > 0 && (
                             <div>
                                 <label htmlFor="nb_segment" className={labelCls}>{t('reservation_detail.segment')}</label>

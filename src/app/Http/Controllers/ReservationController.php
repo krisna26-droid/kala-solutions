@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\BookingConflictException;
 use App\Exceptions\BookingHorizonException;
+use App\Models\Allotment;
 use App\Models\AuditLog;
 use App\Models\Folio;
 use App\Models\FolioEntry;
@@ -23,6 +24,7 @@ use App\Models\RoomNight;
 use App\Models\RoomType;
 use App\Models\RoomTypeDailyInventory;
 use App\Models\User;
+use App\Services\Booking\AllotmentHolds;
 use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReservationBookingService;
@@ -566,10 +568,13 @@ class ReservationController extends Controller
             ->where('is_active', true)
             ->orderBy('id')
             ->get()
-            ->map(function (RoomType $type) use ($inventory, $freeRooms, $nights): array {
+            ->map(function (RoomType $type) use ($inventory, $freeRooms, $nights, $property, $reservation): array {
                 $rows = $inventory->get($type->id, collect());
+                // Allotment holds stay off sale, except those of the contract this booking belongs to.
+                $held = app(AllotmentHolds::class)->heldByNight($property, (int) $type->id, $nights,
+                    $reservation->allotment_id === null ? null : (int) $reservation->allotment_id);
                 $available = $rows->count() === count($nights)
-                    ? max(0, (int) $rows->min(fn ($row) => $row->total_rooms - $row->ooo_rooms - $row->booked_count))
+                    ? max(0, (int) $rows->min(fn ($row) => $row->total_rooms - $row->ooo_rooms - $row->booked_count - ($held[CarbonImmutable::parse($row->stay_date)->toDateString()] ?? 0)))
                     : 0;
 
                 return [
@@ -645,7 +650,7 @@ class ReservationController extends Controller
         /** @var Reservation $model */
         $model = Reservation::query()
             ->where('property_id', $property->id)
-            ->with(['primaryGuest', 'reservationRooms.room', 'reservationRooms.roomType', 'reservationRooms.rates', 'reservationGuests.guest', 'marketSegment'])
+            ->with(['primaryGuest', 'reservationRooms.room', 'reservationRooms.roomType', 'reservationRooms.rates', 'reservationGuests.guest', 'marketSegment', 'allotment'])
             ->findOrFail($reservation);
 
         $nights = (int) $model->check_in_date->diffInDays($model->check_out_date);
@@ -698,6 +703,7 @@ class ReservationController extends Controller
                 'nights' => $nights,
                 'group_name' => $model->group_name,
                 'market_segment' => $model->marketSegment?->option(),
+                'allotment' => $model->allotment?->option(),
                 'adults' => (int) $model->adults,
                 'children' => (int) $model->children,
                 'currency_code' => $model->currency_code,
@@ -927,6 +933,18 @@ class ReservationController extends Controller
             'roomTypes' => RoomType::query()->where('property_id', $property->id)->where('is_active', true)->orderBy('id')->get(['id', 'name', 'base_rate_minor', 'max_occupancy']),
             'sourceOptions' => Reservation::SOURCE_OPTIONS,
             'segmentOptions' => $this->segmentOptions($property),
+            'allotmentOptions' => Allotment::query()
+                ->where('property_id', $property->id)
+                ->where('is_active', true)
+                ->where('end_date', '>=', $this->businessDate($property)->toDateString())
+                ->orderBy('start_date')
+                ->get()
+                ->map(fn (Allotment $allotment): array => $allotment->option() + [
+                    'room_type_id' => (int) $allotment->room_type_id,
+                    'start_date' => $allotment->start_date->toDateString(),
+                    'end_date' => $allotment->end_date->toDateString(),
+                ])
+                ->values(),
             'canSetRoomRate' => $this->canSetRoomRates(request()->user()),
         ]);
     }
@@ -966,6 +984,7 @@ class ReservationController extends Controller
             'group_name' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'market_segment_id' => ['nullable', 'integer', $this->segmentRule($property)],
+            'allotment_id' => ['nullable', 'integer'],
         ]);
 
         $checkIn = CarbonImmutable::parse($data['check_in_date']);
@@ -982,6 +1001,19 @@ class ReservationController extends Controller
         $roomRequests = $this->roomRequestsFrom($data, $property, $checkIn, $checkOut, $request->user());
         if ($roomRequests instanceof RedirectResponse) {
             return $roomRequests;
+        }
+
+        // A booking for an allotment's holder must fit the contract: active, its room type, its nights.
+        $allotment = null;
+        if (filled($data['allotment_id'] ?? null)) {
+            $allotment = Allotment::query()->where('property_id', $property->id)->where('is_active', true)->find((int) $data['allotment_id']);
+            $fits = $allotment !== null
+                && $checkIn->toDateString() >= $allotment->start_date->toDateString()
+                && $checkOut->subDay()->toDateString() <= $allotment->end_date->toDateString()
+                && collect($roomRequests)->every(fn (array $req): bool => (int) $req['room_type_id'] === (int) $allotment->room_type_id);
+            if (! $fits) {
+                return back()->withErrors(['allotment_id' => __('errors.allotment_stay_mismatch')])->withInput();
+            }
         }
 
         $adults = (int) ($data['adults'] ?? 2);
@@ -1014,6 +1046,7 @@ class ReservationController extends Controller
                 $roomRequests,
                 $data['source'] ?? 'direct',
                 filled($data['notes'] ?? null) ? trim((string) $data['notes']) : null,
+                allotment: $allotment,
             );
         } catch (BookingConflictException|BookingHorizonException|\DomainException|\InvalidArgumentException $e) {
             // A guest created only for this booking must not stay behind; a returning guest stays.

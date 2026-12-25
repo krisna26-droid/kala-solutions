@@ -30,7 +30,8 @@
         "forecast_report": "Forecast okupansi",
         "source_report": "Sumber booking",
         "activity": "Log aktivitas",
-        "segments": "Segmen pasar"
+        "segments": "Segmen pasar",
+        "allotments": "Allotment"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -808,7 +809,10 @@
         "addons_title": "Add-on dipesan",
         "addons_hint": "Harga belum termasuk pajak. Diposting ke folio oleh Night Audit pada malam masing-masing; booking yang batal atau no-show tidak ditagih.",
         "segment": "Segmen pasar",
-        "no_segment": "Tanpa segmen"
+        "no_segment": "Tanpa segmen",
+        "allotment": "Allotment",
+        "no_allotment": "Bukan untuk allotment",
+        "allotment_hint": "Booking untuk pemegang kontrak memakai kamar yang ditahan untuknya."
     },
     "policy": {
         "title": "Kebijakan Pembatalan",
@@ -1326,5 +1330,43 @@
         "empty": "Belum ada segmen pasar. Tambahkan segmen yang dipakai properti dalam laporannya.",
         "edit_hint": "Kode tidak bisa diubah karena laporan dan ekspor dikelompokkan berdasarkan kode.",
         "deactivate_confirm": "Nonaktifkan segmen ini? Segmen tidak bisa dipilih lagi, tetapi reservasi yang sudah memakainya tetap menyimpannya."
+    },
+    "allotments": {
+        "title": "Allotment",
+        "add": "Tambah allotment",
+        "hint": "Kamar satu tipe yang ditahan untuk wholesaler, agen, atau perusahaan. Kamar yang ditahan tidak dijual lewat booking staf, booking engine, maupun channel sampai tanggal rilis tiap malam. Booking untuk pemegang kontrak memakai kamar ini.",
+        "code_ph": "Kode (mis. WTB)",
+        "name_ph": "Pemegang kontrak (mis. Bali Wholesale)",
+        "name": "Pemegang kontrak",
+        "room_type": "Tipe kamar",
+        "start_date": "Malam pertama",
+        "end_date": "Malam terakhir",
+        "rooms": "Kamar per malam",
+        "release_days": "Rilis (hari sebelum)",
+        "notes": "Catatan",
+        "notes_ph": "Tarif, nomor kontrak, kontak",
+        "create": "Simpan allotment",
+        "empty": "Belum ada allotment.",
+        "nights": "Malam",
+        "contracted": "Dikontrak",
+        "picked_up": "Terpakai",
+        "held": "Ditahan sekarang",
+        "released": "Dirilis",
+        "pickup": "Pickup",
+        "next_release": "Rilis berikutnya",
+        "none": "—",
+        "view": "Per malam",
+        "edit_hint": "Kode dan tipe kamar tidak bisa diubah. Blok yang diperbesar harus tetap muat di kamar yang kosong.",
+        "deactivate_confirm": "Nonaktifkan allotment ini? Kamar yang ditahan langsung dijual lagi, dan booking yang dibuat untuknya tetap terhubung.",
+        "back": "Semua allotment",
+        "release_date": "Tanggal rilis",
+        "date": "Malam",
+        "bookings": "Booking untuk allotment ini",
+        "no_bookings": "Belum ada booking untuk allotment ini.",
+        "guest": "Tamu",
+        "stay": "Menginap",
+        "status": "Status",
+        "released_badge": "Dirilis",
+        "summary": ":rooms kamar per malam, :start sampai :end, dirilis :days hari sebelum tiap malam."
     }
 }
