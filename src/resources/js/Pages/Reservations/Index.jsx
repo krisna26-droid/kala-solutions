@@ -149,6 +149,7 @@ export default function ReservationsIndex({
     rooms,
     roomTypes = [],
     sourceOptions = [],
+    segmentOptions = [],
     canSetRoomRate = false,
     pagination = { current_page: 1, last_page: 1, total: 0 },
     filters = { status: 'all', q: '' },
@@ -191,6 +192,7 @@ export default function ReservationsIndex({
         adults: 2,
         children: 0,
         source: 'direct',
+        market_segment_id: '',
         group_name: '',
         notes: '',
         lines: [emptyLine()],
@@ -332,6 +334,17 @@ export default function ReservationsIndex({
                                 </select>
                             </div>
                         </div>
+                        {segmentOptions.length > 0 && (
+                            <div>
+                                <label htmlFor="nb_segment" className={labelCls}>{t('reservation_detail.segment')}</label>
+                                <select id="nb_segment" value={data.market_segment_id} onChange={(e) => setData('market_segment_id', e.target.value)} className={inputCls}>
+                                    <option value="">{t('reservation_detail.no_segment')}</option>
+                                    {segmentOptions.map((segment) => (
+                                        <option key={segment.id} value={segment.id}>{segment.name} ({segment.code})</option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
                         <div>
                             <label htmlFor="nb_group" className={labelCls}>{t('reservation_detail.group_name')}</label>
                             <input id="nb_group" value={data.group_name} onChange={(e) => setData('group_name', e.target.value)} className={inputCls}

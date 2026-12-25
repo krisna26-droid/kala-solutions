@@ -192,13 +192,14 @@ function FirstError({ errors, keys }) {
     return message ? <div className="text-[11px] text-rose-600" role="alert">{message}</div> : null;
 }
 
-function DetailsForm({ reservation, sourceOptions, canEditOccupancy, t, onDone }) {
+function DetailsForm({ reservation, sourceOptions, segmentOptions = [], canEditOccupancy, t, onDone }) {
     const form = useForm({
         adults: reservation.adults,
         children: reservation.children,
         source: reservation.source,
         notes: reservation.notes ?? '',
         group_name: reservation.group_name ?? '',
+        market_segment_id: reservation.market_segment?.id ?? '',
     });
 
     const submit = (e) => {
@@ -229,11 +230,25 @@ function DetailsForm({ reservation, sourceOptions, canEditOccupancy, t, onDone }
                     </select>
                 </div>
             </div>
-            <div>
-                <label htmlFor="group_name" className={label}>{t('reservation_detail.group_name')}</label>
-                <input id="group_name" maxLength={120} value={form.data.group_name} disabled={!canEditOccupancy}
-                    placeholder={t('reservation_detail.group_name_placeholder')}
-                    onChange={(e) => form.setData('group_name', e.target.value)} className={inputBase} />
+            <div className={segmentOptions.length > 0 ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : ''}>
+                <div>
+                    <label htmlFor="group_name" className={label}>{t('reservation_detail.group_name')}</label>
+                    <input id="group_name" maxLength={120} value={form.data.group_name} disabled={!canEditOccupancy}
+                        placeholder={t('reservation_detail.group_name_placeholder')}
+                        onChange={(e) => form.setData('group_name', e.target.value)} className={inputBase} />
+                </div>
+                {segmentOptions.length > 0 && (
+                    <div>
+                        <label htmlFor="market_segment_id" className={label}>{t('reservation_detail.segment')}</label>
+                        <select id="market_segment_id" value={form.data.market_segment_id} disabled={!canEditOccupancy}
+                            onChange={(e) => form.setData('market_segment_id', e.target.value)} className={inputBase}>
+                            <option value="">{t('reservation_detail.no_segment')}</option>
+                            {segmentOptions.map((segment) => (
+                                <option key={segment.id} value={segment.id}>{segment.name} ({segment.code})</option>
+                            ))}
+                        </select>
+                    </div>
+                )}
             </div>
             <div>
                 <label htmlFor="notes" className={label}>{t('reservation_detail.notes')}</label>
@@ -241,7 +256,7 @@ function DetailsForm({ reservation, sourceOptions, canEditOccupancy, t, onDone }
                     onChange={(e) => form.setData('notes', e.target.value)} className={inputBase} />
             </div>
             {!canEditOccupancy && <p className="text-[11px] text-zinc-500">{t('reservation_detail.closed_notes_only')}</p>}
-            <FirstError errors={form.errors} keys={['details', 'adults', 'children', 'source', 'group_name', 'notes']} />
+            <FirstError errors={form.errors} keys={['details', 'adults', 'children', 'source', 'group_name', 'market_segment_id', 'notes']} />
             <div className="flex gap-2">
                 <button type="submit" disabled={form.processing} className={primaryBtn}>{t('reservation_detail.save')}</button>
                 <button type="button" onClick={onDone} className={secondaryBtn}>{t('common.cancel')}</button>
@@ -489,7 +504,7 @@ function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
     );
 }
 
-export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, policy = null, fees = null, deposit = null, add_room_options = [], promo = null, addons = [], emails = [], can_send_confirmation = false }) {
+export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, segment_options = [], policy = null, fees = null, deposit = null, add_room_options = [], promo = null, addons = [], emails = [], can_send_confirmation = false }) {
     const [editingDates, setEditingDates] = useState(false);
     const [editingDetails, setEditingDetails] = useState(false);
     const [editingGuest, setEditingGuest] = useState(false);
@@ -566,6 +581,9 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                             <Field name={t('reservation_detail.check_out')}><span className="font-mono">{reservation.check_out_date}</span></Field>
                             <Field name={t('reservation_detail.nights')}>{reservation.nights}</Field>
                             <Field name={t('reservation_detail.source')}>{sourceLabel(reservation.source, locale)}</Field>
+                            {reservation.market_segment && (
+                                <Field name={t('reservation_detail.segment')}>{reservation.market_segment.name} <span className="font-mono text-zinc-500">({reservation.market_segment.code})</span></Field>
+                            )}
                             {reservation.group_name && <Field name={t('reservation_detail.group_name')}>{reservation.group_name}</Field>}
                             <Field name={t('reservation_detail.occupancy')}>
                                 {reservation.adults} {t('reservation_detail.adults').toLowerCase()} · {reservation.children} {t('reservation_detail.children').toLowerCase()}
@@ -577,6 +595,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                             <DetailsForm
                                 reservation={reservation}
                                 sourceOptions={source_options}
+                                segmentOptions={segment_options}
                                 canEditOccupancy={actions.can_edit_occupancy}
                                 t={t}
                                 onDone={() => setEditingDetails(false)}

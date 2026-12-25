@@ -13,7 +13,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** C7.3b: production per booking source (report access), with CSV export. */
+/** C7.3b: production per booking source and per market segment (report access), with CSV export. */
 class BookingSourceReportController extends Controller
 {
     /** Longest range one request may cover, in days. */
@@ -35,16 +35,24 @@ class BookingSourceReportController extends Controller
         $property = Property::activeOrFail();
         [$from, $to] = $this->range($request, $property);
         $report = $sources->forRange($property, $from, $to);
-        $filename = "sources-{$property->code}-{$report['from']}-to-{$report['to']}.csv";
+        // ?by=segment exports the market segment split instead of the booking sources.
+        $bySegment = $request->query('by') === 'segment';
+        $filename = ($bySegment ? 'segments' : 'sources') . "-{$property->code}-{$report['from']}-to-{$report['to']}.csv";
 
-        return response()->streamDownload(function () use ($report): void {
+        return response()->streamDownload(function () use ($report, $bySegment): void {
             $out = fopen('php://output', 'w');
             $currency = $report['currency_code'];
-            fputcsv($out, ['Source', 'Stays', 'Room nights', "Room revenue ({$currency})", "ADR ({$currency})", 'Share of nights (%)',
-                'Average lead time (days)', 'Average length of stay (nights)', 'Cancelled arrivals', 'No-shows']);
-            foreach ([...$report['sources'], ['source' => 'TOTAL'] + $report['totals']] as $row) {
-                fputcsv($out, [$row['source'], $row['reservations'], $row['room_nights'], $row['room_revenue_minor'], $row['adr_minor'],
-                    $row['share_pct'], $row['avg_lead_days'], $row['avg_length_of_stay'], $row['cancelled'], $row['no_show']]);
+            $figures = ['Stays', 'Room nights', "Room revenue ({$currency})", "ADR ({$currency})", 'Share of nights (%)',
+                'Average lead time (days)', 'Average length of stay (nights)', 'Cancelled arrivals', 'No-shows'];
+            fputcsv($out, $bySegment ? ['Segment', 'Segment name', ...$figures] : ['Source', ...$figures]);
+
+            $rows = $bySegment
+                ? [...array_map(fn (array $row): array => ['label' => $row['segment'] ?? '(none)', 'name' => $row['segment_name'] ?? ''] + $row, $report['segments']),
+                    ['label' => 'TOTAL', 'name' => ''] + $report['totals']]
+                : [...array_map(fn (array $row): array => ['label' => $row['source']] + $row, $report['sources']), ['label' => 'TOTAL'] + $report['totals']];
+            foreach ($rows as $row) {
+                fputcsv($out, [$row['label'], ...($bySegment ? [$row['name']] : []), $row['reservations'], $row['room_nights'], $row['room_revenue_minor'],
+                    $row['adr_minor'], $row['share_pct'], $row['avg_lead_days'], $row['avg_length_of_stay'], $row['cancelled'], $row['no_show']]);
             }
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);

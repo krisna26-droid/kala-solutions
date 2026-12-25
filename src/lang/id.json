@@ -372,5 +372,10 @@
   "flash.tenant_created": "Tenant ':name' beserta akun owner-nya dibuat.",
   "flash.tenant_status": "Tenant ':name' sekarang :status.",
   "flash.impersonation_started": "Sekarang melihat PMS sebagai :name.",
-  "flash.impersonation_stopped": "Kembali ke portal Platform Super Admin."
+  "flash.impersonation_stopped": "Kembali ke portal Platform Super Admin.",
+  "errors.segment_code_taken": "Kode segmen ini sudah dipakai di properti ini.",
+  "flash.segment_added": "Segmen pasar :code ditambahkan.",
+  "flash.segment_updated": "Segmen pasar :code diperbarui.",
+  "flash.segment_activated": "Segmen pasar :code bisa dipilih lagi.",
+  "flash.segment_deactivated": "Segmen pasar :code dinonaktifkan. Reservasi yang sudah memakainya tetap menyimpannya."
 }
