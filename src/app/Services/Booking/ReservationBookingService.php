@@ -6,6 +6,7 @@ namespace App\Services\Booking;
 
 use App\Exceptions\BookingConflictException;
 use App\Exceptions\BookingHorizonException;
+use App\Models\Allotment;
 use App\Models\BookingPolicy;
 use App\Models\DailyRate;
 use App\Models\Guest;
@@ -28,6 +29,7 @@ final class ReservationBookingService
     public function __construct(
         private readonly InventoryHorizonService $inventory,
         private readonly TaxCalculatorService $taxes,
+        private readonly AllotmentHolds $holds,
     ) {}
 
     /**
@@ -46,7 +48,8 @@ final class ReservationBookingService
         string $source = 'direct',
         ?string $notes = null,
         bool $applyPropertyPolicy = true,
-        ?BookingPolicy $policy = null
+        ?BookingPolicy $policy = null,
+        ?Allotment $allotment = null
     ): Reservation {
         if (empty($roomRequests)) {
             throw new \InvalidArgumentException('At least one room request is required.');
@@ -76,7 +79,8 @@ final class ReservationBookingService
             $source,
             $notes,
             $applyPropertyPolicy,
-            $policy
+            $policy,
+            $allotment
         ): Reservation {
             // 1. Lock room_type_daily_inventory in ascending (room_type_id, stay_date) order
             foreach ($neededPerType as $roomTypeId => $neededQty) {
@@ -94,8 +98,11 @@ final class ReservationBookingService
                     );
                 }
 
+                // Rooms held by allotments stay off sale, except the holds of the allotment booked for.
+                $held = $this->holds->blockingByNight($property, (int) $roomTypeId, $dates, $allotment?->id);
+
                 foreach ($invRows as $inv) {
-                    $available = $inv->total_rooms - $inv->ooo_rooms - $inv->booked_count;
+                    $available = $inv->total_rooms - $inv->ooo_rooms - $inv->booked_count - ($held[$inv->stay_date->toDateString()] ?? 0);
                     if ($available < $neededQty) {
                         throw new BookingConflictException(
                             __('errors.room_type_full_on', ['date' => $inv->stay_date->toDateString()])
@@ -123,6 +130,7 @@ final class ReservationBookingService
                 'estimated_total_minor' => 0,
                 'source' => $source,
                 'notes' => $notes,
+                'allotment_id' => $allotment?->id,
                 'booking_policy_id' => $policy?->id,
                 'policy_snapshot' => $policy?->toSnapshot(),
             ]);
@@ -220,9 +228,13 @@ final class ReservationBookingService
                         throw new BookingHorizonException(__('errors.outside_booking_horizon'));
                     }
 
+                    $held = $rtId === $targetRoom->room_type_id
+                        ? $this->holds->blockingByNight((int) $resRoom->property_id, (int) $rtId, $dates, $this->allotmentOf((int) $resRoom->reservation_id))
+                        : [];
+
                     foreach ($rows as $row) {
                         if ($rtId === $targetRoom->room_type_id) {
-                            if (($row->total_rooms - $row->ooo_rooms - $row->booked_count) < 1) {
+                            if (($row->total_rooms - $row->ooo_rooms - $row->booked_count - ($held[$row->stay_date->toDateString()] ?? 0)) < 1) {
                                 throw new BookingConflictException(
                                     __('errors.room_type_full_on', ['date' => $row->stay_date->toDateString()])
                                 );
@@ -342,6 +354,8 @@ final class ReservationBookingService
                     ->get()
                     ->keyBy(fn ($row) => CarbonImmutable::parse($row->stay_date)->toDateString());
 
+                $held = $this->holds->blockingByNight((int) $locked->property_id, (int) $roomTypeId, array_keys($byNight), $locked->allotment_id === null ? null : (int) $locked->allotment_id);
+
                 foreach ($byNight as $night => $change) {
                     $row = $rows->get($night);
 
@@ -353,7 +367,7 @@ final class ReservationBookingService
                         continue;
                     }
 
-                    if ($change > 0 && ($row->total_rooms - $row->ooo_rooms - $row->booked_count) < $change) {
+                    if ($change > 0 && ($row->total_rooms - $row->ooo_rooms - $row->booked_count - ($held[$night] ?? 0)) < $change) {
                         throw new BookingConflictException(__('errors.room_type_full_on', ['date' => $night]));
                     }
 
@@ -445,8 +459,10 @@ final class ReservationBookingService
                 throw new BookingHorizonException(__('errors.outside_booking_horizon'));
             }
 
+            $held = $this->holds->blockingByNight((int) $locked->property_id, $roomTypeId, $nights, $locked->allotment_id === null ? null : (int) $locked->allotment_id);
+
             foreach ($rows as $row) {
-                if (($row->total_rooms - $row->ooo_rooms - $row->booked_count) < 1) {
+                if (($row->total_rooms - $row->ooo_rooms - $row->booked_count - ($held[$row->stay_date->toDateString()] ?? 0)) < 1) {
                     throw new BookingConflictException(__('errors.room_type_full_on', ['date' => $row->stay_date->toDateString()]));
                 }
                 $row->booked_count += 1;
@@ -691,8 +707,10 @@ final class ReservationBookingService
                 throw new BookingHorizonException(__('errors.outside_booking_horizon'));
             }
 
+            $held = $this->holds->blockingByNight((int) $resRoom->property_id, (int) $resRoom->room_type_id, $extraDates, $this->allotmentOf((int) $resRoom->reservation_id));
+
             foreach ($invRows as $inv) {
-                if (($inv->total_rooms - $inv->ooo_rooms - $inv->booked_count) < 1) {
+                if (($inv->total_rooms - $inv->ooo_rooms - $inv->booked_count - ($held[$inv->stay_date->toDateString()] ?? 0)) < 1) {
                     throw new BookingConflictException(
                         __('errors.room_type_full_on', ['date' => $inv->stay_date->toDateString()])
                     );
@@ -728,5 +746,13 @@ final class ReservationBookingService
 
             return $resRoom->fresh();
         });
+    }
+
+    /** The allotment a reservation was booked for: its holds are free for that reservation. */
+    private function allotmentOf(int $reservationId): ?int
+    {
+        $id = Reservation::withoutGlobalScopes()->whereKey($reservationId)->value('allotment_id');
+
+        return $id === null ? null : (int) $id;
     }
 }

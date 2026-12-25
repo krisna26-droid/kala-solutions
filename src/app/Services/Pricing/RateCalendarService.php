@@ -10,6 +10,7 @@ use App\Models\RatePlan;
 use App\Models\RateRestriction;
 use App\Models\RoomType;
 use App\Models\RoomTypeDailyInventory;
+use App\Services\Booking\AllotmentHolds;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Collection;
@@ -63,9 +64,11 @@ class RateCalendarService
             ->where('property_id', $property->id)
             ->orderBy('code')
             ->get()
-            ->map(function (RoomType $type) use ($inventory, $plansByType, $dateStrings): array {
+            ->map(function (RoomType $type) use ($inventory, $plansByType, $dateStrings, $property): array {
                 $rows = ($inventory->get($type->id) ?? collect())
                     ->keyBy(fn (RoomTypeDailyInventory $row) => $row->stay_date->toDateString());
+                // Rooms held by allotments are not for sale until released.
+                $held = app(AllotmentHolds::class)->heldByNight($property, (int) $type->id, $dateStrings);
 
                 return [
                     'id' => $type->id,
@@ -73,10 +76,10 @@ class RateCalendarService
                     'name' => $type->name,
                     'is_active' => (bool) $type->is_active,
                     // null where no inventory row exists yet (beyond the generated horizon).
-                    'availability' => array_map(function (string $date) use ($rows): ?int {
+                    'availability' => array_map(function (string $date) use ($rows, $held): ?int {
                         $row = $rows->get($date);
 
-                        return $row === null ? null : max(0, $row->total_rooms - $row->ooo_rooms - $row->booked_count);
+                        return $row === null ? null : max(0, $row->total_rooms - $row->ooo_rooms - $row->booked_count - ($held[$date] ?? 0));
                     }, $dateStrings),
                     'plans' => ($plansByType->get($type->id) ?? collect())
                         ->map(fn (RatePlan $plan): array => $this->planRow($plan, $dateStrings))

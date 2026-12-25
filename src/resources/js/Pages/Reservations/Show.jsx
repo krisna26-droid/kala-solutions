@@ -581,6 +581,9 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                             <Field name={t('reservation_detail.check_out')}><span className="font-mono">{reservation.check_out_date}</span></Field>
                             <Field name={t('reservation_detail.nights')}>{reservation.nights}</Field>
                             <Field name={t('reservation_detail.source')}>{sourceLabel(reservation.source, locale)}</Field>
+                            {reservation.allotment && (
+                                <Field name={t('reservation_detail.allotment')}>{reservation.allotment.name} <span className="font-mono text-zinc-500">({reservation.allotment.code})</span></Field>
+                            )}
                             {reservation.market_segment && (
                                 <Field name={t('reservation_detail.segment')}>{reservation.market_segment.name} <span className="font-mono text-zinc-500">({reservation.market_segment.code})</span></Field>
                             )}

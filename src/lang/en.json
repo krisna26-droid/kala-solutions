@@ -377,5 +377,12 @@
   "flash.segment_added": "Market segment :code added.",
   "flash.segment_updated": "Market segment :code updated.",
   "flash.segment_activated": "Market segment :code can be picked again.",
-  "flash.segment_deactivated": "Market segment :code is switched off. Reservations that have it keep it."
+  "flash.segment_deactivated": "Market segment :code is switched off. Reservations that have it keep it.",
+  "errors.allotment_code_taken": "This allotment code is already used at this property.",
+  "errors.allotment_not_enough_rooms": "Not enough free rooms on :date: only :free left of this type.",
+  "errors.allotment_stay_mismatch": "This booking does not fit the allotment: it must be active and the booking must use its room type and stay within its nights.",
+  "flash.allotment_added": "Allotment :code added. Its rooms are now held.",
+  "flash.allotment_updated": "Allotment :code updated.",
+  "flash.allotment_activated": "Allotment :code is active again. Its rooms are held.",
+  "flash.allotment_deactivated": "Allotment :code is switched off. Its held rooms are back on sale; bookings made for it stay linked."
 }

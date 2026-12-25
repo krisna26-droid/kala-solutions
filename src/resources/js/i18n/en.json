@@ -30,7 +30,8 @@
         "forecast_report": "Occupancy forecast",
         "source_report": "Booking sources",
         "activity": "Activity log",
-        "segments": "Market segments"
+        "segments": "Market segments",
+        "allotments": "Allotments"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -808,7 +809,10 @@
         "addons_title": "Extras booked",
         "addons_hint": "Prices before tax. Night Audit posts each one to the folio on its night; a cancelled or no-show booking is not charged.",
         "segment": "Market segment",
-        "no_segment": "No segment"
+        "no_segment": "No segment",
+        "allotment": "Allotment",
+        "no_allotment": "Not for an allotment",
+        "allotment_hint": "Booking for a contract holder uses the rooms held for them."
     },
     "policy": {
         "title": "Cancellation Policy",
@@ -1326,5 +1330,43 @@
         "empty": "No market segments yet. Add the ones the property reports on.",
         "edit_hint": "The code cannot change: reports and exports group by it.",
         "deactivate_confirm": "Switch this segment off? It can no longer be picked; reservations that have it keep it."
+    },
+    "allotments": {
+        "title": "Allotments",
+        "add": "Add allotment",
+        "hint": "Rooms of one type held for a wholesaler, agent or company. Held rooms are kept from staff bookings, the booking engine and channels until each night's release date; bookings made for the contract holder use them.",
+        "code_ph": "Code (e.g. WTB)",
+        "name_ph": "Contract holder (e.g. Bali Wholesale)",
+        "name": "Contract holder",
+        "room_type": "Room type",
+        "start_date": "First night",
+        "end_date": "Last night",
+        "rooms": "Rooms per night",
+        "release_days": "Release (days before)",
+        "notes": "Notes",
+        "notes_ph": "Rate, contract reference, contact",
+        "create": "Save allotment",
+        "empty": "No allotments yet.",
+        "nights": "Nights",
+        "contracted": "Contracted",
+        "picked_up": "Picked up",
+        "held": "Held now",
+        "released": "Released",
+        "pickup": "Pickup",
+        "next_release": "Next release",
+        "none": "—",
+        "view": "Nights",
+        "edit_hint": "The code and the room type cannot change. A bigger block must still fit the free rooms.",
+        "deactivate_confirm": "Switch this allotment off? Its held rooms go back on sale at once; bookings made for it stay linked.",
+        "back": "All allotments",
+        "release_date": "Release date",
+        "date": "Night",
+        "bookings": "Bookings for this allotment",
+        "no_bookings": "No bookings for this allotment yet.",
+        "guest": "Guest",
+        "stay": "Stay",
+        "status": "Status",
+        "released_badge": "Released",
+        "summary": ":rooms rooms per night, :start to :end, released :days days before each night."
     }
 }

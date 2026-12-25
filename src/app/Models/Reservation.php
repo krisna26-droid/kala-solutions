@@ -27,6 +27,7 @@ class Reservation extends Model
         'estimated_total_minor',
         'source',
         'market_segment_id',
+        'allotment_id',
         'notes',
         'group_name',
         'booking_policy_id',
@@ -47,6 +48,11 @@ class Reservation extends Model
 
     /** Booking sources staff can pick; channel-specific sources (e.g. OTA codes) are kept as-is. */
     public const SOURCE_OPTIONS = ['direct', 'walk_in', 'phone', 'email', 'website', 'ota', 'agent', 'corporate'];
+
+    public function allotment(): BelongsTo
+    {
+        return $this->belongsTo(Allotment::class);
+    }
 
     public function marketSegment(): BelongsTo
     {

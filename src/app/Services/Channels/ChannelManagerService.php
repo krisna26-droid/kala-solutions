@@ -17,6 +17,7 @@ use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\RoomTypeDailyInventory;
 use App\Models\Tenant;
+use App\Services\Booking\AllotmentHolds;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReadCommittedTransaction;
 use App\Services\Booking\ReservationBookingService;
@@ -182,7 +183,8 @@ class ChannelManagerService
             if ($datesChanged) {
                 $this->ensureInventoryHorizon($property, $roomType, $checkIn, $this->horizonService->expandNights($checkIn, $checkOut));
                 try {
-                    $this->bookingService->changeDates($reservation, $checkIn, $checkOut);
+                    // The channel has already sold the new dates: allotment holds do not turn it away.
+                    app(AllotmentHolds::class)->ignoring(fn () => $this->bookingService->changeDates($reservation, $checkIn, $checkOut));
                 } catch (BookingConflictException|BookingHorizonException $e) {
                     throw new OtaEventRejectedException("Cannot move {$reservation->confirmation_code} to the channel's new dates: {$e->getMessage()}", 409);
                 }
@@ -393,6 +395,9 @@ class ChannelManagerService
             $blockedMap[$row->room_type_id][$row->stay_date] = (int) $row->blocked_count;
         }
 
+        // Rooms held by allotments are not offered to channels until released.
+        $heldMap = app(AllotmentHolds::class)->heldByTypeAndNight($property, array_map('intval', $roomTypeIds), $dates);
+
         // Price and rule per plan and night; derived plans follow their parent (C3.2).
         $pricing = app(RateRestrictionService::class);
         $nightsByPlan = [];
@@ -409,7 +414,7 @@ class ChannelManagerService
 
             foreach ($dates as $date) {
                 $blocked = $blockedMap[$mapping->room_type_id][$date] ?? 0;
-                $available = max(0, $totalRooms - $blocked);
+                $available = max(0, $totalRooms - $blocked - ($heldMap[(int) $mapping->room_type_id][$date] ?? 0));
                 $night = $nightsByPlan[$mapping->rate_plan_id][$date] ?? null;
                 $rule = $night['rule'] ?? null;
                 $rateMinor = $night['rate_minor'] ?? 0;
@@ -659,7 +664,8 @@ class ChannelManagerService
 
         foreach ($candidateRooms as $room) {
             try {
-                $reservation = $this->bookingService->createReservation(
+                // The channel has already sold the room: allotment holds do not turn the booking away.
+                $reservation = app(AllotmentHolds::class)->ignoring(fn () => $this->bookingService->createReservation(
                     property: $property,
                     primaryGuest: $guest,
                     checkIn: $checkIn,
@@ -668,7 +674,7 @@ class ChannelManagerService
                     source: $source,
                     notes: $notes,
                     applyPropertyPolicy: false,
-                );
+                ));
 
                 return [$reservation, $room];
             } catch (BookingConflictException $e) {

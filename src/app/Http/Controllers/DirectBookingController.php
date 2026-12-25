@@ -20,6 +20,7 @@ use App\Models\RoomTypePhoto;
 use App\Models\RoomTypeDailyInventory;
 use App\Models\TaxRule;
 use App\Models\Tenant;
+use App\Services\Booking\AllotmentHolds;
 use App\Services\Booking\AddonPricing;
 use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\InventoryHorizonService;
@@ -170,8 +171,12 @@ class DirectBookingController extends Controller
                 return [$discounted['rates'], ['promo_applied' => $discounted['discount'] > 0, 'promo_refusal' => null, 'promo_discount_minor' => $discounted['discount']]];
             };
 
+            // Rooms held by allotments are not offered to the public until released.
+            $heldByType = app(AllotmentHolds::class)->heldByTypeAndNight($property, $roomTypes->pluck('id')->map(fn ($id): int => (int) $id)->all(), $stayDates);
+
             $offers = $roomTypes->map(function (RoomType $rt) use (
                 $property,
+                $heldByType,
                 $applyPromo,
                 $typesWithPlans,
                 $activeRoomCounts,
@@ -199,10 +204,11 @@ class DirectBookingController extends Controller
                 $availableUnits = $totalRooms;
                 foreach ($stayDates as $date) {
                     $blocked = (int) ($typeBlocks->get($date)->blocked ?? 0);
-                    $physicalFree = max(0, $totalRooms - $blocked);
+                    $held = (int) ($heldByType[(int) $rt->id][$date] ?? 0);
+                    $physicalFree = max(0, $totalRooms - $blocked - $held);
                     $invRow = $typeInv->get($date);
                     if ($invRow) {
-                        $invFree = max(0, (int) $invRow->total_rooms - (int) $invRow->ooo_rooms - (int) $invRow->booked_count);
+                        $invFree = max(0, (int) $invRow->total_rooms - (int) $invRow->ooo_rooms - (int) $invRow->booked_count - $held);
                         $availableUnits = min($availableUnits, $physicalFree, $invFree);
                     } else {
                         $availableUnits = min($availableUnits, $physicalFree);
