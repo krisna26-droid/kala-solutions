@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Finance;
 
+use App\Models\MarketSegment;
 use App\Models\Property;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -15,17 +16,62 @@ use Illuminate\Support\Facades\DB;
  * only the nights inside the range are counted. Room revenue is the sum of the nightly prices locked
  * at booking for those nights, and ADR divides it by the nights that have a locked price. Lead time is
  * the days between the booking (in the property's time zone) and the arrival; length of stay is the
- * whole stay. Cancellations and no-shows are counted for arrivals that fall in the range.
+ * whole stay. Cancellations and no-shows are counted for arrivals that fall in the range. The same
+ * figures are also split by market segment, with one row for reservations that have none.
  */
 final class BookingSourceService
 {
+    /** Key of the row for reservations without a market segment. */
+    private const NO_SEGMENT = 'none';
+
     /** @return array<string, mixed> */
     public function forRange(Property $property, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $sources = $this->groupedBy($property, $from, $to, 'source', fn (mixed $value): string => self::source($value));
+        $segments = $this->groupedBy($property, $from, $to, 'market_segment_id',
+            fn (mixed $value): string => $value === null ? self::NO_SEGMENT : (string) (int) $value);
+
+        $totals = self::emptyRow('');
+        foreach ($sources as $row) {
+            foreach (['reservations', 'room_nights', 'room_revenue_minor', 'priced_nights', 'cancelled', 'no_show', 'lead_days_sum', 'stay_nights_sum'] as $key) {
+                $totals[$key] += $row[$key];
+            }
+        }
+
+        $summary = self::present($totals, $totals['room_nights']);
+        unset($summary['source']);
+
+        $names = MarketSegment::query()->where('property_id', $property->id)->get(['id', 'code', 'name'])->keyBy('id');
+        $segmentList = array_map(function (array $row) use ($names): array {
+            $segment = $row['source'] === self::NO_SEGMENT ? null : $names->get((int) $row['source']);
+            unset($row['source']);
+
+            return ['segment' => $segment?->code, 'segment_name' => $segment?->name] + $row;
+        }, self::ranked($segments, $totals['room_nights']));
+
+        return [
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'property_name' => $property->name,
+            'currency_code' => $property->currency_code,
+            'sources' => self::ranked($sources, $totals['room_nights']),
+            'segments' => $segmentList,
+            'totals' => $summary,
+        ];
+    }
+
+    /**
+     * Raw counters per value of one reservation column (the booking source or the market segment).
+     *
+     * @param callable(mixed): string $keyOf
+     * @return array<string, array<string, mixed>>
+     */
+    private function groupedBy(Property $property, CarbonImmutable $from, CarbonImmutable $to, string $column, callable $keyOf): array
     {
         $range = [$from->toDateString(), $to->toDateString()];
         $endExclusive = $to->addDay();
         $zone = $property->timezone ?: 'UTC';
-        $sources = [];
+        $groups = [];
 
         $stays = DB::table('reservation_rooms as rr')
             ->join('reservations as r', 'r.id', '=', 'rr.reservation_id')
@@ -34,13 +80,12 @@ final class BookingSourceService
             ->whereNotIn('r.status', ['cancelled', 'no_show'])
             ->where('rr.check_in_date', '<', $endExclusive->toDateString())
             ->where('rr.check_out_date', '>', $range[0])
-            ->get(['rr.check_in_date', 'rr.check_out_date', 'r.id as reservation_id', 'r.source', 'r.created_at',
+            ->get(['rr.check_in_date', 'rr.check_out_date', 'r.id as reservation_id', "r.{$column} as dimension", 'r.created_at',
                 'r.check_in_date as arrival', 'r.check_out_date as departure']);
 
         $seen = [];
         foreach ($stays as $stay) {
-            $source = self::source($stay->source);
-            $row = &self::row($sources, $source);
+            $row = &self::row($groups, $keyOf($stay->dimension));
 
             $in = CarbonImmutable::parse($stay->check_in_date)->startOfDay();
             $out = CarbonImmutable::parse($stay->check_out_date)->startOfDay();
@@ -66,10 +111,10 @@ final class BookingSourceService
             ->where('rr.status', 'active')
             ->whereNotIn('r.status', ['cancelled', 'no_show'])
             ->whereBetween('rate.stay_date', $range)
-            ->groupBy('r.source')
-            ->get(['r.source', DB::raw('SUM(rate.rate_minor) as revenue'), DB::raw('COUNT(*) as nights')]);
+            ->groupBy("r.{$column}")
+            ->get(["r.{$column} as dimension", DB::raw('SUM(rate.rate_minor) as revenue'), DB::raw('COUNT(*) as nights')]);
         foreach ($revenue as $line) {
-            $row = &self::row($sources, self::source($line->source));
+            $row = &self::row($groups, $keyOf($line->dimension));
             $row['room_revenue_minor'] += (int) $line->revenue;
             $row['priced_nights'] += (int) $line->nights;
             unset($row);
@@ -79,34 +124,29 @@ final class BookingSourceService
             ->where('property_id', $property->id)
             ->whereIn('status', ['cancelled', 'no_show'])
             ->whereBetween('check_in_date', $range)
-            ->groupBy('source', 'status')
-            ->get(['source', 'status', DB::raw('COUNT(*) as total')]);
+            ->groupBy($column, 'status')
+            ->get(["{$column} as dimension", 'status', DB::raw('COUNT(*) as total')]);
         foreach ($lost as $line) {
-            $row = &self::row($sources, self::source($line->source));
+            $row = &self::row($groups, $keyOf($line->dimension));
             $row[$line->status === 'cancelled' ? 'cancelled' : 'no_show'] += (int) $line->total;
             unset($row);
         }
 
-        $totals = self::emptyRow('');
-        foreach ($sources as $row) {
-            foreach (['reservations', 'room_nights', 'room_revenue_minor', 'priced_nights', 'cancelled', 'no_show', 'lead_days_sum', 'stay_nights_sum'] as $key) {
-                $totals[$key] += $row[$key];
-            }
-        }
+        return $groups;
+    }
 
-        $list = array_map(fn (array $row): array => self::present($row, $totals['room_nights']), array_values($sources));
+    /**
+     * Presented rows, most room nights first.
+     *
+     * @param array<string, array<string, mixed>> $groups
+     * @return list<array<string, mixed>>
+     */
+    private static function ranked(array $groups, int $allNights): array
+    {
+        $list = array_map(fn (array $row): array => self::present($row, $allNights), array_values($groups));
         usort($list, fn (array $a, array $b): int => [$b['room_nights'], $b['reservations'], $a['source']] <=> [$a['room_nights'], $a['reservations'], $b['source']]);
-        $summary = self::present($totals, $totals['room_nights']);
-        unset($summary['source']);
 
-        return [
-            'from' => $range[0],
-            'to' => $range[1],
-            'property_name' => $property->name,
-            'currency_code' => $property->currency_code,
-            'sources' => $list,
-            'totals' => $summary,
-        ];
+        return $list;
     }
 
     /**

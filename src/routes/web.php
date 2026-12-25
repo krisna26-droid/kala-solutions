@@ -28,6 +28,7 @@ use App\Http\Controllers\GuestProfileController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\MarketSegmentController;
 use App\Http\Controllers\BookingPolicyController;
 use App\Http\Controllers\BookingSourceReportController;
 use App\Http\Controllers\FinanceReportController;
@@ -233,6 +234,10 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/promotions', [PromoCodeController::class, 'store'])->name('promotions.store');
         Route::post('/promotions/{promo}', [PromoCodeController::class, 'update'])->whereNumber('promo')->name('promotions.update');
         Route::post('/promotions/{promo}/toggle', [PromoCodeController::class, 'toggle'])->whereNumber('promo')->name('promotions.toggle');
+        Route::get('/segments', [MarketSegmentController::class, 'index'])->name('segments.index');
+        Route::post('/segments', [MarketSegmentController::class, 'store'])->name('segments.store');
+        Route::post('/segments/{segment}', [MarketSegmentController::class, 'update'])->whereNumber('segment')->name('segments.update');
+        Route::post('/segments/{segment}/toggle', [MarketSegmentController::class, 'toggle'])->whereNumber('segment')->name('segments.toggle');
         Route::post('/rates/calendar/bulk', [RateCalendarController::class, 'bulk'])->name('rates.calendar.bulk');
 
         Route::get('/channels', [ChannelManagerController::class, 'index'])->name('channels.index');

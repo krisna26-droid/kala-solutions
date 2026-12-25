@@ -29,7 +29,8 @@
         "finance_report": "Laporan keuangan",
         "forecast_report": "Forecast okupansi",
         "source_report": "Sumber booking",
-        "activity": "Log aktivitas"
+        "activity": "Log aktivitas",
+        "segments": "Segmen pasar"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -805,7 +806,9 @@
         "split_per_room_hint": "Setiap kamar mendapat folio sendiri dan tagihan malam berikutnya masuk ke folio kamarnya. Tagihan yang sudah ada tetap di folio induk.",
         "promo_used": "Kode promo :code dipakai saat booking, potongan :amount dari harga kamar.",
         "addons_title": "Add-on dipesan",
-        "addons_hint": "Harga belum termasuk pajak. Diposting ke folio oleh Night Audit pada malam masing-masing; booking yang batal atau no-show tidak ditagih."
+        "addons_hint": "Harga belum termasuk pajak. Diposting ke folio oleh Night Audit pada malam masing-masing; booking yang batal atau no-show tidak ditagih.",
+        "segment": "Segmen pasar",
+        "no_segment": "Tanpa segmen"
     },
     "policy": {
         "title": "Kebijakan Pembatalan",
@@ -1208,7 +1211,11 @@
         "total": "Total",
         "unknown": "Tidak diketahui",
         "notes": "Hanya malam yang jatuh di dalam rentang yang dihitung, jadi menginap yang melewati awal atau akhir rentang ikut sebagian. Pendapatan memakai harga kamar per malam yang terkunci saat booking. Lead time dihitung dari tanggal booking di zona waktu properti sampai tanggal kedatangan. Batal dan no-show dihitung untuk kedatangan di dalam rentang.",
-        "stay_nights": ":count malam"
+        "stay_nights": ":count malam",
+        "by_segment": "Per segmen pasar",
+        "segment": "Segmen",
+        "no_segment": "Tanpa segmen",
+        "export_segments": "Ekspor CSV segmen"
     },
     "folio_status": {
         "open": "Terbuka",
@@ -1306,5 +1313,18 @@
             "catalog": "Katalog",
             "channel": "Channel"
         }
+    },
+    "segments": {
+        "title": "Segmen pasar",
+        "add": "Tambah segmen",
+        "hint": "Alasan tamu menginap: leisure, korporat, grup, pemerintah, wholesale. Sumber booking menunjukkan dari mana booking masuk, sedangkan segmen menunjukkan jenis bisnisnya. Laporan memecah produksi berdasarkan keduanya.",
+        "code_ph": "Kode (mis. CORP)",
+        "name_ph": "Nama (mis. Korporat)",
+        "name": "Nama",
+        "reservations": "Reservasi",
+        "create": "Simpan segmen",
+        "empty": "Belum ada segmen pasar. Tambahkan segmen yang dipakai properti dalam laporannya.",
+        "edit_hint": "Kode tidak bisa diubah karena laporan dan ekspor dikelompokkan berdasarkan kode.",
+        "deactivate_confirm": "Nonaktifkan segmen ini? Segmen tidak bisa dipilih lagi, tetapi reservasi yang sudah memakainya tetap menyimpannya."
     }
 }

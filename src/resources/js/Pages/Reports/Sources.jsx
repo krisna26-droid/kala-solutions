@@ -29,6 +29,67 @@ function Share({ pct }) {
     );
 }
 
+/** One production table: a row per source or segment, then the total. */
+function ProductionTable({ title, heading, rows, totals, rowKey, rowLabel, formatters, t }) {
+    const { money, days, stayLength } = formatters;
+
+    return (
+        <section className={`${card} overflow-hidden`}>
+            <h2 className="px-4 py-3 border-b border-[#ECEAE4] text-xs font-semibold uppercase tracking-wider text-zinc-700">{title}</h2>
+            {rows.length === 0 ? (
+                <p className="px-4 py-6 text-center text-xs text-zinc-500">{t('source_report.empty')}</p>
+            ) : (
+                <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                        <thead className="bg-[#FAFAF8] text-[11px] text-zinc-500">
+                            <tr>
+                                <th className="px-3 py-2 text-left font-medium">{heading}</th>
+                                <th className={th}>{t('source_report.stays')}</th>
+                                <th className={th}>{t('source_report.room_nights')}</th>
+                                <th className={th}>{t('source_report.share')}</th>
+                                <th className={th}>{t('source_report.revenue')}</th>
+                                <th className={th}>ADR</th>
+                                <th className={th}>{t('source_report.lead_time')}</th>
+                                <th className={th}>{t('source_report.length_of_stay')}</th>
+                                <th className={th}>{t('source_report.cancelled')}</th>
+                                <th className={th}>{t('source_report.no_show')}</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#F1EFEA] tabular-nums">
+                            {rows.map((row) => (
+                                <tr key={rowKey(row)}>
+                                    <td className="px-3 py-2 text-zinc-800 whitespace-nowrap">{rowLabel(row)}</td>
+                                    <td className={`${td} text-zinc-900`}>{row.reservations}</td>
+                                    <td className={`${td} text-zinc-900`}>{row.room_nights}</td>
+                                    <td className={`${td} text-zinc-900`}><Share pct={row.share_pct} /></td>
+                                    <td className={`${td} text-zinc-900`}>{money(row.room_revenue_minor)}</td>
+                                    <td className={`${td} text-zinc-700`}>{money(row.adr_minor)}</td>
+                                    <td className={`${td} text-zinc-700`}>{days(row.avg_lead_days)}</td>
+                                    <td className={`${td} text-zinc-700`}>{stayLength(row.avg_length_of_stay)}</td>
+                                    <td className={`${td} ${row.cancelled > 0 ? 'text-rose-700' : 'text-zinc-400'}`}>{row.cancelled}</td>
+                                    <td className={`${td} ${row.no_show > 0 ? 'text-rose-700' : 'text-zinc-400'}`}>{row.no_show}</td>
+                                </tr>
+                            ))}
+                            <tr className="bg-[#FAFAF8] font-semibold">
+                                <td className="px-3 py-2 text-zinc-900">{t('source_report.total')}</td>
+                                <td className={td}>{totals.reservations}</td>
+                                <td className={td}>{totals.room_nights}</td>
+                                <td className={td}><Share pct={totals.share_pct} /></td>
+                                <td className={td}>{money(totals.room_revenue_minor)}</td>
+                                <td className={td}>{money(totals.adr_minor)}</td>
+                                <td className={td}>{days(totals.avg_lead_days)}</td>
+                                <td className={td}>{stayLength(totals.avg_length_of_stay)}</td>
+                                <td className={td}>{totals.cancelled}</td>
+                                <td className={td}>{totals.no_show}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </section>
+    );
+}
+
 export default function SourcesReport({ report }) {
     const { t, locale } = useI18n();
     const { errors = {} } = usePage().props;
@@ -36,6 +97,9 @@ export default function SourcesReport({ report }) {
     const [to, setTo] = useState(report.to);
     const money = (v) => formatMoney(v, report.currency_code);
     const { totals, sources } = report;
+    const segments = report.segments ?? [];
+    // Properties that do not use segments yet would only see a single "No segment" row: hide it.
+    const hasSegments = segments.some((row) => row.segment !== null);
     const query = new URLSearchParams({ from: report.from, to: report.to }).toString();
     const label = (source) => {
         if (source === 'unknown') return t('source_report.unknown');
@@ -44,6 +108,7 @@ export default function SourcesReport({ report }) {
     const days = (v) => t('source_report.days').replace(':count', Number(v).toLocaleString());
     const nights = (v) => t('source_report.nights').replace(':count', Number(v).toLocaleString());
     const stayLength = (v) => t('source_report.stay_nights').replace(':count', Number(v).toLocaleString());
+    const formatters = { money, days, stayLength };
 
     const apply = (e) => {
         e.preventDefault();
@@ -77,6 +142,11 @@ export default function SourcesReport({ report }) {
                         <a href={`/reports/sources/export?${query}`} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
                             {t('source_report.export')}
                         </a>
+                        {hasSegments && (
+                            <a href={`/reports/sources/export?${query}&by=segment`} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
+                                {t('source_report.export_segments')}
+                            </a>
+                        )}
                         <button type="button" onClick={() => window.print()} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
                             {t('source_report.print')}
                         </button>
@@ -99,59 +169,16 @@ export default function SourcesReport({ report }) {
                     </p>
                 )}
 
-                <section className={`${card} overflow-hidden`}>
-                    <h2 className="px-4 py-3 border-b border-[#ECEAE4] text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('source_report.by_source')}</h2>
-                    {sources.length === 0 ? (
-                        <p className="px-4 py-6 text-center text-xs text-zinc-500">{t('source_report.empty')}</p>
-                    ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-xs">
-                                <thead className="bg-[#FAFAF8] text-[11px] text-zinc-500">
-                                    <tr>
-                                        <th className="px-3 py-2 text-left font-medium">{t('source_report.source')}</th>
-                                        <th className={th}>{t('source_report.stays')}</th>
-                                        <th className={th}>{t('source_report.room_nights')}</th>
-                                        <th className={th}>{t('source_report.share')}</th>
-                                        <th className={th}>{t('source_report.revenue')}</th>
-                                        <th className={th}>ADR</th>
-                                        <th className={th}>{t('source_report.lead_time')}</th>
-                                        <th className={th}>{t('source_report.length_of_stay')}</th>
-                                        <th className={th}>{t('source_report.cancelled')}</th>
-                                        <th className={th}>{t('source_report.no_show')}</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-[#F1EFEA] tabular-nums">
-                                    {sources.map((row) => (
-                                        <tr key={row.source}>
-                                            <td className="px-3 py-2 text-zinc-800 whitespace-nowrap">{label(row.source)}</td>
-                                            <td className={`${td} text-zinc-900`}>{row.reservations}</td>
-                                            <td className={`${td} text-zinc-900`}>{row.room_nights}</td>
-                                            <td className={`${td} text-zinc-900`}><Share pct={row.share_pct} /></td>
-                                            <td className={`${td} text-zinc-900`}>{money(row.room_revenue_minor)}</td>
-                                            <td className={`${td} text-zinc-700`}>{money(row.adr_minor)}</td>
-                                            <td className={`${td} text-zinc-700`}>{days(row.avg_lead_days)}</td>
-                                            <td className={`${td} text-zinc-700`}>{stayLength(row.avg_length_of_stay)}</td>
-                                            <td className={`${td} ${row.cancelled > 0 ? 'text-rose-700' : 'text-zinc-400'}`}>{row.cancelled}</td>
-                                            <td className={`${td} ${row.no_show > 0 ? 'text-rose-700' : 'text-zinc-400'}`}>{row.no_show}</td>
-                                        </tr>
-                                    ))}
-                                    <tr className="bg-[#FAFAF8] font-semibold">
-                                        <td className="px-3 py-2 text-zinc-900">{t('source_report.total')}</td>
-                                        <td className={td}>{totals.reservations}</td>
-                                        <td className={td}>{totals.room_nights}</td>
-                                        <td className={td}><Share pct={totals.share_pct} /></td>
-                                        <td className={td}>{money(totals.room_revenue_minor)}</td>
-                                        <td className={td}>{money(totals.adr_minor)}</td>
-                                        <td className={td}>{days(totals.avg_lead_days)}</td>
-                                        <td className={td}>{stayLength(totals.avg_length_of_stay)}</td>
-                                        <td className={td}>{totals.cancelled}</td>
-                                        <td className={td}>{totals.no_show}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </section>
+                <ProductionTable title={t('source_report.by_source')} heading={t('source_report.source')} rows={sources} totals={totals}
+                    rowKey={(row) => row.source} rowLabel={(row) => label(row.source)} formatters={formatters} t={t} />
+                {hasSegments && (
+                    <ProductionTable title={t('source_report.by_segment')} heading={t('source_report.segment')} rows={segments} totals={totals}
+                        rowKey={(row) => row.segment ?? '__none'}
+                        rowLabel={(row) => (row.segment === null
+                            ? <span className="text-zinc-500">{t('source_report.no_segment')}</span>
+                            : <>{row.segment_name} <span className="font-mono text-zinc-500">({row.segment})</span></>)}
+                        formatters={formatters} t={t} />
+                )}
                 <p className="text-[11px] text-zinc-500">{t('source_report.notes')}</p>
             </div>
         </AppLayout>

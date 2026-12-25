@@ -372,5 +372,10 @@
   "flash.tenant_created": "Tenant ':name' and its owner account created.",
   "flash.tenant_status": "Tenant ':name' is now :status.",
   "flash.impersonation_started": "Now viewing the PMS as :name.",
-  "flash.impersonation_stopped": "Back in the Platform Super Admin portal."
+  "flash.impersonation_stopped": "Back in the Platform Super Admin portal.",
+  "errors.segment_code_taken": "This segment code is already used at this property.",
+  "flash.segment_added": "Market segment :code added.",
+  "flash.segment_updated": "Market segment :code updated.",
+  "flash.segment_activated": "Market segment :code can be picked again.",
+  "flash.segment_deactivated": "Market segment :code is switched off. Reservations that have it keep it."
 }

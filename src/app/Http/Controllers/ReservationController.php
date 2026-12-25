@@ -12,6 +12,7 @@ use App\Models\FolioEntry;
 use App\Models\Guest;
 use App\Models\PaymentTransaction;
 use App\Models\MaintenanceTicket;
+use App\Models\MarketSegment;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\ReservationAddon;
@@ -194,12 +195,18 @@ class ReservationController extends Controller
             'source' => ['required', 'string', Rule::in(array_values(array_unique(array_merge(Reservation::SOURCE_OPTIONS, [(string) $model->source]))))],
             'notes' => ['nullable', 'string', 'max:2000'],
             'group_name' => ['nullable', 'string', 'max:120'],
+            // A switched-off segment cannot be picked anew, but the one the booking already has stays valid.
+            'market_segment_id' => ['nullable', 'integer', $this->segmentRule($property, $model->market_segment_id)],
         ]);
         $data['notes'] = filled($data['notes'] ?? null) ? trim((string) $data['notes']) : null;
         // Older forms do not send the group name: leave it as it is.
         $data['group_name'] = $request->has('group_name')
             ? (filled($data['group_name'] ?? null) ? trim((string) $data['group_name']) : null)
             : $model->group_name;
+        // Older forms do not send the segment either.
+        $data['market_segment_id'] = $request->has('market_segment_id')
+            ? (filled($data['market_segment_id'] ?? null) ? (int) $data['market_segment_id'] : null)
+            : ($model->market_segment_id === null ? null : (int) $model->market_segment_id);
 
         $changes = [];
         foreach (['adults', 'children', 'source', 'group_name', 'notes'] as $field) {
@@ -209,6 +216,15 @@ class ReservationController extends Controller
                 // Notes often hold guest-personal details: audit that they changed, not their content.
                 $changes[$field] = $field === 'notes' ? ['changed' => true] : ['from' => $before, 'to' => $after];
             }
+        }
+        $segmentBefore = $model->market_segment_id === null ? null : (int) $model->market_segment_id;
+        if ($segmentBefore !== $data['market_segment_id']) {
+            // Recorded by code: ids mean nothing to someone reading the log.
+            $codes = MarketSegment::query()->whereIn('id', array_filter([$segmentBefore, $data['market_segment_id']]))->pluck('code', 'id');
+            $changes['market_segment'] = [
+                'from' => $segmentBefore === null ? null : ($codes[$segmentBefore] ?? null),
+                'to' => $data['market_segment_id'] === null ? null : ($codes[$data['market_segment_id']] ?? null),
+            ];
         }
 
         if ($changes === []) {
@@ -236,6 +252,7 @@ class ReservationController extends Controller
             'children' => (int) $data['children'],
             'source' => $data['source'],
             'group_name' => $data['group_name'],
+            'market_segment_id' => $data['market_segment_id'],
             'notes' => $data['notes'],
         ])->save();
 
@@ -478,6 +495,32 @@ class ReservationController extends Controller
         return back()->with('success', __('flash.room_folios_created'));
     }
 
+    /**
+     * The segments staff may pick: this property's active ones, plus the one the booking already has
+     * even when it has since been switched off.
+     *
+     * @return list<array{id: int, code: string, name: string}>
+     */
+    private function segmentOptions(Property $property, mixed $current = null): array
+    {
+        return MarketSegment::query()
+            ->where('property_id', $property->id)
+            ->where(fn ($q) => $q->where('is_active', true)->when($current !== null, fn ($q) => $q->orWhere('id', (int) $current)))
+            ->orderBy('name')
+            ->get()
+            ->map(fn (MarketSegment $segment): array => $segment->option())
+            ->values()
+            ->all();
+    }
+
+    /** A segment id must belong to this property and be active, unless it is the booking's current one. */
+    private function segmentRule(Property $property, mixed $current = null): \Illuminate\Validation\Rules\Exists
+    {
+        return Rule::exists('market_segments', 'id')
+            ->where('property_id', $property->id)
+            ->where(fn ($q) => $q->where('is_active', true)->when($current !== null, fn ($q) => $q->orWhere('id', (int) $current)));
+    }
+
     private function canSetRoomRates(?User $user): bool
     {
         return $user !== null && ((bool) $user->is_platform_admin || $user->can('manage_rates'));
@@ -602,7 +645,7 @@ class ReservationController extends Controller
         /** @var Reservation $model */
         $model = Reservation::query()
             ->where('property_id', $property->id)
-            ->with(['primaryGuest', 'reservationRooms.room', 'reservationRooms.roomType', 'reservationRooms.rates', 'reservationGuests.guest'])
+            ->with(['primaryGuest', 'reservationRooms.room', 'reservationRooms.roomType', 'reservationRooms.rates', 'reservationGuests.guest', 'marketSegment'])
             ->findOrFail($reservation);
 
         $nights = (int) $model->check_in_date->diffInDays($model->check_out_date);
@@ -654,6 +697,7 @@ class ReservationController extends Controller
                 'check_out_date' => $model->check_out_date->toDateString(),
                 'nights' => $nights,
                 'group_name' => $model->group_name,
+                'market_segment' => $model->marketSegment?->option(),
                 'adults' => (int) $model->adults,
                 'children' => (int) $model->children,
                 'currency_code' => $model->currency_code,
@@ -759,6 +803,7 @@ class ReservationController extends Controller
             'business_date' => $this->businessDate($property)->toDateString(),
             'add_room_options' => $canMoveRooms ? $this->addRoomOptions($model, $property) : [],
             'source_options' => array_values(array_unique(array_merge(Reservation::SOURCE_OPTIONS, [(string) $model->source]))),
+            'segment_options' => $this->segmentOptions($property, $model->market_segment_id),
             'actions' => [
                 'can_change_dates' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
                 'can_move_rooms' => $canMoveRooms,
@@ -881,6 +926,7 @@ class ReservationController extends Controller
             'rooms' => $rooms,
             'roomTypes' => RoomType::query()->where('property_id', $property->id)->where('is_active', true)->orderBy('id')->get(['id', 'name', 'base_rate_minor', 'max_occupancy']),
             'sourceOptions' => Reservation::SOURCE_OPTIONS,
+            'segmentOptions' => $this->segmentOptions($property),
             'canSetRoomRate' => $this->canSetRoomRates(request()->user()),
         ]);
     }
@@ -892,6 +938,7 @@ class ReservationController extends Controller
      */
     public function store(Request $request, ReservationBookingService $booking): RedirectResponse
     {
+        $property = Property::activeOrFail();
         $data = $request->validate([
             // C5.3a: a returning guest is booked on their existing profile; otherwise a new one is made.
             'guest_id' => ['nullable', 'integer'],
@@ -918,9 +965,9 @@ class ReservationController extends Controller
             'source' => ['nullable', 'string', Rule::in(Reservation::SOURCE_OPTIONS)],
             'group_name' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'market_segment_id' => ['nullable', 'integer', $this->segmentRule($property)],
         ]);
 
-        $property = Property::activeOrFail();
         $checkIn = CarbonImmutable::parse($data['check_in_date']);
         $checkOut = CarbonImmutable::parse($data['check_out_date']);
 
@@ -981,6 +1028,7 @@ class ReservationController extends Controller
             'adults' => $adults,
             'children' => $children,
             'group_name' => filled($data['group_name'] ?? null) ? trim((string) $data['group_name']) : null,
+            'market_segment_id' => filled($data['market_segment_id'] ?? null) ? (int) $data['market_segment_id'] : null,
         ])->save();
 
         return redirect("/reservations/{$res->id}")->with('success', __('flash.reservation_created', ['code' => $res->confirmation_code]));

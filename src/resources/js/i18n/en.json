@@ -29,7 +29,8 @@
         "finance_report": "Finance report",
         "forecast_report": "Occupancy forecast",
         "source_report": "Booking sources",
-        "activity": "Activity log"
+        "activity": "Activity log",
+        "segments": "Market segments"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -805,7 +806,9 @@
         "split_per_room_hint": "Each room gets its own folio and its next nightly charges go there. Charges already posted stay on the master folio.",
         "promo_used": "Promo code :code used at booking, :amount off the room price.",
         "addons_title": "Extras booked",
-        "addons_hint": "Prices before tax. Night Audit posts each one to the folio on its night; a cancelled or no-show booking is not charged."
+        "addons_hint": "Prices before tax. Night Audit posts each one to the folio on its night; a cancelled or no-show booking is not charged.",
+        "segment": "Market segment",
+        "no_segment": "No segment"
     },
     "policy": {
         "title": "Cancellation Policy",
@@ -1208,7 +1211,11 @@
         "total": "Total",
         "unknown": "Unknown",
         "notes": "Only nights inside the range are counted, so stays crossing the start or end of the range count in part. Revenue uses the nightly room prices locked at booking. Lead time runs from the booking date in the property's time zone to the arrival date. Cancellations and no-shows are counted for arrivals inside the range.",
-        "stay_nights": ":count nights"
+        "stay_nights": ":count nights",
+        "by_segment": "By market segment",
+        "segment": "Segment",
+        "no_segment": "No segment",
+        "export_segments": "Export segments CSV"
     },
     "folio_status": {
         "open": "Open",
@@ -1306,5 +1313,18 @@
             "catalog": "Catalog",
             "channel": "Channel"
         }
+    },
+    "segments": {
+        "title": "Market segments",
+        "add": "Add segment",
+        "hint": "Why guests stay: leisure, corporate, group, government, wholesale. The booking source says how a booking arrived; the segment says what kind of business it is. Reports split production by both.",
+        "code_ph": "Code (e.g. CORP)",
+        "name_ph": "Name (e.g. Corporate)",
+        "name": "Name",
+        "reservations": "Reservations",
+        "create": "Save segment",
+        "empty": "No market segments yet. Add the ones the property reports on.",
+        "edit_hint": "The code cannot change: reports and exports group by it.",
+        "deactivate_confirm": "Switch this segment off? It can no longer be picked; reservations that have it keep it."
     }
 }
