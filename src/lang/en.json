@@ -402,5 +402,6 @@
   "errors.import_room_numbers_ignored": "The room numbers do not match the rooms booked, so no room is assigned.",
   "errors.import_no_accommodation_total": "No accommodation total: choose another way to price the stay.",
   "errors.import_no_grand_total": "No grand total: choose another way to price the stay.",
-  "flash.reservations_imported": ":count reservations imported."
+  "flash.reservations_imported": ":count reservations imported.",
+  "errors.svc_no_show_not_yet": "A booking can be marked no-show from its arrival date (:date)."
 }

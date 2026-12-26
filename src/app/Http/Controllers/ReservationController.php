@@ -524,6 +524,12 @@ class ReservationController extends Controller
             ->where(fn ($q) => $q->where('is_active', true)->when($current !== null, fn ($q) => $q->orWhere('id', (int) $current)));
     }
 
+    /** Folio pages are finance's (manage_finance); other staff are not sent to them. */
+    private function canOpenFolios(?User $user): bool
+    {
+        return $user !== null && ((bool) $user->is_platform_admin || $user->can('manage_finance'));
+    }
+
     private function canSetRoomRates(?User $user): bool
     {
         return $user !== null && ((bool) $user->is_platform_admin || $user->can('manage_rates'));
@@ -657,6 +663,8 @@ class ReservationController extends Controller
         $nights = (int) $model->check_in_date->diffInDays($model->check_out_date);
         $guest = $model->primaryGuest;
         $canMoveRooms = $this->canMoveRooms($model, $property);
+        $businessDate = $this->businessDate($property);
+        $arrived = ! $model->check_in_date->startOfDay()->greaterThan($businessDate);
 
         // Existing folios only: viewing a reservation must never create one.
         $folios = Folio::query()
@@ -826,10 +834,12 @@ class ReservationController extends Controller
                 'can_edit_occupancy' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
                 'can_edit_guests' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
                 'can_change_check_in' => $model->status === 'confirmed',
-                'can_check_in' => $model->status === 'confirmed',
+                // Arrival actions open on the arrival date; before it the desk can only change or cancel.
+                'can_check_in' => $model->status === 'confirmed' && $arrived && $model->check_out_date->startOfDay()->greaterThan($businessDate),
                 'can_check_out' => $model->status === 'checked_in',
                 'can_cancel' => $model->status === 'confirmed',
-                'can_no_show' => $model->status === 'confirmed',
+                'can_no_show' => $model->status === 'confirmed' && $arrived,
+                'can_open_folios' => $this->canOpenFolios(request()->user()),
                 'can_waive_fee' => $this->canWaiveFees(request()->user()),
             ],
         ]);
@@ -888,7 +898,8 @@ class ReservationController extends Controller
             ->selectRaw('reservation_id, MIN(id) AS folio_id')
             ->pluck('folio_id', 'reservation_id');
 
-        $reservations = collect($page->items())->map(function (Reservation $r) use ($balances, $masterFolios): array {
+        $businessDate = $this->businessDate($property);
+        $reservations = collect($page->items())->map(function (Reservation $r) use ($balances, $masterFolios, $businessDate): array {
             $rr = $r->reservationRooms->first();
             $folioId = $masterFolios->get($r->id);
 
@@ -906,6 +917,9 @@ class ReservationController extends Controller
                 'estimated_total_minor' => $r->estimated_total_minor,
                 'folio_id' => $folioId === null ? null : (int) $folioId,
                 'balance_minor' => (int) $balances->get($r->id, 0),
+                'can_check_in' => $r->status === 'confirmed'
+                    && ! $r->check_in_date->startOfDay()->greaterThan($businessDate)
+                    && $r->check_out_date->startOfDay()->greaterThan($businessDate),
             ];
         })->values();
 
@@ -948,6 +962,7 @@ class ReservationController extends Controller
                 ])
                 ->values(),
             'canSetRoomRate' => $this->canSetRoomRates(request()->user()),
+            'canOpenFolios' => $this->canOpenFolios(request()->user()),
         ]);
     }
 
@@ -1029,14 +1044,18 @@ class ReservationController extends Controller
         }
 
         // The chosen profile is booked as it is: details typed in the form do not overwrite it.
+        // The document type and country come with the form's defaults, so they are only kept with
+        // a document number: a guest is never filed as holding an Indonesian ID nobody saw (the
+        // APOA report counts guests by that country).
+        $idNumber = trim((string) ($data['id_number'] ?? ''));
         $guest = $existingGuest ?? Guest::create([
             'first_name' => trim((string) $data['first_name']),
             'last_name' => trim((string) $data['last_name']),
             'email' => ($data['email'] ?? null) ?: null,
             'phone' => ($data['phone'] ?? null) ?: null,
-            'doc_type' => ($data['doc_type'] ?? null) ?: null,
-            'issuing_country' => ($data['issuing_country'] ?? null) ?: null,
-            'id_number_encrypted' => ($data['id_number'] ?? null) ?: null,
+            'doc_type' => $idNumber === '' ? null : (($data['doc_type'] ?? null) ?: null),
+            'issuing_country' => $idNumber === '' ? null : (filled($data['issuing_country'] ?? null) ? strtoupper((string) $data['issuing_country']) : null),
+            'id_number_encrypted' => $idNumber === '' ? null : $idNumber,
         ]);
 
         try {

@@ -348,7 +348,8 @@ class BookingPolicyTest extends TestCase
     public function test_no_show_posts_the_no_show_fee(): void
     {
         $this->policy();
-        $reservation = $this->book();
+        // A no-show is only marked once the arrival date has come.
+        $reservation = $this->book('2026-12-10', '2026-12-12');
 
         $this->submit($this->makeUser('front_desk'), "/reservations/{$reservation->id}/no-show", ['reason' => 'Did not arrive'])
             ->assertSessionHasNoErrors();

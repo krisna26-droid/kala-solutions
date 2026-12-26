@@ -37,6 +37,31 @@ final class CashShiftService
         });
     }
 
+    /**
+     * Cash the drawer gained during the shift. Cash payments are stored negative and cash refunds
+     * positive in folio_entries: negating their sum gives what came in less what was handed back.
+     * A reversed cash line (typed by mistake) never moved cash, so its reversal cancels it.
+     */
+    public function cashCollectedMinor(CashShift $shift): int
+    {
+        $cashLines = FolioEntry::query()
+            ->where('cash_shift_id', $shift->id)
+            ->whereIn('entry_type', ['payment_cash', 'refund_cash'])
+            ->get(['id', 'amount_minor']);
+        $reversedMinor = $cashLines->isEmpty() ? 0 : (int) FolioEntry::query()
+            ->where('entry_type', 'reversal')
+            ->whereIn('reversed_entry_id', $cashLines->pluck('id'))
+            ->sum('amount_minor');
+
+        return -1 * ((int) $cashLines->sum('amount_minor') + $reversedMinor);
+    }
+
+    /** What should be in the drawer now: the opening float plus the cash taken so far. */
+    public function expectedCashMinor(CashShift $shift): int
+    {
+        return (int) $shift->opening_cash_minor + $this->cashCollectedMinor($shift);
+    }
+
     public function closeShift(CashShift $shift, int $actualCashMinor, ?string $notes = null): CashShift
     {
         return ReadCommittedTransaction::run(function () use ($shift, $actualCashMinor, $notes): CashShift {
@@ -46,20 +71,7 @@ final class CashShiftService
                 throw new \RuntimeException(__('errors.shift_already_closed'));
             }
 
-            // Cash payments are stored negative and cash refunds positive in folio_entries: negating
-            // their sum gives the cash the drawer gained (payments) less what it handed back (refunds).
-            // A reversed cash line (typed by mistake) never moved cash, so its reversal cancels it.
-            $cashLines = FolioEntry::query()
-                ->where('cash_shift_id', $locked->id)
-                ->whereIn('entry_type', ['payment_cash', 'refund_cash'])
-                ->get(['id', 'amount_minor']);
-            $reversedMinor = $cashLines->isEmpty() ? 0 : (int) FolioEntry::query()
-                ->where('entry_type', 'reversal')
-                ->whereIn('reversed_entry_id', $cashLines->pluck('id'))
-                ->sum('amount_minor');
-            $cashCollectedMinor = -1 * ((int) $cashLines->sum('amount_minor') + $reversedMinor);
-
-            $expected = $locked->opening_cash_minor + $cashCollectedMinor;
+            $expected = $this->expectedCashMinor($locked);
             $variance = $actualCashMinor - $expected;
 
             $locked->status = 'closed';

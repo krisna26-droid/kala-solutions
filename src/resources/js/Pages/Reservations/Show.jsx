@@ -739,12 +739,14 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                             <span className={`font-mono text-xs font-medium tabular-nums ${folio.balance_minor > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
                                                 {formatMoney(folio.balance_minor, folio.currency_code || currency)}
                                             </span>
-                                            <Link
-                                                href={`/folios/${folio.id}`}
-                                                className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
-                                            >
-                                                {t('reservation_detail.open_folio')}
-                                            </Link>
+                                            {actions.can_open_folios && (
+                                                <Link
+                                                    href={`/folios/${folio.id}`}
+                                                    className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                                >
+                                                    {t('reservation_detail.open_folio')}
+                                                </Link>
+                                            )}
                                         </div>
                                     </li>
                                 ))}

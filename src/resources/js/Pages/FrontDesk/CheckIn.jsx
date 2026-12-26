@@ -123,7 +123,7 @@ function CardHoldPanel({ reservation, payment, currency, t }) {
     );
 }
 
-export default function CheckIn({ business_date, reservation, guest, id_required, doc_types, rooms, payment }) {
+export default function CheckIn({ business_date, opens_on = null, reservation, guest, id_required, doc_types, rooms, payment }) {
     const { t } = useI18n();
     const form = useForm({
         room_assignments: Object.fromEntries(rooms.filter((r) => r.room_number === null).map((r) => [r.id, r.candidates[0]?.id ?? ''])),
@@ -136,7 +136,7 @@ export default function CheckIn({ business_date, reservation, guest, id_required
     const roomsDone = unassigned.every((r) => form.data.room_assignments[r.id]);
     const roomsClean = rooms.filter((r) => r.room_number !== null).every((r) => ['clean', 'inspected'].includes(r.housekeeping_status));
     const idDone = guest.has_id_document || form.data.id_number.trim() !== '';
-    const canSubmit = roomsDone && roomsClean && (!id_required || idDone);
+    const canSubmit = opens_on === null && roomsDone && roomsClean && (!id_required || idDone);
     const currency = reservation.currency_code || 'IDR';
     const depositShort = payment.deposit_required_minor !== null
         && payment.balance_minor > 0
@@ -175,6 +175,12 @@ export default function CheckIn({ business_date, reservation, guest, id_required
                 </div>
 
                 <GuestAlert guest={guest} t={t} />
+
+                {opens_on && (
+                    <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" role="status">
+                        {t('check_in.opens_on').replace(':date', opens_on)}
+                    </p>
+                )}
 
                 <section className={card}>
                     <h2 className={title}><StepBadge n={1} done={roomsDone && roomsClean} />{t('check_in.step_rooms')}</h2>
@@ -263,7 +269,7 @@ export default function CheckIn({ business_date, reservation, guest, id_required
                     </dl>
                     {depositShort && <p className="mt-2 text-[11px] text-amber-700">{t('check_in.deposit_short')}</p>}
                     <p className="mt-2 text-[11px] text-zinc-500">{t('check_in.payment_hint')}</p>
-                    {payment.folio_ids.length > 0 && (
+                    {payment.can_open_folios && payment.folio_ids.length > 0 && (
                         <div className="mt-2 flex gap-2">
                             {payment.folio_ids.map((id, i) => (
                                 <Link key={id} href={`/folios/${id}`} className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-[11px]">

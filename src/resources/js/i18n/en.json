@@ -995,7 +995,8 @@
         "hold_status_captured": "Captured",
         "hold_status_canceled": "Released",
         "hold_status_expired": "Expired",
-        "hold_status_failed": "Failed"
+        "hold_status_failed": "Failed",
+        "opens_on": "Check-in opens on the arrival date (:date). Until then you can change the dates or the room."
     },
     "check_out": {
         "title": "Check-Out",
@@ -1502,7 +1503,8 @@
         "nights_posted": "Room nights posted",
         "no_shows": "No-shows",
         "no_audits": "No night audit has run yet.",
-        "audit_hint": "Posts tonight's room charges with their taxes and service charge for every guest in house, marks bookings that did not arrive as no-show, and moves the business date forward one day."
+        "audit_hint": "Posts tonight's room charges with their taxes and service charge for every guest in house, marks bookings that did not arrive as no-show, and moves the business date forward one day.",
+        "cash_taken": "Cash taken this shift: :amount"
     },
     "dashboard_page": {
         "rooms_close": "rooms",

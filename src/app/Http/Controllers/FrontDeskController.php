@@ -144,8 +144,12 @@ class FrontDeskController extends Controller
         $guest = $model->primaryGuest;
         $holds = $this->cardHolds($model);
 
+        $businessDate = CarbonImmutable::parse($property->current_business_date)->startOfDay();
+
         return Inertia::render('FrontDesk/CheckIn', [
-            'business_date' => CarbonImmutable::parse($property->current_business_date)->toDateString(),
+            'business_date' => $businessDate->toDateString(),
+            // Check-in opens on the arrival date: before it the wizard says when instead of failing on confirm.
+            'opens_on' => $model->check_in_date->startOfDay()->greaterThan($businessDate) ? $model->check_in_date->toDateString() : null,
             'reservation' => [
                 'id' => $model->id,
                 'confirmation_code' => $model->confirmation_code,
@@ -181,6 +185,7 @@ class FrontDeskController extends Controller
                 'balance_minor' => $balances[$model->id] ?? 0,
                 'deposit_required_minor' => is_array($model->policy_snapshot) ? $policies->depositDueFor($model) : null,
                 'folio_ids' => Folio::query()->where('reservation_id', $model->id)->orderBy('id')->pluck('id'),
+                'can_open_folios' => (bool) request()->user()?->is_platform_admin || (bool) request()->user()?->can('manage_finance'),
                 'card_holds' => $holds->map(fn (PaymentTransaction $tx): array => [
                     'id' => $tx->id,
                     'reference' => $tx->external_reference,

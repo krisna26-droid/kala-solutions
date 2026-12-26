@@ -18,7 +18,7 @@ use Inertia\Response;
 
 class CashAndAuditController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, CashShiftService $cash): Response
     {
         $property = Property::activeOrFail();
 
@@ -44,7 +44,12 @@ class CashAndAuditController extends Controller
             : collect();
 
         return Inertia::render('Operations/CashAndAudit', [
-            'openShift' => $openShift,
+            // While a shift is open its expected cash is worked out live, so the cashier sees the
+            // cash taken so far instead of only the opening float.
+            'openShift' => $openShift === null ? null : array_merge($openShift->toArray(), [
+                'cash_collected_minor' => $cash->cashCollectedMinor($openShift),
+                'expected_cash_minor' => $cash->expectedCashMinor($openShift),
+            ]),
             'recentShifts' => $recentShifts,
             'auditRuns' => $auditRuns,
             'canRunAudit' => $canRunAudit,
