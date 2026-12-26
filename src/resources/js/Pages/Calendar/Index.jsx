@@ -29,18 +29,18 @@ export default function CalendarIndex({ days, rooms, nights }) {
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-xs text-zinc-500">
-                        Room occupancy matrix across <span className="font-mono font-medium text-zinc-800">{days.length}</span> days and{' '}
-                        <span className="font-mono font-medium text-zinc-800">{rooms.length}</span> units.
+                        {t('calendar_page.matrix_a')} <span className="font-mono font-medium text-zinc-800">{days.length}</span> {t('calendar_page.matrix_b')}{' '}
+                        <span className="font-mono font-medium text-zinc-800">{rooms.length}</span> {t('calendar_page.matrix_c')}
                     </p>
                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-600">
                         <span className="inline-flex items-center gap-1.5">
-                            <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600" /> In-House
+                            <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600" /> {t('calendar_page.in_house')}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                            <span className="w-2.5 h-2.5 rounded-sm bg-sky-100 border border-sky-300" /> Confirmed
+                            <span className="w-2.5 h-2.5 rounded-sm bg-sky-100 border border-sky-300" /> {t('calendar_page.confirmed')}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                            <span className="w-2.5 h-2.5 rounded-sm bg-rose-100 border border-rose-300" /> Out of Order
+                            <span className="w-2.5 h-2.5 rounded-sm bg-rose-100 border border-rose-300" /> {t('calendar_page.out_of_order')}
                         </span>
                     </div>
                 </div>

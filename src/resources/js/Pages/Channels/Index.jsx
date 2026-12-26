@@ -68,16 +68,16 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                         </span>
                         <span className="text-zinc-300">|</span>
                         <label className="flex items-center gap-2 text-zinc-500">
-                            <span>ARI Push Horizon</span>
+                            <span>{t('channels_page.push_horizon')}</span>
                             <select
                                 value={days}
                                 onChange={(e) => setDays(e.target.value)}
                                 className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-xs font-mono text-zinc-800 focus:outline-none focus:border-zinc-900"
                             >
-                                <option value={7}>7 days</option>
-                                <option value={14}>14 days</option>
-                                <option value={30}>30 days</option>
-                                <option value={60}>60 days</option>
+                                <option value={7}>{t('channels_page.days_7')}</option>
+                                <option value={14}>{t('channels_page.days_14')}</option>
+                                <option value={30}>{t('channels_page.days_30')}</option>
+                                <option value={60}>{t('channels_page.days_60')}</option>
                             </select>
                         </label>
                     </div>
@@ -86,7 +86,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                         onClick={() => setShowChannelModal(true)}
                         className="px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800"
                     >
-                        + Connect OTA Channel
+                        {t('channels_page.connect')}
                     </button>
                 </div>
 
@@ -95,7 +95,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('channels.connected')}</h2>
                     {connections.length === 0 ? (
                         <div className="bg-white rounded-lg border border-[#E7E5E0] p-8 text-center text-xs text-zinc-500">
-                            No OTA channels connected for {property.code} yet. Click <span className="font-medium text-zinc-800">+ Connect OTA Channel</span> to configure Booking.com, Agoda, or Expedia.
+                            {t('channels_page.none_for')} {property.code} {t('channels_page.yet_click')} <span className="font-medium text-zinc-800">{t('channels_page.connect')}</span> {t('channels_page.to_configure')}
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -110,7 +110,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                                                 </span>
                                             </div>
                                             <div className="text-[11px] text-zinc-500 mt-0.5 font-mono">
-                                                Last sync: {c.last_synced_at || 'Never'} &middot; {c.room_mappings_count} mapping(s)
+                                                {t('channels_page.last_sync')} {c.last_synced_at || 'Never'} &middot; {c.room_mappings_count} {t('channels_page.mappings')}
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-1.5">
@@ -180,7 +180,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                                             }}
                                             className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50"
                                         >
-                                            + Room Mapping
+                                            {t('channels_page.add_mapping')}
                                         </button>
                                         <button
                                             type="button"
@@ -190,7 +190,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                                             }}
                                             className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50"
                                         >
-                                            Rotate Secret
+                                            {t('channels_page.rotate_secret')}
                                         </button>
                                     </div>
                                 </div>
@@ -203,23 +203,23 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                 <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
                     <div className="px-4 py-2.5 border-b border-[#ECEAE4] flex items-center justify-between">
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('channels.logs')}</h2>
-                        <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{logs.length} events</span>
+                        <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{logs.length} {t('channels_page.events')}</span>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs text-left">
                             <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
                                 <tr>
-                                    <th className="px-4 py-2.5">Direction</th>
-                                    <th className="px-4 py-2.5">External Event / Batch ID</th>
-                                    <th className="px-4 py-2.5">Status</th>
-                                    <th className="px-4 py-2.5 text-right">Processed At</th>
+                                    <th className="px-4 py-2.5">{t('channels_page.direction')}</th>
+                                    <th className="px-4 py-2.5">{t('channels_page.external_id')}</th>
+                                    <th className="px-4 py-2.5">{t('channels_page.status')}</th>
+                                    <th className="px-4 py-2.5 text-right">{t('channels_page.processed_at')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[#F1EFEA]">
                                 {logs.length === 0 ? (
                                     <tr>
                                         <td colSpan={4} className="px-4 py-6 text-center text-zinc-400">
-                                            No channel sync events recorded yet.
+                                            {t('channels_page.no_events')}
                                         </td>
                                     </tr>
                                 ) : (
@@ -252,7 +252,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
             <Modal
                 open={showChannelModal}
                 onClose={() => setShowChannelModal(false)}
-                title="Connect OTA Channel"
+                title={t('channels_page.connect_title')}
                 subtitle={`Configure an OTA connection for ${property.name} (${property.code}).`}
             >
                 <form
@@ -269,7 +269,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                 >
                     <FormErrors errors={connForm.errors} />
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">OTA Provider *</label>
+                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('channels_page.provider')}</label>
                         <select
                             value={connForm.data.channel_code}
                             onChange={(e) => {
@@ -289,17 +289,17 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                         </select>
                     </div>
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Display Name *</label>
+                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('channels_page.display_name')}</label>
                         <input type="text" required value={connForm.data.name} onChange={(e) => connForm.setData('name', e.target.value)} className={inputCls} />
                     </div>
                     <div>
                         <label className="block text-[11px] font-medium text-zinc-500 mb-1">
-                            Inbound Webhook Secret (min 12 chars, optional auto-gen)
+                            {t('channels_page.webhook_secret')}
                         </label>
                         <input
                             type="password"
                             autoComplete="new-password"
-                            placeholder="Leave blank to auto-generate"
+                            placeholder={t('channels_page.auto_ph')}
                             value={connForm.data.webhook_secret}
                             onChange={(e) => connForm.setData('webhook_secret', e.target.value)}
                             className={`${inputCls} font-mono`}
@@ -307,10 +307,10 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
                         <button type="button" onClick={() => setShowChannelModal(false)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
-                            Cancel
+                            {t('channels_page.cancel')}
                         </button>
                         <button type="submit" disabled={connForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                            Save Channel
+                            {t('channels_page.save_channel')}
                         </button>
                     </div>
                 </form>
@@ -339,18 +339,18 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                     <FormErrors errors={mapForm.errors} />
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Room Type *</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('channels_page.room_type')}</label>
                             <select required value={mapForm.data.room_type_id} onChange={(e) => mapForm.setData('room_type_id', e.target.value)} className={inputCls}>
-                                <option value="">Select room type...</option>
+                                <option value="">{t('channels_page.select_room_type')}</option>
                                 {roomTypes.map((rt) => (
                                     <option key={rt.id} value={rt.id}>{rt.code} &middot; {rt.name}</option>
                                 ))}
                             </select>
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Rate Plan *</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('channels_page.rate_plan')}</label>
                             <select required value={mapForm.data.rate_plan_id} onChange={(e) => mapForm.setData('rate_plan_id', e.target.value)} className={inputCls}>
-                                <option value="">Select rate plan...</option>
+                                <option value="">{t('channels_page.select_rate_plan')}</option>
                                 {ratePlans.map((rp) => (
                                     <option key={rp.id} value={rp.id}>{rp.code} &middot; {rp.name}</option>
                                 ))}
@@ -359,20 +359,20 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">External Room ID *</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('channels_page.external_room')}</label>
                             <input type="text" required placeholder="e.g. BDC-RM-101" value={mapForm.data.external_room_id} onChange={(e) => mapForm.setData('external_room_id', e.target.value)} className={`${inputCls} font-mono`} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">External Rate ID *</label>
+                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('channels_page.external_rate')}</label>
                             <input type="text" required placeholder="e.g. BDC-RT-BAR" value={mapForm.data.external_rate_id} onChange={(e) => mapForm.setData('external_rate_id', e.target.value)} className={`${inputCls} font-mono`} />
                         </div>
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
                         <button type="button" onClick={() => setMappingConn(null)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
-                            Cancel
+                            {t('channels_page.cancel')}
                         </button>
                         <button type="submit" disabled={mapForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                            Save Mapping
+                            {t('channels_page.save_mapping')}
                         </button>
                     </div>
                 </form>
@@ -400,13 +400,13 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                 >
                     <FormErrors errors={secretForm.errors} />
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">New Webhook Secret (min 12 chars) *</label>
+                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('channels_page.new_secret')}</label>
                         <input
                             type="password"
                             required
                             minLength={12}
                             autoComplete="new-password"
-                            placeholder="Enter strong shared secret..."
+                            placeholder={t('channels_page.secret_ph')}
                             value={secretForm.data.webhook_secret}
                             onChange={(e) => secretForm.setData('webhook_secret', e.target.value)}
                             className={`${inputCls} font-mono`}
@@ -414,10 +414,10 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
                         <button type="button" onClick={() => setSecretConn(null)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
-                            Cancel
+                            {t('channels_page.cancel')}
                         </button>
                         <button type="submit" disabled={secretForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
-                            Update Secret
+                            {t('channels_page.update_secret')}
                         </button>
                     </div>
                 </form>

@@ -290,6 +290,12 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
         onFinish: () => setCancellingLink(null),
     });
     const { t, locale } = useI18n();
+    // Ledger types read as words; an unknown type is shown as stored.
+    const entryTypeLabel = (type) => {
+        const key = `folio_page.entry_types.${type}`;
+        const label = t(key);
+        return label === key ? type : label;
+    };
     const [transferTarget, setTransferTarget] = useState({});
     const [reverseReason, setReverseReason] = useState({});
     const [discountFor, setDiscountFor] = useState(null);
@@ -405,7 +411,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                             </span>
                         </div>
                         <p className="mt-1 text-xs text-zinc-500">
-                            Guest: <strong className="font-medium text-zinc-800">{folio.guest_name}</strong> &middot; Reservation:{' '}
+                            {t('folio_page.guest')} <strong className="font-medium text-zinc-800">{folio.guest_name}</strong> &middot; {t('folio_page.reservation')}{' '}
                             <span className="font-mono font-medium text-zinc-700">{folio.reservation_code}</span>
                         </p>
                     </div>
@@ -490,7 +496,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                         <div className="space-y-2">
                             <input
                                 type="text"
-                                placeholder="e.g. Airport Pickup, Spa"
+                                placeholder={t('folio_page.charge_ph')}
                                 value={addonForm.data.description}
                                 onChange={(e) => addonForm.setData('description', e.target.value)}
                                 className={inputCls}
@@ -512,7 +518,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                         checked={addonForm.data.apply_taxes}
                                         onChange={(e) => addonForm.setData('apply_taxes', e.target.checked)}
                                     />
-                                    + Tax
+                                    {t('folio_page.plus_tax')}
                                 </label>
                             </div>
                             {addonForm.data.apply_taxes && (
@@ -529,7 +535,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                             )}
                         </div>
                         <button type="submit" disabled={addonForm.processing} className="w-full rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
-                            Post Charge
+                            {t('folio_page.post_charge')}
                         </button>
                     </form>
 
@@ -542,15 +548,15 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                     onChange={(e) => payForm.setData('method', e.target.value)}
                                     className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs text-zinc-800"
                                 >
-                                    <option value="edc">EDC / Card</option>
+                                    <option value="edc">{t('folio_page.edc')}</option>
                                     <option value="cash" disabled={!hasOpenShift}>
-                                        Cash {!hasOpenShift ? '(No Shift)' : ''}
+                                        {t('folio_page.cash')} {!hasOpenShift ? '(No Shift)' : ''}
                                     </option>
                                 </select>
                                 <input
                                     type="number"
                                     min="1"
-                                    placeholder="Amount"
+                                    placeholder={t('folio_page.amount')}
                                     value={payForm.data.amount_minor}
                                     onChange={(e) => payForm.setData('amount_minor', e.target.value)}
                                     className={`${inputCls} font-mono`}
@@ -559,14 +565,14 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                             </div>
                             <input
                                 type="text"
-                                placeholder="Reference / Note (optional)"
+                                placeholder={t('folio_page.reference_ph')}
                                 value={payForm.data.note}
                                 onChange={(e) => payForm.setData('note', e.target.value)}
                                 className={inputCls}
                             />
                         </div>
                         <button type="submit" disabled={payForm.processing} className="w-full rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50">
-                            Record Payment
+                            {t('folio_page.record_payment')}
                         </button>
                     </form>
 
@@ -578,8 +584,8 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                 onChange={(e) => linkForm.setData('provider', e.target.value)}
                                 className={inputCls}
                             >
-                                <option value="xendit">Xendit (IDR / QRIS / VA)</option>
-                                <option value="flywire">Flywire (International)</option>
+                                <option value="xendit">{t('folio_page.xendit_option')}</option>
+                                <option value="flywire">{t('folio_page.flywire_option')}</option>
                             </select>
                             <input
                                 type="number"
@@ -592,7 +598,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                             />
                         </div>
                         <button type="submit" disabled={linkForm.processing} className="w-full rounded-md border border-zinc-900 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 hover:bg-zinc-900 hover:text-white transition-colors disabled:opacity-50">
-                            Generate Payment Link
+                            {t('folio_page.generate_link')}
                         </button>
                     </form>
                     </>)}
@@ -682,7 +688,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                 {paymentLinks.length > 0 && (
                     <div className="overflow-x-auto rounded-lg border border-[#E7E5E0] bg-white">
                         <div className="border-b border-[#ECEAE4] px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-700">
-                            Online Payment Links
+                            {t('folio_page.online_links')}
                         </div>
                         {(errors.payment_link || errors.card_hold || errors.amount_minor) && (
                             <p className="border-b border-[#ECEAE4] bg-rose-50 px-4 py-2 text-xs text-rose-700">{errors.payment_link || errors.card_hold || errors.amount_minor}</p>
@@ -690,11 +696,11 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                         <table className="w-full text-left text-xs">
                             <thead className="border-b border-[#ECEAE4] bg-[#FAFAF8] text-[11px] font-medium text-zinc-500">
                                 <tr>
-                                    <th className="px-4 py-2">Provider</th>
-                                    <th className="px-4 py-2">Reference</th>
-                                    <th className="px-4 py-2 text-right">Amount</th>
-                                    <th className="px-4 py-2">Status</th>
-                                    <th className="px-4 py-2 text-right">Checkout</th>
+                                    <th className="px-4 py-2">{t('folio_page.provider')}</th>
+                                    <th className="px-4 py-2">{t('folio_page.reference')}</th>
+                                    <th className="px-4 py-2 text-right">{t('folio_page.amount_col')}</th>
+                                    <th className="px-4 py-2">{t('folio_page.status')}</th>
+                                    <th className="px-4 py-2 text-right">{t('folio_page.checkout')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[#F1EFEA]">
@@ -750,7 +756,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                                     {/* Only an open link may be handed to a guest; canceled or expired ones lead nowhere. */}
                                                     {tx.checkout_url && tx.status === 'pending' ? (
                                                         <a href={tx.checkout_url} target="_blank" rel="noreferrer" className="text-zinc-800 underline decoration-zinc-300 hover:decoration-zinc-900 font-medium">
-                                                            Open Checkout ↗
+                                                            {t('folio_page.open_checkout')} ↗
                                                         </a>
                                                     ) : '-'}
                                                     {tx.can_cancel && (
@@ -775,23 +781,23 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                 <div className="overflow-x-auto rounded-lg border border-[#E7E5E0] bg-white">
                     <div className="border-b border-[#ECEAE4] px-4 py-2.5 flex items-center justify-between">
                         <span className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('folios.ledger_entries')}</span>
-                        <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{entries.length} entries</span>
+                        <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{entries.length} {t('folio_page.entries')}</span>
                     </div>
                     <table className="w-full text-left text-xs">
                         <thead className="border-b border-[#ECEAE4] bg-[#FAFAF8] text-[11px] font-medium text-zinc-500">
                             <tr>
-                                <th className="px-4 py-2.5">Date</th>
-                                <th className="px-4 py-2.5">Type</th>
-                                <th className="px-4 py-2.5">Description</th>
-                                <th className="px-4 py-2.5 text-right">Amount</th>
-                                <th className="px-4 py-2.5 text-right">Actions</th>
+                                <th className="px-4 py-2.5">{t('folio_page.date')}</th>
+                                <th className="px-4 py-2.5">{t('folio_page.type')}</th>
+                                <th className="px-4 py-2.5">{t('folio_page.description')}</th>
+                                <th className="px-4 py-2.5 text-right">{t('folio_page.amount_col')}</th>
+                                <th className="px-4 py-2.5 text-right">{t('folio_page.actions')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#F1EFEA]">
                             {entries.length === 0 && (
                                 <tr>
                                     <td colSpan="5" className="px-4 py-8 text-center text-zinc-400">
-                                        No ledger entries posted yet.
+                                        {t('folio_page.no_entries')}
                                     </td>
                                 </tr>
                             )}
@@ -803,12 +809,12 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                     </td>
                                     <td className="px-4 py-2.5 whitespace-nowrap">
                                         <span className="rounded-md border border-[#E7E5E0] bg-[#FAFAF8] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-zinc-700">
-                                            {e.entry_type}
+                                            {entryTypeLabel(e.entry_type)}
                                         </span>
                                     </td>
                                     <td className="px-4 py-2.5">
                                         <div className="text-zinc-900">{e.description}</div>
-                                        {e.reason && <div className="text-[11px] text-zinc-400 mt-0.5">Reason: {e.reason}</div>}
+                                        {e.reason && <div className="text-[11px] text-zinc-400 mt-0.5">{t('folio_page.reason')} {e.reason}</div>}
                                     </td>
                                     <td className={`px-4 py-2.5 text-right font-mono font-medium whitespace-nowrap tabular-nums ${
                                         e.amount_minor < 0 ? 'text-emerald-700' : 'text-zinc-900'
@@ -824,7 +830,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                                         onChange={(ev) => setTransferTarget({ ...transferTarget, [e.id]: ev.target.value })}
                                                         className="rounded-md border border-[#DCD9D0] bg-white px-1.5 py-1 text-[11px]"
                                                     >
-                                                        <option value="">Transfer to...</option>
+                                                        <option value="">{t('folio_page.transfer_to')}</option>
                                                         {otherFolios.map((of) => (
                                                             <option key={of.id} value={of.id}>{of.folio_number}</option>
                                                         ))}
@@ -834,7 +840,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                                         onClick={() => transferEntry(e.id)}
                                                         className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100"
                                                     >
-                                                        Move
+                                                        {t('folio_page.move')}
                                                     </button>
                                                 </div>
                                             )}
@@ -851,7 +857,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                                 <div className="flex items-center gap-1">
                                                     <input
                                                         type="text"
-                                                        placeholder="Reversal reason"
+                                                        placeholder={t('folio_page.reversal_reason')}
                                                         value={reverseReason[e.id] || ''}
                                                         onChange={(ev) => setReverseReason({ ...reverseReason, [e.id]: ev.target.value })}
                                                         className="w-28 rounded-md border border-[#DCD9D0] px-2 py-1 text-[11px] focus:outline-none focus:border-zinc-900"
@@ -861,7 +867,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                                         onClick={() => reverseEntry(e.id)}
                                                         className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
                                                     >
-                                                        Reverse
+                                                        {t('folio_page.reverse')}
                                                     </button>
                                                 </div>
                                             )}

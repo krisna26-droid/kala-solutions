@@ -430,7 +430,7 @@ export default function ReservationsIndex({
                                 {filtered.length === 0 ? (
                                     <tr>
                                         <td colSpan="6" className="px-4 py-8 text-center text-zinc-400">
-                                            No reservations match the current filter.
+                                            {t('reservations_page.no_match')}
                                         </td>
                                     </tr>
                                 ) : (
