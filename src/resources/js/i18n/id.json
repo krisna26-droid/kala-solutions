@@ -31,7 +31,8 @@
         "source_report": "Sumber booking",
         "activity": "Log aktivitas",
         "segments": "Segmen pasar",
-        "allotments": "Allotment"
+        "allotments": "Allotment",
+        "import_reservations": "Impor dari Cloudbeds"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -1480,7 +1481,8 @@
             "refund_online": "Refund online",
             "reversal": "Reversal",
             "transfer_in": "Pindahan masuk",
-            "transfer_out": "Pindahan keluar"
+            "transfer_out": "Pindahan keluar",
+            "payment_prior": "Pembayaran sebelumnya (sebelum go-live)"
         }
     },
     "cash_page": {
@@ -1672,5 +1674,84 @@
         "two_factor_reset": "two-factor direset",
         "updated": "diperbarui",
         "voided": "dibatalkan"
+    },
+    "import_page": {
+        "title": "Impor reservasi dari Cloudbeds",
+        "upload": "1. Unggah file export",
+        "upload_hint": "Di Cloudbeds buka Reservations, export ke CSV, lalu unggah file-nya di sini. Yang diimpor booking confirmed dengan check-in mulai tanggal bisnis (:date); tamu yang sudah in-house dicatat di front desk. Maksimal :max baris per file.",
+        "file": "File CSV",
+        "date_format": "Format tanggal di file",
+        "date_formats": {
+            "d_m_Y": "Hari/bulan/tahun (31/12/2026)",
+            "m_d_Y": "Bulan/hari/tahun (12/31/2026)",
+            "Y_m_d": "Tahun-bulan-hari (2026-12-31)"
+        },
+        "price_mode": "Harga menginap",
+        "price_modes": {
+            "accommodation": "Accommodation Total (sebelum pajak)",
+            "grand_total": "Grand Total (sudah termasuk pajak)",
+            "current": "Tarif yang berlaku di PMS ini"
+        },
+        "check": "Cek file",
+        "check_again": "Cek ulang",
+        "check_hint": "Belum ada yang disimpan sampai kamu menekan Impor.",
+        "check_first": "Pilihan berubah: cek ulang dulu sebelum impor.",
+        "pick_file_again": "Pilih file yang sama lagi untuk mengimpornya.",
+        "columns": "2. Kolom",
+        "columns_hint": "Kolom file yang dibaca untuk tiap data. Ubah hanya kalau ada kolom yang tidak ketemu.",
+        "not_used": "— Tidak dipakai —",
+        "fields": {
+            "reservation_number": "Nomor reservasi",
+            "name": "Nama tamu",
+            "first_name": "Nama depan",
+            "last_name": "Nama belakang",
+            "email": "Email",
+            "phone": "Telepon",
+            "check_in": "Check-in",
+            "check_out": "Check-out",
+            "adults": "Dewasa",
+            "children": "Anak",
+            "status": "Status",
+            "room_type": "Tipe kamar",
+            "room_number": "Nomor kamar",
+            "accommodation_total": "Accommodation total",
+            "grand_total": "Grand total",
+            "amount_paid": "Sudah dibayar",
+            "source": "Sumber",
+            "special_requests": "Permintaan khusus",
+            "notes": "Catatan"
+        },
+        "room_types": "3. Tipe kamar",
+        "room_types_hint": "Setiap tipe kamar di file dipasangkan ke tipe kamar di sini. Yang merah tidak ketemu: pilih yang sesuai, atau tambahkan dulu di Pengaturan.",
+        "room_type_for": "Tipe kamar di sini untuk :type",
+        "not_set_up": "— Belum ada —",
+        "rows": "4. Baris",
+        "counts": ":import akan diimpor, :skip dilewati, :error perlu diperbaiki",
+        "filters": {
+            "all": "Semua",
+            "import": "Akan diimpor",
+            "skip": "Dilewati",
+            "error": "Perlu diperbaiki"
+        },
+        "actions": {
+            "import": "Impor",
+            "skip": "Lewati",
+            "error": "Perbaiki"
+        },
+        "import": "Impor :count reservasi",
+        "confirm": "Impor :count reservasi? Kalau dijalankan lagi, baris yang sudah diimpor akan dilewati.",
+        "col_line": "Baris",
+        "col_result": "Hasil",
+        "col_reference": "No. Cloudbeds",
+        "col_guest": "Tamu",
+        "col_stay": "Menginap",
+        "col_rooms": "Kamar",
+        "col_price": "Harga kamar",
+        "col_paid": "Dibayar",
+        "col_source": "Sumber",
+        "current_rates": "Tarif berlaku",
+        "no_rows": "Tidak ada baris.",
+        "result": "Impor terakhir: :imported diimpor, :skipped dilewati, :failed gagal diimpor.",
+        "line": "Baris"
     }
 }

@@ -44,6 +44,7 @@ use App\Http\Controllers\PromoCodeController;
 use App\Http\Controllers\RatesAndSettingsController;
 use App\Http\Controllers\RoomTypePhotoController;
 use App\Http\Controllers\ReservationController;
+use App\Http\Controllers\ReservationImportController;
 use App\Http\Controllers\TapeChartController;
 use App\Http\Controllers\TaxRuleController;
 use App\Http\Controllers\StaffController;
@@ -257,6 +258,9 @@ Route::middleware(['auth'])->group(function (): void {
     Route::middleware(EnsureStaffPermission::class.':manage_settings')->group(function (): void {
         Route::get('/settings', [RatesAndSettingsController::class, 'settingsIndex'])->name('settings.index');
         Route::get('/settings/activity', [ActivityLogController::class, 'index'])->name('settings.activity');
+        Route::get('/settings/import/reservations', [ReservationImportController::class, 'index'])->name('settings.import.reservations');
+        Route::post('/settings/import/reservations/preview', [ReservationImportController::class, 'preview'])->name('settings.import.reservations.preview');
+        Route::post('/settings/import/reservations', [ReservationImportController::class, 'store'])->name('settings.import.reservations.store');
         Route::post('/settings/property', [RatesAndSettingsController::class, 'updateProperty'])->name('settings.property.update');
         Route::post('/settings/billing-identity', [BillingIdentityController::class, 'update'])->name('settings.billing-identity.update');
         Route::post('/settings/properties', [RatesAndSettingsController::class, 'storeProperty'])->name('settings.properties.store');

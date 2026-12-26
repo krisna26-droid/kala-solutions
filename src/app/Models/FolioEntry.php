@@ -16,9 +16,20 @@ class FolioEntry extends Model
 {
     use BelongsToTenant;
 
-    /** Ledger lines that move guest money: payments (negative) and online refunds (positive). */
-    /** Money in and out: payments and the refunds that hand part of them back. */
-    public const PAYMENT_TYPES = ['payment_cash', 'payment_edc', 'payment_online', 'refund_online', 'refund_cash', 'refund_edc', 'refund_transfer'];
+    /**
+     * Money in and out: payments and the refunds that hand part of them back. `payment_prior` is
+     * money the guest paid before go-live in the system the booking was imported from: it counts
+     * on the guest's folio but was never received here, so finance reports leave it out.
+     */
+    public const PAYMENT_TYPES = ['payment_cash', 'payment_edc', 'payment_online', 'refund_online', 'refund_cash', 'refund_edc', 'refund_transfer', self::PRIOR_PAYMENT];
+
+    public const PRIOR_PAYMENT = 'payment_prior';
+
+    /** Payments and refunds of money that went through this property's tills and accounts. */
+    public static function receivedTypes(): array
+    {
+        return array_values(array_diff(self::PAYMENT_TYPES, [self::PRIOR_PAYMENT]));
+    }
 
     /** How staff hand a guest's credit back at the property. */
     public const REFUND_METHODS = ['cash', 'edc', 'transfer'];

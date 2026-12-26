@@ -107,6 +107,7 @@ export default function AppLayout({ title, children }) {
             items: [
                 { href: '/settings', label: t('nav.settings'), icon: 'settings', perm: 'manage_settings' },
                 { href: '/settings/activity', label: t('nav.activity'), icon: 'analytics', perm: 'manage_settings' },
+                { href: '/settings/import/reservations', label: t('nav.import_reservations'), icon: 'settings', perm: 'manage_settings' },
                 ...(user?.is_platform_admin
                     ? [{ href: '/admin', label: t('nav.admin'), icon: 'admin', perm: null }]
                     : []),

@@ -68,8 +68,8 @@ final class FinanceReportService
             ->leftJoin('users as u', 'u.id', '=', 'e.posted_by_user_id')
             ->where('e.property_id', $property->id)
             ->whereBetween('e.business_date', [$from->toDateString(), $to->toDateString()])
-            ->where(fn ($q) => $q->whereIn('e.entry_type', FolioEntry::PAYMENT_TYPES)
-                ->orWhere(fn ($r) => $r->where('e.entry_type', 'reversal')->whereIn('o.entry_type', FolioEntry::PAYMENT_TYPES)))
+            ->where(fn ($q) => $q->whereIn('e.entry_type', FolioEntry::receivedTypes())
+                ->orWhere(fn ($r) => $r->where('e.entry_type', 'reversal')->whereIn('o.entry_type', FolioEntry::receivedTypes())))
             ->orderBy('e.business_date')->orderBy('e.created_at')->orderBy('e.id')
             ->get([
                 'e.id', 'e.business_date', 'e.created_at', 'e.entry_type', 'o.entry_type as reversed_type', 'e.amount_minor',
