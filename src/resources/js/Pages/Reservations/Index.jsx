@@ -152,6 +152,7 @@ export default function ReservationsIndex({
     segmentOptions = [],
     allotmentOptions = [],
     canSetRoomRate = false,
+    canOpenFolios = false,
     pagination = { current_page: 1, last_page: 1, total: 0 },
     filters = { status: 'all', q: '' },
 }) {
@@ -466,7 +467,7 @@ export default function ReservationsIndex({
                                             </td>
                                             <td className="px-4 py-2.5 text-right whitespace-nowrap">
                                                 <div className="inline-flex items-center gap-1.5">
-                                                    {r.status === 'confirmed' && (
+                                                    {r.can_check_in && (
                                                         <Link
                                                             href={`/reservations/${r.id}/check-in`}
                                                             className="px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium"
@@ -482,13 +483,16 @@ export default function ReservationsIndex({
                                                             {t('reservations.check_out')}
                                                         </Link>
                                                     )}
-                                                    {/* No folio yet (nothing charged or paid): the detail page is where one starts. */}
-                                                    <Link
-                                                        href={r.folio_id ? `/folios/${r.folio_id}` : `/reservations/${r.id}`}
-                                                        className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
-                                                    >
-                                                        {t('reservations.folio')}
-                                                    </Link>
+                                                    {/* No folio yet (nothing charged or paid): the detail page is where one starts.
+                                                        Staff without folio access (front desk) are not sent to a page they cannot open. */}
+                                                    {canOpenFolios && (
+                                                        <Link
+                                                            href={r.folio_id ? `/folios/${r.folio_id}` : `/reservations/${r.id}`}
+                                                            className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                                        >
+                                                            {t('reservations.folio')}
+                                                        </Link>
+                                                    )}
                                                 </div>
                                             </td>
                                         </tr>

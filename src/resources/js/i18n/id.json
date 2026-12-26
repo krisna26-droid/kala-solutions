@@ -995,7 +995,8 @@
         "hold_status_captured": "Sudah di-capture",
         "hold_status_canceled": "Dilepas",
         "hold_status_expired": "Kedaluwarsa",
-        "hold_status_failed": "Gagal"
+        "hold_status_failed": "Gagal",
+        "opens_on": "Check-in baru bisa dilakukan pada tanggal kedatangan (:date). Sebelum itu tanggal atau kamarnya masih bisa diubah."
     },
     "check_out": {
         "title": "Check-Out",
@@ -1502,7 +1503,8 @@
         "nights_posted": "Malam kamar diposting",
         "no_shows": "No-show",
         "no_audits": "Belum ada night audit yang dijalankan.",
-        "audit_hint": "Memposting biaya kamar malam ini beserta pajak dan service charge untuk semua tamu yang menginap, menandai booking yang tidak datang sebagai no-show, lalu memajukan tanggal bisnis satu hari."
+        "audit_hint": "Memposting biaya kamar malam ini beserta pajak dan service charge untuk semua tamu yang menginap, menandai booking yang tidak datang sebagai no-show, lalu memajukan tanggal bisnis satu hari.",
+        "cash_taken": "Tunai diterima shift ini: :amount"
     },
     "dashboard_page": {
         "rooms_close": "kamar",

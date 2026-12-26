@@ -228,6 +228,14 @@ final class FrontDeskService
                 throw new \RuntimeException(__('errors.svc_mark_status', ['target' => $targetStatus, 'status' => $locked->status]));
             }
 
+            // A guest can only fail to arrive once their arrival date has come.
+            if ($targetStatus === 'no_show') {
+                $businessDate = CarbonImmutable::parse(Property::query()->whereKey($locked->property_id)->value('current_business_date'))->startOfDay();
+                if (CarbonImmutable::parse($locked->check_in_date)->startOfDay()->greaterThan($businessDate)) {
+                    throw new \RuntimeException(__('errors.svc_no_show_not_yet', ['date' => $locked->check_in_date->toDateString()]));
+                }
+            }
+
             /** @var InventoryHorizonService $inventory */
             $inventory = app(InventoryHorizonService::class);
             $dates = $inventory->expandNights($locked->check_in_date, $locked->check_out_date);

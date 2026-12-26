@@ -15,7 +15,8 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
     });
     const openForm = useForm({ opening_cash_minor: 500000 });
     const closeForm = useForm({
-        actual_cash_minor: openShift?.expected_cash_minor ?? openShift?.opening_cash_minor ?? 500000,
+        // The cashier types what they counted; a prefilled figure would hide a miscount.
+        actual_cash_minor: '',
         notes: '',
     });
 
@@ -72,6 +73,9 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                                         <div className="text-[11px] text-zinc-500">{t('cash_page.expected_drawer')}</div>
                                         <div className="font-mono font-semibold text-emerald-700 mt-0.5 tabular-nums">
                                             {formatMoney(openShift.expected_cash_minor ?? openShift.opening_cash_minor)}
+                                        </div>
+                                        <div className="text-[11px] text-zinc-500 mt-0.5">
+                                            {t('cash_page.cash_taken').replace(':amount', formatMoney(openShift.cash_collected_minor ?? 0))}
                                         </div>
                                     </div>
                                 </div>
