@@ -31,7 +31,8 @@
         "source_report": "Booking sources",
         "activity": "Activity log",
         "segments": "Market segments",
-        "allotments": "Allotments"
+        "allotments": "Allotments",
+        "import_reservations": "Import from Cloudbeds"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -1480,7 +1481,8 @@
             "refund_online": "Online refund",
             "reversal": "Reversal",
             "transfer_in": "Transfer in",
-            "transfer_out": "Transfer out"
+            "transfer_out": "Transfer out",
+            "payment_prior": "Earlier payment (before go-live)"
         }
     },
     "cash_page": {
@@ -1672,5 +1674,84 @@
         "two_factor_reset": "two-factor reset",
         "updated": "updated",
         "voided": "voided"
+    },
+    "import_page": {
+        "title": "Import reservations from Cloudbeds",
+        "upload": "1. Upload the export",
+        "upload_hint": "In Cloudbeds open Reservations, export to CSV, and upload the file here. Confirmed bookings arriving on or after the business date (:date) are imported; guests already in house are added at the desk. Up to :max rows per file.",
+        "file": "CSV file",
+        "date_format": "Date format in the file",
+        "date_formats": {
+            "d_m_Y": "Day/month/year (31/12/2026)",
+            "m_d_Y": "Month/day/year (12/31/2026)",
+            "Y_m_d": "Year-month-day (2026-12-31)"
+        },
+        "price_mode": "Price of the stay",
+        "price_modes": {
+            "accommodation": "Accommodation Total (before taxes)",
+            "grand_total": "Grand Total (taxes included)",
+            "current": "Current rates in this PMS"
+        },
+        "check": "Check file",
+        "check_again": "Check again",
+        "check_hint": "Nothing is saved until you press Import.",
+        "check_first": "Choices changed: check again before importing.",
+        "pick_file_again": "Choose the same file again to import it.",
+        "columns": "2. Columns",
+        "columns_hint": "Which column of the file each detail is read from. Change it only if a column was not found.",
+        "not_used": "— Not used —",
+        "fields": {
+            "reservation_number": "Reservation number",
+            "name": "Guest name",
+            "first_name": "First name",
+            "last_name": "Last name",
+            "email": "Email",
+            "phone": "Phone",
+            "check_in": "Check-in",
+            "check_out": "Check-out",
+            "adults": "Adults",
+            "children": "Children",
+            "status": "Status",
+            "room_type": "Room type",
+            "room_number": "Room number",
+            "accommodation_total": "Accommodation total",
+            "grand_total": "Grand total",
+            "amount_paid": "Amount paid",
+            "source": "Source",
+            "special_requests": "Special requests",
+            "notes": "Notes"
+        },
+        "room_types": "3. Room types",
+        "room_types_hint": "Each room type in the file goes to a room type here. Red ones were not found: pick one, or add the room type in Settings first.",
+        "room_type_for": "Room type here for :type",
+        "not_set_up": "— Not set up —",
+        "rows": "4. Rows",
+        "counts": ":import to import, :skip skipped, :error need fixing",
+        "filters": {
+            "all": "All",
+            "import": "To import",
+            "skip": "Skipped",
+            "error": "Need fixing"
+        },
+        "actions": {
+            "import": "Import",
+            "skip": "Skip",
+            "error": "Fix"
+        },
+        "import": "Import :count reservations",
+        "confirm": "Import :count reservations? Rows already imported are skipped if you run it again.",
+        "col_line": "Line",
+        "col_result": "Result",
+        "col_reference": "Cloudbeds no.",
+        "col_guest": "Guest",
+        "col_stay": "Stay",
+        "col_rooms": "Rooms",
+        "col_price": "Room price",
+        "col_paid": "Paid",
+        "col_source": "Source",
+        "current_rates": "Current rates",
+        "no_rows": "No rows here.",
+        "result": "Last import: :imported imported, :skipped skipped, :failed not imported.",
+        "line": "Line"
     }
 }

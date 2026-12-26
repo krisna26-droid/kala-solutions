@@ -28,6 +28,7 @@ final class FolioInvoiceData
         'refund_cash' => 'Pengembalian tunai / Cash refund',
         'refund_edc' => 'Pengembalian EDC / Card refund',
         'refund_transfer' => 'Pengembalian transfer / Transfer refund',
+        'payment_prior' => 'Pembayaran sebelumnya / Earlier payment',
         'refund_online' => 'Pengembalian online / Online refund',
         'reversal' => 'Pembatalan / Reversal',
         'transfer_in' => 'Pindahan masuk / Transfer in',

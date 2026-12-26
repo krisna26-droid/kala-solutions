@@ -214,6 +214,37 @@ final class FolioService
         return $entry;
     }
 
+    /**
+     * Money the guest paid before go-live in the system the booking was imported from. It lowers
+     * what is left to pay here, but no till or account of this property received it.
+     */
+    public function recordPriorPayment(Folio $folio, int $amountMinor, string $businessDate, ?int $userId, string $description): FolioEntry
+    {
+        if ($amountMinor <= 0) {
+            throw new \InvalidArgumentException(__('errors.amount_positive'));
+        }
+        ClosedFolioException::unlessOpen($folio);
+
+        $entry = FolioEntry::create([
+            'tenant_id' => $folio->tenant_id,
+            'property_id' => $folio->property_id,
+            'folio_id' => $folio->id,
+            'business_date' => $businessDate,
+            'entry_type' => FolioEntry::PRIOR_PAYMENT,
+            'description' => mb_substr($description, 0, 200),
+            'amount_minor' => -$amountMinor,
+            'currency_code' => $folio->currency_code,
+            'posted_by_user_id' => $userId,
+        ]);
+
+        if ($folio->balanceMinor() <= 0) {
+            $folio->status = 'settled';
+            $folio->save();
+        }
+
+        return $entry;
+    }
+
     public function reverseEntry(FolioEntry $entry, string $reason, int $actorId): FolioEntry
     {
         if (trim($reason) === '') {
