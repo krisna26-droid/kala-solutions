@@ -791,11 +791,10 @@ class ReservationController extends Controller
             'addons' => ReservationAddon::summariesFor($model),
             'deposit' => is_array($model->policy_snapshot) ? (function () use ($model, $folios, $policyService): array {
                 $required = $policyService->depositDueFor($model);
-                // Payments are negative ledger lines; online refunds give money back.
-                $paid = $folios->isEmpty() ? 0 : max(0, -(int) FolioEntry::query()
+                // Money kept: payments less refunds, with reversed payments and refunds left out.
+                $paid = $folios->isEmpty() ? 0 : max(0, FolioEntry::totals(FolioEntry::query()
                     ->whereIn('folio_id', $folios->pluck('id'))
-                    ->whereIn('entry_type', FolioEntry::PAYMENT_TYPES)
-                    ->sum('amount_minor'));
+                    ->get(['id', 'entry_type', 'amount_minor', 'reversed_entry_id']))['payments']);
 
                 return ['required_minor' => $required, 'paid_minor' => $paid, 'is_met' => $paid >= $required];
             })() : null,

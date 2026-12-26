@@ -48,10 +48,16 @@ final class CashShiftService
 
             // Cash payments are stored negative and cash refunds positive in folio_entries: negating
             // their sum gives the cash the drawer gained (payments) less what it handed back (refunds).
-            $cashCollectedMinor = -1 * (int) FolioEntry::query()
+            // A reversed cash line (typed by mistake) never moved cash, so its reversal cancels it.
+            $cashLines = FolioEntry::query()
                 ->where('cash_shift_id', $locked->id)
                 ->whereIn('entry_type', ['payment_cash', 'refund_cash'])
+                ->get(['id', 'amount_minor']);
+            $reversedMinor = $cashLines->isEmpty() ? 0 : (int) FolioEntry::query()
+                ->where('entry_type', 'reversal')
+                ->whereIn('reversed_entry_id', $cashLines->pluck('id'))
                 ->sum('amount_minor');
+            $cashCollectedMinor = -1 * ((int) $cashLines->sum('amount_minor') + $reversedMinor);
 
             $expected = $locked->opening_cash_minor + $cashCollectedMinor;
             $variance = $actualCashMinor - $expected;
