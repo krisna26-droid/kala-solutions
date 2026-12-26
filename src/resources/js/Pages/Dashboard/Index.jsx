@@ -127,7 +127,7 @@ export default function DashboardIndex({ businessDate, kpis, housekeeping, arriv
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                                 {t('dashboard.hk_readiness')}
                             </h2>
-                            <span className="text-xs text-zinc-400 tabular-nums">({totalHk} rooms)</span>
+                            <span className="text-xs text-zinc-400 tabular-nums">({totalHk} {t('dashboard_page.rooms_close')})</span>
                         </div>
                         <Link href="/housekeeping" className="text-xs font-medium text-zinc-700 hover:text-zinc-950">
                             {t('dashboard.open_board')} &rarr;
@@ -146,25 +146,25 @@ export default function DashboardIndex({ businessDate, kpis, housekeeping, arriv
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                         <div className="flex items-center justify-between px-3 py-2 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
                             <span className="flex items-center gap-2 text-zinc-600">
-                                <span className="w-2 h-2 rounded-full bg-emerald-600" /> Inspected
+                                <span className="w-2 h-2 rounded-full bg-emerald-600" /> {t('dashboard_page.inspected')}
                             </span>
                             <span className="font-mono font-semibold text-zinc-900 tabular-nums">{housekeeping.inspected}</span>
                         </div>
                         <div className="flex items-center justify-between px-3 py-2 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
                             <span className="flex items-center gap-2 text-zinc-600">
-                                <span className="w-2 h-2 rounded-full bg-sky-500" /> Clean
+                                <span className="w-2 h-2 rounded-full bg-sky-500" /> {t('dashboard_page.clean')}
                             </span>
                             <span className="font-mono font-semibold text-zinc-900 tabular-nums">{housekeeping.clean}</span>
                         </div>
                         <div className="flex items-center justify-between px-3 py-2 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
                             <span className="flex items-center gap-2 text-zinc-600">
-                                <span className="w-2 h-2 rounded-full bg-amber-400" /> Dirty
+                                <span className="w-2 h-2 rounded-full bg-amber-400" /> {t('dashboard_page.dirty')}
                             </span>
                             <span className="font-mono font-semibold text-zinc-900 tabular-nums">{housekeeping.dirty}</span>
                         </div>
                         <div className="flex items-center justify-between px-3 py-2 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
                             <span className="flex items-center gap-2 text-zinc-600">
-                                <span className="w-2 h-2 rounded-full bg-rose-500" /> Out of Order
+                                <span className="w-2 h-2 rounded-full bg-rose-500" /> {t('dashboard_page.out_of_order')}
                             </span>
                             <span className="font-mono font-semibold text-zinc-900 tabular-nums">{housekeeping.out_of_order}</span>
                         </div>
@@ -176,16 +176,16 @@ export default function DashboardIndex({ businessDate, kpis, housekeeping, arriv
                     <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
                         <div className="px-4 py-3 border-b border-[#ECEAE4] flex items-center justify-between">
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('dashboard.todays_arrivals')}</h2>
-                            <span className="font-mono text-[11px] text-zinc-500 tabular-nums">{arrivals.length} guest(s)</span>
+                            <span className="font-mono text-[11px] text-zinc-500 tabular-nums">{arrivals.length} {t('dashboard_page.guests')}</span>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs text-left">
                                 <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
                                     <tr>
-                                        <th className="px-4 py-2">Code</th>
-                                        <th className="px-4 py-2">Guest</th>
-                                        <th className="px-4 py-2">Room</th>
-                                        <th className="px-4 py-2 text-right">Status</th>
+                                        <th className="px-4 py-2">{t('dashboard_page.code')}</th>
+                                        <th className="px-4 py-2">{t('dashboard_page.guest')}</th>
+                                        <th className="px-4 py-2">{t('dashboard_page.room')}</th>
+                                        <th className="px-4 py-2 text-right">{t('dashboard_page.status')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#F1EFEA]">
@@ -213,16 +213,16 @@ export default function DashboardIndex({ businessDate, kpis, housekeeping, arriv
                     <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
                         <div className="px-4 py-3 border-b border-[#ECEAE4] flex items-center justify-between">
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('dashboard.todays_departures')}</h2>
-                            <span className="font-mono text-[11px] text-zinc-500 tabular-nums">{departures.length} guest(s)</span>
+                            <span className="font-mono text-[11px] text-zinc-500 tabular-nums">{departures.length} {t('dashboard_page.guests')}</span>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs text-left">
                                 <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
                                     <tr>
-                                        <th className="px-4 py-2">Code</th>
-                                        <th className="px-4 py-2">Guest</th>
-                                        <th className="px-4 py-2">Room</th>
-                                        <th className="px-4 py-2 text-right">Status</th>
+                                        <th className="px-4 py-2">{t('dashboard_page.code')}</th>
+                                        <th className="px-4 py-2">{t('dashboard_page.guest')}</th>
+                                        <th className="px-4 py-2">{t('dashboard_page.room')}</th>
+                                        <th className="px-4 py-2 text-right">{t('dashboard_page.status')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#F1EFEA]">

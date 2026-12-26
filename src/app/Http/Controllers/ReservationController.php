@@ -34,6 +34,7 @@ use App\Services\Payments\PaymentLinkCanceller;
 use App\Services\Operations\TapeChartService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
+use App\Support\ReservationTotals;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -809,6 +810,8 @@ class ReservationController extends Controller
             'add_room_options' => $canMoveRooms ? $this->addRoomOptions($model, $property) : [],
             'source_options' => array_values(array_unique(array_merge(Reservation::SOURCE_OPTIONS, [(string) $model->source]))),
             'segment_options' => $this->segmentOptions($property, $model->market_segment_id),
+            // What the stay costs now: nights still to come plus everything charged, extras included.
+            'totals' => array_intersect_key(ReservationTotals::for($model), array_flip(['total_minor', 'paid_minor'])),
             'actions' => [
                 'can_change_dates' => in_array($model->status, self::DATE_CHANGEABLE_STATUSES, true),
                 'can_move_rooms' => $canMoveRooms,

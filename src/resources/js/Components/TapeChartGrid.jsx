@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useI18n } from '../i18n';
 
 /**
  * Virtualized Tape Chart Grid (M07b)
@@ -11,6 +12,7 @@ export default function TapeChartGrid({
     rowHeight = 40,
     viewportHeight = 520,
 }) {
+    const { t } = useI18n();
     const [scrollTop, setScrollTop] = useState(0);
     const [selectedResRoom, setSelectedResRoom] = useState(null);
 
@@ -47,14 +49,14 @@ export default function TapeChartGrid({
             {selectedResRoom && (
                 <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-xs text-amber-800 flex items-center justify-between">
                     <span>
-                        Mode Pindah Kamar aktif (Reservasi #{selectedResRoom.reservationRoomId}). Klik sel kosong pada kamar tujuan.
+                        {t('tape_page.move_mode').replace(':id', selectedResRoom.reservationRoomId)}
                     </span>
                     <button
                         type="button"
                         onClick={() => setSelectedResRoom(null)}
                         className="underline font-medium"
                     >
-                        Batal
+                        {t('tape_page.cancel')}
                     </button>
                 </div>
             )}
@@ -68,7 +70,7 @@ export default function TapeChartGrid({
                     {/* Sticky Header */}
                     <div className="sticky top-0 z-20 flex bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 h-9">
                         <div className="w-36 shrink-0 px-3 flex items-center border-r border-slate-200 sticky left-0 bg-slate-50 z-30">
-                            Kamar
+                            {t('tape_page.room')}
                         </div>
                         {dates.map((d) => (
                             <div

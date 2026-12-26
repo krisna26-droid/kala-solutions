@@ -504,7 +504,7 @@ function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
     );
 }
 
-export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, segment_options = [], policy = null, fees = null, deposit = null, add_room_options = [], promo = null, addons = [], emails = [], can_send_confirmation = false }) {
+export default function ReservationShow({ reservation, guest, additional_guests, rooms, folios, payments, history, actions, business_date, source_options, segment_options = [], totals = null, policy = null, fees = null, deposit = null, add_room_options = [], promo = null, addons = [], emails = [], can_send_confirmation = false }) {
     const [editingDates, setEditingDates] = useState(false);
     const [editingDetails, setEditingDetails] = useState(false);
     const [editingGuest, setEditingGuest] = useState(false);
@@ -591,7 +591,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                             <Field name={t('reservation_detail.occupancy')}>
                                 {reservation.adults} {t('reservation_detail.adults').toLowerCase()} · {reservation.children} {t('reservation_detail.children').toLowerCase()}
                             </Field>
-                            <Field name={t('reservation_detail.estimated_total')}>{formatMoney(reservation.estimated_total_minor, currency)}</Field>
+                            <Field name={t('reservation_detail.total_charges')}>{formatMoney(totals?.total_minor ?? reservation.estimated_total_minor, currency)}</Field>
                             <Field name={t('reservation_detail.booked_at')}>{formatDateTime(reservation.created_at, locale)}</Field>
                         </div>
                         {editingDetails && (

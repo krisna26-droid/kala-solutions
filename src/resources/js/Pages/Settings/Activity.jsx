@@ -5,10 +5,12 @@ import { useI18n } from '../../i18n';
 
 const inputCls = 'rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900';
 
-/** "reservation.checked_in" → "checked in"; the group is shown separately. */
-function actionText(action) {
+/** "reservation.checked_in" → "checked in" in the staff's language; the group is shown separately. */
+function actionText(action, t) {
     const rest = action.includes('.') ? action.slice(action.indexOf('.') + 1) : action;
-    return rest.replace(/[._]/g, ' ');
+    const key = `activity_verbs.${rest.replace(/\./g, '_')}`;
+    const label = t(key);
+    return label === key ? rest.replace(/[._]/g, ' ') : label;
 }
 
 /** C10.3: who did what and when, for the owner. */
@@ -99,7 +101,7 @@ export default function Activity({ entries, filters, staff = [], groups = [] }) 
                                         </td>
                                         <td className="px-4 py-2.5">
                                             <span className="inline-flex px-2 py-0.5 rounded-md border border-[#E7E5E0] bg-[#FAFAF8] text-[11px] font-medium text-zinc-600 mr-1.5">{groupLabel(e.group)}</span>
-                                            <span className="text-zinc-900">{actionText(e.action)}</span>
+                                            <span className="text-zinc-900">{actionText(e.action, t)}</span>
                                         </td>
                                         <td className="px-4 py-2.5 whitespace-nowrap">
                                             {e.target ? (
