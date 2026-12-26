@@ -58,6 +58,20 @@ final class ManualNightAuditService
                 throw new \RuntimeException(__('errors.audit_already_done', ['date' => $bizDate]));
             }
 
+            // Guests due to leave must be checked out first: once the day closes their room looks
+            // free for tonight while they are still in it.
+            $pendingDepartures = Reservation::query()
+                ->where('property_id', $lockedProp->id)
+                ->where('status', 'checked_in')
+                ->where('check_out_date', '<=', $bizDate)
+                ->orderBy('check_out_date')
+                ->orderBy('id')
+                ->pluck('confirmation_code')
+                ->all();
+            if ($pendingDepartures !== []) {
+                throw new DeparturesPendingException($pendingDepartures);
+            }
+
             $postedNights = 0;
 
             // 1. Post nightly room charges for checked-in stays covering $bizDate

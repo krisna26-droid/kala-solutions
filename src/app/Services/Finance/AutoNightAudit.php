@@ -58,6 +58,14 @@ final class AutoNightAudit
             try {
                 $this->tenants->runAs($tenant, fn () => $this->audit->run($property, null, $businessDate, 'auto'));
                 $results[] = ['property' => $property->code, 'result' => 'audited', 'business_date' => $businessDate];
+            } catch (DeparturesPendingException $e) {
+                // Staff check those guests out and close the day by hand.
+                Log::warning('Automatic night audit skipped: guests due to leave are still checked in', [
+                    'property' => $property->code,
+                    'business_date' => $businessDate,
+                    'reservations' => $e->confirmationCodes,
+                ]);
+                $results[] = ['property' => $property->code, 'result' => 'departures_pending', 'business_date' => $businessDate];
             } catch (\Throwable $e) {
                 Log::warning('Automatic night audit failed', ['property' => $property->code, 'error' => $e->getMessage()]);
                 $results[] = ['property' => $property->code, 'result' => 'failed: ' . $e->getMessage(), 'business_date' => $businessDate];

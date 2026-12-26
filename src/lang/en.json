@@ -403,5 +403,7 @@
   "errors.import_no_accommodation_total": "No accommodation total: choose another way to price the stay.",
   "errors.import_no_grand_total": "No grand total: choose another way to price the stay.",
   "flash.reservations_imported": ":count reservations imported.",
-  "errors.svc_no_show_not_yet": "A booking can be marked no-show from its arrival date (:date)."
+  "errors.svc_no_show_not_yet": "A booking can be marked no-show from its arrival date (:date).",
+  "errors.audit_departures_pending": "Guests due to leave are still checked in: :codes. Check them out (or extend their stay) before closing the day.",
+  "errors.refund_after_stay": "A credit is handed back once the stay is over (checked out, cancelled or no-show)."
 }

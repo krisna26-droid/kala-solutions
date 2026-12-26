@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { folioStatusLabel, formatMoney, useI18n } from '../../i18n';
@@ -123,9 +123,14 @@ function InvoicesPanel({ folio, invoices, canIssue, t }) {
     const money = (minor) => formatMoney(minor, folio.currency_code);
     const input = 'w-full rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs';
 
+    // Issued before every night is posted, the invoice leaves those nights out: staff are told so.
+    const nightsToPost = Number(folio.nights_to_post || 0);
     const issue = (e) => {
         e.preventDefault();
-        if (!window.confirm(t('folios.invoice_issue_confirm'))) return;
+        const question = folio.stay_charges_complete === false
+            ? `${t('folios.invoice_nights_pending').replace(':nights', nightsToPost)}\n\n${t('folios.invoice_issue_confirm')}`
+            : t('folios.invoice_issue_confirm');
+        if (!window.confirm(question)) return;
         form.post(`/folios/${folio.id}/invoices`, { preserveScroll: true, onSuccess: () => form.reset() });
     };
     const submitVoid = (e, invoice) => {
@@ -187,6 +192,11 @@ function InvoicesPanel({ folio, invoices, canIssue, t }) {
 
             {canIssue ? (
                 <form onSubmit={issue} className="space-y-2 border-t border-[#F1EFEA] pt-3">
+                    {folio.stay_charges_complete === false && (
+                        <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800" role="status">
+                            {t('folios.invoice_nights_pending').replace(':nights', nightsToPost)}
+                        </p>
+                    )}
                     <div className="flex flex-wrap gap-4">
                         {['guest', 'company'].map((option) => (
                             <label key={option} className="flex items-center gap-1.5 text-zinc-700">
@@ -327,6 +337,11 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
         amount_minor: creditMinor > 0 ? String(creditMinor) : '',
         note: '',
     });
+    // The suggested amount follows the credit when a payment or charge changes it.
+    useEffect(() => {
+        refundForm.setData('amount_minor', creditMinor > 0 ? String(creditMinor) : '');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [creditMinor]);
 
     const submitRefund = (e) => {
         e.preventDefault();
@@ -604,8 +619,16 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                     </>)}
                 </div>
 
+                {/* A credit before the stay is over is the nights still to come, paid ahead: it is
+                    handed back only once the stay has ended (checked out, cancelled or no-show). */}
+                {creditMinor > 0 && folio.stay_charges_complete === false && (
+                    <p className="rounded-lg border border-[#E7E5E0] bg-[#FAFAF8] p-3 text-[11px] text-zinc-600 leading-relaxed" role="status">
+                        {t('folios.refund_after_stay').replace(':amount', fmt(creditMinor))}
+                    </p>
+                )}
+
                 {/* Guest credit: hand it back (also after check-out, e.g. a late online payment) */}
-                {creditMinor > 0 && (
+                {creditMinor > 0 && folio.stay_charges_complete !== false && (
                     <form onSubmit={submitRefund} className="rounded-lg border border-amber-200 bg-amber-50/60 p-4 space-y-2.5">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                             <div className="text-xs font-semibold text-zinc-800">{t('folios.refund_title')}</div>
