@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\CashShift;
 use App\Models\NightAuditRun;
 use App\Models\Property;
+use App\Models\Reservation;
 use App\Services\Finance\BusinessDateMismatchException;
 use App\Services\Finance\CashShiftService;
 use App\Services\Finance\ManualNightAuditService;
@@ -46,6 +47,23 @@ class CashAndAuditController extends Controller
         return Inertia::render('Operations/CashAndAudit', [
             // While a shift is open its expected cash is worked out live, so the cashier sees the
             // cash taken so far instead of only the opening float.
+            // Guests due to leave who are still checked in hold up the night audit.
+            'pendingDepartures' => Reservation::query()
+                ->with('primaryGuest')
+                ->where('property_id', $property->id)
+                ->where('status', 'checked_in')
+                ->where('check_out_date', '<=', $property->current_business_date->toDateString())
+                ->orderBy('check_out_date')
+                ->orderBy('id')
+                ->limit(50)
+                ->get()
+                ->map(fn (Reservation $r): array => [
+                    'id' => $r->id,
+                    'confirmation_code' => $r->confirmation_code,
+                    'guest_name' => trim(($r->primaryGuest?->first_name ?? '') . ' ' . ($r->primaryGuest?->last_name ?? '')),
+                    'check_out_date' => $r->check_out_date->toDateString(),
+                ])
+                ->values(),
             'openShift' => $openShift === null ? null : array_merge($openShift->toArray(), [
                 'cash_collected_minor' => $cash->cashCollectedMinor($openShift),
                 'expected_cash_minor' => $cash->expectedCashMinor($openShift),

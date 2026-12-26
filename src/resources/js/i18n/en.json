@@ -652,7 +652,9 @@
         "invoice_void_action": "Void invoice",
         "invoice_void_reason": "Reason for voiding (required)",
         "invoice_live_hint": "This folio already has a valid invoice. Void it first if it needs to be issued again.",
-        "charge_category": "Kind of charge (decides the taxes)"
+        "charge_category": "Kind of charge (decides the taxes)",
+        "refund_after_stay": "Credit :amount: these are nights paid ahead. It can be handed back once the stay is over (checked out, cancelled or no-show).",
+        "invoice_nights_pending": ":nights night(s) of this stay are not posted yet, so this invoice will not include them."
     },
     "admin": {
         "title": "Platform Control Plane",
@@ -1504,7 +1506,9 @@
         "no_shows": "No-shows",
         "no_audits": "No night audit has run yet.",
         "audit_hint": "Posts tonight's room charges with their taxes and service charge for every guest in house, marks bookings that did not arrive as no-show, and moves the business date forward one day.",
-        "cash_taken": "Cash taken this shift: :amount"
+        "cash_taken": "Cash taken this shift: :amount",
+        "departures_pending": "Check these guests out before closing the day (they were due to leave):",
+        "departures_check_out": "Check out"
     },
     "dashboard_page": {
         "rooms_close": "rooms",

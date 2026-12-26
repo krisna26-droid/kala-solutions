@@ -403,5 +403,7 @@
   "errors.import_no_accommodation_total": "Tidak ada Accommodation Total: pilih cara lain menentukan harga.",
   "errors.import_no_grand_total": "Tidak ada Grand Total: pilih cara lain menentukan harga.",
   "flash.reservations_imported": ":count reservasi berhasil diimpor.",
-  "errors.svc_no_show_not_yet": "Booking baru bisa ditandai no-show mulai tanggal kedatangannya (:date)."
+  "errors.svc_no_show_not_yet": "Booking baru bisa ditandai no-show mulai tanggal kedatangannya (:date).",
+  "errors.audit_departures_pending": "Masih ada tamu yang seharusnya sudah check-out: :codes. Check-out-kan atau perpanjang menginapnya dulu sebelum menutup hari.",
+  "errors.refund_after_stay": "Kredit tamu baru bisa dikembalikan setelah menginap selesai (check-out, batal, atau no-show)."
 }

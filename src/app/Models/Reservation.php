@@ -46,6 +46,35 @@ class Reservation extends Model
         'promo_snapshot' => 'array',
     ];
 
+    /** Statuses of a stay that is over: nothing more will be charged for its nights. */
+    public const ENDED_STATUSES = ['checked_out', 'cancelled', 'no_show'];
+
+    /**
+     * Whether every night of the stay is already on its folio, so its balance is what it really
+     * owes: the stay is over, or the guest is in house on (or past) the departure day.
+     */
+    public function stayChargesComplete(\DateTimeInterface|string $businessDate): bool
+    {
+        if (in_array($this->status, self::ENDED_STATUSES, true)) {
+            return true;
+        }
+        $day = \Carbon\CarbonImmutable::parse($businessDate)->startOfDay();
+
+        return $this->status === 'checked_in' && ! $this->check_out_date->startOfDay()->greaterThan($day);
+    }
+
+    /** Nights of the stay that the night audit has still to post (0 once the stay is over). */
+    public function nightsToPost(\DateTimeInterface|string $businessDate): int
+    {
+        if ($this->stayChargesComplete($businessDate)) {
+            return 0;
+        }
+        $day = \Carbon\CarbonImmutable::parse($businessDate)->startOfDay();
+        $from = \Carbon\CarbonImmutable::parse($this->check_in_date)->startOfDay()->max($day);
+
+        return max(0, (int) $from->diffInDays(\Carbon\CarbonImmutable::parse($this->check_out_date)->startOfDay()));
+    }
+
     /** Booking sources staff can pick; channel-specific sources (e.g. OTA codes) are kept as-is. */
     public const SOURCE_OPTIONS = ['direct', 'walk_in', 'phone', 'email', 'website', 'ota', 'agent', 'corporate'];
 

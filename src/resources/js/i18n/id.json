@@ -652,7 +652,9 @@
         "invoice_void_action": "Batalkan invoice",
         "invoice_void_reason": "Alasan pembatalan (wajib)",
         "invoice_live_hint": "Folio ini sudah punya invoice yang berlaku. Batalkan dulu bila perlu menerbitkan ulang.",
-        "charge_category": "Jenis tagihan (menentukan pajaknya)"
+        "charge_category": "Jenis tagihan (menentukan pajaknya)",
+        "refund_after_stay": "Kredit :amount: ini malam menginap yang sudah dibayar di depan. Bisa dikembalikan setelah menginap selesai (check-out, batal, atau no-show).",
+        "invoice_nights_pending": ":nights malam menginap ini belum diposting, jadi invoice ini belum memuatnya."
     },
     "admin": {
         "title": "Panel Kontrol Platform",
@@ -1504,7 +1506,9 @@
         "no_shows": "No-show",
         "no_audits": "Belum ada night audit yang dijalankan.",
         "audit_hint": "Memposting biaya kamar malam ini beserta pajak dan service charge untuk semua tamu yang menginap, menandai booking yang tidak datang sebagai no-show, lalu memajukan tanggal bisnis satu hari.",
-        "cash_taken": "Tunai diterima shift ini: :amount"
+        "cash_taken": "Tunai diterima shift ini: :amount",
+        "departures_pending": "Check-out-kan dulu tamu berikut sebelum menutup hari (seharusnya sudah pulang):",
+        "departures_check_out": "Check-out"
     },
     "dashboard_page": {
         "rooms_close": "kamar",

@@ -32,6 +32,7 @@ class FolioController extends Controller
     {
         $folio = $this->activeFolio($folio);
         $folio->load(['reservation.primaryGuest', 'entries']);
+        $businessDate = Property::query()->whereKey($folio->property_id)->value('current_business_date');
         $openShift = CashShift::query()
             ->where('property_id', $folio->property_id)
             ->where('user_id', $request->user()->id)
@@ -62,6 +63,10 @@ class FolioController extends Controller
                 'balance_minor' => $folio->balanceMinor(),
                 // What the guest is owed back (also on a closed folio, e.g. a late online payment).
                 'credit_minor' => max(0, -$folio->balanceMinor()),
+                // Until every night is posted the balance is not what the stay owes: no refund yet,
+                // and an invoice issued now says that nights are still to come.
+                'stay_charges_complete' => $folio->reservation->stayChargesComplete($businessDate),
+                'nights_to_post' => $folio->reservation->nightsToPost($businessDate),
                 'reservation_code' => $folio->reservation->confirmation_code,
                 'guest_name' => trim($folio->reservation->primaryGuest->first_name . ' ' . $folio->reservation->primaryGuest->last_name),
             ],
@@ -138,6 +143,9 @@ class FolioController extends Controller
         ]);
 
         $property = Property::query()->findOrFail($folio->property_id);
+        if (! $folio->reservation->stayChargesComplete($property->current_business_date)) {
+            return back()->with('error', __('errors.refund_after_stay'));
+        }
         $shift = $data['method'] === 'cash'
             ? CashShift::query()->where('property_id', $property->id)->where('user_id', $request->user()->id)->where('status', 'open')->first()
             : null;
@@ -169,6 +177,9 @@ class FolioController extends Controller
         ]);
 
         $property = Property::query()->findOrFail($folio->property_id);
+        if (! $folio->reservation->stayChargesComplete($property->current_business_date)) {
+            return back()->with('error', __('errors.refund_after_stay'));
+        }
         $shift = $data['method'] === 'cash'
             ? CashShift::query()->where('property_id', $property->id)->where('user_id', $request->user()->id)->where('status', 'open')->first()
             : null;

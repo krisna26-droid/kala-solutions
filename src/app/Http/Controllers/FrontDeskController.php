@@ -712,9 +712,11 @@ class FrontDeskController extends Controller
                 return back()->withErrors(['status' => __('errors.early_departure_on_arrival_day')]);
             }
 
-            // Settle first: never shorten a stay that cannot be checked out afterwards.
-            $unsettled = Folio::query()->where('reservation_id', $model->id)->get()->sum(fn (Folio $f): int => $f->balanceMinor());
-            if ($unsettled !== 0) {
+            // Settle what is owed first: never shorten a stay that still has money to collect. A
+            // credit is different: it is the unused nights paid ahead, and only once the stay is
+            // shortened to today can it be handed back (refunds wait for the stay to end).
+            $owing = Folio::query()->where('reservation_id', $model->id)->get()->contains(fn (Folio $f): bool => $f->balanceMinor() > 0);
+            if ($owing) {
                 return back()->withErrors(['status' => __('errors.settle_before_early_departure')]);
             }
 

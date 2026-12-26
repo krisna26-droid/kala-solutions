@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
-export default function CashAndAudit({ openShift, recentShifts, auditRuns, businessDate, canRunAudit = true }) {
+export default function CashAndAudit({ openShift, recentShifts, auditRuns, businessDate, canRunAudit = true, pendingDepartures = [] }) {
     const { t } = useI18n();
     // Night Audit cannot be undone, so it takes a second, explicit click that names the date.
     // The date is sent along and checked by the server, so a double submit cannot audit two days.
@@ -120,6 +120,25 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                             {auditForm.errors.business_date && (
                                 <p className="text-xs text-rose-700">{auditForm.errors.business_date}</p>
                             )}
+                            {/* Guests due to leave are still checked in: their rooms would look free
+                                tonight, so the day waits until they are checked out. */}
+                            {pendingDepartures.length > 0 && (
+                                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900" role="status">
+                                    <p className="font-medium">{t('cash_page.departures_pending')}</p>
+                                    <ul className="mt-1.5 space-y-1">
+                                        {pendingDepartures.map((stay) => (
+                                            <li key={stay.id} className="flex flex-wrap items-center justify-between gap-2">
+                                                <span>
+                                                    <span className="font-mono">{stay.confirmation_code}</span> · {stay.guest_name} · {stay.check_out_date}
+                                                </span>
+                                                <Link href={`/reservations/${stay.id}/check-out`} className="text-[11px] font-medium underline hover:text-amber-700">
+                                                    {t('cash_page.departures_check_out')}
+                                                </Link>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
                             {confirmingAudit ? (
                                 <div className="space-y-3">
                                     <p className="text-xs text-zinc-700 leading-relaxed">
@@ -150,7 +169,8 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                                     <button
                                         type="button"
                                         onClick={() => setConfirmingAudit(true)}
-                                        className="px-4 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium"
+                                        disabled={pendingDepartures.length > 0}
+                                        className="px-4 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white text-xs font-medium"
                                     >
                                         {t('cash_audit.run_audit')}
                                     </button>
