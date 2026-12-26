@@ -259,6 +259,8 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/settings', [RatesAndSettingsController::class, 'settingsIndex'])->name('settings.index');
         Route::get('/settings/activity', [ActivityLogController::class, 'index'])->name('settings.activity');
         Route::get('/settings/import/reservations', [ReservationImportController::class, 'index'])->name('settings.import.reservations');
+        // The preview is a POST; refreshing its page in the browser lands back on the upload form.
+        Route::get('/settings/import/reservations/preview', static fn () => redirect('/settings/import/reservations'));
         Route::post('/settings/import/reservations/preview', [ReservationImportController::class, 'preview'])->name('settings.import.reservations.preview');
         Route::post('/settings/import/reservations', [ReservationImportController::class, 'store'])->name('settings.import.reservations.store');
         Route::post('/settings/property', [RatesAndSettingsController::class, 'updateProperty'])->name('settings.property.update');

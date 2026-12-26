@@ -269,6 +269,9 @@ class ReservationImportTest extends TestCase
         $this->actingAs($manager)->withSession(['active_property_id' => $this->property->id])
             ->get('/settings/import/reservations')->assertForbidden();
 
+        // Refreshing the preview page (a GET on the preview address) goes back to the form.
+        $this->owner()->get('/settings/import/reservations/preview')->assertRedirect('/settings/import/reservations');
+
         $this->withoutVite();
         $this->owner()->get('/settings/import/reservations')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Settings/ImportReservations')->where('preview', null));

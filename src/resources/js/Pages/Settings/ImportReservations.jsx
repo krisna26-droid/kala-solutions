@@ -65,7 +65,9 @@ export default function ImportReservations({
 
     const check = (e) => {
         e.preventDefault();
-        form.transform(payload).post('/settings/import/reservations/preview', {
+        // transform() only sets the payload builder; it does not return the form.
+        form.transform(payload);
+        form.post('/settings/import/reservations/preview', {
             forceFormData: true,
             preserveScroll: true,
             preserveState: true,
@@ -77,7 +79,8 @@ export default function ImportReservations({
     const runImport = () => {
         const count = preview?.counts?.import ?? 0;
         if (!window.confirm(t('import_page.confirm').replace(':count', count))) return;
-        form.transform(payload).post('/settings/import/reservations', {
+        form.transform(payload);
+        form.post('/settings/import/reservations', {
             forceFormData: true,
             onSuccess: () => form.reset('file', 'room_types'),
         });
