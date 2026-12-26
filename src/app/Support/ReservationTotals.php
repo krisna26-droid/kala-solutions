@@ -36,10 +36,18 @@ final class ReservationTotals
         $folioIds = Folio::withoutGlobalScopes()->where('reservation_id', $reservation->id)->pluck('id');
         $entries = $folioIds->isEmpty()
             ? collect()
-            : FolioEntry::withoutGlobalScopes()->whereIn('folio_id', $folioIds)->get(['entry_type', 'amount_minor', 'idempotency_key']);
+            : FolioEntry::withoutGlobalScopes()->whereIn('folio_id', $folioIds)
+                ->get(['id', 'entry_type', 'amount_minor', 'idempotency_key', 'reversed_entry_id']);
 
-        $payments = $entries->whereIn('entry_type', FolioEntry::PAYMENT_TYPES);
-        $charges = $entries->whereNotIn('entry_type', FolioEntry::PAYMENT_TYPES);
+        // A reversed payment or refund is money that did not move: its reversal sits on the payment
+        // side with it, never among the charges.
+        $types = $entries->pluck('entry_type', 'id');
+        $isPaymentSide = fn (FolioEntry $entry): bool => FolioEntry::isPaymentSide(
+            (string) $entry->entry_type,
+            $entry->reversed_entry_id !== null ? ($types[$entry->reversed_entry_id] ?? null) : null,
+        );
+        $payments = $entries->filter($isPaymentSide);
+        $charges = $entries->reject($isPaymentSide);
         $postedTaxes = (int) $charges->whereIn('entry_type', self::TAX_TYPES)->sum('amount_minor');
         $postedCharges = (int) $charges->sum('amount_minor') - $postedTaxes;
         $postedKeys = $entries->pluck('idempotency_key')->filter()->flip();
