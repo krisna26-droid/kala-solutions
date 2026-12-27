@@ -100,12 +100,13 @@ class HouseAccountController extends Controller
                 'amount_minor' => (int) $e->amount_minor,
             ]),
             'catalogItems' => CatalogItem::query()->where('property_id', $model->property_id)->where('is_active', true)
-                ->orderBy('category')->orderBy('name')
-                ->get(['id', 'name', 'category', 'price_minor'])
+                ->orderBy('group_name')->orderBy('category')->orderBy('name')
+                ->get(['id', 'name', 'category', 'group_name', 'price_minor'])
                 ->map(fn (CatalogItem $item): array => [
                     'id' => $item->id,
                     'name' => $item->name,
                     'category' => $item->category,
+                    'group_name' => $item->group_name,
                     'price_minor' => (int) $item->price_minor,
                 ])->values(),
             'hasOpenShift' => $openShift,

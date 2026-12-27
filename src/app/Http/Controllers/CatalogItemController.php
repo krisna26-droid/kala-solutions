@@ -17,27 +17,34 @@ use Inertia\Response;
 class CatalogItemController extends Controller
 {
     /** Fields recorded before and after in the audit log. */
-    private const AUDITED = ['name', 'category', 'price_minor', 'apply_taxes', 'sold_online', 'online_pricing', 'description'];
+    private const AUDITED = ['name', 'category', 'group_name', 'sku', 'price_minor', 'apply_taxes', 'sold_online', 'online_pricing', 'description'];
 
     public function index(): Response
     {
         $property = Property::activeOrFail();
 
+        $items = CatalogItem::query()
+            ->where('property_id', $property->id)
+            ->orderByDesc('is_active')
+            ->orderBy('group_name')
+            ->orderBy('category')
+            ->orderBy('code')
+            ->get();
+
         return Inertia::render('Items/Index', [
             'currencyCode' => $property->currency_code ?? 'IDR',
             'categories' => CatalogItem::CATEGORIES,
+            // The hotel's own groups, offered when adding or editing an item.
+            'groups' => $items->pluck('group_name')->filter()->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values(),
             'onlinePricings' => CatalogItem::ONLINE_PRICINGS,
-            'items' => CatalogItem::query()
-                ->where('property_id', $property->id)
-                ->orderByDesc('is_active')
-                ->orderBy('category')
-                ->orderBy('code')
-                ->get()
+            'items' => $items
                 ->map(fn (CatalogItem $item): array => [
                     'id' => $item->id,
                     'code' => $item->code,
+                    'sku' => $item->sku,
                     'name' => $item->name,
                     'category' => $item->category,
+                    'group_name' => $item->group_name,
                     'price_minor' => (int) $item->price_minor,
                     'apply_taxes' => (bool) $item->apply_taxes,
                     'is_active' => (bool) $item->is_active,
@@ -55,20 +62,24 @@ class CatalogItemController extends Controller
         if (is_string($request->input('code'))) {
             $request->merge(['code' => strtoupper(trim($request->input('code')))]);
         }
+        self::normalise($request);
 
         $data = $request->validate([
             'code' => ['required', 'string', 'max:30', 'regex:/^[A-Z0-9_\-]+$/', Rule::unique('catalog_items', 'code')->where('property_id', $property->id)],
-        ] + $this->fieldRules(), [
+        ] + $this->fieldRules($property), [
             'code.unique' => __('errors.item_code_taken'),
             'code.regex' => __('errors.code_characters'),
+            'sku.unique' => __('errors.item_sku_taken'),
         ]);
 
         $item = CatalogItem::create([
             'tenant_id' => $property->tenant_id,
             'property_id' => $property->id,
             'code' => $data['code'],
+            'sku' => $data['sku'] ?? null,
             'name' => trim($data['name']),
             'category' => $data['category'],
+            'group_name' => $data['group_name'] ?? null,
             'price_minor' => (int) $data['price_minor'],
             'apply_taxes' => (bool) ($data['apply_taxes'] ?? true),
             'is_active' => true,
@@ -90,7 +101,8 @@ class CatalogItemController extends Controller
     {
         $property = Property::activeOrFail();
         $model = CatalogItem::query()->where('property_id', $property->id)->findOrFail($item);
-        $data = $request->validate($this->fieldRules());
+        self::normalise($request);
+        $data = $request->validate($this->fieldRules($property, $model->id), ['sku.unique' => __('errors.item_sku_taken')]);
 
         $before = $model->only(self::AUDITED);
         $changes = [
@@ -99,6 +111,11 @@ class CatalogItemController extends Controller
             'price_minor' => (int) $data['price_minor'],
             'apply_taxes' => (bool) ($data['apply_taxes'] ?? $model->apply_taxes),
         ];
+        foreach (['group_name', 'sku'] as $field) {
+            if (array_key_exists($field, $data)) {
+                $changes[$field] = $data[$field];
+            }
+        }
         if (array_key_exists('sold_online', $data)) {
             $changes['sold_online'] = (bool) $data['sold_online'];
         }
@@ -127,12 +144,27 @@ class CatalogItemController extends Controller
         return back()->with('success', __($active ? 'flash.item_activated' : 'flash.item_deactivated', ['code' => $model->code]));
     }
 
+    /** Group and SKU are trimmed, a SKU is upper case, and a blank one means none. */
+    private static function normalise(Request $request): void
+    {
+        foreach (['group_name', 'sku'] as $field) {
+            if (! $request->has($field)) {
+                continue;
+            }
+            $value = is_string($request->input($field)) ? trim($request->input($field)) : '';
+            $request->merge([$field => $value === '' ? null : ($field === 'sku' ? strtoupper($value) : $value)]);
+        }
+    }
+
     /** @return array<string, list<mixed>> */
-    private function fieldRules(): array
+    private function fieldRules(Property $property, ?int $ignoreId = null): array
     {
         return [
             'name' => ['required', 'string', 'max:100'],
             'category' => ['required', Rule::in(CatalogItem::CATEGORIES)],
+            'group_name' => ['sometimes', 'nullable', 'string', 'max:60'],
+            'sku' => ['sometimes', 'nullable', 'string', 'max:40',
+                Rule::unique('catalog_items', 'sku')->where('property_id', $property->id)->ignore($ignoreId)],
             'price_minor' => ['required', 'integer', 'min:1', 'max:1000000000000'],
             'apply_taxes' => ['sometimes', 'boolean'],
             'sold_online' => ['sometimes', 'boolean'],

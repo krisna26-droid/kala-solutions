@@ -22,6 +22,7 @@ use App\Http\Controllers\GuestEmailSettingsController;
 use App\Http\Controllers\LocalCheckoutController;
 use App\Http\Controllers\BillingIdentityController;
 use App\Http\Controllers\CardHoldController;
+use App\Http\Controllers\CatalogImportController;
 use App\Http\Controllers\CatalogItemController;
 use App\Http\Controllers\FolioController;
 use App\Http\Controllers\GuestComplianceController;
@@ -243,6 +244,11 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/rates/restrictions', [RatesAndSettingsController::class, 'storeRestriction'])->name('rates.restrictions.store');
         Route::get('/rates/calendar', [RateCalendarController::class, 'index'])->name('rates.calendar');
         Route::get('/items', [CatalogItemController::class, 'index'])->name('items.index');
+        Route::get('/items/import', [CatalogImportController::class, 'index'])->name('items.import');
+        Route::post('/items/import/preview', [CatalogImportController::class, 'preview'])->name('items.import.preview');
+        // A GET on the preview address (refresh, back button) lands on the upload page.
+        Route::get('/items/import/preview', static fn () => redirect('/items/import'));
+        Route::post('/items/import', [CatalogImportController::class, 'store'])->name('items.import.store');
         Route::post('/items', [CatalogItemController::class, 'store'])->name('items.store');
         Route::post('/items/{item}', [CatalogItemController::class, 'update'])->whereNumber('item')->name('items.update');
         Route::post('/items/{item}/toggle', [CatalogItemController::class, 'toggle'])->whereNumber('item')->name('items.toggle');

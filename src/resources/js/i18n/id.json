@@ -456,7 +456,12 @@
             "spa": "Spa",
             "activity": "Aktivitas",
             "other": "Lainnya"
-        }
+        },
+        "group": "Kelompok",
+        "group_ph": "Kelompok (mis. Surf Session)",
+        "sku": "SKU",
+        "sku_ph": "SKU (opsional)",
+        "import_link": "Impor dari CSV"
     },
     "promotions": {
         "title": "Kode promo",
@@ -1868,5 +1873,35 @@
         "write_off_reason": "Alasan",
         "write_off_reason_ph": "mis. Welcome drink rombongan retreat",
         "write_off_confirm": "Hapus buku :amount dari akun ini? Hanya bisa dibatalkan lewat reversal."
+    },
+    "item_import": {
+        "title": "Impor item",
+        "upload_title": "Impor item dari CSV",
+        "back": "Daftar item",
+        "hint": "Kolom yang dibaca: nama dan harga (wajib), kategori/kelompok, SKU, dan pajak. Daftar \"Items and Services\" dari Cloudbeds bisa langsung dipakai. Item yang sudah ada di katalog (nama atau SKU sama) dilewati. Maksimal :max baris.",
+        "file": "File CSV",
+        "check": "Periksa file",
+        "counts": ":import akan diimpor, :skip dilewati, :error bermasalah.",
+        "groups_title": "Kategori pajak per kelompok",
+        "groups_hint": "Nama kelompok tetap seperti di file; kategori menentukan pajak mana yang berlaku untuk item di dalamnya.",
+        "group_invalid": "Pilih kategori yang valid untuk setiap kelompok.",
+        "run": "Impor :count item",
+        "confirm": "Impor :count item ke katalog?",
+        "filter_all": "Semua",
+        "filter_import": "Akan diimpor",
+        "filter_skip": "Dilewati",
+        "filter_error": "Bermasalah",
+        "row": "Baris",
+        "action": "Hasil",
+        "action_import": "Impor",
+        "action_skip": "Lewati",
+        "action_error": "Bermasalah",
+        "reasons": {
+            "no_name": "tanpa nama",
+            "no_price": "tanpa harga (item berharga bebas dicatat sebagai tagihan manual)",
+            "sku_exists": "SKU sudah ada di katalog",
+            "name_exists": "nama sudah ada di katalog",
+            "twice_in_file": "muncul dua kali di file"
+        }
     }
 }
