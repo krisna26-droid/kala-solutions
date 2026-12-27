@@ -112,6 +112,7 @@ final class FinanceReportService
             'payment_cash', 'refund_cash' => 'cash',
             'payment_edc', 'refund_edc' => 'edc',
             'payment_online', 'refund_online' => 'online',
+            'payment_ota' => 'ota',
             default => 'transfer',
         };
     }

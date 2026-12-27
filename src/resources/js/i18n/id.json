@@ -1107,14 +1107,15 @@
         "pay_cash": "Tunai (dikurangi refund)",
         "pay_edc": "EDC / kartu",
         "pay_online": "Online (Xendit)",
-        "pay_transfer": "Refund transfer",
+        "pay_transfer": "Transfer bank (dikurangi refund)",
         "movements": "Pergerakan tamu",
         "mov_arrivals": "Kedatangan",
         "mov_departures": "Keberangkatan",
         "mov_in_house": "Menginap malam ini",
         "mov_no_show": "No-show",
         "mov_cancelled_arrivals": "Kedatangan dibatalkan",
-        "notes": "Pendapatan dihitung bersih: reversal mengurangi jenis tagihan yang dibatalkan, diskon kamar mengurangi pendapatan kamar untuk ADR dan RevPAR, dan transfer antar folio tidak dihitung. Kamar tersedia memakai jumlah kamar aktif saat ini."
+        "notes": "Pendapatan dihitung bersih: reversal mengurangi jenis tagihan yang dibatalkan, diskon kamar mengurangi pendapatan kamar untuk ADR dan RevPAR, dan transfer antar folio tidak dihitung. Kamar tersedia memakai jumlah kamar aktif saat ini.",
+        "pay_ota": "Lewat OTA / pihak ketiga"
     },
     "finance_report": {
         "title": "Laporan keuangan",
@@ -1169,7 +1170,10 @@
         "system": "Sistem",
         "kind_payment": "Pembayaran",
         "kind_refund": "Refund",
-        "kind_reversal": "Pembayaran dibatalkan"
+        "kind_reversal": "Pembayaran dibatalkan",
+        "recv_transfer": "Transfer bank",
+        "recv_ota": "Lewat OTA",
+        "method_ota": "Lewat OTA / pihak ketiga"
     },
     "forecast_report": {
         "title": "Forecast okupansi",
@@ -1487,7 +1491,9 @@
             "reversal": "Reversal",
             "transfer_in": "Pindahan masuk",
             "transfer_out": "Pindahan keluar",
-            "payment_prior": "Pembayaran sebelumnya (sebelum go-live)"
+            "payment_prior": "Pembayaran sebelumnya (sebelum go-live)",
+            "payment_transfer": "Pembayaran transfer bank",
+            "payment_ota": "Dibayar lewat OTA"
         }
     },
     "cash_page": {
@@ -1801,5 +1807,18 @@
             "active": "Aktif",
             "suspended": "Ditangguhkan"
         }
+    },
+    "payments": {
+        "method": "Metode pembayaran",
+        "method_cash": "Tunai",
+        "method_edc": "EDC / kartu",
+        "method_transfer": "Transfer bank",
+        "method_ota": "Dibayar lewat OTA / pihak ketiga",
+        "no_shift": "shift kas belum dibuka",
+        "reference": "Referensi",
+        "reference_ph_optional": "Referensi / catatan (opsional)",
+        "reference_ph_transfer": "Nomor referensi transfer (wajib)",
+        "reference_ph_ota": "Nama OTA dan nomor booking (wajib)",
+        "ota_hint": "Pakai ini bila OTA atau agen yang menagih tamu; mereka membayar hotel belakangan."
     }
 }

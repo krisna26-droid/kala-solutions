@@ -21,7 +21,7 @@ class FolioEntry extends Model
      * money the guest paid before go-live in the system the booking was imported from: it counts
      * on the guest's folio but was never received here, so finance reports leave it out.
      */
-    public const PAYMENT_TYPES = ['payment_cash', 'payment_edc', 'payment_online', 'refund_online', 'refund_cash', 'refund_edc', 'refund_transfer', self::PRIOR_PAYMENT];
+    public const PAYMENT_TYPES = ['payment_cash', 'payment_edc', 'payment_online', 'payment_transfer', 'payment_ota', 'refund_online', 'refund_cash', 'refund_edc', 'refund_transfer', self::PRIOR_PAYMENT];
 
     public const PRIOR_PAYMENT = 'payment_prior';
 
@@ -30,6 +30,16 @@ class FolioEntry extends Model
     {
         return array_values(array_diff(self::PAYMENT_TYPES, [self::PRIOR_PAYMENT]));
     }
+
+    /**
+     * How staff record money taken at the property: cash (into the open shift), a card on the EDC,
+     * a bank transfer into the hotel's account, or a payment an OTA or other third party collected
+     * from the guest and pays out later.
+     */
+    public const PAYMENT_METHODS = ['cash', 'edc', 'transfer', 'ota'];
+
+    /** Methods whose payments need a reference (transfer number, OTA booking) to match them later. */
+    public const REFERENCED_PAYMENT_METHODS = ['transfer', 'ota'];
 
     /** How staff hand a guest's credit back at the property. */
     public const REFUND_METHODS = ['cash', 'edc', 'transfer'];

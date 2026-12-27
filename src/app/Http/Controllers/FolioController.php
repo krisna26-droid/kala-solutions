@@ -139,15 +139,12 @@ class FolioController extends Controller
     {
         $folio = $this->activeFolio($folio);
         $data = $request->validate([
-            'method' => ['required', 'in:cash,edc'],
+            'method' => ['required', Rule::in(FolioEntry::PAYMENT_METHODS)],
             'amount_minor' => ['required', 'integer', 'min:1'],
             'note' => ['nullable', 'string', 'max:180'],
         ]);
 
         $property = Property::query()->findOrFail($folio->property_id);
-        if (! $folio->reservation->stayChargesComplete($property->current_business_date)) {
-            return back()->with('error', __('errors.refund_after_stay'));
-        }
         $shift = $data['method'] === 'cash'
             ? CashShift::query()->where('property_id', $property->id)->where('user_id', $request->user()->id)->where('status', 'open')->first()
             : null;

@@ -414,5 +414,6 @@
   "errors.forbidden_title": "Tidak ada akses ke halaman ini",
   "errors.forbidden_page": "Peran Anda tidak mencakup halaman ini.",
   "errors.forbidden_home": "Kembali ke dashboard",
-  "errors.forbidden_back": "Halaman sebelumnya"
+  "errors.forbidden_back": "Halaman sebelumnya",
+  "errors.payment_reference_required": "Isi referensi pembayaran ini (nomor transfer, atau nama OTA dan nomor booking-nya)."
 }

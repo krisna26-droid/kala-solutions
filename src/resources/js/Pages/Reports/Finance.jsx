@@ -8,9 +8,9 @@ const th = 'px-3 py-2 text-right font-medium whitespace-nowrap';
 const td = 'px-3 py-2 text-right font-mono whitespace-nowrap';
 
 const REVENUE_COLS = ['room', 'addon', 'discount', 'service_charge', 'tax', 'total'];
-const RECEIVED = ['cash', 'edc', 'online'];
+const RECEIVED = ['cash', 'edc', 'online', 'transfer', 'ota'];
 const REFUNDS = ['cash', 'edc', 'online', 'transfer'];
-const METHODS = ['cash', 'edc', 'online', 'transfer'];
+const METHODS = ['cash', 'edc', 'online', 'transfer', 'ota'];
 const KIND_STYLE = { payment: 'text-emerald-700', refund: 'text-amber-700', reversal: 'text-rose-700' };
 
 function Stat({ label, value }) {

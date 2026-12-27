@@ -5,7 +5,7 @@ import { formatMoney, useI18n } from '../../i18n';
 
 const card = 'bg-white rounded-lg border border-[#E7E5E0]';
 const REVENUE = ['room', 'addon', 'discount', 'service_charge', 'tax'];
-const METHODS = ['cash', 'edc', 'online', 'transfer'];
+const METHODS = ['cash', 'edc', 'online', 'transfer', 'ota'];
 
 function Kpi({ label, today, lastWeek, mtd, format }) {
     const delta = lastWeek === 0 ? null : ((today - lastWeek) / Math.abs(lastWeek)) * 100;

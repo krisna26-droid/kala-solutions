@@ -49,6 +49,7 @@ class FinanceReportController extends Controller
                 "Room ({$currency})", "Add-on ({$currency})", "Discount ({$currency})",
                 "Service charge ({$currency})", "Tax ({$currency})", "Revenue total ({$currency})", "Taxable base ({$currency})",
                 "Received cash ({$currency})", "Received EDC ({$currency})", "Received online ({$currency})",
+                "Received transfer ({$currency})", "Received via OTA ({$currency})",
                 "Refund cash ({$currency})", "Refund EDC ({$currency})", "Refund online ({$currency})", "Refund transfer ({$currency})",
                 "Net money in ({$currency})",
             ]);
@@ -99,6 +100,7 @@ class FinanceReportController extends Controller
             $row['revenue']['room'], $row['revenue']['addon'], $row['revenue']['discount'],
             $row['revenue']['service_charge'], $row['revenue']['tax'], $row['revenue']['total'], $row['taxable_base'],
             $row['received']['cash'], $row['received']['edc'], $row['received']['online'],
+            $row['received']['transfer'], $row['received']['ota'],
             $row['refunds']['cash'], $row['refunds']['edc'], $row['refunds']['online'], $row['refunds']['transfer'],
             $row['payments']['total'],
         ];

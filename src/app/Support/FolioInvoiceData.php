@@ -25,6 +25,8 @@ final class FolioInvoiceData
         'payment_cash' => 'Pembayaran tunai / Cash payment',
         'payment_edc' => 'Pembayaran EDC / Card payment',
         'payment_online' => 'Pembayaran online / Online payment',
+        'payment_transfer' => 'Pembayaran transfer bank / Bank transfer',
+        'payment_ota' => 'Dibayar lewat OTA / Paid via OTA',
         'refund_cash' => 'Pengembalian tunai / Cash refund',
         'refund_edc' => 'Pengembalian EDC / Card refund',
         'refund_transfer' => 'Pengembalian transfer / Transfer refund',

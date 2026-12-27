@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
+import PaymentMethodOptions, { needsReference, referencePlaceholder } from '../../Components/PaymentMethodOptions';
 
 const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
 const title = 'text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-3';
@@ -20,8 +21,7 @@ function PaymentForm({ reservationId, folio, cashShiftOpen, currency, t }) {
             <div>
                 <label htmlFor={`m_${folio.id}`} className={labelCls}>{t('check_out.method')}</label>
                 <select id={`m_${folio.id}`} value={form.data.method} onChange={(e) => form.setData('method', e.target.value)} className={inputCls}>
-                    <option value="cash" disabled={!cashShiftOpen}>{t('check_out.cash')}{!cashShiftOpen ? ` (${t('check_out.no_shift')})` : ''}</option>
-                    <option value="edc">EDC</option>
+                    <PaymentMethodOptions cashOpen={cashShiftOpen} t={t} />
                 </select>
             </div>
             <div>
@@ -30,8 +30,10 @@ function PaymentForm({ reservationId, folio, cashShiftOpen, currency, t }) {
                     onChange={(e) => form.setData('amount_minor', e.target.value)} className={`${inputCls} font-mono`} required />
             </div>
             <div>
-                <label htmlFor={`n_${folio.id}`} className={labelCls}>{t('check_out.note')}</label>
-                <input id={`n_${folio.id}`} value={form.data.note} maxLength={180} onChange={(e) => form.setData('note', e.target.value)} className={inputCls} />
+                <label htmlFor={`n_${folio.id}`} className={labelCls}>{needsReference(form.data.method) ? t('payments.reference') : t('check_out.note')}</label>
+                <input id={`n_${folio.id}`} value={form.data.note} maxLength={180} onChange={(e) => form.setData('note', e.target.value)} className={inputCls}
+                    placeholder={referencePlaceholder(form.data.method, t)} required={needsReference(form.data.method)}
+                    minLength={needsReference(form.data.method) ? 3 : undefined} />
             </div>
             <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50">
                 {t('check_out.take_payment')}
