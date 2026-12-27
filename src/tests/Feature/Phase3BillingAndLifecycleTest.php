@@ -129,7 +129,9 @@ class Phase3BillingAndLifecycleTest extends TestCase
             'target_folio_id' => $splitFolio->id,
         ], $headers)->assertRedirect();
 
-        $this->assertSame(500000, (int) FolioEntry::withoutGlobalScopes()->where('folio_id', $splitFolio->id)->sum('amount_minor'));
+        // The add-on moves with its 10% PB1, so the guest's first folio keeps no tax on it.
+        $this->assertSame(550000, (int) FolioEntry::withoutGlobalScopes()->where('folio_id', $splitFolio->id)->sum('amount_minor'));
+        $this->assertSame(0, (int) FolioEntry::withoutGlobalScopes()->where('folio_id', $primaryFolio->id)->sum('amount_minor'));
 
         // Printable Invoice
         $this->actingAs($user)->get("/folios/{$splitFolio->id}/invoice")->assertOk()->assertSee('TAX INVOICE');

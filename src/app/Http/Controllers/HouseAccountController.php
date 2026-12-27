@@ -170,6 +170,33 @@ class HouseAccountController extends Controller
         return back()->with('success', __('flash.payment_recorded'));
     }
 
+    /** Writes off what the account owes (complimentary, staff meals), with a reason. */
+    public function writeOff(int $account, Request $request, FolioService $folioService): RedirectResponse
+    {
+        $model = $this->activeAccount($account);
+        $data = $request->validate([
+            'amount_minor' => ['required', 'integer', 'min:1'],
+            'reason' => ['required', 'string', 'min:3', 'max:200'],
+        ]);
+        if (! $model->isOpen()) {
+            return back()->with('error', __('errors.house_account_closed'));
+        }
+        $folio = $this->folioOf($model);
+        if ((int) $data['amount_minor'] > $folio->balanceMinor()) {
+            return back()->withErrors(['amount_minor' => __('errors.amount_over_balance')]);
+        }
+        $property = Property::query()->findOrFail($model->property_id);
+
+        try {
+            $folioService->writeOff($folio, (int) $data['amount_minor'], $data['reason'],
+                $property->current_business_date->toDateString(), (int) $request->user()->id);
+        } catch (\RuntimeException|\InvalidArgumentException $e) {
+            return back()->withErrors(['amount_minor' => $e->getMessage()]);
+        }
+
+        return back()->with('success', __('flash.written_off'));
+    }
+
     public function close(int $account, Request $request, HouseAccountService $accounts): RedirectResponse
     {
         $model = $this->activeAccount($account);

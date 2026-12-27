@@ -81,6 +81,38 @@ function PaymentForm({ account, hasOpenShift, currency, t }) {
     );
 }
 
+/** Finance writes off what the account owes (complimentary, staff meals), with a reason. */
+function WriteOffForm({ account, currency, t }) {
+    const form = useForm({ amount_minor: account.balance_minor, reason: '' });
+    const submit = (e) => {
+        e.preventDefault();
+        const question = t('house_accounts.write_off_confirm').replace(':amount', formatMoney(Number(form.data.amount_minor || 0), currency));
+        if (!window.confirm(question)) return;
+        form.post(`/house-accounts/${account.id}/write-off`, { preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+            <div>
+                <label htmlFor="ha_wo_amount" className={labelCls}>{t('check_out.amount')} ({currency})</label>
+                <input id="ha_wo_amount" type="number" min="1" max={account.balance_minor} value={form.data.amount_minor}
+                    onChange={(e) => form.setData('amount_minor', e.target.value)} className={`${inputCls} font-mono`} required />
+            </div>
+            <div className="sm:col-span-2">
+                <label htmlFor="ha_wo_reason" className={labelCls}>{t('house_accounts.write_off_reason')}</label>
+                <input id="ha_wo_reason" value={form.data.reason} minLength={3} maxLength={200} onChange={(e) => form.setData('reason', e.target.value)}
+                    placeholder={t('house_accounts.write_off_reason_ph')} className={inputCls} required />
+            </div>
+            <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 text-[11px] font-medium disabled:opacity-50">
+                {t('house_accounts.write_off')}
+            </button>
+            {(form.errors.amount_minor || form.errors.reason) && (
+                <p className="sm:col-span-4 text-[11px] text-rose-600" role="alert">{form.errors.amount_minor || form.errors.reason}</p>
+            )}
+        </form>
+    );
+}
+
 export default function HouseAccountShow({ account, entries = [], catalogItems = [], hasOpenShift = false, can_manage: canManage = false, currencyCode = 'IDR' }) {
     const { t } = useI18n();
     const closeForm = useForm({});
@@ -149,6 +181,14 @@ export default function HouseAccountShow({ account, entries = [], catalogItems =
                     </div>
                 ) : (
                     <p className="text-xs text-zinc-500">{t('house_accounts.closed_note')}</p>
+                )}
+
+                {canManage && account.can_post && account.balance_minor > 0 && (
+                    <section className={card}>
+                        <h2 className={title}>{t('house_accounts.write_off_title')}</h2>
+                        <p className="mb-3 text-[11px] text-zinc-500">{t('house_accounts.write_off_hint')}</p>
+                        <WriteOffForm key={account.balance_minor} account={account} currency={currencyCode} t={t} />
+                    </section>
                 )}
 
                 <section className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">

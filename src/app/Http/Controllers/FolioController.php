@@ -8,6 +8,7 @@ use App\Models\CashShift;
 use App\Models\CatalogItem;
 use App\Models\Invoice;
 use App\Models\Folio;
+use App\Models\HouseAccount;
 use App\Support\FolioInvoiceData;
 use App\Models\FolioEntry;
 use App\Models\Property;
@@ -33,6 +34,10 @@ class FolioController extends Controller
         $folio = $this->activeFolio($folio);
         $folio->load(['reservation.primaryGuest', 'houseAccount', 'entries']);
         $reservation = $folio->reservation;
+        $reversedIds = $folio->entries->whereNotNull('reversed_entry_id')->pluck('reversed_entry_id')->flip();
+        $movedIds = $folio->entries->where('entry_type', 'transfer_out')->whereNotNull('parent_entry_id')
+            ->reject(fn (FolioEntry $e): bool => $reversedIds->has($e->id))
+            ->pluck('parent_entry_id')->flip();
         $businessDate = Property::query()->whereKey($folio->property_id)->value('current_business_date');
         $openShift = CashShift::query()
             ->where('property_id', $folio->property_id)
@@ -79,6 +84,16 @@ class FolioController extends Controller
                 ],
             ],
             'siblingFolios' => $siblingFolios,
+            // Open house accounts a guest's charge can be moved to (a drink on the house).
+            'houseAccountFolios' => $reservation === null || $folio->status === 'closed' ? [] : Folio::query()
+                ->where('folios.property_id', $folio->property_id)
+                ->join('house_accounts', 'house_accounts.id', '=', 'folios.house_account_id')
+                ->where('house_accounts.status', HouseAccount::STATUS_OPEN)
+                ->where('folios.status', '!=', 'closed')
+                ->orderBy('house_accounts.name')
+                ->get(['folios.id', 'folios.folio_number', 'house_accounts.name'])
+                ->map(fn ($row): array => ['id' => (int) $row->id, 'folio_number' => $row->folio_number, 'name' => $row->name])
+                ->values(),
             'entries' => $folio->entries->sortBy('id')->values()->map(fn (FolioEntry $e): array => [
                 'id' => $e->id,
                 'business_date' => $e->business_date->toDateString(),
@@ -87,6 +102,8 @@ class FolioController extends Controller
                 'amount_minor' => $e->amount_minor,
                 'reversed_entry_id' => $e->reversed_entry_id,
                 'parent_entry_id' => $e->parent_entry_id,
+                // A charge already moved to another folio is not moved again.
+                'moved' => $movedIds->has($e->id),
                 'reason' => $e->reason,
                 // What a discount may still take off this line; null when it cannot be discounted.
                 'discountable_minor' => $folio->status === 'closed' ? null : $folioService->discountableMinor($e, $folio->entries),

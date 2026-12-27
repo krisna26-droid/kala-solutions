@@ -25,6 +25,9 @@ class FolioEntry extends Model
 
     public const PRIOR_PAYMENT = 'payment_prior';
 
+    /** What a house account owed and was written off (complimentary, staff meals): not money received. */
+    public const WRITE_OFF = 'write_off';
+
     /** Payments and refunds of money that went through this property's tills and accounts. */
     public static function receivedTypes(): array
     {

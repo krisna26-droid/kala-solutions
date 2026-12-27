@@ -31,6 +31,7 @@ final class FolioInvoiceData
         'refund_edc' => 'Pengembalian EDC / Card refund',
         'refund_transfer' => 'Pengembalian transfer / Transfer refund',
         'payment_prior' => 'Pembayaran sebelumnya / Earlier payment',
+        'write_off' => 'Hapus buku / Written off',
         'refund_online' => 'Pengembalian online / Online refund',
         'reversal' => 'Pembatalan / Reversal',
         'transfer_in' => 'Pindahan masuk / Transfer in',

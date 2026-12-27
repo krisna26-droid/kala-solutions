@@ -113,11 +113,12 @@ export default function FinanceReport({ report, transactions = [], method = null
                     <p className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{t('finance_report.invalid_range')}</p>
                 )}
 
-                <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
                     <Stat label={t('finance_report.revenue_total')} value={money(totals.revenue.total)} />
                     <Stat label={t('finance_report.taxable_base')} value={money(totals.taxable_base)} />
                     <Stat label={t('finance_report.service_charge')} value={money(totals.revenue.service_charge)} />
                     <Stat label={t('finance_report.tax')} value={money(totals.revenue.tax)} />
+                    <Stat label={t('finance_report.write_offs')} value={money(totals.write_offs ?? 0)} />
                     <Stat label={t('finance_report.net_in')} value={money(totals.payments.total)} />
                 </div>
 

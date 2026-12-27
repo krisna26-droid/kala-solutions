@@ -1174,7 +1174,8 @@
         "kind_reversal": "Payment reversed",
         "recv_transfer": "Bank transfer",
         "recv_ota": "Via OTA",
-        "method_ota": "Via OTA / third party"
+        "method_ota": "Via OTA / third party",
+        "write_offs": "Written off (house accounts)"
     },
     "forecast_report": {
         "title": "Occupancy forecast",
@@ -1495,7 +1496,8 @@
             "transfer_out": "Transfer out",
             "payment_prior": "Earlier payment (before go-live)",
             "payment_transfer": "Bank transfer payment",
-            "payment_ota": "Paid via OTA"
+            "payment_ota": "Paid via OTA",
+            "write_off": "Written off"
         }
     },
     "cash_page": {
@@ -1859,6 +1861,12 @@
         "kind": "Type",
         "description": "Description",
         "amount": "Amount",
-        "no_entries": "Nothing posted yet."
+        "no_entries": "Nothing posted yet.",
+        "write_off_title": "Write off the balance",
+        "write_off_hint": "For what is never paid (complimentary items, staff meals). Revenue stays as sold; the report lists write-offs on their own line.",
+        "write_off": "Write off",
+        "write_off_reason": "Reason",
+        "write_off_reason_ph": "e.g. Welcome drinks for the retreat group",
+        "write_off_confirm": "Write off :amount from this account? It can be undone only by a reversal."
     }
 }

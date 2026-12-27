@@ -183,6 +183,7 @@ Route::middleware(['auth'])->group(function (): void {
     Route::middleware(EnsureStaffPermission::class.':manage_finance')->group(function (): void {
         Route::post('/house-accounts', [HouseAccountController::class, 'store'])->name('house-accounts.store');
         Route::post('/house-accounts/{account}/close', [HouseAccountController::class, 'close'])->whereNumber('account')->name('house-accounts.close');
+        Route::post('/house-accounts/{account}/write-off', [HouseAccountController::class, 'writeOff'])->whereNumber('account')->name('house-accounts.write-off');
     });
 
     // Cash drawers: front desk runs its own shift (cash at check-out needs one); finance oversees all.
