@@ -861,11 +861,31 @@ class ReservationController extends Controller
 
         $status = in_array($request->query('status'), self::LIST_STATUSES, true) ? (string) $request->query('status') : 'all';
         $search = mb_substr(trim((string) $request->query('q', '')), 0, 100);
+        // Odd values are ignored rather than refused: the list always opens.
+        $source = in_array($request->query('source'), Reservation::SOURCE_OPTIONS, true) ? (string) $request->query('source') : null;
+        $roomTypeId = ctype_digit((string) $request->query('room_type_id')) ? (int) $request->query('room_type_id') : null;
+        $dateType = in_array($request->query('date_type'), ['arrival', 'departure', 'stay'], true) ? (string) $request->query('date_type') : null;
+        $dateOf = fn (string $key): ?string => is_string($request->query($key)) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query($key)) === 1
+            && checkdate((int) substr($request->query($key), 5, 2), (int) substr($request->query($key), 8, 2), (int) substr($request->query($key), 0, 4))
+            ? (string) $request->query($key) : null;
+        $from = $dateType === null ? null : $dateOf('from');
+        $to = $dateType === null ? null : $dateOf('to');
 
         $page = Reservation::query()
             ->with(['primaryGuest', 'reservationRooms.room', 'reservationRooms.roomType'])
             ->where('property_id', $property->id)
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($source !== null, fn ($q) => $q->where('source', $source))
+            ->when($roomTypeId !== null, fn ($q) => $q->whereHas('reservationRooms', fn ($r) => $r->where('room_type_id', $roomTypeId)))
+            ->when($dateType === 'arrival' || $dateType === 'departure', function ($q) use ($dateType, $from, $to): void {
+                $column = $dateType === 'arrival' ? 'check_in_date' : 'check_out_date';
+                $q->when($from !== null, fn ($q) => $q->whereDate($column, '>=', $from))
+                    ->when($to !== null, fn ($q) => $q->whereDate($column, '<=', $to));
+            })
+            // Staying any night of the range: arrived by its last night and still there after its first.
+            ->when($dateType === 'stay', fn ($q) => $q
+                ->when($to !== null, fn ($q) => $q->whereDate('check_in_date', '<=', $to))
+                ->when($from !== null, fn ($q) => $q->whereDate('check_out_date', '>', $from)))
             ->when($search !== '', function ($q) use ($search): void {
                 $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
                 $q->where(function ($q) use ($like): void {
@@ -910,9 +930,11 @@ class ReservationController extends Controller
                 'rooms_count' => $r->reservationRooms->where('status', 'active')->count(),
                 'guest_name' => trim($r->primaryGuest->first_name . ' ' . $r->primaryGuest->last_name),
                 'status' => $r->status,
+                'source' => $r->source,
                 'check_in_date' => $r->check_in_date->toDateString(),
                 'check_out_date' => $r->check_out_date->toDateString(),
-                'room_number' => $rr?->room?->room_number ?? 'Unassigned',
+                // Null when no room is assigned yet; the page words it in the staff language.
+                'room_number' => $rr?->room?->room_number,
                 'room_type' => $rr?->roomType?->name ?? '-',
                 'estimated_total_minor' => $r->estimated_total_minor,
                 'folio_id' => $folioId === null ? null : (int) $folioId,
@@ -944,7 +966,10 @@ class ReservationController extends Controller
                 'per_page' => $page->perPage(),
                 'total' => $page->total(),
             ],
-            'filters' => ['status' => $status, 'q' => $search],
+            'filters' => [
+                'status' => $status, 'q' => $search, 'source' => $source, 'room_type_id' => $roomTypeId,
+                'date_type' => $dateType, 'from' => $from, 'to' => $to,
+            ],
             'rooms' => $rooms,
             'roomTypes' => RoomType::query()->where('property_id', $property->id)->where('is_active', true)->orderBy('id')->get(['id', 'name', 'base_rate_minor', 'max_occupancy']),
             'sourceOptions' => Reservation::SOURCE_OPTIONS,

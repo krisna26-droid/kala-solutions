@@ -55,7 +55,7 @@ class DashboardController extends Controller
                 'guest_name' => $r->primaryGuest
                     ? trim($r->primaryGuest->first_name.' '.$r->primaryGuest->last_name)
                     : 'Guest #'.$r->id,
-                'room_number' => $r->reservationRooms->first()?->room?->room_number ?? 'Unassigned',
+                'room_number' => $r->reservationRooms->first()?->room?->room_number,
                 'status' => $r->status,
                 'check_out_date' => (string) $r->check_out_date,
             ]);
@@ -74,7 +74,7 @@ class DashboardController extends Controller
                 'guest_name' => $r->primaryGuest
                     ? trim($r->primaryGuest->first_name.' '.$r->primaryGuest->last_name)
                     : 'Guest #'.$r->id,
-                'room_number' => $r->reservationRooms->first()?->room?->room_number ?? 'Unassigned',
+                'room_number' => $r->reservationRooms->first()?->room?->room_number,
                 'status' => $r->status,
             ]);
 

@@ -3,12 +3,15 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import FormErrors from '../../Components/FormErrors';
 import { GuestAlert, GuestBadges } from '../../Components/GuestFlags';
 import ReservationStatus from '../../Components/ReservationStatus';
+import Drawer from '../../Components/Drawer';
 import AppLayout from '../../Layouts/AppLayout';
-import { formatMoney, useI18n } from '../../i18n';
+import { formatMoney, sourceLabel, useI18n } from '../../i18n';
 
 const inputCls =
     'w-full px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] text-zinc-500 mb-1';
+// Filter controls take their own width.
+const filterCls = inputCls.replace('w-full ', '');
 
 /**
  * C5.3a: finds a returning guest so the booking goes on their existing profile (and their VIP or
@@ -157,13 +160,29 @@ export default function ReservationsIndex({
     pagination = { current_page: 1, last_page: 1, total: 0 },
     filters = { status: 'all', q: '' },
 }) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     // Filtering, search and paging run on the server, so the list stays fast as bookings pile up.
     const [query, setQuery] = useState(filters.q ?? '');
     const statusFilter = filters.status ?? 'all';
+    // Every filter in the address, so a filtered list can be refreshed, bookmarked or shared.
+    const current = {
+        status: statusFilter === 'all' ? undefined : statusFilter,
+        q: query.trim() || undefined,
+        source: filters.source || undefined,
+        room_type_id: filters.room_type_id || undefined,
+        date_type: filters.date_type || undefined,
+        from: filters.date_type ? filters.from || undefined : undefined,
+        to: filters.date_type ? filters.to || undefined : undefined,
+    };
     const visit = (params) => router.get('/reservations', params, { preserveState: true, preserveScroll: true, replace: true });
-    const setStatusFilter = (status) => visit({ status: status === 'all' ? undefined : status, q: query.trim() || undefined });
-    const goToPage = (page) => visit({ status: statusFilter === 'all' ? undefined : statusFilter, q: query.trim() || undefined, page });
+    const applyFilter = (changes) => visit({ ...current, ...changes, page: undefined });
+    const setStatusFilter = (status) => applyFilter({ status: status === 'all' ? undefined : status });
+    const goToPage = (page) => visit({ ...current, page });
+    const hasFilters = Boolean(current.status || current.q || current.source || current.room_type_id || current.date_type);
+    const resetFilters = () => { setQuery(''); visit({}); };
+
+    // The new booking opens beside the list; ?new=1 (from the dashboard) opens it straight away.
+    const [creating, setCreating] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('new') === '1');
     const firstSearch = useRef(true);
     useEffect(() => {
         if (firstSearch.current) {
@@ -252,20 +271,29 @@ export default function ReservationsIndex({
                 rate_minor: canSetRoomRate && l.rate_minor !== '' ? l.rate_minor : null,
             })),
         }));
-        post('/reservations', { onSuccess: () => { reset(); setReturningGuest(null); } });
+        post('/reservations', { onSuccess: () => { reset(); setReturningGuest(null); setCreating(false); } });
     };
 
     return (
         <AppLayout title={t('reservations.title')}>
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-                {/* New Booking */}
-                <div className="xl:col-span-4 bg-white rounded-lg border border-line p-5">
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-800">
-                            {t('reservations.new_booking')}
-                        </h2>
-                        <span className="text-[11px] text-zinc-400">{t('new_booking.subtitle')}</span>
-                    </div>
+            <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-xs text-zinc-500">
+                        {t('reservations.page_of')
+                            .replace(':page', pagination.current_page)
+                            .replace(':pages', pagination.last_page)
+                            .replace(':total', pagination.total)}
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => setCreating(true)}
+                        className="px-3.5 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium"
+                    >
+                        + {t('reservations.new_booking')}
+                    </button>
+                </div>
+
+                <Drawer open={creating} onClose={() => setCreating(false)} title={t('reservations.new_booking')} subtitle={t('new_booking.subtitle')}>
                     <form onSubmit={submit} className="space-y-3 text-xs">
                         <FormErrors errors={errors} />
                         <ReturningGuestPicker
@@ -409,10 +437,9 @@ export default function ReservationsIndex({
                             {t('reservations.create')}
                         </button>
                     </form>
-                </div>
+                </Drawer>
 
-                {/* Reservation Ledger Table */}
-                <div className="xl:col-span-8 bg-white rounded-lg border border-line overflow-hidden">
+                <div className="bg-white rounded-lg border border-line overflow-hidden">
                     <div className="px-4 py-3 border-b border-line-soft flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                             {[
@@ -421,6 +448,7 @@ export default function ReservationsIndex({
                                 ['confirmed', t('reservations.confirmed')],
                                 ['checked_out', t('reservations.checked_out')],
                                 ['cancelled', t('reservations.cancelled')],
+                                ['no_show', t('reservations.no_show')],
                             ].map(([val, lbl]) => (
                                 <button
                                     key={val}
@@ -441,8 +469,53 @@ export default function ReservationsIndex({
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder={t('reservations.search')}
-                            className="w-56 px-2.5 py-1 rounded-md border border-line-strong text-xs placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
+                            aria-label={t('reservations.search')}
+                            className="w-64 px-2.5 py-1 rounded-md border border-line-strong text-xs placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
                         />
+                    </div>
+                    <div className="px-4 py-2.5 border-b border-line-soft bg-surface-muted flex flex-wrap items-end gap-2.5 text-xs">
+                        <label className="flex flex-col gap-1">
+                            <span className="text-[11px] text-zinc-500">{t('reservations.filter_source')}</span>
+                            <select value={filters.source ?? ''} onChange={(e) => applyFilter({ source: e.target.value || undefined })} className={`${filterCls} w-36`}>
+                                <option value="">{t('reservations.filter_any')}</option>
+                                {sourceOptions.map((source) => <option key={source} value={source}>{sourceLabel(source, locale)}</option>)}
+                            </select>
+                        </label>
+                        <label className="flex flex-col gap-1">
+                            <span className="text-[11px] text-zinc-500">{t('reservations.filter_room_type')}</span>
+                            <select value={filters.room_type_id ?? ''} onChange={(e) => applyFilter({ room_type_id: e.target.value || undefined })} className={`${filterCls} w-44`}>
+                                <option value="">{t('reservations.filter_any')}</option>
+                                {roomTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+                            </select>
+                        </label>
+                        <label className="flex flex-col gap-1">
+                            <span className="text-[11px] text-zinc-500">{t('reservations.filter_dates')}</span>
+                            <select value={filters.date_type ?? ''} onChange={(e) => applyFilter({ date_type: e.target.value || undefined })} className={`${filterCls} w-36`}>
+                                <option value="">{t('reservations.filter_any')}</option>
+                                <option value="arrival">{t('reservations.date_arrival')}</option>
+                                <option value="departure">{t('reservations.date_departure')}</option>
+                                <option value="stay">{t('reservations.date_stay')}</option>
+                            </select>
+                        </label>
+                        {filters.date_type && (
+                            <>
+                                <label className="flex flex-col gap-1">
+                                    <span className="text-[11px] text-zinc-500">{t('reservations.date_from')}</span>
+                                    <input type="date" value={filters.from ?? ''} max={filters.to || undefined}
+                                        onChange={(e) => applyFilter({ from: e.target.value || undefined })} className={`${filterCls} w-36 font-mono`} />
+                                </label>
+                                <label className="flex flex-col gap-1">
+                                    <span className="text-[11px] text-zinc-500">{t('reservations.date_to')}</span>
+                                    <input type="date" value={filters.to ?? ''} min={filters.from || undefined}
+                                        onChange={(e) => applyFilter({ to: e.target.value || undefined })} className={`${filterCls} w-36 font-mono`} />
+                                </label>
+                            </>
+                        )}
+                        {hasFilters && (
+                            <button type="button" onClick={resetFilters} className="mb-1 text-[11px] text-zinc-600 underline underline-offset-2 hover:text-zinc-900">
+                                {t('reservations.filter_reset')}
+                            </button>
+                        )}
                     </div>
 
                     <div className="overflow-x-auto">
@@ -452,6 +525,7 @@ export default function ReservationsIndex({
                                     <th className="px-4 py-2.5">{t('reservations.col_code')}</th>
                                     <th className="px-4 py-2.5">{t('reservations.col_guest')}</th>
                                     <th className="px-4 py-2.5">{t('reservations.col_dates')}</th>
+                                    <th className="px-4 py-2.5">{t('reservations.filter_source')}</th>
                                     <th className="px-4 py-2.5">{t('reservations.col_status')}</th>
                                     <th className="px-4 py-2.5 text-right">{t('reservations.col_balance')}</th>
                                     <th className="px-4 py-2.5 text-right">{t('reservations.col_actions')}</th>
@@ -460,7 +534,7 @@ export default function ReservationsIndex({
                             <tbody className="divide-y divide-line-soft">
                                 {filtered.length === 0 ? (
                                     <tr>
-                                        <td colSpan="6" className="px-4 py-8 text-center text-zinc-400">
+                                        <td colSpan="7" className="px-4 py-8 text-center text-zinc-500">
                                             {t('reservations_page.no_match')}
                                         </td>
                                     </tr>
@@ -482,13 +556,16 @@ export default function ReservationsIndex({
                                                     )}
                                                 </div>
                                                 <div className="text-[11px] text-zinc-500">
-                                                    Room <span className="font-mono text-zinc-700">{r.room_number}</span> &middot; {r.room_type}
+                                                    {r.room_number
+                                                        ? <>{t('reservations.room_short')} <span className="font-mono text-zinc-700">{r.room_number}</span></>
+                                                        : <span className="italic">{t('reservations.unassigned')}</span>} &middot; {r.room_type}
                                                     {r.rooms_count > 1 && <span className="ml-1 text-zinc-600">+{r.rooms_count - 1}</span>}
                                                 </div>
                                             </td>
                                             <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600 whitespace-nowrap tabular-nums">
                                                 {r.check_in_date} &rarr; {r.check_out_date}
                                             </td>
+                                            <td className="px-4 py-2.5 whitespace-nowrap text-zinc-600">{sourceLabel(r.source, locale)}</td>
                                             <td className="px-4 py-2.5 whitespace-nowrap">
                                                 <ReservationStatus status={r.status} />
                                             </td>

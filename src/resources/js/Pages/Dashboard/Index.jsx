@@ -52,7 +52,7 @@ export default function DashboardIndex({ businessDate, kpis, housekeeping, arriv
                             {t('dashboard.open_tape_chart')}
                         </Link>
                         <Link
-                            href="/reservations"
+                            href="/reservations?new=1"
                             className="px-3 py-1.5 rounded-md bg-white border border-line-strong text-zinc-800 text-xs font-medium hover:bg-zinc-50 transition-colors"
                         >
                             {t('dashboard.new_reservation')}
@@ -178,7 +178,7 @@ export default function DashboardIndex({ businessDate, kpis, housekeeping, arriv
                                             <tr key={item.id} className="hover:bg-surface-muted">
                                                 <td className="px-4 py-2.5 font-mono text-[11px] font-medium text-zinc-700">{item.code}</td>
                                                 <td className="px-4 py-2.5 font-medium text-zinc-900">{item.guest_name}</td>
-                                                <td className="px-4 py-2.5 font-mono text-zinc-600">{item.room_number}</td>
+                                                <td className="px-4 py-2.5 font-mono text-zinc-600">{item.room_number ?? <span className="font-sans italic text-zinc-500">{t('reservations.unassigned')}</span>}</td>
                                                 <td className="px-4 py-2.5 text-right"><ReservationStatus status={item.status} /></td>
                                             </tr>
                                         ))
@@ -215,7 +215,7 @@ export default function DashboardIndex({ businessDate, kpis, housekeeping, arriv
                                             <tr key={item.id} className="hover:bg-surface-muted">
                                                 <td className="px-4 py-2.5 font-mono text-[11px] font-medium text-zinc-700">{item.code}</td>
                                                 <td className="px-4 py-2.5 font-medium text-zinc-900">{item.guest_name}</td>
-                                                <td className="px-4 py-2.5 font-mono text-zinc-600">{item.room_number}</td>
+                                                <td className="px-4 py-2.5 font-mono text-zinc-600">{item.room_number ?? <span className="font-sans italic text-zinc-500">{t('reservations.unassigned')}</span>}</td>
                                                 <td className="px-4 py-2.5 text-right"><ReservationStatus status={item.status} /></td>
                                             </tr>
                                         ))

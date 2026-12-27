@@ -91,7 +91,20 @@
         "col_actions": "Actions",
         "page_of": "Page :page of :pages · :total reservations",
         "prev_page": "Previous",
-        "next_page": "Next"
+        "next_page": "Next",
+        "no_show": "No-show",
+        "filter_source": "Source",
+        "filter_any": "Any",
+        "filter_room_type": "Room type",
+        "filter_dates": "Dates",
+        "date_arrival": "Arriving",
+        "date_departure": "Leaving",
+        "date_stay": "Staying",
+        "date_from": "From",
+        "date_to": "To",
+        "filter_reset": "Clear filters",
+        "room_short": "Room",
+        "unassigned": "Room not assigned"
     },
     "housekeeping": {
         "title": "Housekeeping",
