@@ -266,6 +266,16 @@ final class FolioService
         if ($this->activeDiscounts($entry)->isNotEmpty()) {
             throw new \RuntimeException(__('errors.reverse_discount_first'));
         }
+        // A moved line is billed on the folio it went to: undo the move instead.
+        if ($entry->entry_type !== 'transfer_out' && $this->isMoved($entry)) {
+            throw new \RuntimeException(__('errors.reverse_moved_line'));
+        }
+        if ($entry->entry_type === 'transfer_in' && $entry->parent_entry_id !== null) {
+            throw new \RuntimeException(__('errors.reverse_transfer_in'));
+        }
+        if ($entry->entry_type === 'transfer_out') {
+            return $this->reverseMove($entry, $reason, $actorId);
+        }
 
         $parent = $entry->parent_entry_id !== null ? FolioEntry::query()->find($entry->parent_entry_id) : null;
         if ($parent !== null && $parent->entry_type === 'discount') {
@@ -289,6 +299,31 @@ final class FolioService
         }
 
         return $this->postReversal($entry, $reason, $actorId);
+    }
+
+    /**
+     * Undoes a move: the transfer out on the folio the line left and the transfer in on the folio it
+     * went to are reversed together, so the line is billed on its own folio again. Moves recorded
+     * before the two were linked are reversed on this folio alone, as before.
+     */
+    private function reverseMove(FolioEntry $out, string $reason, int $actorId): FolioEntry
+    {
+        $in = FolioEntry::query()->where('entry_type', 'transfer_in')->where('parent_entry_id', $out->id)->first();
+        if ($in === null) {
+            return $this->postReversal($out, $reason, $actorId);
+        }
+        if (FolioEntry::query()->where('reversed_entry_id', $in->id)->exists()) {
+            throw new \RuntimeException(__('errors.already_reversed'));
+        }
+        if ($this->isMoved($in)) {
+            throw new \RuntimeException(__('errors.reverse_moved_line'));
+        }
+
+        return DB::transaction(function () use ($out, $in, $reason, $actorId): FolioEntry {
+            $this->postReversal($in, $reason, $actorId);
+
+            return $this->postReversal($out, $reason, $actorId);
+        });
     }
 
     private function postReversal(FolioEntry $entry, string $reason, int $actorId): FolioEntry
@@ -534,6 +569,12 @@ final class FolioService
         if (in_array((int) $entry->id, $reversed, true)) {
             return null;
         }
+        // A charge moved to another folio is billed there; it is not discounted where it left.
+        $moved = $all->where('entry_type', 'transfer_out')->where('parent_entry_id', $entry->id)
+            ->reject(fn (FolioEntry $out): bool => in_array((int) $out->id, $reversed, true));
+        if ($moved->isNotEmpty()) {
+            return null;
+        }
 
         $discounted = (int) $all
             ->where('parent_entry_id', $entry->id)
@@ -738,6 +779,8 @@ final class FolioService
                     'description' => mb_substr("Transfer from {$sourceFolio->folio_number}: {$line->description}", 0, 200),
                     'amount_minor' => $line->amount_minor,
                     'currency_code' => $line->currency_code,
+                    // Links the pair, so undoing the move reverses both lines.
+                    'parent_entry_id' => $out->id,
                     'posted_by_user_id' => $actorId,
                 ]);
                 $pairs[$line->id] = ['out' => $out, 'in' => $in];

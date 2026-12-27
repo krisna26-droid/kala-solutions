@@ -427,5 +427,7 @@
   "errors.transfer_already_moved": "This charge was already moved to another folio.",
   "errors.write_off_house_account_only": "Only a house account balance is written off. Discount or move a guest's charge instead.",
   "errors.write_off_reason_required": "Give a reason for the write-off.",
-  "flash.written_off": "Balance written off."
+  "flash.written_off": "Balance written off.",
+  "errors.reverse_moved_line": "This line was moved to another folio. Undo the move by reversing its \"transfer out\" line.",
+  "errors.reverse_transfer_in": "Undo the move from the folio it came from, by reversing its \"transfer out\" line."
 }
