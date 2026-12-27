@@ -51,7 +51,7 @@ class FinanceReportController extends Controller
                 "Received cash ({$currency})", "Received EDC ({$currency})", "Received online ({$currency})",
                 "Received transfer ({$currency})", "Received via OTA ({$currency})",
                 "Refund cash ({$currency})", "Refund EDC ({$currency})", "Refund online ({$currency})", "Refund transfer ({$currency})",
-                "Net money in ({$currency})",
+                "Net money in ({$currency})", "Written off ({$currency})",
             ]);
             foreach ($report['days'] as $day) {
                 fputcsv($out, $this->csvRow($day['date'], $day));
@@ -103,6 +103,7 @@ class FinanceReportController extends Controller
             $row['received']['transfer'], $row['received']['ota'],
             $row['refunds']['cash'], $row['refunds']['edc'], $row['refunds']['online'], $row['refunds']['transfer'],
             $row['payments']['total'],
+            $row['write_offs'],
         ];
     }
 

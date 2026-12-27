@@ -657,9 +657,12 @@ final class FolioService
     }
 
     /**
-     * Append-only transfer of a charge from one folio to another folio of the same reservation.
+     * Append-only transfer of a charge from one folio to another folio of the same reservation, or
+     * from a guest's folio onto an open house account (a drink on the house). The charge moves with
+     * the service charge and tax posted for it, so nobody is left paying tax on what they no longer
+     * owe. Each moved line gets a transfer_out pointing at it, so it cannot be moved twice.
      *
-     * @return array{out: FolioEntry, in: FolioEntry}
+     * @return array{out: FolioEntry, in: FolioEntry}  the pair of the charge itself
      */
     public function transferEntry(FolioEntry $entry, Folio $targetFolio, int $actorId): array
     {
@@ -668,59 +671,167 @@ final class FolioService
         }
 
         $sourceFolio = Folio::query()->findOrFail($entry->folio_id);
-        if ($sourceFolio->isHouseAccount() || $targetFolio->isHouseAccount()) {
-            throw new \RuntimeException(__('errors.transfer_house_account'));
+        if ($sourceFolio->isHouseAccount()) {
+            throw new \RuntimeException(__('errors.transfer_from_house_account'));
         }
-        if ($sourceFolio->reservation_id !== $targetFolio->reservation_id) {
+        if ($targetFolio->isHouseAccount()) {
+            if (! $targetFolio->houseAccount?->isOpen()) {
+                throw new \RuntimeException(__('errors.house_account_closed'));
+            }
+        } elseif ($sourceFolio->reservation_id !== $targetFolio->reservation_id) {
             throw new \RuntimeException(__('errors.transfer_other_reservation'));
         }
         ClosedFolioException::unlessOpen($sourceFolio);
         ClosedFolioException::unlessOpen($targetFolio);
 
+        if (in_array($entry->entry_type, ['service_charge', 'tax'], true) && $entry->parent_entry_id !== null) {
+            throw new \RuntimeException(__('errors.transfer_with_charge'));
+        }
+        if ($entry->entry_type === 'reversal' || $entry->amount_minor <= 0) {
+            throw new \RuntimeException(__('errors.transfer_charges_only'));
+        }
+        if ($this->isReversed($entry)) {
+            throw new \RuntimeException(__('errors.already_reversed'));
+        }
+        if ($this->isMoved($entry)) {
+            throw new \RuntimeException(__('errors.transfer_already_moved'));
+        }
         if ($this->activeDiscounts($entry)->isNotEmpty()) {
             throw new \RuntimeException(__('errors.transfer_discounted'));
         }
 
-        $out = FolioEntry::create([
-            'tenant_id' => $entry->tenant_id,
-            'property_id' => $entry->property_id,
-            'folio_id' => $sourceFolio->id,
-            'reservation_room_id' => $entry->reservation_room_id,
-            'business_date' => $entry->business_date->toDateString(),
-            'entry_type' => 'transfer_out',
-            'description' => "Transfer to {$targetFolio->folio_number}: {$entry->description}",
-            'amount_minor' => -$entry->amount_minor,
-            'currency_code' => $entry->currency_code,
-            'posted_by_user_id' => $actorId,
-        ]);
+        // The service charge and tax posted for this charge, still standing on the source folio.
+        $lines = collect([$entry])->merge(
+            FolioEntry::query()
+                ->where('folio_id', $sourceFolio->id)
+                ->where('parent_entry_id', $entry->id)
+                ->whereIn('entry_type', ['service_charge', 'tax'])
+                ->orderBy('id')
+                ->get()
+                ->reject(fn (FolioEntry $line): bool => $this->isReversed($line) || $this->isMoved($line))
+        );
 
-        $in = FolioEntry::create([
-            'tenant_id' => $entry->tenant_id,
-            'property_id' => $entry->property_id,
-            'folio_id' => $targetFolio->id,
-            'reservation_room_id' => $entry->reservation_room_id,
-            'business_date' => $entry->business_date->toDateString(),
-            'entry_type' => 'transfer_in',
-            'description' => "Transfer from {$sourceFolio->folio_number}: {$entry->description}",
-            'amount_minor' => $entry->amount_minor,
-            'currency_code' => $entry->currency_code,
-            'posted_by_user_id' => $actorId,
-        ]);
+        return DB::transaction(function () use ($entry, $lines, $sourceFolio, $targetFolio, $actorId): array {
+            $pairs = [];
+            foreach ($lines as $line) {
+                $out = FolioEntry::create([
+                    'tenant_id' => $line->tenant_id,
+                    'property_id' => $line->property_id,
+                    'folio_id' => $sourceFolio->id,
+                    'reservation_room_id' => $line->reservation_room_id,
+                    'business_date' => $line->business_date->toDateString(),
+                    'entry_type' => 'transfer_out',
+                    'description' => mb_substr("Transfer to {$targetFolio->folio_number}: {$line->description}", 0, 200),
+                    'amount_minor' => -$line->amount_minor,
+                    'currency_code' => $line->currency_code,
+                    'parent_entry_id' => $line->id,
+                    'posted_by_user_id' => $actorId,
+                ]);
 
-        AuditLog::create([
-            'tenant_id' => $entry->tenant_id,
-            'actor_id' => $actorId,
-            'action' => 'folio.entry_transferred',
-            'auditable_type' => FolioEntry::class,
-            'auditable_id' => $entry->id,
-            'metadata' => [
-                'from_folio_id' => $sourceFolio->id,
-                'to_folio_id' => $targetFolio->id,
-                'amount_minor' => $entry->amount_minor,
-            ],
-        ]);
+                $in = FolioEntry::create([
+                    'tenant_id' => $line->tenant_id,
+                    'property_id' => $line->property_id,
+                    'folio_id' => $targetFolio->id,
+                    'reservation_room_id' => $targetFolio->isHouseAccount() ? null : $line->reservation_room_id,
+                    'business_date' => $line->business_date->toDateString(),
+                    'entry_type' => 'transfer_in',
+                    'description' => mb_substr("Transfer from {$sourceFolio->folio_number}: {$line->description}", 0, 200),
+                    'amount_minor' => $line->amount_minor,
+                    'currency_code' => $line->currency_code,
+                    'posted_by_user_id' => $actorId,
+                ]);
+                $pairs[$line->id] = ['out' => $out, 'in' => $in];
+            }
 
-        return ['out' => $out, 'in' => $in];
+            if ($targetFolio->status === 'settled' && $targetFolio->balanceMinor() > 0) {
+                $targetFolio->forceFill(['status' => 'open'])->save();
+            }
+
+            AuditLog::create([
+                'tenant_id' => $entry->tenant_id,
+                'actor_id' => $actorId,
+                'action' => 'folio.entry_transferred',
+                'auditable_type' => FolioEntry::class,
+                'auditable_id' => $entry->id,
+                'metadata' => [
+                    'from_folio_id' => $sourceFolio->id,
+                    'to_folio_id' => $targetFolio->id,
+                    'amount_minor' => (int) $lines->sum('amount_minor'),
+                    'lines' => $lines->count(),
+                ],
+            ]);
+
+            return $pairs[$entry->id];
+        });
+    }
+
+    /** Whether a reversal of this line stands on its folio. */
+    private function isReversed(FolioEntry $entry): bool
+    {
+        return FolioEntry::query()->where('reversed_entry_id', $entry->id)->exists();
+    }
+
+    /** Whether this line was already moved to another folio (and that move was not reversed). */
+    private function isMoved(FolioEntry $entry): bool
+    {
+        return FolioEntry::query()
+            ->where('parent_entry_id', $entry->id)
+            ->where('entry_type', 'transfer_out')
+            ->whereNotIn('id', FolioEntry::query()->where('folio_id', $entry->folio_id)->whereNotNull('reversed_entry_id')->select('reversed_entry_id'))
+            ->exists();
+    }
+
+    /**
+     * Writes off what a house account owes (complimentary items, staff meals): no money is taken,
+     * so finance gives a reason and the report shows it apart from revenue and payments. Only a
+     * house account is written off; a guest's charge is discounted or moved instead.
+     */
+    public function writeOff(Folio $folio, int $amountMinor, string $reason, string $businessDate, int $userId): FolioEntry
+    {
+        $reason = trim($reason);
+        if (! $folio->isHouseAccount()) {
+            throw new \RuntimeException(__('errors.write_off_house_account_only'));
+        }
+        if (mb_strlen($reason) < 3) {
+            throw new \InvalidArgumentException(__('errors.write_off_reason_required'));
+        }
+        if ($amountMinor <= 0) {
+            throw new \InvalidArgumentException(__('errors.amount_positive'));
+        }
+        ClosedFolioException::unlessOpen($folio);
+        if ($amountMinor > $folio->balanceMinor()) {
+            throw new \InvalidArgumentException(__('errors.amount_over_balance'));
+        }
+
+        return DB::transaction(function () use ($folio, $amountMinor, $reason, $businessDate, $userId): FolioEntry {
+            $entry = FolioEntry::create([
+                'tenant_id' => $folio->tenant_id,
+                'property_id' => $folio->property_id,
+                'folio_id' => $folio->id,
+                'business_date' => $businessDate,
+                'entry_type' => FolioEntry::WRITE_OFF,
+                'description' => mb_substr($reason, 0, 200),
+                'amount_minor' => -$amountMinor,
+                'currency_code' => $folio->currency_code,
+                'posted_by_user_id' => $userId,
+                'reason' => $reason,
+            ]);
+
+            if ($folio->balanceMinor() <= 0) {
+                $folio->forceFill(['status' => 'settled'])->save();
+            }
+
+            AuditLog::create([
+                'tenant_id' => $folio->tenant_id,
+                'actor_id' => $userId,
+                'action' => 'folio.written_off',
+                'auditable_type' => Folio::class,
+                'auditable_id' => $folio->id,
+                'metadata' => ['amount_minor' => $amountMinor, 'reason' => $reason],
+            ]);
+
+            return $entry;
+        });
     }
 
     /**

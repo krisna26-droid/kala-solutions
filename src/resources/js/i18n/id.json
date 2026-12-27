@@ -1174,7 +1174,8 @@
         "kind_reversal": "Pembayaran dibatalkan",
         "recv_transfer": "Transfer bank",
         "recv_ota": "Lewat OTA",
-        "method_ota": "Lewat OTA / pihak ketiga"
+        "method_ota": "Lewat OTA / pihak ketiga",
+        "write_offs": "Hapus buku (house account)"
     },
     "forecast_report": {
         "title": "Forecast okupansi",
@@ -1495,7 +1496,8 @@
             "transfer_out": "Pindahan keluar",
             "payment_prior": "Pembayaran sebelumnya (sebelum go-live)",
             "payment_transfer": "Pembayaran transfer bank",
-            "payment_ota": "Dibayar lewat OTA"
+            "payment_ota": "Dibayar lewat OTA",
+            "write_off": "Hapus buku"
         }
     },
     "cash_page": {
@@ -1859,6 +1861,12 @@
         "kind": "Jenis",
         "description": "Keterangan",
         "amount": "Jumlah",
-        "no_entries": "Belum ada transaksi."
+        "no_entries": "Belum ada transaksi.",
+        "write_off_title": "Hapus buku saldo",
+        "write_off_hint": "Untuk yang memang tidak dibayar (item complimentary, makan staf). Pendapatan tetap tercatat; laporan menampilkan hapus buku di baris tersendiri.",
+        "write_off": "Hapus buku",
+        "write_off_reason": "Alasan",
+        "write_off_reason_ph": "mis. Welcome drink rombongan retreat",
+        "write_off_confirm": "Hapus buku :amount dari akun ini? Hanya bisa dibatalkan lewat reversal."
     }
 }

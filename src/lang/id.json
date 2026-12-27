@@ -419,7 +419,13 @@
   "errors.house_account_closed": "House account ini sudah ditutup.",
   "errors.house_account_not_settled": "Lunasi akun sebelum ditutup: tidak boleh ada sisa tagihan maupun kelebihan bayar.",
   "errors.house_account_no_split": "House account hanya punya satu folio dan tidak bisa dipisah.",
-  "errors.transfer_house_account": "Baris folio tidak bisa dipindah ke atau dari house account.",
   "flash.house_account_opened": "House account :name dibuka.",
-  "flash.house_account_closed": "House account :name ditutup."
+  "flash.house_account_closed": "House account :name ditutup.",
+  "errors.transfer_from_house_account": "Baris di house account tidak dipindah ke folio lain.",
+  "errors.transfer_with_charge": "Service charge dan pajak ikut pindah bersama tagihannya: pindahkan baris tagihannya.",
+  "errors.transfer_charges_only": "Hanya baris tagihan yang bisa dipindah.",
+  "errors.transfer_already_moved": "Tagihan ini sudah dipindah ke folio lain.",
+  "errors.write_off_house_account_only": "Hanya saldo house account yang bisa dihapus buku. Untuk tagihan tamu, beri diskon atau pindahkan.",
+  "errors.write_off_reason_required": "Isi alasan hapus buku.",
+  "flash.written_off": "Saldo dihapus buku."
 }

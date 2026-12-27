@@ -27,7 +27,7 @@ final class NetRevenue
     /**
      * Totals for each business date in [from, to] that has entries.
      *
-     * @return array<string, array{revenue: array<string, int>, payments: array<string, int>, received: array<string, int>, refunds: array<string, int>, room_net: int, addon_net: int}>
+     * @return array<string, array{revenue: array<string, int>, payments: array<string, int>, received: array<string, int>, refunds: array<string, int>, room_net: int, addon_net: int, write_offs: int}>
      */
     public function byDate(Property $property, CarbonImmutable $from, CarbonImmutable $to): array
     {
@@ -46,6 +46,12 @@ final class NetRevenue
             $amount = (int) $entry->amount_minor;
 
             if ($kind === null) {
+                continue;
+            }
+            if ($kind === 'write_off') {
+                // Stored negative like a payment; a reversed write-off counts back.
+                $days[$date]['write_offs'] -= $amount;
+
                 continue;
             }
             if (in_array($kind, self::METHODS, true)) {
@@ -76,7 +82,7 @@ final class NetRevenue
         return $days;
     }
 
-    /** @return array{revenue: array<string, int>, payments: array<string, int>, received: array<string, int>, refunds: array<string, int>, room_net: int, addon_net: int} */
+    /** @return array{revenue: array<string, int>, payments: array<string, int>, received: array<string, int>, refunds: array<string, int>, room_net: int, addon_net: int, write_offs: int} */
     public function total(Property $property, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $sum = self::empty();
@@ -88,12 +94,13 @@ final class NetRevenue
             }
             $sum['room_net'] += $day['room_net'];
             $sum['addon_net'] += $day['addon_net'];
+            $sum['write_offs'] += $day['write_offs'];
         }
 
         return $sum;
     }
 
-    /** @return array{revenue: array<string, int>, payments: array<string, int>, received: array<string, int>, refunds: array<string, int>, room_net: int, addon_net: int} */
+    /** @return array{revenue: array<string, int>, payments: array<string, int>, received: array<string, int>, refunds: array<string, int>, room_net: int, addon_net: int, write_offs: int} */
     public static function empty(): array
     {
         return [
@@ -103,6 +110,8 @@ final class NetRevenue
             'refunds' => array_fill_keys(self::METHODS, 0) + ['total' => 0],
             'room_net' => 0,
             'addon_net' => 0,
+            // House account balances written off (complimentary): neither revenue nor money in.
+            'write_offs' => 0,
         ];
     }
 
@@ -153,6 +162,7 @@ final class NetRevenue
             'payment_edc' => ['edc', 'payment'],
             'payment_online' => ['online', 'payment'],
             'payment_transfer' => ['transfer', 'payment'],
+            'write_off' => ['write_off', null],
             'payment_ota' => ['ota', 'payment'],
             'refund_cash' => ['cash', 'refund'],
             'refund_edc' => ['edc', 'refund'],

@@ -292,7 +292,7 @@ function ItemSaleForm({ folio, items, t }) {
     );
 }
 
-export default function Show({ folio, siblingFolios = [], entries = [], hasOpenShift, paymentLinks = [], catalogItems = [], invoices = [], can_issue_invoice: canIssueInvoice = false, can_request_hold: canRequestHold = false, can_open_reservation: canOpenReservation = true }) {
+export default function Show({ folio, siblingFolios = [], houseAccountFolios = [], entries = [], hasOpenShift, paymentLinks = [], catalogItems = [], invoices = [], can_issue_invoice: canIssueInvoice = false, can_request_hold: canRequestHold = false, can_open_reservation: canOpenReservation = true }) {
     const { errors = {} } = usePage().props;
     // Cancelling a link cannot be undone, so it takes a second click (no browser dialog).
     const [cancellingLink, setCancellingLink] = useState(null);
@@ -312,6 +312,8 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
     const [discountFor, setDiscountFor] = useState(null);
     // A discount's service charge and tax cuts are undone with the discount, never on their own.
     const discountIds = new Set(entries.filter((x) => x.entry_type === 'discount').map((x) => x.id));
+    // Lines a reversal cancelled: nothing left to move.
+    const reversedIds = new Set(entries.filter((x) => x.reversed_entry_id).map((x) => x.reversed_entry_id));
     const discountCutIds = new Set(entries.filter((x) => discountIds.has(x.parent_entry_id)).map((x) => x.id));
 
     const addonForm = useForm({
@@ -865,7 +867,9 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                     </td>
                                     <td className="px-4 py-2.5 text-right">
                                         <div className="flex flex-wrap items-center justify-end gap-2">
-                                            {canPost && otherFolios.length > 0 && e.amount_minor > 0 && e.entry_type !== 'reversal' && (
+                                            {canPost && (otherFolios.length > 0 || houseAccountFolios.length > 0) && e.amount_minor > 0 && e.entry_type !== 'reversal'
+                                                && !e.moved && !reversedIds.has(e.id)
+                                                && !(['service_charge', 'tax'].includes(e.entry_type) && e.parent_entry_id) && (
                                                 <div className="flex items-center gap-1">
                                                     <select
                                                         value={transferTarget[e.id] || ''}
@@ -876,6 +880,13 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                                         {otherFolios.map((of) => (
                                                             <option key={of.id} value={of.id}>{of.folio_number}</option>
                                                         ))}
+                                                        {houseAccountFolios.length > 0 && (
+                                                            <optgroup label={t('house_accounts.title')}>
+                                                                {houseAccountFolios.map((ha) => (
+                                                                    <option key={ha.id} value={ha.id}>{ha.name}</option>
+                                                                ))}
+                                                            </optgroup>
+                                                        )}
                                                     </select>
                                                     <button
                                                         type="button"

@@ -40,6 +40,7 @@ final class FinanceReportService
                 }
             }
             $totals['taxable_base'] += $row['taxable_base'];
+            $totals['write_offs'] += $row['write_offs'];
         }
 
         return [
@@ -120,7 +121,7 @@ final class FinanceReportService
     }
 
     /**
-     * @param array{revenue: array<string, int>, payments: array<string, int>, received: array<string, int>, refunds: array<string, int>, room_net: int, addon_net: int} $money
+     * @param array{revenue: array<string, int>, payments: array<string, int>, received: array<string, int>, refunds: array<string, int>, room_net: int, addon_net: int, write_offs: int} $money
      * @return array<string, mixed>
      */
     private function row(array $money): array
@@ -131,6 +132,7 @@ final class FinanceReportService
             'received' => $money['received'],
             'refunds' => $money['refunds'],
             'payments' => $money['payments'],
+            'write_offs' => $money['write_offs'],
         ];
     }
 }

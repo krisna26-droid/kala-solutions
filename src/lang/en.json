@@ -419,7 +419,13 @@
   "errors.house_account_closed": "This house account is closed.",
   "errors.house_account_not_settled": "Settle the account before closing it: nothing may be owed and no credit may be left.",
   "errors.house_account_no_split": "A house account has a single folio and is not split.",
-  "errors.transfer_house_account": "Entries are not moved into or out of a house account.",
   "flash.house_account_opened": "House account :name opened.",
-  "flash.house_account_closed": "House account :name closed."
+  "flash.house_account_closed": "House account :name closed.",
+  "errors.transfer_from_house_account": "Lines on a house account are not moved to another folio.",
+  "errors.transfer_with_charge": "Service charge and tax move together with their charge: move the charge line.",
+  "errors.transfer_charges_only": "Only charge lines can be moved.",
+  "errors.transfer_already_moved": "This charge was already moved to another folio.",
+  "errors.write_off_house_account_only": "Only a house account balance is written off. Discount or move a guest's charge instead.",
+  "errors.write_off_reason_required": "Give a reason for the write-off.",
+  "flash.written_off": "Balance written off."
 }
