@@ -429,5 +429,8 @@
   "errors.write_off_reason_required": "Give a reason for the write-off.",
   "flash.written_off": "Balance written off.",
   "errors.reverse_moved_line": "This line was moved to another folio. Undo the move by reversing its \"transfer out\" line.",
-  "errors.reverse_transfer_in": "Undo the move from the folio it came from, by reversing its \"transfer out\" line."
+  "errors.reverse_transfer_in": "Undo the move from the folio it came from, by reversing its \"transfer out\" line.",
+  "errors.item_sku_taken": "Another item already has this SKU.",
+  "errors.item_import_missing_columns": "The file needs at least a name column and a price column.",
+  "flash.items_imported": ":count items imported."
 }

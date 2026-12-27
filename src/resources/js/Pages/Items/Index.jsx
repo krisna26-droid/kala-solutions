@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
@@ -17,6 +17,24 @@ function CategorySelect({ value, onChange, categories, t }) {
         <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}>
             {categories.map((c) => <option key={c} value={c}>{t(`items.categories.${c}`)}</option>)}
         </select>
+    );
+}
+
+/** The hotel's own group (with the groups already used as suggestions) and the item's SKU. */
+function GroupAndSkuFields({ form, idPrefix, t }) {
+    return (
+        <>
+            <div>
+                <input id={`${idPrefix}-group`} type="text" maxLength={60} list="item-groups" placeholder={t('items.group_ph')} value={form.data.group_name}
+                    onChange={(e) => form.setData('group_name', e.target.value)} className={inputCls} aria-label={t('items.group')} />
+                <FieldError message={form.errors.group_name} />
+            </div>
+            <div>
+                <input id={`${idPrefix}-sku`} type="text" maxLength={40} placeholder={t('items.sku_ph')} value={form.data.sku}
+                    onChange={(e) => form.setData('sku', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} aria-label={t('items.sku')} />
+                <FieldError message={form.errors.sku} />
+            </div>
+        </>
     );
 }
 
@@ -54,6 +72,8 @@ function ItemRow({ item, categories, pricings, money, t }) {
     const form = useForm({
         name: item.name,
         category: item.category,
+        group_name: item.group_name ?? '',
+        sku: item.sku ?? '',
         price_minor: item.price_minor,
         apply_taxes: item.apply_taxes,
         sold_online: item.sold_online,
@@ -73,7 +93,10 @@ function ItemRow({ item, categories, pricings, money, t }) {
     return (
         <>
             <tr className={`hover:bg-[#FAFAF8] ${item.is_active ? '' : 'opacity-60'}`}>
-                <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{item.code}</td>
+                <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">
+                    {item.code}
+                    {item.sku && item.sku !== item.code && <div className="text-[10px] font-normal text-zinc-500">{t('items.sku')} {item.sku}</div>}
+                </td>
                 <td className="px-4 py-2.5 text-zinc-800">
                     {item.name}
                     {item.sold_online && (
@@ -82,7 +105,10 @@ function ItemRow({ item, categories, pricings, money, t }) {
                         </span>
                     )}
                 </td>
-                <td className="px-4 py-2.5 text-zinc-600">{t(`items.categories.${item.category}`)}</td>
+                <td className="px-4 py-2.5 text-zinc-600">
+                    {item.group_name && <div className="text-zinc-800">{item.group_name}</div>}
+                    <div className={item.group_name ? 'text-[11px] text-zinc-500' : ''}>{t(`items.categories.${item.category}`)}</div>
+                </td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">{money(item.price_minor)}</td>
                 <td className="px-4 py-2.5 text-zinc-600">{item.apply_taxes ? t('items.taxed') : t('items.untaxed')}</td>
                 <td className="px-4 py-2.5">
@@ -112,6 +138,7 @@ function ItemRow({ item, categories, pricings, money, t }) {
                                 <input type="checkbox" checked={form.data.apply_taxes} onChange={(e) => form.setData('apply_taxes', e.target.checked)} />
                                 {t('items.apply_taxes')}
                             </label>
+                            <GroupAndSkuFields form={form} idPrefix={`item-${item.id}`} t={t} />
                             <div className="sm:col-span-5">
                                 <OnlineFields form={form} pricings={pricings} idPrefix={`item-${item.id}`} t={t} />
                             </div>
@@ -127,13 +154,15 @@ function ItemRow({ item, categories, pricings, money, t }) {
     );
 }
 
-export default function ItemsIndex({ currencyCode, categories, onlinePricings = [], items }) {
+export default function ItemsIndex({ currencyCode, categories, groups = [], onlinePricings = [], items }) {
     const { t } = useI18n();
     const money = (minor) => formatMoney(minor, currencyCode);
     const form = useForm({
         code: '',
         name: '',
         category: categories[0],
+        group_name: '',
+        sku: '',
         price_minor: '',
         apply_taxes: true,
         sold_online: false,
@@ -143,17 +172,23 @@ export default function ItemsIndex({ currencyCode, categories, onlinePricings = 
 
     const submit = (e) => {
         e.preventDefault();
-        form.post('/items', { preserveScroll: true, onSuccess: () => form.reset('code', 'name', 'price_minor', 'sold_online', 'online_pricing', 'description') });
+        form.post('/items', { preserveScroll: true, onSuccess: () => form.reset('code', 'sku', 'name', 'price_minor', 'sold_online', 'online_pricing', 'description') });
     };
 
     return (
         <AppLayout title={t('items.title')}>
             <div className="space-y-5">
                 <form onSubmit={submit} className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs">
-                    <div>
-                        <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('items.add')}</h2>
-                        <p className="mt-0.5 text-[11px] text-zinc-500">{t('items.hint')}</p>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('items.add')}</h2>
+                            <p className="mt-0.5 text-[11px] text-zinc-500">{t('items.hint')}</p>
+                        </div>
+                        <Link href="/items/import" className={btnGhost}>{t('items.import_link')}</Link>
                     </div>
+                    <datalist id="item-groups">
+                        {groups.map((g) => <option key={g} value={g} />)}
+                    </datalist>
                     <div className="grid grid-cols-1 sm:grid-cols-6 gap-2.5 items-start">
                         <div>
                             <input type="text" required maxLength={30} placeholder={t('items.code_ph')} value={form.data.code}
@@ -178,6 +213,7 @@ export default function ItemsIndex({ currencyCode, categories, onlinePricings = 
                             <input type="checkbox" checked={form.data.apply_taxes} onChange={(e) => form.setData('apply_taxes', e.target.checked)} />
                             {t('items.apply_taxes')}
                         </label>
+                        <GroupAndSkuFields form={form} idPrefix="new-item" t={t} />
                     </div>
                     <OnlineFields form={form} pricings={onlinePricings} idPrefix="new-item" t={t} />
                     <button type="submit" disabled={form.processing} className={btnPrimary}>{t('items.create')}</button>

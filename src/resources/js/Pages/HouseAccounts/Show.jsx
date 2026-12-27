@@ -3,6 +3,7 @@ import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, statusLabel, useI18n } from '../../i18n';
 import PaymentMethodOptions, { needsReference, referencePlaceholder } from '../../Components/PaymentMethodOptions';
+import { groupCatalogItems } from '../../Components/catalogGroups';
 
 const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
 const title = 'text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-3';
@@ -25,8 +26,12 @@ function SellItemForm({ account, catalogItems, currency, t }) {
             <div className="sm:col-span-2">
                 <label htmlFor="ha_item" className={labelCls}>{t('house_accounts.item')}</label>
                 <select id="ha_item" value={form.data.catalog_item_id} onChange={(e) => form.setData('catalog_item_id', e.target.value)} className={inputCls}>
-                    {catalogItems.map((item) => (
-                        <option key={item.id} value={item.id}>{item.name} · {formatMoney(item.price_minor, currency)}</option>
+                    {groupCatalogItems(catalogItems, t).map((group) => (
+                        <optgroup key={group.label} label={group.label}>
+                            {group.items.map((item) => (
+                                <option key={item.id} value={item.id}>{item.name} · {formatMoney(item.price_minor, currency)}</option>
+                            ))}
+                        </optgroup>
                     ))}
                 </select>
             </div>

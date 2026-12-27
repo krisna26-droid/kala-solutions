@@ -133,14 +133,16 @@ class FolioController extends Controller
             'catalogItems' => CatalogItem::query()
                 ->where('property_id', $folio->property_id)
                 ->where('is_active', true)
+                ->orderBy('group_name')
                 ->orderBy('category')
                 ->orderBy('name')
-                ->get(['id', 'code', 'name', 'category', 'price_minor', 'apply_taxes'])
+                ->get(['id', 'code', 'name', 'category', 'group_name', 'price_minor', 'apply_taxes'])
                 ->map(fn (CatalogItem $item): array => [
                     'id' => $item->id,
                     'code' => $item->code,
                     'name' => $item->name,
                     'category' => $item->category,
+                    'group_name' => $item->group_name,
                     'price_minor' => (int) $item->price_minor,
                     'apply_taxes' => (bool) $item->apply_taxes,
                 ])

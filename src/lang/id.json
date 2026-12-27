@@ -429,5 +429,8 @@
   "errors.write_off_reason_required": "Isi alasan hapus buku.",
   "flash.written_off": "Saldo dihapus buku.",
   "errors.reverse_moved_line": "Baris ini sudah dipindah ke folio lain. Batalkan pindahannya dengan reversal baris \"Pindahan keluar\".",
-  "errors.reverse_transfer_in": "Batalkan pindahan dari folio asalnya, dengan reversal baris \"Pindahan keluar\"."
+  "errors.reverse_transfer_in": "Batalkan pindahan dari folio asalnya, dengan reversal baris \"Pindahan keluar\".",
+  "errors.item_sku_taken": "SKU ini sudah dipakai item lain.",
+  "errors.item_import_missing_columns": "File minimal harus punya kolom nama dan kolom harga.",
+  "flash.items_imported": ":count item diimpor."
 }

@@ -3,6 +3,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { folioStatusLabel, formatMoney, statusLabel, useI18n } from '../../i18n';
 import PaymentMethodOptions, { needsReference, referencePlaceholder } from '../../Components/PaymentMethodOptions';
+import { groupCatalogItems } from '../../Components/catalogGroups';
 
 /** Kinds of charge typed by hand; the taxes that apply follow the kind (C4.4c). */
 const CHARGE_CATEGORIES = ['food_beverage', 'minibar', 'laundry', 'transport', 'spa', 'activity', 'other'];
@@ -240,7 +241,7 @@ function ItemSaleForm({ folio, items, t }) {
     const quantity = Number(form.data.quantity) || 0;
     const total = item ? item.price_minor * quantity : 0;
     const money = (minor) => formatMoney(minor, folio.currency_code);
-    const categories = [...new Set(items.map((i) => i.category))];
+    const groups = groupCatalogItems(items, t);
 
     const submit = (e) => {
         e.preventDefault();
@@ -263,9 +264,9 @@ function ItemSaleForm({ folio, items, t }) {
                             className="w-full rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs text-zinc-800"
                             aria-label={t('folios.sell_item')}
                         >
-                            {categories.map((category) => (
-                                <optgroup key={category} label={t(`items.categories.${category}`)}>
-                                    {items.filter((i) => i.category === category).map((i) => (
+                            {groups.map((group) => (
+                                <optgroup key={group.label} label={group.label}>
+                                    {group.items.map((i) => (
                                         <option key={i.id} value={i.id}>{i.name} · {money(i.price_minor)}</option>
                                     ))}
                                 </optgroup>

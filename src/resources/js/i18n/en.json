@@ -456,7 +456,12 @@
             "spa": "Spa",
             "activity": "Activities",
             "other": "Other"
-        }
+        },
+        "group": "Group",
+        "group_ph": "Group (e.g. Surf Session)",
+        "sku": "SKU",
+        "sku_ph": "SKU (optional)",
+        "import_link": "Import from CSV"
     },
     "promotions": {
         "title": "Promo codes",
@@ -1868,5 +1873,35 @@
         "write_off_reason": "Reason",
         "write_off_reason_ph": "e.g. Welcome drinks for the retreat group",
         "write_off_confirm": "Write off :amount from this account? It can be undone only by a reversal."
+    },
+    "item_import": {
+        "title": "Import items",
+        "upload_title": "Import items from a CSV",
+        "back": "Items",
+        "hint": "Columns read: name and price (required), category/group, SKU and taxes. A Cloudbeds \"Items and Services\" list works as it is. Items already in the catalog (same name or SKU) are skipped. Up to :max rows.",
+        "file": "CSV file",
+        "check": "Check the file",
+        "counts": ":import to import, :skip skipped, :error with errors.",
+        "groups_title": "Tax category per group",
+        "groups_hint": "The group stays as written; the category decides which taxes apply to its items.",
+        "group_invalid": "Pick a valid category for every group.",
+        "run": "Import :count items",
+        "confirm": "Import :count items into the catalog?",
+        "filter_all": "All",
+        "filter_import": "To import",
+        "filter_skip": "Skipped",
+        "filter_error": "Errors",
+        "row": "Row",
+        "action": "Result",
+        "action_import": "Import",
+        "action_skip": "Skip",
+        "action_error": "Error",
+        "reasons": {
+            "no_name": "no name",
+            "no_price": "no price (free-priced items are posted as a manual charge)",
+            "sku_exists": "SKU already in the catalog",
+            "name_exists": "name already in the catalog",
+            "twice_in_file": "twice in the file"
+        }
     }
 }
