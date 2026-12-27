@@ -415,5 +415,11 @@
   "errors.forbidden_page": "Your role does not include this page.",
   "errors.forbidden_home": "Back to the dashboard",
   "errors.forbidden_back": "Previous page",
-  "errors.payment_reference_required": "Enter a reference for this payment (transfer number, or the OTA and its booking number)."
+  "errors.payment_reference_required": "Enter a reference for this payment (transfer number, or the OTA and its booking number).",
+  "errors.house_account_closed": "This house account is closed.",
+  "errors.house_account_not_settled": "Settle the account before closing it: nothing may be owed and no credit may be left.",
+  "errors.house_account_no_split": "A house account has a single folio and is not split.",
+  "errors.transfer_house_account": "Entries are not moved into or out of a house account.",
+  "flash.house_account_opened": "House account :name opened.",
+  "flash.house_account_closed": "House account :name closed."
 }

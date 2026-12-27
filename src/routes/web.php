@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Account\AccountSecurityController;
 use App\Http\Controllers\Admin\PlatformAdminController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\HouseAccountController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
@@ -177,8 +178,19 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/night-audit/run', [CashAndAuditController::class, 'runNightAudit'])->name('night-audit.run');
     });
 
+    // House accounts: owner and finance open and close them (manage_finance); the front desk sells
+    // catalog items onto an open account and takes payment there.
+    Route::middleware(EnsureStaffPermission::class.':manage_finance')->group(function (): void {
+        Route::post('/house-accounts', [HouseAccountController::class, 'store'])->name('house-accounts.store');
+        Route::post('/house-accounts/{account}/close', [HouseAccountController::class, 'close'])->whereNumber('account')->name('house-accounts.close');
+    });
+
     // Cash drawers: front desk runs its own shift (cash at check-out needs one); finance oversees all.
     Route::middleware(EnsureStaffPermission::class.':manage_operations|manage_finance')->group(function (): void {
+        Route::get('/house-accounts', [HouseAccountController::class, 'index'])->name('house-accounts.index');
+        Route::get('/house-accounts/{account}', [HouseAccountController::class, 'show'])->whereNumber('account')->name('house-accounts.show');
+        Route::post('/house-accounts/{account}/items', [HouseAccountController::class, 'sellItem'])->whereNumber('account')->name('house-accounts.items');
+        Route::post('/house-accounts/{account}/payments', [HouseAccountController::class, 'recordPayment'])->whereNumber('account')->name('house-accounts.payments');
         Route::get('/cash-audit', [CashAndAuditController::class, 'index'])->name('cash-audit.index');
         Route::post('/cash-shifts/open', [CashAndAuditController::class, 'openShift'])->name('cash-shifts.open');
         Route::post('/cash-shifts/{shift}/close', [CashAndAuditController::class, 'closeShift'])->whereNumber('shift')->name('cash-shifts.close');

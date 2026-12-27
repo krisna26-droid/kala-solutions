@@ -32,7 +32,8 @@
         "activity": "Activity log",
         "segments": "Market segments",
         "allotments": "Allotments",
-        "import_reservations": "Import from Cloudbeds"
+        "import_reservations": "Import from Cloudbeds",
+        "house_accounts": "House accounts"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -1335,7 +1336,8 @@
             "card_hold": "Card hold",
             "promo": "Promo",
             "catalog": "Catalog",
-            "channel": "Channel"
+            "channel": "Channel",
+            "house_account": "House account"
         }
     },
     "segments": {
@@ -1687,7 +1689,9 @@
         "total_recomputed": "total recalculated",
         "two_factor_reset": "two-factor reset",
         "updated": "updated",
-        "voided": "voided"
+        "voided": "voided",
+        "opened": "opened",
+        "closed": "closed"
     },
     "import_page": {
         "title": "Import reservations from Cloudbeds",
@@ -1806,6 +1810,10 @@
         "tenant": {
             "active": "Active",
             "suspended": "Suspended"
+        },
+        "house_account": {
+            "open": "Open",
+            "closed": "Closed"
         }
     },
     "payments": {
@@ -1820,5 +1828,37 @@
         "reference_ph_transfer": "Transfer reference (required)",
         "reference_ph_ota": "OTA and booking number (required)",
         "ota_hint": "Use this when the OTA or agent charged the guest; they pay the hotel later."
+    },
+    "house_accounts": {
+        "title": "House accounts",
+        "hint": "Running bills that belong to no stay: sales to outside guests, complimentary items, staff purchases.",
+        "open_title": "Open a house account",
+        "name": "Name",
+        "name_ph": "e.g. Outside guests, FnB, Complimentary",
+        "notes": "Notes",
+        "notes_ph": "What this account is for (optional)",
+        "open": "Open account",
+        "folio": "Folio",
+        "status": "Status",
+        "balance": "Balance",
+        "empty": "No house accounts yet.",
+        "account": "House account",
+        "back": "House accounts",
+        "back_to_account": "Back to the account",
+        "open_folio": "Full folio",
+        "close": "Close account",
+        "close_confirm": "Close house account :name? It will take no new charges or payments.",
+        "close_needs_zero": "Only a settled account (balance 0) can be closed.",
+        "sell_title": "Sell an item",
+        "payment_title": "Take a payment",
+        "item": "Item",
+        "sell": "Add to account",
+        "no_items": "No active catalog items. Add them under Items.",
+        "closed_note": "This account is closed and takes no new charges or payments.",
+        "date": "Date",
+        "kind": "Type",
+        "description": "Description",
+        "amount": "Amount",
+        "no_entries": "Nothing posted yet."
     }
 }

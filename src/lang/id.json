@@ -415,5 +415,11 @@
   "errors.forbidden_page": "Peran Anda tidak mencakup halaman ini.",
   "errors.forbidden_home": "Kembali ke dashboard",
   "errors.forbidden_back": "Halaman sebelumnya",
-  "errors.payment_reference_required": "Isi referensi pembayaran ini (nomor transfer, atau nama OTA dan nomor booking-nya)."
+  "errors.payment_reference_required": "Isi referensi pembayaran ini (nomor transfer, atau nama OTA dan nomor booking-nya).",
+  "errors.house_account_closed": "House account ini sudah ditutup.",
+  "errors.house_account_not_settled": "Lunasi akun sebelum ditutup: tidak boleh ada sisa tagihan maupun kelebihan bayar.",
+  "errors.house_account_no_split": "House account hanya punya satu folio dan tidak bisa dipisah.",
+  "errors.transfer_house_account": "Baris folio tidak bisa dipindah ke atau dari house account.",
+  "flash.house_account_opened": "House account :name dibuka.",
+  "flash.house_account_closed": "House account :name ditutup."
 }

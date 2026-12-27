@@ -56,9 +56,9 @@ final class FolioInvoiceData
     /** @return array<string, mixed> */
     public static function document(Folio $folio, Property $property): array
     {
-        $folio->loadMissing(['reservation.primaryGuest', 'reservation.reservationRooms.room', 'entries']);
+        $folio->loadMissing(['reservation.primaryGuest', 'reservation.reservationRooms.room', 'houseAccount', 'entries']);
         $reservation = $folio->reservation;
-        $guest = $reservation->primaryGuest;
+        $guest = $reservation?->primaryGuest;
 
         // Room charges arrive with the night audit, after charges and payments of later days,
         // so list by business date (then posting order) rather than by id.
@@ -95,12 +95,15 @@ final class FolioInvoiceData
                 'code' => $property->code,
             ],
             'bill_to' => [
-                'name' => trim(($guest?->first_name ?? '') . ' ' . ($guest?->last_name ?? '')),
+                // A house account bills under its own name.
+                'name' => $reservation === null
+                    ? (string) $folio->houseAccount?->name
+                    : trim(($guest?->first_name ?? '') . ' ' . ($guest?->last_name ?? '')),
                 'address' => null,
                 'tax_id' => null,
                 'email' => $guest?->email,
             ],
-            'reservation' => [
+            'reservation' => $reservation === null ? null : [
                 'code' => $reservation->confirmation_code,
                 'check_in' => $reservation->check_in_date->format('d/m/Y'),
                 'check_out' => $reservation->check_out_date->format('d/m/Y'),

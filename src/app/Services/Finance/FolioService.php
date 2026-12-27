@@ -668,6 +668,9 @@ final class FolioService
         }
 
         $sourceFolio = Folio::query()->findOrFail($entry->folio_id);
+        if ($sourceFolio->isHouseAccount() || $targetFolio->isHouseAccount()) {
+            throw new \RuntimeException(__('errors.transfer_house_account'));
+        }
         if ($sourceFolio->reservation_id !== $targetFolio->reservation_id) {
             throw new \RuntimeException(__('errors.transfer_other_reservation'));
         }
