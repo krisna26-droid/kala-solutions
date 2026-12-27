@@ -3,7 +3,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import Modal from '../../Components/Modal';
 import FlashBanner from '../../Components/FlashBanner';
 import LanguageSwitcher from '../../Components/LanguageSwitcher';
-import { useI18n } from '../../i18n';
+import { statusLabel, useI18n } from '../../i18n';
 
 export default function AdminIndex({ kpis, tenants }) {
     const { t } = useI18n();
@@ -126,7 +126,7 @@ export default function AdminIndex({ kpis, tenants }) {
                                                     : 'bg-rose-50 text-rose-700 border-rose-200'
                                             }`}>
                                                 <span className={`w-1.5 h-1.5 rounded-full ${t.status === 'active' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                                                {t.status}
+                                                {statusLabel('tenant', t.status)}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">

@@ -1092,6 +1092,36 @@ class ReservationController extends Controller
      * C5.3a: returning guests for the booking form, at most ten, newest first. Erased guests are
      * never offered and the identity number never leaves the server.
      */
+    /**
+     * Rooms already taken (booked or out of order) on any night of the dates picked in the new
+     * booking form, so its room picker does not offer them.
+     */
+    public function takenRooms(Request $request): JsonResponse
+    {
+        $property = Property::activeOrFail();
+        $data = $request->validate([
+            'check_in_date' => ['required', 'date_format:Y-m-d'],
+            'check_out_date' => ['required', 'date_format:Y-m-d', 'after:check_in_date'],
+        ]);
+        $checkIn = CarbonImmutable::parse($data['check_in_date']);
+        $checkOut = CarbonImmutable::parse($data['check_out_date']);
+        if ($checkIn->diffInDays($checkOut) > 366) {
+            return response()->json(['room_ids' => []]);
+        }
+
+        $taken = RoomNight::query()
+            ->where('property_id', $property->id)
+            ->where('stay_date', '>=', $checkIn->toDateString())
+            ->where('stay_date', '<', $checkOut->toDateString())
+            ->distinct()
+            ->pluck('room_id')
+            ->map(fn ($id): int => (int) $id)
+            ->sort()
+            ->values();
+
+        return response()->json(['room_ids' => $taken]);
+    }
+
     public function guestLookup(Request $request): JsonResponse
     {
         $property = Property::activeOrFail();

@@ -654,7 +654,9 @@
         "invoice_live_hint": "This folio already has a valid invoice. Void it first if it needs to be issued again.",
         "charge_category": "Kind of charge (decides the taxes)",
         "refund_after_stay": "Credit :amount: these are nights paid ahead. It can be handed back once the stay is over (checked out, cancelled or no-show).",
-        "invoice_nights_pending": ":nights night(s) of this stay are not posted yet, so this invoice will not include them."
+        "invoice_nights_pending": ":nights night(s) of this stay are not posted yet, so this invoice will not include them.",
+        "amount_placeholder": "Amount (:currency)",
+        "back_finance": "Finance report"
     },
     "admin": {
         "title": "Platform Control Plane",
@@ -1759,5 +1761,45 @@
         "no_rows": "No rows here.",
         "result": "Last import: :imported imported, :skipped skipped, :failed not imported.",
         "line": "Line"
+    },
+    "statuses": {
+        "reservation": {
+            "confirmed": "Confirmed",
+            "checked_in": "In house",
+            "checked_out": "Checked out",
+            "cancelled": "Cancelled",
+            "no_show": "No-show"
+        },
+        "stay": {
+            "active": "Active",
+            "cancelled": "Released",
+            "checked_out": "Checked out"
+        },
+        "shift": {
+            "open": "Open",
+            "closed": "Closed"
+        },
+        "payment": {
+            "pending": "Pending",
+            "paid": "Paid",
+            "authorized": "Authorized",
+            "captured": "Captured",
+            "canceled": "Cancelled",
+            "cancelled": "Cancelled",
+            "expired": "Expired",
+            "failed": "Failed",
+            "partially_refunded": "Partly refunded",
+            "refunded": "Refunded"
+        },
+        "sync": {
+            "success": "Success",
+            "failed": "Failed",
+            "skipped": "Skipped",
+            "pending": "Pending"
+        },
+        "tenant": {
+            "active": "Active",
+            "suspended": "Suspended"
+        }
     }
 }

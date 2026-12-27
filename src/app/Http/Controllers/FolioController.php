@@ -102,6 +102,8 @@ class FolioController extends Controller
                 ])
                 ->values(),
             'can_issue_invoice' => ! Invoice::query()->where('folio_id', $folio->id)->where('status', Invoice::STATUS_ISSUED)->exists(),
+            // Finance may not open reservations (manage_operations): the back link then goes to its reports.
+            'can_open_reservation' => (bool) request()->user()?->is_platform_admin || (bool) request()->user()?->can('manage_operations'),
             // What can be sold from the catalog onto this folio (C4.1).
             'catalogItems' => CatalogItem::query()
                 ->where('property_id', $folio->property_id)

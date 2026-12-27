@@ -654,7 +654,9 @@
         "invoice_live_hint": "Folio ini sudah punya invoice yang berlaku. Batalkan dulu bila perlu menerbitkan ulang.",
         "charge_category": "Jenis tagihan (menentukan pajaknya)",
         "refund_after_stay": "Kredit :amount: ini malam menginap yang sudah dibayar di depan. Bisa dikembalikan setelah menginap selesai (check-out, batal, atau no-show).",
-        "invoice_nights_pending": ":nights malam menginap ini belum diposting, jadi invoice ini belum memuatnya."
+        "invoice_nights_pending": ":nights malam menginap ini belum diposting, jadi invoice ini belum memuatnya.",
+        "amount_placeholder": "Nominal (:currency)",
+        "back_finance": "Laporan keuangan"
     },
     "admin": {
         "title": "Panel Kontrol Platform",
@@ -1759,5 +1761,45 @@
         "no_rows": "Tidak ada baris.",
         "result": "Impor terakhir: :imported diimpor, :skipped dilewati, :failed gagal diimpor.",
         "line": "Baris"
+    },
+    "statuses": {
+        "reservation": {
+            "confirmed": "Terkonfirmasi",
+            "checked_in": "In-house",
+            "checked_out": "Sudah check-out",
+            "cancelled": "Dibatalkan",
+            "no_show": "No-show"
+        },
+        "stay": {
+            "active": "Aktif",
+            "cancelled": "Dilepas",
+            "checked_out": "Sudah check-out"
+        },
+        "shift": {
+            "open": "Buka",
+            "closed": "Tutup"
+        },
+        "payment": {
+            "pending": "Menunggu",
+            "paid": "Lunas",
+            "authorized": "Diotorisasi",
+            "captured": "Ditagih",
+            "canceled": "Dibatalkan",
+            "cancelled": "Dibatalkan",
+            "expired": "Kedaluwarsa",
+            "failed": "Gagal",
+            "partially_refunded": "Refund sebagian",
+            "refunded": "Direfund"
+        },
+        "sync": {
+            "success": "Berhasil",
+            "failed": "Gagal",
+            "skipped": "Dilewati",
+            "pending": "Menunggu"
+        },
+        "tenant": {
+            "active": "Aktif",
+            "suspended": "Ditangguhkan"
+        }
     }
 }

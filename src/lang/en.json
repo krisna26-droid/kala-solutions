@@ -326,7 +326,7 @@
   "errors.platform_admin_required": "Platform Super Admin access required.",
   "errors.tenant_suspended": "This property account is currently suspended. Please contact Kala Solutions support.",
   "errors.impersonation_no_export": "Guest personal data cannot be exported while impersonating a tenant.",
-  "errors.no_module_access": "You do not have access to this module (:permission).",
+  "errors.no_module_access": "You do not have access to this module. Ask the owner to add it if you need it.",
   "errors.svc_check_in_status": "Only confirmed reservations can check in (now: :status).",
   "errors.svc_check_in_not_yet": "Check-in opens on the arrival date (:date).",
   "errors.svc_stay_ended": "This stay has already ended; change its dates before checking in.",
@@ -405,5 +405,14 @@
   "flash.reservations_imported": ":count reservations imported.",
   "errors.svc_no_show_not_yet": "A booking can be marked no-show from its arrival date (:date).",
   "errors.audit_departures_pending": "Guests due to leave are still checked in: :codes. Check them out (or extend their stay) before closing the day.",
-  "errors.refund_after_stay": "A credit is handed back once the stay is over (checked out, cancelled or no-show)."
+  "errors.refund_after_stay": "A credit is handed back once the stay is over (checked out, cancelled or no-show).",
+  "hk_status.dirty": "dirty",
+  "hk_status.clean": "clean",
+  "hk_status.inspected": "inspected",
+  "errors.npwp_digits": "The NPWP must have 15 or 16 digits.",
+  "errors.npwp_characters": "The NPWP may only contain digits, dots and dashes.",
+  "errors.forbidden_title": "No access to this page",
+  "errors.forbidden_page": "Your role does not include this page.",
+  "errors.forbidden_home": "Back to the dashboard",
+  "errors.forbidden_back": "Previous page"
 }

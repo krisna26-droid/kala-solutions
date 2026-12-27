@@ -105,7 +105,7 @@ class SettingsMessagesLanguageTest extends TestCase
         $desk = $this->grantRole(User::factory()->create(['tenant_id' => $this->tenant->id]), 'front_desk');
 
         $this->send($desk, "/housekeeping/rooms/{$room->id}/status", ['status' => 'clean'], 'en')->assertSessionHas('success', 'Room 201 is now clean.');
-        $this->send($desk, "/housekeeping/rooms/{$room->id}/status", ['status' => 'dirty'], 'id')->assertSessionHas('success', 'Kamar 201 sekarang dirty.');
+        $this->send($desk, "/housekeeping/rooms/{$room->id}/status", ['status' => 'dirty'], 'id')->assertSessionHas('success', 'Kamar 201 sekarang kotor.');
         $this->send($desk, '/housekeeping/assign', ['room_ids' => [$room->id], 'user_id' => $desk->id], 'en')
             ->assertSessionHasErrors(['user_id' => 'Rooms can only be assigned to housekeepers of this property.']);
 

@@ -54,6 +54,20 @@ export function sourceLabel(source, locale) {
 }
 
 /**
+ * A status as staff read it, e.g. statusLabel('reservation', 'checked_in'). Unknown values fall
+ * back to the raw value in plain words instead of showing a translation key.
+ */
+export function statusLabel(group, status, locale) {
+    const code = String(status ?? '').trim();
+    if (code === '') return '';
+    const key = `statuses.${group}.${code}`;
+    const label = t(key, locale);
+    if (label !== key) return label;
+    const words = code.replace(/[_-]+/g, ' ').trim();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
  * A folio's state as staff read it. A folio that owes money back to the guest (a negative
  * balance: a prepaid deposit, or the deposit of a cancelled booking) is shown as a credit.
  */
