@@ -1622,7 +1622,8 @@
         "read_only": "Read-only",
         "exit_impersonation": "Exit impersonation",
         "open_menu": "Open menu",
-        "switch_property": "Switch property"
+        "switch_property": "Switch property",
+        "business_date": "Business date"
     },
     "reservations_page": {
         "no_match": "No reservations match this filter."

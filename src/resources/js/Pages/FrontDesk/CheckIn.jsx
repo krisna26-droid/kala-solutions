@@ -4,9 +4,9 @@ import AppLayout from '../../Layouts/AppLayout';
 import { GuestAlert, GuestBadges } from '../../Components/GuestFlags';
 import { formatMoney, useI18n } from '../../i18n';
 
-const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
+const card = 'bg-white rounded-lg border border-line p-5';
 const title = 'text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-3 flex items-center gap-2';
-const inputCls = 'w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs focus:outline-none focus:border-zinc-900';
+const inputCls = 'w-full px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-xs focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] text-zinc-500 mb-1';
 
 function StepBadge({ n, done }) {
@@ -59,14 +59,14 @@ function CardHoldPanel({ reservation, payment, currency, t }) {
     };
 
     return (
-        <div className="mt-4 border-t border-[#F1EFEA] pt-4">
+        <div className="mt-4 border-t border-line-soft pt-4">
             <h3 className="text-[11px] font-semibold text-zinc-700">{t('check_in.hold_title')}</h3>
             <p className="mt-0.5 text-[11px] text-zinc-500">{t('check_in.hold_hint')}</p>
 
             {holds.length > 0 && (
                 <ul className="mt-3 space-y-2">
                     {holds.map((hold) => (
-                        <li key={hold.id} className="rounded-md border border-[#E7E5E0] p-3 text-xs">
+                        <li key={hold.id} className="rounded-md border border-line p-3 text-xs">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${HOLD_STATUS_STYLE[hold.status] || 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
                                     {statusLabel(hold)}
@@ -85,14 +85,14 @@ function CardHoldPanel({ reservation, payment, currency, t }) {
                                     <div className="flex flex-wrap items-center gap-1.5">
                                         <input readOnly value={hold.checkout_url} onFocus={(e) => e.target.select()} aria-label={t('check_in.hold_link')}
                                             className={`${inputCls} flex-1 min-w-[12rem] font-mono text-[11px]`} />
-                                        <button type="button" onClick={() => copy(hold)} className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-[11px]">
+                                        <button type="button" onClick={() => copy(hold)} className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px]">
                                             {copied === hold.id ? t('check_in.hold_copied') : t('check_in.hold_copy')}
                                         </button>
-                                        <a href={hold.checkout_url} target="_blank" rel="noopener noreferrer" className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-[11px]">
+                                        <a href={hold.checkout_url} target="_blank" rel="noopener noreferrer" className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px]">
                                             {t('check_in.hold_open')}
                                         </a>
                                         <button type="button" onClick={() => router.reload({ only: ['payment'], preserveScroll: true })}
-                                            className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-[11px]">
+                                            className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px]">
                                             {t('check_in.hold_refresh')}
                                         </button>
                                     </div>
@@ -272,7 +272,7 @@ export default function CheckIn({ business_date, opens_on = null, reservation, g
                     {payment.can_open_folios && payment.folio_ids.length > 0 && (
                         <div className="mt-2 flex gap-2">
                             {payment.folio_ids.map((id, i) => (
-                                <Link key={id} href={`/folios/${id}`} className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-[11px]">
+                                <Link key={id} href={`/folios/${id}`} className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px]">
                                     {t('reservation_detail.open_folio')} {payment.folio_ids.length > 1 ? i + 1 : ''}
                                 </Link>
                             ))}

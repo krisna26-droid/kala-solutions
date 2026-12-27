@@ -4,10 +4,10 @@ import AppLayout from '../../Layouts/AppLayout';
 import { useI18n } from '../../i18n';
 
 const inputCls =
-    'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block mb-1 text-[11px] text-zinc-500';
 const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
-const btnGhost = 'px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
+const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
 
 function FieldError({ message }) {
     return message ? <p className="mt-1 text-[11px] text-rose-700">{message}</p> : null;
@@ -38,7 +38,7 @@ function Pickup({ pct }) {
     const width = Math.max(0, Math.min(100, Number(pct)));
     return (
         <div className="flex items-center justify-end gap-2">
-            <div className="h-1.5 w-16 rounded-full bg-[#F1EFEA] overflow-hidden">
+            <div className="h-1.5 w-16 rounded-full bg-line-soft overflow-hidden">
                 <div className="h-full bg-emerald-500" style={{ width: `${width}%` }} />
             </div>
             <span className="w-12 text-right">{Number(pct).toFixed(1)}%</span>
@@ -68,7 +68,7 @@ function AllotmentRow({ allotment, t }) {
 
     return (
         <>
-            <tr className={`hover:bg-[#FAFAF8] ${allotment.is_active ? '' : 'opacity-60'}`}>
+            <tr className={`hover:bg-surface-muted ${allotment.is_active ? '' : 'opacity-60'}`}>
                 <td className="px-4 py-2.5">
                     <div className="font-mono font-semibold text-zinc-900">{allotment.code}</div>
                     <div className="text-zinc-600">{allotment.name}</div>
@@ -95,7 +95,7 @@ function AllotmentRow({ allotment, t }) {
                 </td>
             </tr>
             {editing && (
-                <tr className="bg-[#FAFAF8]">
+                <tr className="bg-surface-muted">
                     <td colSpan="10" className="px-4 py-3">
                         <form onSubmit={submit} className="space-y-2.5 text-xs">
                             <div className="grid grid-cols-1 sm:grid-cols-6 gap-2.5 items-start">
@@ -145,7 +145,7 @@ export default function AllotmentsIndex({ businessDate, roomTypes = [], allotmen
     return (
         <AppLayout title={t('allotments.title')}>
             <div className="space-y-5">
-                <form onSubmit={submit} className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs">
+                <form onSubmit={submit} className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs">
                     <div>
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('allotments.add')}</h2>
                         <p className="mt-0.5 text-[11px] text-zinc-500">{t('allotments.hint')}</p>
@@ -182,9 +182,9 @@ export default function AllotmentsIndex({ businessDate, roomTypes = [], allotmen
                     <button type="submit" disabled={form.processing || roomTypes.length === 0} className={btnPrimary}>{t('allotments.create')}</button>
                 </form>
 
-                <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                <div className="bg-white rounded-lg border border-line overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                        <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                        <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                             <tr>
                                 <th className="px-4 py-2.5">{t('allotments.name')}</th>
                                 <th className="px-4 py-2.5">{t('allotments.room_type')}</th>
@@ -198,7 +198,7 @@ export default function AllotmentsIndex({ businessDate, roomTypes = [], allotmen
                                 <th className="px-4 py-2.5 text-right">{t('rates.col_action')}</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#F1EFEA]">
+                        <tbody className="divide-y divide-line-soft">
                             {allotments.length === 0 ? (
                                 <tr><td colSpan="10" className="px-4 py-8 text-center text-zinc-400">{t('allotments.empty')}</td></tr>
                             ) : (

@@ -29,7 +29,7 @@ function StatusPill({ status, t }) {
 export function TaskTypePill({ type, t }) {
     if (!type) return null;
     return (
-        <span className="inline-flex px-2 py-0.5 rounded-md border border-[#E7E5E0] bg-[#FAFAF8] text-zinc-600 text-[11px] font-medium">
+        <span className="inline-flex px-2 py-0.5 rounded-md border border-line bg-surface-muted text-zinc-600 text-[11px] font-medium">
             {t(`housekeeping.type_${type}`)}
         </span>
     );
@@ -58,13 +58,13 @@ function MyTasks({ tasks, t }) {
                 </span>
             </div>
             {tasks.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-[#DCD9D0] bg-white px-4 py-6 text-center text-xs text-zinc-500">{t('housekeeping.no_my_tasks')}</p>
+                <p className="rounded-lg border border-dashed border-line-strong bg-white px-4 py-6 text-center text-xs text-zinc-500">{t('housekeeping.no_my_tasks')}</p>
             ) : (
                 <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {tasks.map((task) => {
                         const isOpen = task.status === 'pending' || task.status === 'in_progress';
                         return (
-                            <li key={task.id} className={`rounded-lg border bg-white p-4 space-y-3 ${isOpen ? 'border-[#E7E5E0]' : 'border-[#ECEAE4] opacity-70'}`}>
+                            <li key={task.id} className={`rounded-lg border bg-white p-4 space-y-3 ${isOpen ? 'border-line' : 'border-line-soft opacity-70'}`}>
                                 <div className="flex items-start justify-between gap-2">
                                     <div>
                                         <div className="text-lg font-semibold font-mono text-zinc-900">{task.room_number}</div>
@@ -82,7 +82,7 @@ function MyTasks({ tasks, t }) {
                                 {isOpen && (
                                     <div className="grid grid-cols-2 gap-2">
                                         <button type="button" disabled={task.status !== 'pending'} onClick={() => post(`/housekeeping/tasks/${task.id}/start`)}
-                                            className="py-2.5 rounded-md border border-[#DCD9D0] bg-white text-sm font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-40">
+                                            className="py-2.5 rounded-md border border-line-strong bg-white text-sm font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-40">
                                             {t('housekeeping.start')}
                                         </button>
                                         <button type="button" onClick={() => post(`/housekeeping/rooms/${task.room_id}/status`, { status: 'clean' })}
@@ -117,7 +117,7 @@ function AssignBar({ selected, staff, onClear, t }) {
         <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-zinc-900 bg-white px-3 py-2.5 shadow-lg text-xs">
             <span className="font-medium text-zinc-900">{t('housekeeping.selected').replace(':count', selected.length)}</span>
             <select value={userId} onChange={(e) => setUserId(e.target.value)} aria-label={t('housekeeping.assign_to')}
-                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs">
+                className="rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs">
                 <option value="">{t('housekeeping.assign_to')}</option>
                 {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
@@ -126,7 +126,7 @@ function AssignBar({ selected, staff, onClear, t }) {
                 {t('housekeeping.assign')}
             </button>
             <button type="button" disabled={processing} onClick={() => send(null)}
-                className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50 disabled:opacity-50">
+                className="px-3 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50 disabled:opacity-50">
                 {t('housekeeping.unassign')}
             </button>
             <button type="button" onClick={onClear} className="ml-auto text-[11px] text-zinc-500 underline hover:text-zinc-900">{t('housekeeping.clear_selection')}</button>
@@ -166,7 +166,7 @@ export default function HousekeepingIndex({ business_date: businessDate, can_ass
                     <div className="flex flex-wrap items-center gap-2">
                         {canAssign && (
                             <button type="button" onClick={() => router.post('/housekeeping/plan', {}, { preserveScroll: true })}
-                                className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700">
+                                className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700">
                                 {t('housekeeping.build_list')}
                             </button>
                         )}
@@ -184,7 +184,7 @@ export default function HousekeepingIndex({ business_date: businessDate, can_ass
                         <div className="flex flex-wrap items-center gap-1.5">
                             {filters.map(([key, label]) => (
                                 <button key={key} type="button" onClick={() => setFilter(key)}
-                                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${filter === key ? 'bg-zinc-900 text-white' : 'bg-white border border-[#E7E5E0] text-zinc-600 hover:bg-zinc-50'}`}>
+                                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${filter === key ? 'bg-zinc-900 text-white' : 'bg-white border border-line text-zinc-600 hover:bg-zinc-50'}`}>
                                     {label}{' '}
                                     <span className={`ml-1 font-mono text-[11px] tabular-nums ${filter === key ? 'text-zinc-300' : 'text-zinc-400'}`}>{counts[key]}</span>
                                 </button>
@@ -197,7 +197,7 @@ export default function HousekeepingIndex({ business_date: businessDate, can_ass
                         {visibleRooms.map((r) => {
                             const isSelected = selected.includes(r.id);
                             return (
-                                <div key={r.id} className={`bg-white rounded-lg border p-4 flex flex-col justify-between gap-3 ${isSelected ? 'border-zinc-900 ring-1 ring-zinc-900' : 'border-[#E7E5E0]'} ${r.is_active ? '' : 'opacity-60'}`}>
+                                <div key={r.id} className={`bg-white rounded-lg border p-4 flex flex-col justify-between gap-3 ${isSelected ? 'border-zinc-900 ring-1 ring-zinc-900' : 'border-line'} ${r.is_active ? '' : 'opacity-60'}`}>
                                     <div className="flex items-start justify-between gap-2">
                                         <label className="flex items-start gap-2">
                                             {canAssign && (
@@ -237,7 +237,7 @@ export default function HousekeepingIndex({ business_date: businessDate, can_ass
                                             return (
                                                 <button key={st} type="button"
                                                     onClick={() => router.post(`/housekeeping/rooms/${r.id}/status`, { status: st }, { preserveScroll: true })}
-                                                    className={`py-2 sm:py-1.5 rounded-md text-[11px] font-medium transition-colors border ${isCurrent ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-[#FAFAF8] text-zinc-700 border-[#E7E5E0] hover:bg-zinc-100'}`}>
+                                                    className={`py-2 sm:py-1.5 rounded-md text-[11px] font-medium transition-colors border ${isCurrent ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-surface-muted text-zinc-700 border-line hover:bg-zinc-100'}`}>
                                                     {t(`housekeeping.status_${st}`)}
                                                 </button>
                                             );
@@ -252,14 +252,14 @@ export default function HousekeepingIndex({ business_date: businessDate, can_ass
                     {canAssign && staff.length === 0 && <p className="text-[11px] text-amber-700">{t('housekeeping.no_staff')}</p>}
                 </section>
 
-                <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
-                    <div className="px-4 py-3 border-b border-[#ECEAE4] flex items-center justify-between">
+                <div className="bg-white rounded-lg border border-line overflow-hidden">
+                    <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('housekeeping.tasks')}</h2>
                         <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{tasks.length}</span>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs text-left">
-                            <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                            <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2.5">{t('housekeeping.room')}</th>
                                     <th className="px-4 py-2.5">{t('housekeeping.business_date')}</th>
@@ -268,11 +268,11 @@ export default function HousekeepingIndex({ business_date: businessDate, can_ass
                                     <th className="px-4 py-2.5">{t('housekeeping.col_notes')}</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F1EFEA]">
+                            <tbody className="divide-y divide-line-soft">
                                 {tasks.length === 0 ? (
                                     <tr><td colSpan="5" className="px-4 py-8 text-center text-zinc-400">{t('housekeeping.no_tasks')}</td></tr>
                                 ) : tasks.map((task) => (
-                                    <tr key={task.id} className="hover:bg-[#FAFAF8]">
+                                    <tr key={task.id} className="hover:bg-surface-muted">
                                         <td className="px-4 py-2.5 font-mono font-medium text-zinc-900">{task.room_number}</td>
                                         <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600 tabular-nums">{task.business_date}</td>
                                         <td className="px-4 py-2.5"><TaskPill status={task.status} t={t} /></td>

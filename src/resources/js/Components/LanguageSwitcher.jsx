@@ -28,7 +28,7 @@ export default function LanguageSwitcher({ currentLocale }) {
 
     return (
         <div
-            className={`inline-flex items-center rounded-md border border-[#DCD9D0] bg-[#FAFAF8] p-0.5 text-[11px] font-mono font-medium ${
+            className={`inline-flex items-center rounded-md border border-line-strong bg-surface-muted p-0.5 text-[11px] font-mono font-medium ${
                 switching ? 'opacity-60 pointer-events-none' : ''
             }`}
         >

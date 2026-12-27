@@ -6,9 +6,9 @@ import { formatMoney, sourceLabel, useI18n } from '../i18n';
 const KINDS = ['service_charge', 'tax'];
 
 const inputCls =
-    'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
-const smallBtn = 'px-2.5 py-1 rounded-md border border-[#DCD9D0] text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50';
+const smallBtn = 'px-2.5 py-1 rounded-md border border-line-strong text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50';
 
 /** Name, kind, rate, order and compound fields shared by the add and edit forms. */
 function RuleFields({ form, t, idPrefix }) {
@@ -53,7 +53,7 @@ function ScopeFields({ form, t, locale, categories, sources, idPrefix }) {
     };
 
     return (
-        <div className="col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-[#ECEAE4] bg-white p-2.5">
+        <div className="col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-line-soft bg-white p-2.5">
             <fieldset className="space-y-1">
                 <legend className={labelCls}>{t('tax.scope')}</legend>
                 <label className="flex items-center gap-2 text-[11px] text-zinc-700">
@@ -102,7 +102,7 @@ function EditRule({ rule, t, locale, categories, sources, onDone }) {
     };
 
     return (
-        <form onSubmit={submit} className="rounded-md border border-[#E7E5E0] bg-zinc-50 p-3 space-y-2.5">
+        <form onSubmit={submit} className="rounded-md border border-line bg-zinc-50 p-3 space-y-2.5">
             <FormErrors errors={form.errors} />
             <div className="grid grid-cols-3 gap-2.5">
                 <RuleFields form={form} t={t} idPrefix={`edit_${rule.id}`} />
@@ -155,7 +155,7 @@ export default function TaxSettingsForm({ settings }) {
     const applyPreset = () => router.post('/settings/tax-rules/bali-preset', {}, { preserveScroll: true });
 
     return (
-        <div className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-5 text-xs">
+        <div className="bg-white rounded-lg border border-line p-5 space-y-5 text-xs">
             <div>
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('tax.title')}</h2>
                 <p className="text-[11px] text-zinc-500 mt-1">{t('tax.applies_to_new')}</p>
@@ -178,7 +178,7 @@ export default function TaxSettingsForm({ settings }) {
 
             <div className="space-y-2">
                 {rules.length === 0 ? (
-                    <div className="rounded-md border border-dashed border-[#DCD9D0] p-3 space-y-2">
+                    <div className="rounded-md border border-dashed border-line-strong p-3 space-y-2">
                         <p className="text-[11px] text-zinc-600">{t('tax.none_yet')}</p>
                         {errors.preset && <p className="text-[11px] text-rose-700">{errors.preset}</p>}
                         <button type="button" onClick={applyPreset} className={smallBtn}>{t('tax.bali_preset')}</button>
@@ -186,7 +186,7 @@ export default function TaxSettingsForm({ settings }) {
                 ) : (
                     <table className="w-full text-left">
                         <thead>
-                            <tr className="text-[10px] uppercase tracking-wider text-zinc-500 border-b border-[#ECEAE4]">
+                            <tr className="text-[10px] uppercase tracking-wider text-zinc-500 border-b border-line-soft">
                                 <th className="py-1.5 font-medium">{t('tax.order_short')}</th>
                                 <th className="py-1.5 font-medium">{t('tax.name')}</th>
                                 <th className="py-1.5 font-medium text-right">{t('tax.rate')}</th>
@@ -196,7 +196,7 @@ export default function TaxSettingsForm({ settings }) {
                         <tbody>
                             {rules.map((rule) => (
                                 <React.Fragment key={rule.id}>
-                                    <tr className={`border-b border-[#F1EFEA] ${rule.is_active ? '' : 'text-zinc-400'}`}>
+                                    <tr className={`border-b border-line-soft ${rule.is_active ? '' : 'text-zinc-400'}`}>
                                         <td className="py-2 font-mono">{rule.calculation_order}</td>
                                         <td className="py-2">
                                             <div className="font-medium">{rule.name} <span className="font-mono text-[10px] text-zinc-400">{rule.code}</span></div>
@@ -232,7 +232,7 @@ export default function TaxSettingsForm({ settings }) {
             </div>
 
             {example && example.lines.length > 0 && (
-                <div className="rounded-md bg-zinc-50 border border-[#ECEAE4] p-3 space-y-1">
+                <div className="rounded-md bg-zinc-50 border border-line-soft p-3 space-y-1">
                     <p className="text-[11px] font-medium text-zinc-700">
                         {(inclusive ? t('tax.example_nett') : t('tax.example_plus')).replace(':amount', formatMoney(example.base_minor))}
                     </p>
@@ -246,14 +246,14 @@ export default function TaxSettingsForm({ settings }) {
                             <span className="font-mono">{formatMoney(line.amount_minor)}</span>
                         </div>
                     ))}
-                    <div className="flex justify-between text-[11px] font-semibold text-zinc-900 border-t border-[#E7E5E0] pt-1">
+                    <div className="flex justify-between text-[11px] font-semibold text-zinc-900 border-t border-line pt-1">
                         <span>{t('tax.example_total')}</span>
                         <span className="font-mono">{formatMoney(example.total_minor)}</span>
                     </div>
                 </div>
             )}
 
-            <form onSubmit={addRule} className="space-y-2.5 border-t border-[#ECEAE4] pt-4">
+            <form onSubmit={addRule} className="space-y-2.5 border-t border-line-soft pt-4">
                 <p className="text-[11px] font-semibold text-zinc-700">{t('tax.add')}</p>
                 <FormErrors errors={addForm.errors} />
                 <div className="grid grid-cols-3 gap-2.5">

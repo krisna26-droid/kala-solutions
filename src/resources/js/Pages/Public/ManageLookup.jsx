@@ -2,7 +2,7 @@ import React from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 
 const inputCls =
-    'w-full rounded-md border border-[#DCD9D0] bg-white px-3 py-2 text-base sm:text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    'w-full rounded-md border border-line-strong bg-white px-3 py-2 text-base sm:text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
 /** C8.4: a guest finds their booking with the confirmation code and the email they booked with. */
 export default function ManageLookup({ property }) {
@@ -14,10 +14,10 @@ export default function ManageLookup({ property }) {
     };
 
     return (
-        <div className="min-h-screen bg-[#F6F5F1] text-zinc-900">
+        <div className="min-h-screen bg-surface-hover text-zinc-900">
             <Head title={`Manage your booking · ${property.name}`} />
 
-            <header className="bg-[#14171A] text-white border-b border-zinc-800">
+            <header className="bg-sidebar text-white border-b border-zinc-800">
                 <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
                     <div>
                         <div className="text-sm sm:text-base font-semibold tracking-tight">{property.name}</div>
@@ -30,7 +30,7 @@ export default function ManageLookup({ property }) {
             </header>
 
             <main className="max-w-md mx-auto px-4 sm:px-6 py-10">
-                <form onSubmit={submit} className="bg-white rounded-xl border border-[#E7E5E0] p-6 space-y-4">
+                <form onSubmit={submit} className="bg-white rounded-xl border border-line p-6 space-y-4">
                     <div>
                         <h1 className="text-sm font-semibold text-zinc-900">Find your booking</h1>
                         <p className="mt-1 text-xs text-zinc-500">

@@ -3,7 +3,7 @@ import { router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, sourceLabel, useI18n } from '../../i18n';
 
-const card = 'bg-white rounded-lg border border-[#E7E5E0]';
+const card = 'bg-white rounded-lg border border-line';
 const th = 'px-3 py-2 text-right font-medium whitespace-nowrap';
 const td = 'px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap';
 
@@ -21,7 +21,7 @@ function Share({ pct }) {
     const width = Math.max(0, Math.min(100, Number(pct)));
     return (
         <div className="flex items-center justify-end gap-2">
-            <div className="h-1.5 w-20 rounded-full bg-[#F1EFEA] overflow-hidden print:hidden">
+            <div className="h-1.5 w-20 rounded-full bg-line-soft overflow-hidden print:hidden">
                 <div className="h-full bg-emerald-500" style={{ width: `${width}%` }} />
             </div>
             <span className="w-14 text-right">{Number(pct).toFixed(1)}%</span>
@@ -35,13 +35,13 @@ function ProductionTable({ title, heading, rows, totals, rowKey, rowLabel, forma
 
     return (
         <section className={`${card} overflow-hidden`}>
-            <h2 className="px-4 py-3 border-b border-[#ECEAE4] text-xs font-semibold uppercase tracking-wider text-zinc-700">{title}</h2>
+            <h2 className="px-4 py-3 border-b border-line-soft text-xs font-semibold uppercase tracking-wider text-zinc-700">{title}</h2>
             {rows.length === 0 ? (
                 <p className="px-4 py-6 text-center text-xs text-zinc-500">{t('source_report.empty')}</p>
             ) : (
                 <div className="overflow-x-auto">
                     <table className="w-full text-xs">
-                        <thead className="bg-[#FAFAF8] text-[11px] text-zinc-500">
+                        <thead className="bg-surface-muted text-[11px] text-zinc-500">
                             <tr>
                                 <th className="px-3 py-2 text-left font-medium">{heading}</th>
                                 <th className={th}>{t('source_report.stays')}</th>
@@ -55,7 +55,7 @@ function ProductionTable({ title, heading, rows, totals, rowKey, rowLabel, forma
                                 <th className={th}>{t('source_report.no_show')}</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#F1EFEA] tabular-nums">
+                        <tbody className="divide-y divide-line-soft tabular-nums">
                             {rows.map((row) => (
                                 <tr key={rowKey(row)}>
                                     <td className="px-3 py-2 text-zinc-800 whitespace-nowrap">{rowLabel(row)}</td>
@@ -70,7 +70,7 @@ function ProductionTable({ title, heading, rows, totals, rowKey, rowLabel, forma
                                     <td className={`${td} ${row.no_show > 0 ? 'text-rose-700' : 'text-zinc-400'}`}>{row.no_show}</td>
                                 </tr>
                             ))}
-                            <tr className="bg-[#FAFAF8] font-semibold">
+                            <tr className="bg-surface-muted font-semibold">
                                 <td className="px-3 py-2 text-zinc-900">{t('source_report.total')}</td>
                                 <td className={td}>{totals.reservations}</td>
                                 <td className={td}>{totals.room_nights}</td>
@@ -129,25 +129,25 @@ export default function SourcesReport({ report }) {
                         <label className="flex items-center gap-1">
                             {t('source_report.from')}
                             <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 font-mono text-xs" />
+                                className="rounded-md border border-line-strong bg-white px-2 py-1.5 font-mono text-xs" />
                         </label>
                         <label className="flex items-center gap-1">
                             {t('source_report.to')}
                             <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 font-mono text-xs" />
+                                className="rounded-md border border-line-strong bg-white px-2 py-1.5 font-mono text-xs" />
                         </label>
                         <button type="submit" className="rounded-md bg-zinc-900 px-3 py-1.5 font-medium text-white hover:bg-zinc-800">
                             {t('source_report.apply')}
                         </button>
-                        <a href={`/reports/sources/export?${query}`} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
+                        <a href={`/reports/sources/export?${query}`} className="rounded-md border border-line-strong bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
                             {t('source_report.export')}
                         </a>
                         {hasSegments && (
-                            <a href={`/reports/sources/export?${query}&by=segment`} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
+                            <a href={`/reports/sources/export?${query}&by=segment`} className="rounded-md border border-line-strong bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
                                 {t('source_report.export_segments')}
                             </a>
                         )}
-                        <button type="button" onClick={() => window.print()} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
+                        <button type="button" onClick={() => window.print()} className="rounded-md border border-line-strong bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
                             {t('source_report.print')}
                         </button>
                     </form>

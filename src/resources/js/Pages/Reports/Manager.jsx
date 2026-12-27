@@ -3,7 +3,7 @@ import { router } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
-const card = 'bg-white rounded-lg border border-[#E7E5E0]';
+const card = 'bg-white rounded-lg border border-line';
 const REVENUE = ['room', 'addon', 'discount', 'service_charge', 'tax'];
 const METHODS = ['cash', 'edc', 'online', 'transfer', 'ota'];
 
@@ -29,9 +29,9 @@ function Kpi({ label, today, lastWeek, mtd, format }) {
 function Table({ title, rows, total, t }) {
     return (
         <section className={`${card} overflow-hidden`}>
-            <h2 className="px-4 py-3 border-b border-[#ECEAE4] text-xs font-semibold uppercase tracking-wider text-zinc-700">{title}</h2>
+            <h2 className="px-4 py-3 border-b border-line-soft text-xs font-semibold uppercase tracking-wider text-zinc-700">{title}</h2>
             <table className="w-full text-xs">
-                <thead className="bg-[#FAFAF8] text-[11px] text-zinc-500">
+                <thead className="bg-surface-muted text-[11px] text-zinc-500">
                     <tr>
                         <th className="px-4 py-2 text-left font-medium" />
                         <th className="px-4 py-2 text-right font-medium">{t('manager_report.col_today')}</th>
@@ -39,7 +39,7 @@ function Table({ title, rows, total, t }) {
                         <th className="px-4 py-2 text-right font-medium">{t('manager_report.col_mtd')}</th>
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1EFEA] tabular-nums">
+                <tbody className="divide-y divide-line-soft tabular-nums">
                     {rows.map(([label, a, b, c]) => (
                         <tr key={label}>
                             <td className="px-4 py-2 text-zinc-700">{label}</td>
@@ -48,7 +48,7 @@ function Table({ title, rows, total, t }) {
                             <td className="px-4 py-2 text-right font-mono text-zinc-500">{c}</td>
                         </tr>
                     ))}
-                    <tr className="bg-[#FAFAF8] font-semibold">
+                    <tr className="bg-surface-muted font-semibold">
                         <td className="px-4 py-2 text-zinc-900">{t('manager_report.total')}</td>
                         {total.map((v, i) => <td key={i} className="px-4 py-2 text-right font-mono text-zinc-900">{v}</td>)}
                     </tr>
@@ -79,8 +79,8 @@ export default function ManagerReport({ report, business_date: businessDate }) {
                         {t('manager_report.date')}
                         <input type="date" value={report.date} max={businessDate}
                             onChange={(e) => e.target.value && router.get('/reports/manager', { date: e.target.value }, { preserveScroll: true })}
-                            className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 font-mono text-xs" />
-                        <button type="button" onClick={() => window.print()} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50 print:hidden">
+                            className="rounded-md border border-line-strong bg-white px-2 py-1.5 font-mono text-xs" />
+                        <button type="button" onClick={() => window.print()} className="rounded-md border border-line-strong bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50 print:hidden">
                             {t('manager_report.print')}
                         </button>
                     </label>
@@ -109,7 +109,7 @@ export default function ManagerReport({ report, business_date: businessDate }) {
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-3">{t('manager_report.movements')}</h2>
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                         {['arrivals', 'departures', 'in_house', 'no_show', 'cancelled_arrivals'].map((k) => (
-                            <div key={k} className="rounded-md border border-[#ECEAE4] bg-[#FAFAF8] px-3 py-2">
+                            <div key={k} className="rounded-md border border-line-soft bg-surface-muted px-3 py-2">
                                 <div className="text-[11px] text-zinc-500">{t(`manager_report.mov_${k}`)}</div>
                                 <div className="text-lg font-semibold tabular-nums text-zinc-900">{movements[k]}</div>
                             </div>

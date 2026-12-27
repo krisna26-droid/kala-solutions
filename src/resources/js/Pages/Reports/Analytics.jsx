@@ -3,7 +3,7 @@ import { router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
-const card = 'rounded-lg border border-[#E7E5E0] bg-white px-4 py-3.5';
+const card = 'rounded-lg border border-line bg-white px-4 py-3.5';
 const label = 'text-[11px] font-medium uppercase tracking-wider text-zinc-500';
 const num = 'px-4 py-2.5 text-right font-mono tabular-nums';
 
@@ -36,17 +36,17 @@ export default function Analytics({ report, business_date: businessDate }) {
                         <label className="flex items-center gap-1 text-zinc-600">
                             {t('analytics.from')}
                             <input type="date" value={startDate} max={endDate || businessDate} onChange={(e) => setStartDate(e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 font-mono text-xs text-zinc-800" />
+                                className="rounded-md border border-line-strong bg-white px-2.5 py-1.5 font-mono text-xs text-zinc-800" />
                         </label>
                         <label className="flex items-center gap-1 text-zinc-600">
                             {t('analytics.to')}
                             <input type="date" value={endDate} min={startDate} max={businessDate} onChange={(e) => setEndDate(e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 font-mono text-xs text-zinc-800" />
+                                className="rounded-md border border-line-strong bg-white px-2.5 py-1.5 font-mono text-xs text-zinc-800" />
                         </label>
                         <button type="submit" className="rounded-md bg-zinc-900 px-3.5 py-1.5 font-medium text-white hover:bg-zinc-800">
                             {t('analytics.filter')}
                         </button>
-                        <a href={exportUrl} className="rounded-md border border-[#DCD9D0] bg-white px-3.5 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
+                        <a href={exportUrl} className="rounded-md border border-line-strong bg-white px-3.5 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
                             {t('analytics.export_csv')}
                         </a>
                     </form>
@@ -80,13 +80,13 @@ export default function Analytics({ report, business_date: businessDate }) {
                     </div>
                 </div>
 
-                <div className="overflow-x-auto rounded-lg border border-[#E7E5E0] bg-white">
-                    <div className="px-4 py-3 border-b border-[#ECEAE4] flex items-center justify-between">
+                <div className="overflow-x-auto rounded-lg border border-line bg-white">
+                    <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
                         <span className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('analytics.daily_breakdown')}</span>
                         <span className="text-[11px] text-zinc-400 tabular-nums">{t('analytics.days').replace(':count', daily.length)}</span>
                     </div>
                     <table className="w-full text-left text-xs">
-                        <thead className="border-b border-[#ECEAE4] bg-[#FAFAF8] text-[11px] font-medium text-zinc-500">
+                        <thead className="border-b border-line-soft bg-surface-muted text-[11px] font-medium text-zinc-500">
                             <tr>
                                 <th className="px-4 py-2.5">{t('analytics.col_date')}</th>
                                 <th className="px-4 py-2.5 text-right">{t('analytics.col_rooms')}</th>
@@ -97,9 +97,9 @@ export default function Analytics({ report, business_date: businessDate }) {
                                 <th className="px-4 py-2.5 text-right">RevPAR</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#F1EFEA]">
+                        <tbody className="divide-y divide-line-soft">
                             {daily.map((row) => (
-                                <tr key={row.date} className="hover:bg-[#FAFAF8]">
+                                <tr key={row.date} className="hover:bg-surface-muted">
                                     <td className="px-4 py-2.5 font-mono text-[11px] font-medium text-zinc-800 tabular-nums">{row.date}</td>
                                     <td className={`${num} text-zinc-600`}>{row.occupied_rooms} / {row.available_rooms}</td>
                                     <td className={`${num} text-zinc-800`}>{row.occupancy_pct}%</td>

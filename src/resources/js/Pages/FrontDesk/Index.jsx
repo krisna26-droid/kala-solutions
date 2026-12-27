@@ -39,7 +39,7 @@ function Row({ row, tab, businessDate, t }) {
     const canCheckOut = tab !== 'arrivals' && row.balance_minor === 0;
 
     return (
-        <tr className="border-b border-[#F4F2EE] last:border-0 align-top">
+        <tr className="border-b border-surface-hover last:border-0 align-top">
             <td className="py-2.5 pr-3">
                 <Link href={`/reservations/${row.id}`} className="font-mono text-[11px] font-medium text-zinc-800 hover:underline underline-offset-2">
                     {row.confirmation_code}
@@ -124,7 +124,7 @@ export default function FrontDeskIndex({ business_date, counts, arrivals, depart
                             onClick={() => setTab(key)}
                             aria-pressed={tab === key}
                             className={`text-left px-4 py-3 rounded-lg border transition-colors ${
-                                tab === key ? 'border-zinc-900 bg-white' : 'border-[#E7E5E0] bg-white hover:border-zinc-400'
+                                tab === key ? 'border-zinc-900 bg-white' : 'border-line bg-white hover:border-zinc-400'
                             }`}
                         >
                             <div className="text-[11px] uppercase tracking-wider text-zinc-500">{t(`front_desk.tabs.${key}`)}</div>
@@ -133,8 +133,8 @@ export default function FrontDeskIndex({ business_date, counts, arrivals, depart
                     ))}
                 </div>
 
-                <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
-                    <div className="px-4 py-3 border-b border-[#ECEAE4] flex flex-wrap items-center justify-between gap-3">
+                <div className="bg-white rounded-lg border border-line overflow-hidden">
+                    <div className="px-4 py-3 border-b border-line-soft flex flex-wrap items-center justify-between gap-3">
                         <div className="text-xs text-zinc-600">
                             {t('front_desk.business_date')}: <span className="font-mono text-zinc-900">{business_date}</span>
                         </div>
@@ -144,7 +144,7 @@ export default function FrontDeskIndex({ business_date, counts, arrivals, depart
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder={t('front_desk.search')}
                             aria-label={t('front_desk.search')}
-                            className="w-64 px-2.5 py-1 rounded-md border border-[#DCD9D0] text-xs placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
+                            className="w-64 px-2.5 py-1 rounded-md border border-line-strong text-xs placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
                         />
                     </div>
                     <div className="px-4 overflow-x-auto">
@@ -153,7 +153,7 @@ export default function FrontDeskIndex({ business_date, counts, arrivals, depart
                         ) : (
                             <table className="w-full text-xs">
                                 <thead>
-                                    <tr className="text-left text-[11px] text-zinc-500 border-b border-[#EFEDE8]">
+                                    <tr className="text-left text-[11px] text-zinc-500 border-b border-line-soft">
                                         <th className="py-2 pr-3 font-medium">{t('reservations.col_code')}</th>
                                         <th className="py-2 pr-3 font-medium">{t('front_desk.guest')}</th>
                                         <th className="py-2 pr-3 font-medium">{t('reservation_detail.room')}</th>

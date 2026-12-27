@@ -4,10 +4,10 @@ import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
 const inputCls =
-    'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
 const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
-const btnGhost = 'px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
+const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
 const STATUS_STYLE = {
     active: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     scheduled: 'bg-sky-50 text-sky-800 border-sky-200',
@@ -105,7 +105,7 @@ function PromoForm({ promo = null, ratePlans, currencyCode, t, onDone }) {
                 <span className={labelCls}>{t('promotions.rate_plans')}</span>
                 <div className="flex flex-wrap gap-1.5">
                     {ratePlans.map((plan) => (
-                        <label key={plan.id} className={`flex items-center gap-1.5 rounded-md border px-2 py-1 ${form.data.rate_plan_ids.includes(plan.id) ? 'border-zinc-900 bg-zinc-50' : 'border-[#DCD9D0]'}`}>
+                        <label key={plan.id} className={`flex items-center gap-1.5 rounded-md border px-2 py-1 ${form.data.rate_plan_ids.includes(plan.id) ? 'border-zinc-900 bg-zinc-50' : 'border-line-strong'}`}>
                             <input type="checkbox" checked={form.data.rate_plan_ids.includes(plan.id)} onChange={() => togglePlan(plan.id)} />
                             <span className="font-mono">{plan.code}</span>
                             <span className="text-zinc-500">{plan.name}</span>
@@ -147,7 +147,7 @@ function PromoRow({ promo, ratePlans, currencyCode, money, t }) {
 
     return (
         <>
-            <tr className={`hover:bg-[#FAFAF8] ${promo.is_active ? '' : 'opacity-60'}`}>
+            <tr className={`hover:bg-surface-muted ${promo.is_active ? '' : 'opacity-60'}`}>
                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{promo.code}</td>
                 <td className="px-4 py-2.5 text-zinc-800">
                     {promo.name}
@@ -169,7 +169,7 @@ function PromoRow({ promo, ratePlans, currencyCode, money, t }) {
                 </td>
             </tr>
             {editing && (
-                <tr className="bg-[#FAFAF8]">
+                <tr className="bg-surface-muted">
                     <td colSpan="7" className="px-4 py-3">
                         <PromoForm promo={promo} ratePlans={ratePlans} currencyCode={currencyCode} t={t} onDone={() => setEditing(false)} />
                     </td>
@@ -191,17 +191,17 @@ export default function PromotionsIndex({ promotions = [], ratePlans = [], curre
                     <p className="text-[11px] text-zinc-500">{t('promotions.subtitle')}</p>
                 </div>
 
-                <section className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3">
+                <section className="bg-white rounded-lg border border-line p-4 space-y-3">
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('promotions.new')}</h2>
                     <PromoForm ratePlans={ratePlans} currencyCode={currencyCode} t={t} />
                 </section>
 
-                <section className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                <section className="bg-white rounded-lg border border-line overflow-x-auto">
                     {promotions.length === 0 ? (
                         <p className="px-4 py-6 text-center text-xs text-zinc-500">{t('promotions.empty')}</p>
                     ) : (
                         <table className="w-full text-xs text-left">
-                            <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                            <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2.5">{t('promotions.code')}</th>
                                     <th className="px-4 py-2.5">{t('promotions.name')}</th>
@@ -212,7 +212,7 @@ export default function PromotionsIndex({ promotions = [], ratePlans = [], curre
                                     <th className="px-4 py-2.5" />
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F1EFEA]">
+                            <tbody className="divide-y divide-line-soft">
                                 {promotions.map((promo) => (
                                     <PromoRow key={promo.id} promo={promo} ratePlans={ratePlans} currencyCode={currencyCode} money={money} t={t} />
                                 ))}

@@ -1622,7 +1622,8 @@
         "read_only": "Hanya baca",
         "exit_impersonation": "Keluar dari impersonasi",
         "open_menu": "Buka menu",
-        "switch_property": "Ganti properti"
+        "switch_property": "Ganti properti",
+        "business_date": "Tanggal bisnis"
     },
     "reservations_page": {
         "no_match": "Tidak ada reservasi yang cocok dengan filter ini."

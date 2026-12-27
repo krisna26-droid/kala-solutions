@@ -4,7 +4,7 @@ import AppLayout from '../../Layouts/AppLayout';
 import ReservationStatus from '../../Components/ReservationStatus';
 import { useI18n } from '../../i18n';
 
-const card = 'bg-white rounded-lg border border-[#E7E5E0]';
+const card = 'bg-white rounded-lg border border-line';
 const th = 'px-4 py-2.5 text-right font-medium';
 const td = 'px-4 py-2 text-right font-mono tabular-nums';
 
@@ -28,14 +28,14 @@ export default function AllotmentShow({ businessDate, allotment, nights = [], re
                         <p className="text-[11px] text-zinc-500">{allotment.room_type_name} · {summary}</p>
                         {allotment.notes && <p className="mt-1 text-[11px] text-zinc-600">{allotment.notes}</p>}
                     </div>
-                    <Link href="/allotments" className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700">
+                    <Link href="/allotments" className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700">
                         {t('allotments.back')}
                     </Link>
                 </div>
 
                 <section className={`${card} overflow-x-auto`}>
                     <table className="w-full text-xs">
-                        <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] text-zinc-500">
+                        <thead className="bg-surface-muted border-b border-line-soft text-[11px] text-zinc-500">
                             <tr>
                                 <th className="px-4 py-2.5 text-left font-medium">{t('allotments.date')}</th>
                                 <th className={th}>{t('allotments.contracted')}</th>
@@ -45,7 +45,7 @@ export default function AllotmentShow({ businessDate, allotment, nights = [], re
                                 <th className="px-4 py-2.5 text-left font-medium">{t('allotments.release_date')}</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#F1EFEA]">
+                        <tbody className="divide-y divide-line-soft">
                             {nights.map((night) => {
                                 const past = night.release_date <= businessDate;
                                 return (
@@ -67,12 +67,12 @@ export default function AllotmentShow({ businessDate, allotment, nights = [], re
                 </section>
 
                 <section className={`${card} overflow-x-auto`}>
-                    <h2 className="px-4 py-3 border-b border-[#ECEAE4] text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('allotments.bookings')}</h2>
+                    <h2 className="px-4 py-3 border-b border-line-soft text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('allotments.bookings')}</h2>
                     {reservations.length === 0 ? (
                         <p className="px-4 py-6 text-center text-xs text-zinc-500">{t('allotments.no_bookings')}</p>
                     ) : (
                         <table className="w-full text-xs text-left">
-                            <thead className="bg-[#FAFAF8] text-[11px] text-zinc-500">
+                            <thead className="bg-surface-muted text-[11px] text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2.5 font-medium">{t('reservations.col_code')}</th>
                                     <th className="px-4 py-2.5 font-medium">{t('allotments.guest')}</th>
@@ -80,9 +80,9 @@ export default function AllotmentShow({ businessDate, allotment, nights = [], re
                                     <th className="px-4 py-2.5 font-medium">{t('allotments.status')}</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F1EFEA]">
+                            <tbody className="divide-y divide-line-soft">
                                 {reservations.map((reservation) => (
-                                    <tr key={reservation.id} className="hover:bg-[#FAFAF8]">
+                                    <tr key={reservation.id} className="hover:bg-surface-muted">
                                         <td className="px-4 py-2">
                                             <Link href={`/reservations/${reservation.id}`} className="font-mono font-semibold text-zinc-900 hover:underline">{reservation.confirmation_code}</Link>
                                         </td>

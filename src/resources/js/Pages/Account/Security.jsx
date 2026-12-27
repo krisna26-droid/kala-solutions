@@ -5,11 +5,11 @@ import LanguageSwitcher from '../../Components/LanguageSwitcher';
 import { useI18n } from '../../i18n';
 
 const inputCls =
-    'w-full px-3 py-2 rounded-md border border-[#DCD9D0] bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    'w-full px-3 py-2 rounded-md border border-line-strong bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const primaryBtn =
     'px-3.5 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition-colors disabled:opacity-50';
 const secondaryBtn =
-    'px-3.5 py-2 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-medium transition-colors disabled:opacity-50';
+    'px-3.5 py-2 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-medium transition-colors disabled:opacity-50';
 
 function RecoveryCodes({ codes, t }) {
     const [copied, setCopied] = useState(false);
@@ -53,12 +53,12 @@ function SetupPanel({ setup, t }) {
             <div>
                 <p className="text-xs text-zinc-700">{t('two_factor.scan_step')}</p>
                 <div
-                    className="mt-3 inline-block p-3 bg-white border border-[#E7E5E0] rounded-md [&>svg]:w-48 [&>svg]:h-48"
+                    className="mt-3 inline-block p-3 bg-white border border-line rounded-md [&>svg]:w-48 [&>svg]:h-48"
                     // Server-generated SVG (bacon-qr-code) containing only the QR paths.
                     dangerouslySetInnerHTML={{ __html: setup.qr_svg }}
                 />
                 <p className="text-[11px] text-zinc-500 mt-3">{t('two_factor.manual_key')}</p>
-                <code className="mt-1 block font-mono text-xs text-zinc-900 break-all select-all bg-zinc-50 border border-[#E7E5E0] rounded px-2 py-1.5">
+                <code className="mt-1 block font-mono text-xs text-zinc-900 break-all select-all bg-zinc-50 border border-line rounded px-2 py-1.5">
                     {setup.secret.replace(/(.{4})/g, '$1 ').trim()}
                 </code>
             </div>
@@ -174,9 +174,9 @@ export default function Security({ twoFactor, setup, recoveryCodes, homeUrl }) {
     const canLeave = !twoFactor.required || twoFactor.enabled;
 
     return (
-        <div className="min-h-screen bg-[#F7F6F3] text-zinc-900">
+        <div className="min-h-screen bg-canvas text-zinc-900">
             <Head title={`${t('two_factor.page_title')} · Kala Solutions`} />
-            <header className="bg-[#14171A] text-white px-6 py-3 flex items-center justify-between">
+            <header className="bg-sidebar text-white px-6 py-3 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     {canLeave && (
                         <Link href={homeUrl} className="text-xs text-zinc-400 hover:text-white">&larr; {t('two_factor.back')}</Link>
@@ -206,7 +206,7 @@ export default function Security({ twoFactor, setup, recoveryCodes, homeUrl }) {
 
                 {recoveryCodes?.length > 0 && <RecoveryCodes codes={recoveryCodes} t={t} />}
 
-                <section className="bg-white rounded-lg border border-[#E7E5E0] p-6 space-y-4">
+                <section className="bg-white rounded-lg border border-line p-6 space-y-4">
                     <div className="flex items-center justify-between gap-3">
                         <h2 className="text-sm font-semibold">{t('two_factor.section_title')}</h2>
                         <span

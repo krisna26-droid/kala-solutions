@@ -45,27 +45,27 @@ export default function CalendarIndex({ days, rooms, nights }) {
                     </div>
                 </div>
 
-                <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                <div className="bg-white rounded-lg border border-line overflow-x-auto">
                     <table className="w-full text-xs border-collapse">
                         <thead>
-                            <tr className="bg-[#FAFAF8] border-b border-[#ECEAE4]">
-                                <th className="px-3.5 py-2.5 text-left text-[11px] font-medium text-zinc-500 min-w-[170px] sticky left-0 z-10 bg-[#FAFAF8] border-r border-[#ECEAE4]">
+                            <tr className="bg-surface-muted border-b border-line-soft">
+                                <th className="px-3.5 py-2.5 text-left text-[11px] font-medium text-zinc-500 min-w-[170px] sticky left-0 z-10 bg-surface-muted border-r border-line-soft">
                                     {t('calendar.room')}
                                 </th>
                                 {days.map((d) => (
                                     <th
                                         key={d}
-                                        className="px-2 py-2.5 text-center font-mono text-[11px] font-medium text-zinc-600 min-w-[84px] border-l border-[#ECEAE4] tabular-nums"
+                                        className="px-2 py-2.5 text-center font-mono text-[11px] font-medium text-zinc-600 min-w-[84px] border-l border-line-soft tabular-nums"
                                     >
                                         {d.slice(5)}
                                     </th>
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#F1EFEA]">
+                        <tbody className="divide-y divide-line-soft">
                             {rooms.map((room) => (
-                                <tr key={room.id} className="hover:bg-[#FAFAF8]/60">
-                                    <td className="px-3.5 py-2 sticky left-0 z-10 bg-white border-r border-[#ECEAE4]">
+                                <tr key={room.id} className="hover:bg-surface-muted/60">
+                                    <td className="px-3.5 py-2 sticky left-0 z-10 bg-white border-r border-line-soft">
                                         <div className="flex items-center gap-2">
                                             <span className={`w-1.5 h-1.5 rounded-full ${HK_DOT[room.housekeeping_status] || 'bg-zinc-400'}`} />
                                             <span className="font-mono font-semibold text-zinc-900">{room.room_number}</span>
@@ -77,7 +77,7 @@ export default function CalendarIndex({ days, rooms, nights }) {
                                     {days.map((d) => {
                                         const n = nightMap[`${room.id}_${d}`];
                                         return (
-                                            <td key={d} className={`px-1.5 py-1.5 text-center border-l border-[#F1EFEA] ${cellClass(n)}`}>
+                                            <td key={d} className={`px-1.5 py-1.5 text-center border-l border-line-soft ${cellClass(n)}`}>
                                                 {n ? (
                                                     <span className="block truncate text-[11px] font-medium px-1">{n.label}</span>
                                                 ) : null}

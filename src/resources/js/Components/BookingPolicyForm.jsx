@@ -6,7 +6,7 @@ import { useI18n } from '../i18n';
 const PENALTY_TYPES = ['none', 'first_night', 'percent', 'full_stay'];
 
 const inputCls =
-    'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
 
 function PenaltyFields({ form, prefix, t, deposit = false, idPrefix = '' }) {
@@ -76,7 +76,7 @@ export default function BookingPolicyForm({ policy, action = '/settings/booking-
     };
 
     return (
-        <form onSubmit={submit} className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-4 text-xs">
+        <form onSubmit={submit} className="bg-white rounded-lg border border-line p-5 space-y-4 text-xs">
             <div>
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{title ?? t('policy.title')}</h2>
                 <p className="text-[11px] text-zinc-500 mt-1">{policy ? t('policy.applies_to_new') : t('policy.none_yet')}</p>
@@ -125,7 +125,7 @@ export default function BookingPolicyForm({ policy, action = '/settings/booking-
                     {t('policy.save')}
                 </button>
                 {onCancel && (
-                    <button type="button" onClick={onCancel} className="px-4 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                    <button type="button" onClick={onCancel} className="px-4 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                         {t('policy.cancel')}
                     </button>
                 )}

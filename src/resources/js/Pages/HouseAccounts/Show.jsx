@@ -5,9 +5,9 @@ import { formatMoney, statusLabel, useI18n } from '../../i18n';
 import PaymentMethodOptions, { needsReference, referencePlaceholder } from '../../Components/PaymentMethodOptions';
 import { groupCatalogItems } from '../../Components/catalogGroups';
 
-const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
+const card = 'bg-white rounded-lg border border-line p-5';
 const title = 'text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-3';
-const inputCls = 'w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs focus:outline-none focus:border-zinc-900';
+const inputCls = 'w-full px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-xs focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] text-zinc-500 mb-1';
 
 function SellItemForm({ account, catalogItems, currency, t }) {
@@ -154,11 +154,11 @@ export default function HouseAccountShow({ account, entries = [], catalogItems =
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <Link href="/house-accounts" className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
+                        <Link href="/house-accounts" className="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
                             &larr; {t('house_accounts.back')}
                         </Link>
                         {canManage && (
-                            <Link href={`/folios/${account.folio_id}`} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
+                            <Link href={`/folios/${account.folio_id}`} className="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
                                 {t('house_accounts.open_folio')}
                             </Link>
                         )}
@@ -196,9 +196,9 @@ export default function HouseAccountShow({ account, entries = [], catalogItems =
                     </section>
                 )}
 
-                <section className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                <section className="bg-white rounded-lg border border-line overflow-x-auto">
                     <table className="w-full text-xs">
-                        <thead className="bg-[#FAFAF8] text-zinc-500">
+                        <thead className="bg-surface-muted text-zinc-500">
                             <tr>
                                 <th className="px-4 py-2 text-left font-medium">{t('house_accounts.date')}</th>
                                 <th className="px-4 py-2 text-left font-medium">{t('house_accounts.kind')}</th>
@@ -211,7 +211,7 @@ export default function HouseAccountShow({ account, entries = [], catalogItems =
                                 <tr><td colSpan={4} className="px-4 py-6 text-center text-zinc-500">{t('house_accounts.no_entries')}</td></tr>
                             )}
                             {entries.map((e) => (
-                                <tr key={e.id} className="border-t border-[#F0EEE9]">
+                                <tr key={e.id} className="border-t border-line-soft">
                                     <td className="px-4 py-2 font-mono text-zinc-600">{e.business_date}</td>
                                     <td className="px-4 py-2 text-zinc-700">{entryLabel(e.entry_type)}</td>
                                     <td className="px-4 py-2 text-zinc-700">{e.description}</td>

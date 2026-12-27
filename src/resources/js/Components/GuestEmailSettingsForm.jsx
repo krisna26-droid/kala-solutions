@@ -4,7 +4,7 @@ import FormErrors from './FormErrors';
 import { useI18n } from '../i18n';
 
 const inputCls =
-    'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
 
 /** C9.2: the notes the property sends on its own before arrival and after the stay. */
@@ -26,14 +26,14 @@ export default function GuestEmailSettingsForm({ settings }) {
     };
 
     return (
-        <form onSubmit={submit} className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-4 text-xs">
+        <form onSubmit={submit} className="bg-white rounded-lg border border-line p-5 space-y-4 text-xs">
             <div>
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('guest_email_settings.title')}</h2>
                 <p className="text-zinc-500 mt-1">{t('guest_email_settings.hint')}</p>
             </div>
             <FormErrors errors={form.errors} />
 
-            <div className="space-y-2 rounded-md border border-[#ECEAE4] p-3">
+            <div className="space-y-2 rounded-md border border-line-soft p-3">
                 <label className="flex items-center gap-2 font-medium text-zinc-800">
                     <input type="checkbox" checked={Boolean(form.data.pre_arrival_email_enabled)}
                         onChange={(e) => form.setData('pre_arrival_email_enabled', e.target.checked)} />
@@ -52,7 +52,7 @@ export default function GuestEmailSettingsForm({ settings }) {
                 </div>
             </div>
 
-            <div className="space-y-2 rounded-md border border-[#ECEAE4] p-3">
+            <div className="space-y-2 rounded-md border border-line-soft p-3">
                 <label className="flex items-center gap-2 font-medium text-zinc-800">
                     <input type="checkbox" checked={Boolean(form.data.post_stay_email_enabled)}
                         onChange={(e) => form.setData('post_stay_email_enabled', e.target.checked)} />

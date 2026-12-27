@@ -3,7 +3,7 @@ import { Link, router } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { useI18n } from '../../i18n';
 
-const inputCls = 'rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900';
+const inputCls = 'rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900';
 
 /** "reservation.checked_in" → "checked in" in the staff's language; the group is shown separately. */
 function actionText(action, t) {
@@ -42,12 +42,12 @@ export default function Activity({ entries, filters, staff = [], groups = [] }) 
             <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-xs text-zinc-500">{t('activity.hint')}</p>
-                    <Link href="/settings" className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700">
+                    <Link href="/settings" className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700">
                         {t('activity.back_to_settings')}
                     </Link>
                 </div>
 
-                <form onSubmit={apply} className="bg-white rounded-lg border border-[#E7E5E0] p-4 flex flex-wrap items-end gap-3 text-xs">
+                <form onSubmit={apply} className="bg-white rounded-lg border border-line p-4 flex flex-wrap items-end gap-3 text-xs">
                     <label className="space-y-1">
                         <span className="block text-[11px] font-medium text-zinc-500">{t('activity.staff')}</span>
                         <select value={form.user_id} onChange={(e) => setForm({ ...form, user_id: e.target.value })} className={inputCls}>
@@ -71,16 +71,16 @@ export default function Activity({ entries, filters, staff = [], groups = [] }) 
                         <input type="date" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} className={`${inputCls} font-mono`} />
                     </label>
                     <button type="submit" className="px-3 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800">{t('activity.filter')}</button>
-                    <Link href="/settings/activity" className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 font-medium text-zinc-700">{t('activity.reset')}</Link>
+                    <Link href="/settings/activity" className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 font-medium text-zinc-700">{t('activity.reset')}</Link>
                     <span className="ml-auto font-mono text-[11px] text-zinc-400 tabular-nums">{entries.total}</span>
                 </form>
 
-                <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                <div className="bg-white rounded-lg border border-line overflow-x-auto">
                     {entries.data.length === 0 ? (
                         <p className="px-4 py-6 text-center text-xs text-zinc-500">{t('activity.none')}</p>
                     ) : (
                         <table className="w-full text-xs text-left">
-                            <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                            <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2.5 whitespace-nowrap">{t('activity.when')}</th>
                                     <th className="px-4 py-2.5">{t('activity.who')}</th>
@@ -89,7 +89,7 @@ export default function Activity({ entries, filters, staff = [], groups = [] }) 
                                     <th className="px-4 py-2.5">{t('activity.details')}</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F1EFEA] align-top">
+                            <tbody className="divide-y divide-line-soft align-top">
                                 {entries.data.map((e) => (
                                     <tr key={e.id}>
                                         <td className="px-4 py-2.5 font-mono tabular-nums whitespace-nowrap text-zinc-600">{e.at}</td>
@@ -100,7 +100,7 @@ export default function Activity({ entries, filters, staff = [], groups = [] }) 
                                             )}
                                         </td>
                                         <td className="px-4 py-2.5">
-                                            <span className="inline-flex px-2 py-0.5 rounded-md border border-[#E7E5E0] bg-[#FAFAF8] text-[11px] font-medium text-zinc-600 mr-1.5">{groupLabel(e.group)}</span>
+                                            <span className="inline-flex px-2 py-0.5 rounded-md border border-line bg-surface-muted text-[11px] font-medium text-zinc-600 mr-1.5">{groupLabel(e.group)}</span>
                                             <span className="text-zinc-900">{actionText(e.action, t)}</span>
                                         </td>
                                         <td className="px-4 py-2.5 whitespace-nowrap">
@@ -121,9 +121,9 @@ export default function Activity({ entries, filters, staff = [], groups = [] }) 
                         <span className="text-zinc-500">{t('activity.page').replace(':page', entries.current_page).replace(':pages', entries.last_page)}</span>
                         <div className="flex gap-2">
                             <button type="button" disabled={!entries.prev_page_url} onClick={() => go(entries.prev_page_url)}
-                                className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 font-medium disabled:opacity-40">{t('activity.prev')}</button>
+                                className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 font-medium disabled:opacity-40">{t('activity.prev')}</button>
                             <button type="button" disabled={!entries.next_page_url} onClick={() => go(entries.next_page_url)}
-                                className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 font-medium disabled:opacity-40">{t('activity.next')}</button>
+                                className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 font-medium disabled:opacity-40">{t('activity.next')}</button>
                         </div>
                     </div>
                 )}

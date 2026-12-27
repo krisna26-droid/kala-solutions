@@ -21,14 +21,14 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
     });
 
     const inputCls =
-        'w-full px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+        'w-full px-3 py-1.5 rounded-md border border-line-strong bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
     return (
         <AppLayout title={t('cash_audit.title')}>
             <div className="space-y-5">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {/* {t('cash_audit.active_shift')} */}
-                    <div className="bg-white rounded-lg border border-[#E7E5E0] p-5">
+                    <div className="bg-white rounded-lg border border-line p-5">
                         <div className="flex items-center justify-between mb-3">
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                                 {t('cash_audit.active_shift')}
@@ -62,7 +62,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                             </form>
                         ) : (
                             <form onSubmit={(e) => { e.preventDefault(); closeForm.post(`/cash-shifts/${openShift.id}/close`); }} className="space-y-3 text-xs">
-                                <div className="grid grid-cols-2 gap-3 p-3 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
+                                <div className="grid grid-cols-2 gap-3 p-3 rounded-md bg-surface-muted border border-line-soft">
                                     <div>
                                         <div className="text-[11px] text-zinc-500">{t('cash_page.opening_cash')}</div>
                                         <div className="font-mono font-semibold text-zinc-900 mt-0.5 tabular-nums">
@@ -107,7 +107,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                     {/* Night Audit Control: finance only; front desk uses this page for its cash drawer. */}
                     {canRunAudit && (
                         <>
-                    <div className="bg-white rounded-lg border border-[#E7E5E0] p-5 flex flex-col justify-between">
+                    <div className="bg-white rounded-lg border border-line p-5 flex flex-col justify-between">
                         <div>
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-2">
                                 {t('cash_audit.night_audit')}
@@ -116,7 +116,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                                 {t('cash_page.audit_hint')}
                             </p>
                         </div>
-                        <div className="mt-5 pt-4 border-t border-[#ECEAE4] space-y-3">
+                        <div className="mt-5 pt-4 border-t border-line-soft space-y-3">
                             {auditForm.errors.business_date && (
                                 <p className="text-xs text-rose-700">{auditForm.errors.business_date}</p>
                             )}
@@ -149,7 +149,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                                             type="button"
                                             onClick={() => setConfirmingAudit(false)}
                                             disabled={auditForm.processing}
-                                            className="px-3 py-2 rounded-md border border-[#DCD9D0] text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                                            className="px-3 py-2 rounded-md border border-line-strong text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                                         >
                                             {t('cash_audit.cancel')}
                                         </button>
@@ -184,14 +184,14 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
 
                 {/* History Tables */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
-                        <div className="px-4 py-3 border-b border-[#ECEAE4] flex items-center justify-between">
+                    <div className="bg-white rounded-lg border border-line overflow-hidden">
+                        <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
                             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('cash_audit.shift_history')}</h3>
                             <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{recentShifts.length} {t('cash_page.shifts')}</span>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2">{t('cash_page.date')}</th>
                                         <th className="px-4 py-2">{t('cash_page.status')}</th>
@@ -199,9 +199,9 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                                         <th className="px-4 py-2 text-right">{t('cash_page.variance')}</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#F1EFEA]">
+                                <tbody className="divide-y divide-line-soft">
                                     {recentShifts.map((s) => (
-                                        <tr key={s.id} className="hover:bg-[#FAFAF8]">
+                                        <tr key={s.id} className="hover:bg-surface-muted">
                                             <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700 tabular-nums">{String(s.business_date).slice(0, 10)}</td>
                                             <td className="px-4 py-2.5">
                                                 <span className={`px-2 py-0.5 rounded-md border text-[10px] font-medium ${
@@ -228,21 +228,21 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                     </div>
 
                     {canRunAudit && (
-                    <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
-                        <div className="px-4 py-3 border-b border-[#ECEAE4] flex items-center justify-between">
+                    <div className="bg-white rounded-lg border border-line overflow-hidden">
+                        <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
                             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('cash_audit.audit_history')}</h3>
                             <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{auditRuns.length} {t('cash_page.runs')}</span>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2">{t('cash_page.business_date')}</th>
                                         <th className="px-4 py-2 text-right">{t('cash_page.nights_posted')}</th>
                                         <th className="px-4 py-2 text-right">{t('cash_page.no_shows')}</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#F1EFEA]">
+                                <tbody className="divide-y divide-line-soft">
                                     {auditRuns.length === 0 ? (
                                         <tr>
                                             <td colSpan="3" className="px-4 py-8 text-center text-zinc-400">
@@ -251,7 +251,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                                         </tr>
                                     ) : (
                                         auditRuns.map((a) => (
-                                            <tr key={a.id} className="hover:bg-[#FAFAF8]">
+                                            <tr key={a.id} className="hover:bg-surface-muted">
                                                 <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700 tabular-nums">{String(a.business_date).slice(0, 10)}</td>
                                                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">{a.room_nights_posted}</td>
                                                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-700">{a.no_shows_marked}</td>

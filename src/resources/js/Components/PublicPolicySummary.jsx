@@ -23,7 +23,7 @@ export default function PublicPolicySummary({ policy, className = '' }) {
             : `Due when booking: ${describe(policy.deposit_type ?? 'full_stay', policy.deposit_percent)}.`;
 
     return (
-        <div className={`rounded-lg border border-[#ECEAE4] bg-[#FAFAF8] p-3 text-[11px] text-zinc-600 space-y-1 ${className}`}>
+        <div className={`rounded-lg border border-line-soft bg-surface-muted p-3 text-[11px] text-zinc-600 space-y-1 ${className}`}>
             <div className="text-xs font-semibold text-zinc-900">Cancellation policy: {policy.name}</div>
             {policy.description && <p>{policy.description}</p>}
             <p>

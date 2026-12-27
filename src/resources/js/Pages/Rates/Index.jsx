@@ -8,9 +8,9 @@ const fmt = (amount, currency) => formatMoney(amount, currency);
 const MEAL_PLANS = ['RO', 'BB', 'HB', 'FB', 'AI'];
 
 const inputCls =
-    'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
-const btnGhost = 'px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
+const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
 
 function FieldError({ message }) {
     if (!message) return null;
@@ -58,7 +58,7 @@ function PhotoCard({ roomType, photo, index, count, t }) {
     };
 
     return (
-        <li className="rounded-md border border-[#E7E5E0] bg-white overflow-hidden">
+        <li className="rounded-md border border-line bg-white overflow-hidden">
             <div className="relative aspect-[4/3] bg-zinc-100">
                 <img src={photo.url} alt={photo.caption || roomType.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
                 {index === 0 && (
@@ -112,7 +112,7 @@ function PhotoGallery({ roomType, t }) {
                     ))}
                 </ul>
             ) : (
-                <div className="rounded-md border border-dashed border-[#DCD9D0] px-4 py-6 text-center text-zinc-400">{t('rates.photos_empty')}</div>
+                <div className="rounded-md border border-dashed border-line-strong px-4 py-6 text-center text-zinc-400">{t('rates.photos_empty')}</div>
             )}
             {!full && (
                 <form onSubmit={submit} className="flex flex-col sm:flex-row sm:items-end gap-2">
@@ -153,7 +153,7 @@ function RoomTypeRow({ roomType, t }) {
 
     return (
         <>
-            <tr className={`hover:bg-[#FAFAF8] ${roomType.is_active ? '' : 'opacity-60'}`}>
+            <tr className={`hover:bg-surface-muted ${roomType.is_active ? '' : 'opacity-60'}`}>
                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{roomType.code}</td>
                 <td className="px-4 py-2.5 text-zinc-800">
                     <div>{roomType.name}</div>
@@ -185,7 +185,7 @@ function RoomTypeRow({ roomType, t }) {
                 </td>
             </tr>
             {editing && (
-                <tr className="bg-[#FAFAF8]">
+                <tr className="bg-surface-muted">
                     <td colSpan="7" className="px-4 py-3">
                         <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
                             <Field label={t('rates.code')}>
@@ -214,7 +214,7 @@ function RoomTypeRow({ roomType, t }) {
                 </tr>
             )}
             {showPhotos && (
-                <tr className="bg-[#FAFAF8]">
+                <tr className="bg-surface-muted">
                     <td colSpan="7" className="px-4 py-3">
                         <PhotoGallery roomType={roomType} t={t} />
                     </td>
@@ -357,7 +357,7 @@ function RatePlanRow({ plan, parents, currencyCode, typeActive, policies, t }) {
 
     return (
         <>
-            <tr className={`hover:bg-[#FAFAF8] ${plan.is_active ? '' : 'opacity-60'}`}>
+            <tr className={`hover:bg-surface-muted ${plan.is_active ? '' : 'opacity-60'}`}>
                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{plan.code}</td>
                 <td className="px-4 py-2.5 text-zinc-800">
                     {plan.name}
@@ -365,7 +365,7 @@ function RatePlanRow({ plan, parents, currencyCode, typeActive, policies, t }) {
                 </td>
                 <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600">{plan.room_type_code}</td>
                 <td className="px-4 py-2.5">
-                    <span className="px-2 py-0.5 rounded-md border border-[#E7E5E0] bg-[#FAFAF8] font-mono text-[10px] font-medium text-zinc-700">{plan.meal_plan}</span>
+                    <span className="px-2 py-0.5 rounded-md border border-line bg-surface-muted font-mono text-[10px] font-medium text-zinc-700">{plan.meal_plan}</span>
                 </td>
                 <td className="px-4 py-2.5 text-right font-mono font-medium tabular-nums text-zinc-900">
                     {fmt(plan.base_rate_minor, currencyCode)}
@@ -391,7 +391,7 @@ function RatePlanRow({ plan, parents, currencyCode, typeActive, policies, t }) {
                 </td>
             </tr>
             {editing && (
-                <tr className="bg-[#FAFAF8]">
+                <tr className="bg-surface-muted">
                     <td colSpan="8" className="px-4 py-3">
                         <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-6 gap-2.5 text-xs">
                             <Field label={t('rates.code')}>
@@ -472,7 +472,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
     return (
         <AppLayout title={t('rates.title')}>
             <div className="space-y-5">
-                <div className="flex flex-wrap gap-1.5 border-b border-[#E7E5E0] pb-3">
+                <div className="flex flex-wrap gap-1.5 border-b border-line pb-3">
                     {[
                         ['inventory', t('rates.tab_inventory'), rooms.length],
                         ['plans', t('rates.tab_plans'), ratePlans.length],
@@ -483,7 +483,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                             type="button"
                             onClick={() => setTab(key)}
                             className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                                tab === key ? 'bg-zinc-900 text-white' : 'bg-white border border-[#E7E5E0] text-zinc-600 hover:bg-zinc-50'
+                                tab === key ? 'bg-zinc-900 text-white' : 'bg-white border border-line text-zinc-600 hover:bg-zinc-50'
                             }`}
                         >
                             {label} <span className="ml-1 font-mono text-[11px] opacity-75 tabular-nums">({count})</span>
@@ -507,7 +507,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                     e.preventDefault();
                                     rtForm.post('/rates/room-types', { preserveScroll: true, onSuccess: () => rtForm.reset('code', 'name', 'description') });
                                 }}
-                                className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs"
+                                className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs"
                             >
                                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('rates.add_room_type')}</h2>
                                 <div className="grid grid-cols-2 gap-2.5">
@@ -538,7 +538,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                     e.preventDefault();
                                     roomForm.post('/rates/rooms', { preserveScroll: true, onSuccess: () => roomForm.reset('room_number') });
                                 }}
-                                className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs"
+                                className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs"
                             >
                                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('rates.add_room')}</h2>
                                 <div className="grid grid-cols-3 gap-2.5">
@@ -561,9 +561,9 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                             </form>
                         </div>
 
-                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                        <div className="bg-white rounded-lg border border-line overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2.5">{t('rates.code')}</th>
                                         <th className="px-4 py-2.5">{t('rates.name')}</th>
@@ -574,7 +574,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                         <th className="px-4 py-2.5 text-right">{t('rates.col_action')}</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#F1EFEA]">
+                                <tbody className="divide-y divide-line-soft">
                                     {roomTypes.length === 0 ? (
                                         <tr><td colSpan="7" className="px-4 py-8 text-center text-zinc-400">{t('rates.no_room_types')}</td></tr>
                                     ) : (
@@ -584,9 +584,9 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                             </table>
                         </div>
 
-                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                        <div className="bg-white rounded-lg border border-line overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2.5">{t('rates.col_room')}</th>
                                         <th className="px-4 py-2.5">{t('rates.col_type')}</th>
@@ -595,11 +595,11 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                         <th className="px-4 py-2.5 text-right">{t('rates.col_action')}</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#F1EFEA]">
+                                <tbody className="divide-y divide-line-soft">
                                     {rooms.map((r) => {
                                         const typeOff = !typeActive[r.room_type_id];
                                         return (
-                                            <tr key={r.id} className="hover:bg-[#FAFAF8]">
+                                            <tr key={r.id} className="hover:bg-surface-muted">
                                                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{r.room_number}</td>
                                                 <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600">{r.room_type_code}</td>
                                                 <td className="px-4 py-2.5 text-zinc-600">{r.floor || '-'}</td>
@@ -633,7 +633,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                 rpForm.transform(pricingPayload);
                                 rpForm.post('/rates/plans', { preserveScroll: true, onSuccess: () => rpForm.reset('code', 'name') });
                             }}
-                            className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs"
+                            className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs"
                         >
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('rates.create_plan')}</h2>
                             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
@@ -675,9 +675,9 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                             </div>
                         </form>
 
-                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                        <div className="bg-white rounded-lg border border-line overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2.5">{t('rates.code')}</th>
                                         <th className="px-4 py-2.5">{t('rates.plan_name')}</th>
@@ -689,7 +689,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                         <th className="px-4 py-2.5 text-right">{t('rates.col_action')}</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#F1EFEA]">
+                                <tbody className="divide-y divide-line-soft">
                                     {ratePlans.length === 0 ? (
                                         <tr><td colSpan="8" className="px-4 py-8 text-center text-zinc-400">{t('rates.no_plans')}</td></tr>
                                     ) : (
@@ -711,7 +711,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                 e.preventDefault();
                                 resForm.post('/rates/restrictions', { preserveScroll: true });
                             }}
-                            className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs"
+                            className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs"
                         >
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('rates.restrictions_title')}</h2>
                             <div className="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
@@ -749,9 +749,9 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                             </div>
                         </form>
 
-                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                        <div className="bg-white rounded-lg border border-line overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2.5">{t('rates.col_date')}</th>
                                         <th className="px-4 py-2.5">{t('rates.col_rate_plan')}</th>
@@ -760,12 +760,12 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                         <th className="px-4 py-2.5">{t('rates.col_flags')}</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#F1EFEA]">
+                                <tbody className="divide-y divide-line-soft">
                                     {restrictions.length === 0 ? (
                                         <tr><td colSpan="5" className="px-4 py-8 text-center text-zinc-400">{t('rates.no_restrictions')}</td></tr>
                                     ) : (
                                         restrictions.map((r) => (
-                                            <tr key={r.id} className="hover:bg-[#FAFAF8]">
+                                            <tr key={r.id} className="hover:bg-surface-muted">
                                                 <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700 tabular-nums">{r.stay_date}</td>
                                                 <td className="px-4 py-2.5 font-mono font-medium text-zinc-900">{r.rate_plan_code}</td>
                                                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">

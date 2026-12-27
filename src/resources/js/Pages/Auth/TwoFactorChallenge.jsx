@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import { useI18n } from '../../i18n';
 import LanguageSwitcher from '../../Components/LanguageSwitcher';
+import BrandMark from '../../Components/BrandMark';
 
 export default function TwoFactorChallenge() {
     const { t } = useI18n();
@@ -25,21 +26,19 @@ export default function TwoFactorChallenge() {
     };
 
     const inputCls =
-        'w-full px-3 py-2 rounded-md border border-[#DCD9D0] bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+        'w-full px-3 py-2 rounded-md border border-line-strong bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
     const error = useRecovery ? errors.recovery_code : errors.code;
 
     return (
-        <div className="min-h-screen flex flex-col bg-[#F7F6F3] text-zinc-900">
+        <div className="min-h-screen flex flex-col bg-canvas text-zinc-900">
             <div className="p-5 flex justify-end">
                 <LanguageSwitcher />
             </div>
 
             <div className="flex-1 flex items-center justify-center p-6 -mt-10">
-                <div className="w-full max-w-sm bg-white rounded-lg border border-[#E7E5E0] p-7">
+                <div className="w-full max-w-sm bg-white rounded-lg border border-line p-7">
                     <div className="flex items-center gap-2 mb-5">
-                        <div className="w-7 h-7 rounded-md bg-[#14171A] text-emerald-300 flex items-center justify-center text-xs font-bold">
-                            K
-                        </div>
+                        <BrandMark size="sm" />
                         <span className="text-xs font-semibold tracking-tight text-zinc-900">{t('app.name')}</span>
                     </div>
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\PropertyLogoController;
 use App\Models\Property;
 use App\Models\Tenant;
 use App\Tenancy\TenantContext;
@@ -76,6 +77,8 @@ class HandleInertiaRequests extends Middleware
                 'currency_code' => $activeProperty->currency_code,
                 'timezone' => $activeProperty->timezone,
                 'current_business_date' => $activeProperty->current_business_date?->toDateString(),
+                // The hotel's own logo for the sidebar; null shows the product name instead.
+                'logo_url' => PropertyLogoController::url($activeProperty),
             ] : null,
             'properties' => $properties,
             'flash' => [

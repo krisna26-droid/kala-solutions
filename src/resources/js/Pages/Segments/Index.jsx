@@ -4,9 +4,9 @@ import AppLayout from '../../Layouts/AppLayout';
 import { useI18n } from '../../i18n';
 
 const inputCls =
-    'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
-const btnGhost = 'px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
+const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
 
 function FieldError({ message }) {
     return message ? <p className="mt-1 text-[11px] text-rose-700">{message}</p> : null;
@@ -27,7 +27,7 @@ function SegmentRow({ segment, t }) {
 
     return (
         <>
-            <tr className={`hover:bg-[#FAFAF8] ${segment.is_active ? '' : 'opacity-60'}`}>
+            <tr className={`hover:bg-surface-muted ${segment.is_active ? '' : 'opacity-60'}`}>
                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{segment.code}</td>
                 <td className="px-4 py-2.5 text-zinc-800">{segment.name}</td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-700">{segment.reservations}</td>
@@ -42,7 +42,7 @@ function SegmentRow({ segment, t }) {
                 </td>
             </tr>
             {editing && (
-                <tr className="bg-[#FAFAF8]">
+                <tr className="bg-surface-muted">
                     <td colSpan="5" className="px-4 py-3">
                         <form onSubmit={submit} className="flex flex-wrap items-start gap-2.5 text-xs">
                             <div className="w-full sm:w-72">
@@ -72,7 +72,7 @@ export default function SegmentsIndex({ segments = [] }) {
     return (
         <AppLayout title={t('segments.title')}>
             <div className="space-y-5">
-                <form onSubmit={submit} className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs">
+                <form onSubmit={submit} className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs">
                     <div>
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('segments.add')}</h2>
                         <p className="mt-0.5 text-[11px] text-zinc-500">{t('segments.hint')}</p>
@@ -94,9 +94,9 @@ export default function SegmentsIndex({ segments = [] }) {
                     </div>
                 </form>
 
-                <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                <div className="bg-white rounded-lg border border-line overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                        <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                        <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                             <tr>
                                 <th className="px-4 py-2.5">{t('rates.code')}</th>
                                 <th className="px-4 py-2.5">{t('segments.name')}</th>
@@ -105,7 +105,7 @@ export default function SegmentsIndex({ segments = [] }) {
                                 <th className="px-4 py-2.5 text-right">{t('rates.col_action')}</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#F1EFEA]">
+                        <tbody className="divide-y divide-line-soft">
                             {segments.length === 0 ? (
                                 <tr><td colSpan="5" className="px-4 py-8 text-center text-zinc-400">{t('segments.empty')}</td></tr>
                             ) : (

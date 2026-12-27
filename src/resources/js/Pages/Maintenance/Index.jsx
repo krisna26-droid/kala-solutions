@@ -3,7 +3,7 @@ import { router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { useI18n } from '../../i18n';
 
-const inputCls = 'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+const inputCls = 'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
 
 const PRIORITY_META = {
@@ -32,7 +32,7 @@ function ReportForm({ rooms, staff, priorities, canBlockRooms, businessDate, t }
     const err = (k) => errors[k] && <p className="mt-1 text-[11px] text-rose-600" role="alert">{errors[k]}</p>;
 
     return (
-        <form onSubmit={submit} className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs">
+        <form onSubmit={submit} className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-800">{t('maintenance.report')}</h2>
             <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -67,7 +67,7 @@ function ReportForm({ rooms, staff, priorities, canBlockRooms, businessDate, t }
                 </select>
                 {err('assigned_to')}
             </div>
-            <div className="rounded-md border border-[#ECEAE4] p-2.5 space-y-1">
+            <div className="rounded-md border border-line-soft p-2.5 space-y-1">
                 <label className="flex items-center gap-2 text-zinc-800">
                     <input type="checkbox" checked={form.data.out_of_service}
                         onChange={(e) => form.setData((d) => ({ ...d, out_of_service: e.target.checked, blocks_room: e.target.checked ? false : d.blocks_room }))} />
@@ -77,7 +77,7 @@ function ReportForm({ rooms, staff, priorities, canBlockRooms, businessDate, t }
                 {err('out_of_service')}
             </div>
             {canBlockRooms && (
-                <div className="rounded-md border border-[#ECEAE4] p-2.5 space-y-2">
+                <div className="rounded-md border border-line-soft p-2.5 space-y-2">
                     <label className="flex items-center gap-2 text-zinc-800">
                         <input type="checkbox" checked={form.data.blocks_room}
                             onChange={(e) => form.setData((d) => ({ ...d, blocks_room: e.target.checked, out_of_service: e.target.checked ? false : d.out_of_service }))} />
@@ -117,13 +117,13 @@ function TicketCard({ ticket, staff, priorities, canBlockRooms, t }) {
     const canResolve = isOpen && (!ticket.blocks_room || canBlockRooms);
 
     return (
-        <li className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs">
+        <li className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs">
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                     <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-mono text-sm font-semibold text-zinc-900">{ticket.room_number}</span>
                         <Pill className={PRIORITY_META[ticket.priority] || PRIORITY_META.medium}>{t(`maintenance.priority_${ticket.priority}`)}</Pill>
-                        <Pill className="bg-white text-zinc-700 border-[#DCD9D0]">{t(`maintenance.status_${ticket.status}`)}</Pill>
+                        <Pill className="bg-white text-zinc-700 border-line-strong">{t(`maintenance.status_${ticket.status}`)}</Pill>
                         {ticket.blocks_room && (
                             <Pill className="bg-rose-50 text-rose-700 border-rose-200">OOO {ticket.ooo_start_date} → {ticket.ooo_end_date}</Pill>
                         )}
@@ -152,7 +152,7 @@ function TicketCard({ ticket, staff, priorities, canBlockRooms, t }) {
                     </select>
                 </div>
             ) : (
-                <div className="rounded-md bg-[#FAFAF8] border border-[#ECEAE4] px-3 py-2">
+                <div className="rounded-md bg-surface-muted border border-line-soft px-3 py-2">
                     <div className="text-[11px] text-zinc-500">
                         {t('maintenance.resolved_by').replace(':name', ticket.resolved_by_name || '-').replace(':at', ticket.resolved_at || '')}
                         {ticket.assigned_to_name && ` · ${t('maintenance.assigned_to')}: ${ticket.assigned_to_name}`}
@@ -182,7 +182,7 @@ function TicketCard({ ticket, staff, priorities, canBlockRooms, t }) {
                         <button type="submit" disabled={resolveForm.processing} className="px-3 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
                             {ticket.blocks_room ? t('maintenance.resolve_release') : t('maintenance.resolve')}
                         </button>
-                        <button type="button" onClick={() => setResolving(false)} className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                        <button type="button" onClick={() => setResolving(false)} className="px-3 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                             {t('common.cancel')}
                         </button>
                     </div>
@@ -206,14 +206,14 @@ export default function MaintenanceIndex({ business_date: businessDate, filters,
                     <div className="flex flex-wrap items-center gap-1.5">
                         {['open', 'resolved', 'all'].map((key) => (
                             <button key={key} type="button" onClick={() => visit({ status: key })}
-                                className={`px-3 py-1.5 rounded-md text-xs font-medium ${filters.status === key ? 'bg-zinc-900 text-white' : 'bg-white border border-[#E7E5E0] text-zinc-600 hover:bg-zinc-50'}`}>
+                                className={`px-3 py-1.5 rounded-md text-xs font-medium ${filters.status === key ? 'bg-zinc-900 text-white' : 'bg-white border border-line text-zinc-600 hover:bg-zinc-50'}`}>
                                 {t(`maintenance.filter_${key}`)}
                             </button>
                         ))}
                         <span className="ml-auto text-[11px] text-zinc-500">{t('maintenance.count').replace(':total', pagination.total)}</span>
                     </div>
                     {tickets.length === 0 ? (
-                        <p className="rounded-lg border border-dashed border-[#DCD9D0] bg-white px-4 py-8 text-center text-xs text-zinc-500">{t('maintenance.empty')}</p>
+                        <p className="rounded-lg border border-dashed border-line-strong bg-white px-4 py-8 text-center text-xs text-zinc-500">{t('maintenance.empty')}</p>
                     ) : (
                         <ul className="space-y-3">
                             {tickets.map((ticket) => (
@@ -226,9 +226,9 @@ export default function MaintenanceIndex({ business_date: businessDate, filters,
                             <span>{t('maintenance.page_of').replace(':page', pagination.current_page).replace(':pages', pagination.last_page)}</span>
                             <span className="inline-flex gap-1.5">
                                 <button type="button" disabled={pagination.current_page <= 1} onClick={() => visit({ status: filters.status, page: pagination.current_page - 1 })}
-                                    className="px-2.5 py-1 rounded-md border border-[#DCD9D0] text-zinc-700 hover:bg-zinc-50 disabled:opacity-40">{t('reservations.prev_page')}</button>
+                                    className="px-2.5 py-1 rounded-md border border-line-strong text-zinc-700 hover:bg-zinc-50 disabled:opacity-40">{t('reservations.prev_page')}</button>
                                 <button type="button" disabled={pagination.current_page >= pagination.last_page} onClick={() => visit({ status: filters.status, page: pagination.current_page + 1 })}
-                                    className="px-2.5 py-1 rounded-md border border-[#DCD9D0] text-zinc-700 hover:bg-zinc-50 disabled:opacity-40">{t('reservations.next_page')}</button>
+                                    className="px-2.5 py-1 rounded-md border border-line-strong text-zinc-700 hover:bg-zinc-50 disabled:opacity-40">{t('reservations.next_page')}</button>
                             </span>
                         </div>
                     )}

@@ -38,7 +38,7 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
         if (!cancellationAllowed) return null;
 
         return (
-            <div className="bg-white rounded-xl border border-[#E7E5E0] p-5 text-xs text-zinc-600">{dateChange.message}</div>
+            <div className="bg-white rounded-xl border border-line p-5 text-xs text-zinc-600">{dateChange.message}</div>
         );
     }
 
@@ -94,8 +94,8 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
     const minCheckOut = addDays(dates.check_in_date || dateChange.min_check_in, 1);
 
     return (
-        <div className="bg-white rounded-xl border border-[#E7E5E0] overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#ECEAE4] bg-[#FAFAF8]">
+        <div className="bg-white rounded-xl border border-line overflow-hidden">
+            <div className="px-6 py-4 border-b border-line-soft bg-surface-muted">
                 <h2 className="text-sm font-semibold text-zinc-900">Change your dates</h2>
                 <p className="mt-0.5 text-[11px] text-zinc-500">
                     {dateChange.free_until
@@ -115,7 +115,7 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
                             min={dateChange.min_check_in}
                             value={dates.check_in_date}
                             onChange={pick('check_in_date')}
-                            className="w-full rounded-md border border-[#E7E5E0] px-3 py-2 text-xs"
+                            className="w-full rounded-md border border-line px-3 py-2 text-xs"
                         />
                     </label>
                     <label className="block">
@@ -127,7 +127,7 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
                             max={addDays(dates.check_in_date || dateChange.min_check_in, dateChange.max_nights)}
                             value={dates.check_out_date}
                             onChange={pick('check_out_date')}
-                            className="w-full rounded-md border border-[#E7E5E0] px-3 py-2 text-xs"
+                            className="w-full rounded-md border border-line px-3 py-2 text-xs"
                         />
                     </label>
                     <button
@@ -144,7 +144,7 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
 
                 {quote && (
                     <div className="space-y-3">
-                        <div className="rounded-lg border border-[#ECEAE4] bg-[#FAFAF8] p-4 space-y-2 font-mono">
+                        <div className="rounded-lg border border-line-soft bg-surface-muted p-4 space-y-2 font-mono">
                             <div className="flex justify-between text-zinc-500">
                                 <span>Current dates</span>
                                 <span className="line-through">{quote.previous_check_in_date} → {quote.previous_check_out_date}</span>
@@ -153,7 +153,7 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
                                 <span>New dates</span>
                                 <span>{quote.check_in_date} → {quote.check_out_date} · {quote.nights} night{quote.nights === 1 ? '' : 's'}</span>
                             </div>
-                            <div className="flex justify-between text-zinc-600 border-t border-[#E7E5E0] pt-2">
+                            <div className="flex justify-between text-zinc-600 border-t border-line pt-2">
                                 <span>Current total</span>
                                 <span>{money(quote.previous_total_minor)}</span>
                             </div>
@@ -176,7 +176,7 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
                                 <span>Paid so far</span>
                                 <span>{money(quote.paid_minor)}</span>
                             </div>
-                            <div className={`flex justify-between font-semibold border-t border-[#E7E5E0] pt-2 ${quote.pay_now_minor > 0 ? 'text-amber-800' : 'text-emerald-700'}`}>
+                            <div className={`flex justify-between font-semibold border-t border-line pt-2 ${quote.pay_now_minor > 0 ? 'text-amber-800' : 'text-emerald-700'}`}>
                                 <span>To pay online now</span>
                                 <span>{quote.pay_now_minor > 0 ? money(quote.pay_now_minor) : 'Nothing'}</span>
                             </div>
@@ -204,7 +204,7 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
                             type="button"
                             onClick={confirm}
                             disabled={form.processing}
-                            className="w-full sm:w-auto px-5 py-2.5 rounded-md bg-[#14171A] text-white text-xs font-semibold hover:bg-black disabled:opacity-50"
+                            className="w-full sm:w-auto px-5 py-2.5 rounded-md bg-sidebar text-white text-xs font-semibold hover:bg-black disabled:opacity-50"
                         >
                             {form.processing ? 'Changing…' : 'Confirm new dates'}
                         </button>
@@ -227,7 +227,7 @@ function CancellationPanel({ property, booking, cancellation }) {
         if (booking.status === 'cancelled') return null;
 
         return (
-            <div className="bg-white rounded-xl border border-[#E7E5E0] p-5 text-xs text-zinc-600">
+            <div className="bg-white rounded-xl border border-line p-5 text-xs text-zinc-600">
                 {cancellation.message}
                 {errors.cancel && <p className="mt-2 text-rose-700">{errors.cancel}</p>}
             </div>
@@ -240,8 +240,8 @@ function CancellationPanel({ property, booking, cancellation }) {
     };
 
     return (
-        <form onSubmit={submit} className="bg-white rounded-xl border border-[#E7E5E0] overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#ECEAE4] bg-[#FAFAF8]">
+        <form onSubmit={submit} className="bg-white rounded-xl border border-line overflow-hidden">
+            <div className="px-6 py-4 border-b border-line-soft bg-surface-muted">
                 <h2 className="text-sm font-semibold text-zinc-900">Cancel this booking</h2>
                 <p className="mt-0.5 text-[11px] text-zinc-500">
                     {cancellation.free
@@ -252,7 +252,7 @@ function CancellationPanel({ property, booking, cancellation }) {
                 </p>
             </div>
             <div className="p-6 space-y-4 text-xs">
-                <div className="rounded-lg border border-[#ECEAE4] bg-[#FAFAF8] p-4 space-y-2 font-mono">
+                <div className="rounded-lg border border-line-soft bg-surface-muted p-4 space-y-2 font-mono">
                     <div className="flex justify-between text-zinc-700">
                         <span>Cancellation fee</span>
                         <span>{cancellation.fee_minor > 0 ? money(cancellation.fee_minor) : 'Free'}</span>
@@ -262,13 +262,13 @@ function CancellationPanel({ property, booking, cancellation }) {
                         <span>{money(cancellation.paid_minor)}</span>
                     </div>
                     {cancellation.refund_due_minor > 0 && (
-                        <div className="flex justify-between text-emerald-700 font-semibold border-t border-[#E7E5E0] pt-2">
+                        <div className="flex justify-between text-emerald-700 font-semibold border-t border-line pt-2">
                             <span>To be refunded to you</span>
                             <span>{money(cancellation.refund_due_minor)}</span>
                         </div>
                     )}
                     {cancellation.owed_minor > 0 && (
-                        <div className="flex justify-between text-amber-800 font-semibold border-t border-[#E7E5E0] pt-2">
+                        <div className="flex justify-between text-amber-800 font-semibold border-t border-line pt-2">
                             <span>Fee still to be paid</span>
                             <span>{money(cancellation.owed_minor)}</span>
                         </div>

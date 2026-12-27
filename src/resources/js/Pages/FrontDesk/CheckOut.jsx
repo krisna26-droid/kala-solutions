@@ -4,9 +4,9 @@ import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 import PaymentMethodOptions, { needsReference, referencePlaceholder } from '../../Components/PaymentMethodOptions';
 
-const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
+const card = 'bg-white rounded-lg border border-line p-5';
 const title = 'text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-3';
-const inputCls = 'w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs focus:outline-none focus:border-zinc-900';
+const inputCls = 'w-full px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-xs focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] text-zinc-500 mb-1';
 
 function PaymentForm({ reservationId, folio, cashShiftOpen, currency, t }) {
@@ -103,7 +103,7 @@ function HeldCard({ reservationId, hold, currency, t }) {
                     </form>
                 )}
                 <button type="button" onClick={doRelease} disabled={capture.processing || release.processing}
-                    className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-[11px] font-medium disabled:opacity-50">
+                    className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px] font-medium disabled:opacity-50">
                     {t('check_out.hold_release')}
                 </button>
             </div>
@@ -242,7 +242,7 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
                     <h2 className={title}>{t('reservation_detail.folios')}</h2>
                     <ul className="space-y-4">
                         {folios.map((folio) => (
-                            <li key={folio.id} className="pb-3 border-b border-[#F4F2EE] last:border-0 last:pb-0">
+                            <li key={folio.id} className="pb-3 border-b border-surface-hover last:border-0 last:pb-0">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div>
                                         <div className="font-mono text-xs text-zinc-900">{folio.folio_number}</div>
@@ -280,7 +280,7 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
                             <input id="late_amount" type="number" min="1" value={lateFee.data.amount_minor}
                                 onChange={(e) => lateFee.setData('amount_minor', e.target.value)} className={`${inputCls} font-mono`} required />
                         </div>
-                        <button type="submit" disabled={lateFee.processing} className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-[11px] font-medium">
+                        <button type="submit" disabled={lateFee.processing} className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px] font-medium">
                             {t('check_out.add_late_fee')}
                         </button>
                         <p className="w-full text-[11px] text-zinc-500">{t('check_out.late_fee_hint')}</p>
