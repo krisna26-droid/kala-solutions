@@ -3,7 +3,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
-const card = 'bg-white rounded-lg border border-[#E7E5E0]';
+const card = 'bg-white rounded-lg border border-line';
 const th = 'px-3 py-2 text-right font-medium whitespace-nowrap';
 const td = 'px-3 py-2 text-right font-mono whitespace-nowrap';
 
@@ -25,23 +25,23 @@ function Stat({ label, value }) {
 function DayTable({ title, head, days, totals, cells, t }) {
     return (
         <section className={`${card} overflow-hidden`}>
-            <h2 className="px-4 py-3 border-b border-[#ECEAE4] text-xs font-semibold uppercase tracking-wider text-zinc-700">{title}</h2>
+            <h2 className="px-4 py-3 border-b border-line-soft text-xs font-semibold uppercase tracking-wider text-zinc-700">{title}</h2>
             <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                    <thead className="bg-[#FAFAF8] text-[11px] text-zinc-500">
+                    <thead className="bg-surface-muted text-[11px] text-zinc-500">
                         <tr>
                             <th className="px-3 py-2 text-left font-medium">{t('finance_report.date')}</th>
                             {head.map((h) => <th key={h} className={th}>{h}</th>)}
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#F1EFEA] tabular-nums">
+                    <tbody className="divide-y divide-line-soft tabular-nums">
                         {days.map((day) => (
                             <tr key={day.date}>
                                 <td className="px-3 py-2 font-mono text-zinc-700">{day.date}</td>
                                 {cells(day).map((v, i) => <td key={i} className={`${td} text-zinc-900`}>{v}</td>)}
                             </tr>
                         ))}
-                        <tr className="bg-[#FAFAF8] font-semibold">
+                        <tr className="bg-surface-muted font-semibold">
                             <td className="px-3 py-2 text-zinc-900">{t('finance_report.total')}</td>
                             {cells(totals).map((v, i) => <td key={i} className={`${td} text-zinc-900`}>{v}</td>)}
                         </tr>
@@ -83,17 +83,17 @@ export default function FinanceReport({ report, transactions = [], method = null
                         <label className="flex items-center gap-1">
                             {t('finance_report.from')}
                             <input type="date" value={from} max={to || businessDate} onChange={(e) => setFrom(e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 font-mono text-xs" />
+                                className="rounded-md border border-line-strong bg-white px-2 py-1.5 font-mono text-xs" />
                         </label>
                         <label className="flex items-center gap-1">
                             {t('finance_report.to')}
                             <input type="date" value={to} min={from} max={businessDate} onChange={(e) => setTo(e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 font-mono text-xs" />
+                                className="rounded-md border border-line-strong bg-white px-2 py-1.5 font-mono text-xs" />
                         </label>
                         <label className="flex items-center gap-1">
                             {t('finance_report.method')}
                             <select value={chosenMethod} onChange={(e) => setChosenMethod(e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs">
+                                className="rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs">
                                 <option value="">{t('finance_report.all_methods')}</option>
                                 {METHODS.map((k) => <option key={k} value={k}>{t(`finance_report.method_${k}`)}</option>)}
                             </select>
@@ -101,10 +101,10 @@ export default function FinanceReport({ report, transactions = [], method = null
                         <button type="submit" className="rounded-md bg-zinc-900 px-3 py-1.5 font-medium text-white hover:bg-zinc-800">
                             {t('finance_report.apply')}
                         </button>
-                        <a href={`/reports/finance/export?${query}`} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
+                        <a href={`/reports/finance/export?${query}`} className="rounded-md border border-line-strong bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
                             {t('finance_report.export')}
                         </a>
-                        <button type="button" onClick={() => window.print()} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
+                        <button type="button" onClick={() => window.print()} className="rounded-md border border-line-strong bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
                             {t('finance_report.print')}
                         </button>
                     </form>
@@ -134,7 +134,7 @@ export default function FinanceReport({ report, transactions = [], method = null
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-3">{t('finance_report.refunds_by_method')}</h2>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {REFUNDS.map((k) => (
-                            <div key={k} className="rounded-md border border-[#ECEAE4] bg-[#FAFAF8] px-3 py-2">
+                            <div key={k} className="rounded-md border border-line-soft bg-surface-muted px-3 py-2">
                                 <div className="text-[11px] text-zinc-500">{t(`finance_report.refund_${k}`)}</div>
                                 <div className="text-sm font-semibold tabular-nums text-zinc-900">{money(totals.refunds[k])}</div>
                             </div>
@@ -142,12 +142,12 @@ export default function FinanceReport({ report, transactions = [], method = null
                     </div>
                 </section>
                 <section className={`${card} overflow-hidden`}>
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[#ECEAE4]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-line-soft">
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                             {t('finance_report.transactions')}
                             {method && <span className="ml-2 normal-case font-normal text-zinc-500">· {t(`finance_report.method_${method}`)}</span>}
                         </h2>
-                        <a href={`/reports/finance/payments/export?${paymentsQuery}`} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 print:hidden">
+                        <a href={`/reports/finance/payments/export?${paymentsQuery}`} className="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 print:hidden">
                             {t('finance_report.export_payments')}
                         </a>
                     </div>
@@ -156,7 +156,7 @@ export default function FinanceReport({ report, transactions = [], method = null
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs">
-                                <thead className="bg-[#FAFAF8] text-[11px] text-zinc-500">
+                                <thead className="bg-surface-muted text-[11px] text-zinc-500">
                                     <tr>
                                         <th className="px-3 py-2 text-left font-medium">{t('finance_report.date')}</th>
                                         <th className="px-3 py-2 text-left font-medium">{t('finance_report.posted_at')}</th>
@@ -169,7 +169,7 @@ export default function FinanceReport({ report, transactions = [], method = null
                                         <th className="px-3 py-2 text-left font-medium">{t('finance_report.description')}</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#F1EFEA] tabular-nums">
+                                <tbody className="divide-y divide-line-soft tabular-nums">
                                     {transactions.map((row) => (
                                         <tr key={row.id}>
                                             <td className="px-3 py-2 font-mono text-zinc-700 whitespace-nowrap">{row.business_date}</td>
@@ -188,7 +188,7 @@ export default function FinanceReport({ report, transactions = [], method = null
                                             <td className="px-3 py-2 text-zinc-500 max-w-[16rem] truncate" title={row.description}>{row.description}</td>
                                         </tr>
                                     ))}
-                                    <tr className="bg-[#FAFAF8] font-semibold">
+                                    <tr className="bg-surface-muted font-semibold">
                                         <td className="px-3 py-2 text-zinc-900" colSpan={4}>{t('finance_report.total')}</td>
                                         <td className={`${td} text-zinc-900`}>{money(listTotal)}</td>
                                         <td colSpan={4} />

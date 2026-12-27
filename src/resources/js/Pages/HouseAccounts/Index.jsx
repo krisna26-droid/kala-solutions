@@ -3,8 +3,8 @@ import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, statusLabel, useI18n } from '../../i18n';
 
-const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
-const inputCls = 'w-full px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+const card = 'bg-white rounded-lg border border-line p-5';
+const inputCls = 'w-full px-3 py-1.5 rounded-md border border-line-strong bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
 /** Owner and finance open a new account; the rest of the staff only see the list. */
 function OpenAccountForm({ t }) {
@@ -48,9 +48,9 @@ export default function HouseAccountsIndex({ accounts = [], can_manage: canManag
                 <p className="text-xs text-zinc-500">{t('house_accounts.hint')}</p>
                 {canManage && <OpenAccountForm t={t} />}
 
-                <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                <div className="bg-white rounded-lg border border-line overflow-x-auto">
                     <table className="w-full text-xs">
-                        <thead className="bg-[#FAFAF8] text-zinc-500">
+                        <thead className="bg-surface-muted text-zinc-500">
                             <tr>
                                 <th className="px-4 py-2 text-left font-medium">{t('house_accounts.name')}</th>
                                 <th className="px-4 py-2 text-left font-medium">{t('house_accounts.folio')}</th>
@@ -63,7 +63,7 @@ export default function HouseAccountsIndex({ accounts = [], can_manage: canManag
                                 <tr><td colSpan={4} className="px-4 py-6 text-center text-zinc-500">{t('house_accounts.empty')}</td></tr>
                             )}
                             {accounts.map((a) => (
-                                <tr key={a.id} className="border-t border-[#F0EEE9]">
+                                <tr key={a.id} className="border-t border-line-soft">
                                     <td className="px-4 py-2">
                                         <Link href={`/house-accounts/${a.id}`} className="font-medium text-zinc-900 hover:underline">{a.name}</Link>
                                         {a.notes && <div className="text-[11px] text-zinc-500">{a.notes}</div>}

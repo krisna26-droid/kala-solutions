@@ -52,13 +52,13 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
     };
 
     const inputCls =
-        'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+        'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
     return (
         <AppLayout title={t('channels.title')}>
             <div className="space-y-5">
                 {/* Top Action Bar */}
-                <div className="bg-white rounded-lg border border-[#E7E5E0] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="bg-white rounded-lg border border-line px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-3">
                         <span className="font-medium text-zinc-800">
                             {property.name}{' '}
@@ -72,7 +72,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                             <select
                                 value={days}
                                 onChange={(e) => setDays(e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-xs font-mono text-zinc-800 focus:outline-none focus:border-zinc-900"
+                                className="rounded-md border border-line-strong bg-white px-2 py-1 text-xs font-mono text-zinc-800 focus:outline-none focus:border-zinc-900"
                             >
                                 <option value={7}>{t('channels_page.days_7')}</option>
                                 <option value={14}>{t('channels_page.days_14')}</option>
@@ -94,13 +94,13 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                 <div className="space-y-3">
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('channels.connected')}</h2>
                     {connections.length === 0 ? (
-                        <div className="bg-white rounded-lg border border-[#E7E5E0] p-8 text-center text-xs text-zinc-500">
+                        <div className="bg-white rounded-lg border border-line p-8 text-center text-xs text-zinc-500">
                             {t('channels_page.none_for')} {property.code} {t('channels_page.yet_click')} <span className="font-medium text-zinc-800">{t('channels_page.connect')}</span> {t('channels_page.to_configure')}
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                             {connections.map((c) => (
-                                <div key={c.id} className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs">
+                                <div key={c.id} className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs">
                                     <div className="flex items-start justify-between gap-2">
                                         <div>
                                             <div className="flex items-center gap-2">
@@ -132,7 +132,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                                     </div>
 
                                     {/* Inbound Webhook URL */}
-                                    <div className="p-2.5 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
+                                    <div className="p-2.5 rounded-md bg-surface-muted border border-line-soft">
                                         <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                                             Inbound Booking Webhook (POST &middot; X-Kala-Ota-Signature / X-Kala-Ota-Secret)
                                         </div>
@@ -143,7 +143,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
 
                                     {/* Mappings Preview */}
                                     {c.mappings && c.mappings.length > 0 && (
-                                        <div className="border border-[#ECEAE4] rounded-md divide-y divide-[#F1EFEA]">
+                                        <div className="border border-line-soft rounded-md divide-y divide-line-soft">
                                             {c.mappings.map((m) => (
                                                 <div key={m.id} className="px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]">
                                                     <span className="font-mono text-zinc-800">
@@ -178,7 +178,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                                                     external_rate_id: '',
                                                 });
                                             }}
-                                            className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50"
+                                            className="px-3 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50"
                                         >
                                             {t('channels_page.add_mapping')}
                                         </button>
@@ -188,7 +188,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                                                 setSecretConn(c);
                                                 secretForm.reset();
                                             }}
-                                            className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50"
+                                            className="px-3 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50"
                                         >
                                             {t('channels_page.rotate_secret')}
                                         </button>
@@ -200,14 +200,14 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                 </div>
 
                 {/* Recent Sync Logs */}
-                <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
-                    <div className="px-4 py-2.5 border-b border-[#ECEAE4] flex items-center justify-between">
+                <div className="bg-white rounded-lg border border-line overflow-hidden">
+                    <div className="px-4 py-2.5 border-b border-line-soft flex items-center justify-between">
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('channels.logs')}</h2>
                         <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{logs.length} {t('channels_page.events')}</span>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs text-left">
-                            <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                            <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2.5">{t('channels_page.direction')}</th>
                                     <th className="px-4 py-2.5">{t('channels_page.external_id')}</th>
@@ -215,7 +215,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                                     <th className="px-4 py-2.5 text-right">{t('channels_page.processed_at')}</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F1EFEA]">
+                            <tbody className="divide-y divide-line-soft">
                                 {logs.length === 0 ? (
                                     <tr>
                                         <td colSpan={4} className="px-4 py-6 text-center text-zinc-400">
@@ -224,7 +224,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                                     </tr>
                                 ) : (
                                     logs.map((l) => (
-                                        <tr key={l.id} className="hover:bg-[#FAFAF8]">
+                                        <tr key={l.id} className="hover:bg-surface-muted">
                                             <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700">{l.direction}</td>
                                             <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-900">{l.external_event_id || '-'}</td>
                                             <td className="px-4 py-2.5">
@@ -306,7 +306,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                         />
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
-                        <button type="button" onClick={() => setShowChannelModal(false)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                        <button type="button" onClick={() => setShowChannelModal(false)} className="px-3.5 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                             {t('channels_page.cancel')}
                         </button>
                         <button type="submit" disabled={connForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
@@ -368,7 +368,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                         </div>
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
-                        <button type="button" onClick={() => setMappingConn(null)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                        <button type="button" onClick={() => setMappingConn(null)} className="px-3.5 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                             {t('channels_page.cancel')}
                         </button>
                         <button type="submit" disabled={mapForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
@@ -413,7 +413,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                         />
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
-                        <button type="button" onClick={() => setSecretConn(null)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                        <button type="button" onClick={() => setSecretConn(null)} className="px-3.5 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                             {t('channels_page.cancel')}
                         </button>
                         <button type="submit" disabled={secretForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">

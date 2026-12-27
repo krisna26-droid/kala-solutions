@@ -22,13 +22,13 @@ function OnlinePaymentActions({ tx, folioId, t }) {
         });
     };
     const open = (next, defaultAmount) => { setMode(next); setAmount(defaultAmount ? String(defaultAmount) : ''); setReason(''); };
-    const inputCls = 'w-28 rounded border border-[#DCD9D0] bg-white px-1.5 py-0.5 text-right font-mono text-[11px]';
+    const inputCls = 'w-28 rounded border border-line-strong bg-white px-1.5 py-0.5 text-right font-mono text-[11px]';
 
     if (mode === 'capture') {
         return (
             <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
                 <input type="number" min="1" max={tx.authorized_amount_minor} value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} />
-                <button type="button" onClick={() => setMode(null)} className="px-2 py-0.5 rounded border border-[#DCD9D0] text-[11px] text-zinc-700">{t('folios.hold_back')}</button>
+                <button type="button" onClick={() => setMode(null)} className="px-2 py-0.5 rounded border border-line-strong text-[11px] text-zinc-700">{t('folios.hold_back')}</button>
                 <button type="button" disabled={busy} onClick={() => send(`card-holds/${tx.id}/capture`, { amount_minor: amount })} className="px-2 py-0.5 rounded bg-zinc-900 text-[11px] font-medium text-white disabled:opacity-50">{t('folios.hold_capture')}</button>
             </span>
         );
@@ -38,7 +38,7 @@ function OnlinePaymentActions({ tx, folioId, t }) {
             <span className="inline-flex flex-col items-end gap-1">
                 <span className="text-[11px] text-zinc-600">{t('folios.hold_release_confirm')}</span>
                 <span className="inline-flex gap-1.5">
-                    <button type="button" onClick={() => setMode(null)} className="px-2 py-0.5 rounded border border-[#DCD9D0] text-[11px] text-zinc-700">{t('folios.hold_back')}</button>
+                    <button type="button" onClick={() => setMode(null)} className="px-2 py-0.5 rounded border border-line-strong text-[11px] text-zinc-700">{t('folios.hold_back')}</button>
                     <button type="button" disabled={busy} onClick={() => send(`card-holds/${tx.id}/release`, {})} className="px-2 py-0.5 rounded bg-rose-700 text-[11px] font-medium text-white disabled:opacity-50">{t('folios.hold_release')}</button>
                 </span>
             </span>
@@ -48,8 +48,8 @@ function OnlinePaymentActions({ tx, folioId, t }) {
         return (
             <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
                 <input type="number" min="1" max={tx.refundable_minor} value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} />
-                <input type="text" placeholder={t('folios.refund_reason')} value={reason} onChange={(e) => setReason(e.target.value)} className="w-40 rounded border border-[#DCD9D0] bg-white px-1.5 py-0.5 text-[11px]" />
-                <button type="button" onClick={() => setMode(null)} className="px-2 py-0.5 rounded border border-[#DCD9D0] text-[11px] text-zinc-700">{t('folios.hold_back')}</button>
+                <input type="text" placeholder={t('folios.refund_reason')} value={reason} onChange={(e) => setReason(e.target.value)} className="w-40 rounded border border-line-strong bg-white px-1.5 py-0.5 text-[11px]" />
+                <button type="button" onClick={() => setMode(null)} className="px-2 py-0.5 rounded border border-line-strong text-[11px] text-zinc-700">{t('folios.hold_back')}</button>
                 <button type="button" disabled={busy || reason.trim().length < 3} onClick={() => send(`online-payments/${tx.id}/refund`, { amount_minor: amount, reason })} className="px-2 py-0.5 rounded bg-zinc-900 text-[11px] font-medium text-white disabled:opacity-50">{t('folios.online_refund')}</button>
             </span>
         );
@@ -87,21 +87,21 @@ function DiscountRow({ entry, currency, onDone, t }) {
     const error = form.errors.value || form.errors.reason || form.errors.type || form.errors.entry;
 
     return (
-        <tr className="bg-[#FAFAF8]">
+        <tr className="bg-surface-muted">
             <td colSpan="5" className="px-4 py-3">
                 <form onSubmit={submit} className="flex flex-wrap items-end gap-2 text-xs">
                     <select value={form.data.type} onChange={(e) => form.setData('type', e.target.value)}
-                        className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs" aria-label={t('folios.discount_type')}>
+                        className="rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs" aria-label={t('folios.discount_type')}>
                         <option value="percent">%</option>
                         <option value="amount">{currency}</option>
                     </select>
                     <input type="number" required min={form.data.type === 'percent' ? '0.01' : '1'} max={form.data.type === 'percent' ? '100' : entry.discountable_minor}
                         step={form.data.type === 'percent' ? '0.01' : '1'} value={form.data.value} onChange={(e) => form.setData('value', e.target.value)}
                         placeholder={form.data.type === 'percent' ? '10' : '100000'} aria-label={t('folios.discount_value')}
-                        className="w-28 rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs font-mono" />
+                        className="w-28 rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs font-mono" />
                     <input type="text" required minLength={3} maxLength={200} value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)}
                         placeholder={t('folios.discount_reason')} aria-label={t('folios.discount_reason')}
-                        className="min-w-[14rem] flex-1 rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs" />
+                        className="min-w-[14rem] flex-1 rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs" />
                     <span className={`font-mono ${tooMuch ? 'text-rose-700' : 'text-zinc-700'}`}>−{money(amount)}</span>
                     <button type="submit" disabled={form.processing || amount < 1 || tooMuch || form.data.reason.trim().length < 3}
                         className="rounded-md bg-zinc-900 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
@@ -123,7 +123,7 @@ function InvoicesPanel({ folio, invoices, canIssue, t }) {
     const voidForm = useForm({ reason: '' });
     const [voiding, setVoiding] = useState(null);
     const money = (minor) => formatMoney(minor, folio.currency_code);
-    const input = 'w-full rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs';
+    const input = 'w-full rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs';
 
     // Issued before every night is posted, the invoice leaves those nights out: staff are told so.
     const nightsToPost = Number(folio.nights_to_post || 0);
@@ -141,14 +141,14 @@ function InvoicesPanel({ folio, invoices, canIssue, t }) {
     };
 
     return (
-        <section className="rounded-lg border border-[#E7E5E0] bg-white p-4 space-y-3 text-xs">
+        <section className="rounded-lg border border-line bg-white p-4 space-y-3 text-xs">
             <div>
                 <h2 className="text-xs font-semibold text-zinc-800">{t('folios.invoices_title')}</h2>
                 <p className="mt-0.5 text-[11px] text-zinc-500">{t('folios.invoices_hint')}</p>
             </div>
 
             {invoices.length > 0 && (
-                <ul className="divide-y divide-[#F1EFEA]">
+                <ul className="divide-y divide-line-soft">
                     {invoices.map((invoice) => (
                         <li key={invoice.id} className="py-2">
                             <div className="flex flex-wrap items-center gap-2">
@@ -160,12 +160,12 @@ function InvoicesPanel({ folio, invoices, canIssue, t }) {
                                 <span className="font-mono text-zinc-900">{money(invoice.total_minor)}</span>
                                 <span className="ml-auto flex gap-1.5">
                                     <a href={`/invoices/${invoice.id}`} target="_blank" rel="noreferrer"
-                                        className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                                        className="rounded-md border border-line-strong bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
                                         {t('folios.invoice_view')}
                                     </a>
                                     {invoice.status !== 'void' && (
                                         <button type="button" onClick={() => setVoiding(voiding === invoice.id ? null : invoice.id)}
-                                            className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-50">
+                                            className="rounded-md border border-line-strong bg-white px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-50">
                                             {voiding === invoice.id ? t('folios.discount_cancel') : t('folios.invoice_void_action')}
                                         </button>
                                     )}
@@ -193,7 +193,7 @@ function InvoicesPanel({ folio, invoices, canIssue, t }) {
             )}
 
             {canIssue ? (
-                <form onSubmit={issue} className="space-y-2 border-t border-[#F1EFEA] pt-3">
+                <form onSubmit={issue} className="space-y-2 border-t border-line-soft pt-3">
                     {folio.stay_charges_complete === false && (
                         <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800" role="status">
                             {t('folios.invoice_nights_pending').replace(':nights', nightsToPost)}
@@ -249,7 +249,7 @@ function ItemSaleForm({ folio, items, t }) {
     };
 
     return (
-        <form onSubmit={submit} className="rounded-lg border border-[#E7E5E0] bg-white p-4 flex flex-col justify-between gap-2.5">
+        <form onSubmit={submit} className="rounded-lg border border-line bg-white p-4 flex flex-col justify-between gap-2.5">
             <div className="text-xs font-semibold text-zinc-800">{t('folios.sell_item')}</div>
             {items.length === 0 ? (
                 <p className="text-[11px] text-zinc-500 leading-relaxed">
@@ -261,7 +261,7 @@ function ItemSaleForm({ folio, items, t }) {
                         <select
                             value={form.data.catalog_item_id}
                             onChange={(e) => form.setData('catalog_item_id', e.target.value)}
-                            className="w-full rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs text-zinc-800"
+                            className="w-full rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs text-zinc-800"
                             aria-label={t('folios.sell_item')}
                         >
                             {groups.map((group) => (
@@ -276,7 +276,7 @@ function ItemSaleForm({ folio, items, t }) {
                             <label htmlFor="sell_qty" className="text-[11px] text-zinc-600">{t('folios.quantity')}</label>
                             <input id="sell_qty" type="number" min="1" max="999" required value={form.data.quantity}
                                 onChange={(e) => form.setData('quantity', e.target.value)}
-                                className="w-20 rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs font-mono" />
+                                className="w-20 rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs font-mono" />
                             <span className="ml-auto font-mono text-xs text-zinc-900">{money(total)}</span>
                         </div>
                         <p className="text-[11px] text-zinc-500">{item?.apply_taxes ? t('folios.item_plus_tax') : t('folios.item_no_tax')}</p>
@@ -408,7 +408,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
     const isSettled = folio.status === 'settled' || folio.status === 'closed';
     const owesGuest = folio.balance_minor < 0;
     const inputCls =
-        'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+        'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
     return (
         <AppLayout title={`Folio ${folio.folio_number}`}>
@@ -445,14 +445,14 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                         {folio.house_account ? (
                             <Link
                                 href={`/house-accounts/${folio.house_account.id}`}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                                className="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                             >
                                 &larr; {t('house_accounts.back_to_account')}
                             </Link>
                         ) : (
                             <Link
                                 href={canOpenReservation ? `/reservations/${folio.reservation_id}` : '/reports/finance'}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                                className="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                             >
                                 &larr; {canOpenReservation ? t('folios.back_reservations') : t('folios.back_finance')}
                             </Link>
@@ -461,7 +461,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                             <button
                                 onClick={createSplit}
                                 type="button"
-                                className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                                className="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                             >
                                 {t('folios.split_folio')}
                             </button>
@@ -481,7 +481,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
 
                 {/* Split Folio Tabs */}
                 {siblingFolios.length > 1 && (
-                    <div className="flex flex-wrap gap-1.5 border-b border-[#E7E5E0] pb-2">
+                    <div className="flex flex-wrap gap-1.5 border-b border-line pb-2">
                         {siblingFolios.map((f) => (
                             <Link
                                 key={f.id}
@@ -489,7 +489,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                 className={`rounded-md px-3 py-1.5 text-xs font-mono font-medium transition-colors ${
                                     f.id === folio.id
                                         ? 'bg-zinc-900 text-white'
-                                        : 'bg-white text-zinc-600 hover:bg-zinc-100 border border-[#E7E5E0]'
+                                        : 'bg-white text-zinc-600 hover:bg-zinc-100 border border-line'
                                 }`}
                             >
                                 {f.folio_number} ({fmt(f.balance_minor)})
@@ -500,7 +500,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
 
                 {/* Balance + Operational Forms */}
                 <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-4">
-                    <div className="rounded-lg border border-[#E7E5E0] bg-white p-4 flex flex-col justify-between">
+                    <div className="rounded-lg border border-line bg-white p-4 flex flex-col justify-between">
                         <div>
                             <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
                                 {t('folios.balance_due')}
@@ -517,7 +517,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                     </div>
 
                     {!canPost && (
-                        <div className="lg:col-span-3 rounded-lg border border-[#E7E5E0] bg-[#FAFAF8] p-4 text-xs text-zinc-600 leading-relaxed">
+                        <div className="lg:col-span-3 rounded-lg border border-line bg-surface-muted p-4 text-xs text-zinc-600 leading-relaxed">
                             {t('folios.closed_notice')}
                         </div>
                     )}
@@ -525,7 +525,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                     {canPost && (<>
                     <ItemSaleForm folio={folio} items={catalogItems} t={t} />
 
-                    <form onSubmit={submitAddon} className="rounded-lg border border-[#E7E5E0] bg-white p-4 flex flex-col justify-between gap-2.5">
+                    <form onSubmit={submitAddon} className="rounded-lg border border-line bg-white p-4 flex flex-col justify-between gap-2.5">
                         <div className="text-xs font-semibold text-zinc-800">{t('folios.post_addon')}</div>
                         <div className="space-y-2">
                             <input
@@ -573,7 +573,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                         </button>
                     </form>
 
-                    <form onSubmit={submitPayment} className="rounded-lg border border-[#E7E5E0] bg-white p-4 flex flex-col justify-between gap-2.5">
+                    <form onSubmit={submitPayment} className="rounded-lg border border-line bg-white p-4 flex flex-col justify-between gap-2.5">
                         <div className="text-xs font-semibold text-zinc-800">{t('folios.offline_payment')}</div>
                         <div className="space-y-2">
                             <div className="flex gap-2">
@@ -581,7 +581,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                     aria-label={t('payments.method')}
                                     value={payForm.data.method}
                                     onChange={(e) => payForm.setData('method', e.target.value)}
-                                    className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs text-zinc-800"
+                                    className="rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs text-zinc-800"
                                 >
                                     <PaymentMethodOptions cashOpen={hasOpenShift} t={t} />
                                 </select>
@@ -613,7 +613,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                         </button>
                     </form>
 
-                    <form onSubmit={submitPaymentLink} className="rounded-lg border border-[#E7E5E0] bg-white p-4 flex flex-col justify-between gap-2.5">
+                    <form onSubmit={submitPaymentLink} className="rounded-lg border border-line bg-white p-4 flex flex-col justify-between gap-2.5">
                         <div className="text-xs font-semibold text-zinc-800">{t('folios.online_link')}</div>
                         <div className="space-y-2">
                             <select
@@ -644,7 +644,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                 {/* A credit before the stay is over is the nights still to come, paid ahead: it is
                     handed back only once the stay has ended (checked out, cancelled or no-show). */}
                 {creditMinor > 0 && folio.stay_charges_complete === false && (
-                    <p className="rounded-lg border border-[#E7E5E0] bg-[#FAFAF8] p-3 text-[11px] text-zinc-600 leading-relaxed" role="status">
+                    <p className="rounded-lg border border-line bg-surface-muted p-3 text-[11px] text-zinc-600 leading-relaxed" role="status">
                         {t('folios.refund_after_stay').replace(':amount', fmt(creditMinor))}
                     </p>
                 )}
@@ -661,7 +661,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                             <select
                                 value={refundForm.data.method}
                                 onChange={(e) => refundForm.setData('method', e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs text-zinc-800"
+                                className="rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs text-zinc-800"
                             >
                                 <option value="edc">{t('folios.refund_method_edc')}</option>
                                 <option value="transfer">{t('folios.refund_method_transfer')}</option>
@@ -700,7 +700,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
 
                 {/* Card hold: the guest authorizes an amount on their card; finance captures or releases it later. */}
                 {canRequestHold && (
-                    <form onSubmit={submitHold} className="rounded-lg border border-[#E7E5E0] bg-white p-4 space-y-2.5">
+                    <form onSubmit={submitHold} className="rounded-lg border border-line bg-white p-4 space-y-2.5">
                         <div className="text-xs font-semibold text-zinc-800">{t('folios.hold_title')}</div>
                         <p className="text-[11px] text-zinc-500 leading-relaxed">{t('folios.hold_hint')}</p>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto]">
@@ -709,13 +709,13 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                 min="1"
                                 value={holdForm.data.amount_minor}
                                 onChange={(e) => holdForm.setData('amount_minor', e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs font-mono"
+                                className="rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs font-mono"
                                 required
                             />
                             <select
                                 value={holdForm.data.purpose}
                                 onChange={(e) => holdForm.setData('purpose', e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs text-zinc-800"
+                                className="rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs text-zinc-800"
                             >
                                 <option value="deposit">{t('folios.hold_purpose_deposit')}</option>
                                 <option value="guarantee">{t('folios.hold_purpose_guarantee')}</option>
@@ -731,15 +731,15 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
 
                 {/* Online Payment Links Table */}
                 {paymentLinks.length > 0 && (
-                    <div className="overflow-x-auto rounded-lg border border-[#E7E5E0] bg-white">
-                        <div className="border-b border-[#ECEAE4] px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-700">
+                    <div className="overflow-x-auto rounded-lg border border-line bg-white">
+                        <div className="border-b border-line-soft px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-700">
                             {t('folio_page.online_links')}
                         </div>
                         {(errors.payment_link || errors.card_hold || errors.amount_minor) && (
-                            <p className="border-b border-[#ECEAE4] bg-rose-50 px-4 py-2 text-xs text-rose-700">{errors.payment_link || errors.card_hold || errors.amount_minor}</p>
+                            <p className="border-b border-line-soft bg-rose-50 px-4 py-2 text-xs text-rose-700">{errors.payment_link || errors.card_hold || errors.amount_minor}</p>
                         )}
                         <table className="w-full text-left text-xs">
-                            <thead className="border-b border-[#ECEAE4] bg-[#FAFAF8] text-[11px] font-medium text-zinc-500">
+                            <thead className="border-b border-line-soft bg-surface-muted text-[11px] font-medium text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2">{t('folio_page.provider')}</th>
                                     <th className="px-4 py-2">{t('folio_page.reference')}</th>
@@ -748,9 +748,9 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                     <th className="px-4 py-2 text-right">{t('folio_page.checkout')}</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F1EFEA]">
+                            <tbody className="divide-y divide-line-soft">
                                 {paymentLinks.map((tx) => (
-                                    <tr key={tx.id} className="hover:bg-[#FAFAF8]">
+                                    <tr key={tx.id} className="hover:bg-surface-muted">
                                         <td className="px-4 py-2 uppercase font-semibold text-[11px] text-zinc-700">{tx.provider}</td>
                                         <td className="px-4 py-2 font-mono text-[11px] text-zinc-700">
                                             {tx.external_reference}
@@ -788,7 +788,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                                 <div className="inline-flex flex-col items-end gap-1.5">
                                                     <span className="text-[11px] text-zinc-600">{t('folios.cancel_link_confirm')}</span>
                                                     <span className="inline-flex gap-1.5">
-                                                        <button type="button" onClick={() => setCancellingLink(null)} className="px-2 py-0.5 rounded border border-[#DCD9D0] text-[11px] text-zinc-700 hover:bg-zinc-50">
+                                                        <button type="button" onClick={() => setCancellingLink(null)} className="px-2 py-0.5 rounded border border-line-strong text-[11px] text-zinc-700 hover:bg-zinc-50">
                                                             {t('folios.cancel_link_no')}
                                                         </button>
                                                         <button type="button" onClick={() => cancelLink(tx)} className="px-2 py-0.5 rounded bg-rose-700 text-[11px] font-medium text-white hover:bg-rose-800">
@@ -823,13 +823,13 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                 )}
 
                 {/* Folio Ledger Table */}
-                <div className="overflow-x-auto rounded-lg border border-[#E7E5E0] bg-white">
-                    <div className="border-b border-[#ECEAE4] px-4 py-2.5 flex items-center justify-between">
+                <div className="overflow-x-auto rounded-lg border border-line bg-white">
+                    <div className="border-b border-line-soft px-4 py-2.5 flex items-center justify-between">
                         <span className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('folios.ledger_entries')}</span>
                         <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{entries.length} {t('folio_page.entries')}</span>
                     </div>
                     <table className="w-full text-left text-xs">
-                        <thead className="border-b border-[#ECEAE4] bg-[#FAFAF8] text-[11px] font-medium text-zinc-500">
+                        <thead className="border-b border-line-soft bg-surface-muted text-[11px] font-medium text-zinc-500">
                             <tr>
                                 <th className="px-4 py-2.5">{t('folio_page.date')}</th>
                                 <th className="px-4 py-2.5">{t('folio_page.type')}</th>
@@ -838,7 +838,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                 <th className="px-4 py-2.5 text-right">{t('folio_page.actions')}</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#F1EFEA]">
+                        <tbody className="divide-y divide-line-soft">
                             {entries.length === 0 && (
                                 <tr>
                                     <td colSpan="5" className="px-4 py-8 text-center text-zinc-400">
@@ -848,12 +848,12 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                             )}
                             {entries.map((e) => (
                                 <React.Fragment key={e.id}>
-                                <tr className="hover:bg-[#FAFAF8]">
+                                <tr className="hover:bg-surface-muted">
                                     <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600 whitespace-nowrap tabular-nums">
                                         {e.business_date}
                                     </td>
                                     <td className="px-4 py-2.5 whitespace-nowrap">
-                                        <span className="rounded-md border border-[#E7E5E0] bg-[#FAFAF8] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-zinc-700">
+                                        <span className="rounded-md border border-line bg-surface-muted px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-zinc-700">
                                             {entryTypeLabel(e.entry_type)}
                                         </span>
                                     </td>
@@ -875,7 +875,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                                     <select
                                                         value={transferTarget[e.id] || ''}
                                                         onChange={(ev) => setTransferTarget({ ...transferTarget, [e.id]: ev.target.value })}
-                                                        className="rounded-md border border-[#DCD9D0] bg-white px-1.5 py-1 text-[11px]"
+                                                        className="rounded-md border border-line-strong bg-white px-1.5 py-1 text-[11px]"
                                                     >
                                                         <option value="">{t('folio_page.transfer_to')}</option>
                                                         {otherFolios.map((of) => (
@@ -892,7 +892,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                                     <button
                                                         type="button"
                                                         onClick={() => transferEntry(e.id)}
-                                                        className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100"
+                                                        className="rounded-md border border-line-strong bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100"
                                                     >
                                                         {t('folio_page.move')}
                                                     </button>
@@ -902,7 +902,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                                 <button
                                                     type="button"
                                                     onClick={() => setDiscountFor(discountFor === e.id ? null : e.id)}
-                                                    className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100"
+                                                    className="rounded-md border border-line-strong bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100"
                                                 >
                                                     {discountFor === e.id ? t('folios.discount_cancel') : t('folios.discount')}
                                                 </button>
@@ -915,7 +915,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                                         placeholder={t('folio_page.reversal_reason')}
                                                         value={reverseReason[e.id] || ''}
                                                         onChange={(ev) => setReverseReason({ ...reverseReason, [e.id]: ev.target.value })}
-                                                        className="w-28 rounded-md border border-[#DCD9D0] px-2 py-1 text-[11px] focus:outline-none focus:border-zinc-900"
+                                                        className="w-28 rounded-md border border-line-strong px-2 py-1 text-[11px] focus:outline-none focus:border-zinc-900"
                                                     />
                                                     <button
                                                         type="button"

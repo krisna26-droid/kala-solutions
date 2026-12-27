@@ -102,13 +102,13 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
     };
 
     const inputCls =
-        'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+        'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
     return (
         <AppLayout title={t('settings.title')}>
             <div className="space-y-5">
                 {/* Multi-Property Strip */}
-                <div className="bg-white rounded-lg border border-[#E7E5E0] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="bg-white rounded-lg border border-line px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                             {t('settings_page.tenant_properties')} ({properties.length || 1})
@@ -121,7 +121,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 className={`px-2.5 py-1 rounded-md font-mono text-[11px] border transition-colors ${
                                     p.id === property.id
                                         ? 'bg-zinc-900 text-white border-zinc-900'
-                                        : 'bg-[#FAFAF8] text-zinc-700 border-[#E7E5E0] hover:bg-zinc-100'
+                                        : 'bg-surface-muted text-zinc-700 border-line hover:bg-zinc-100'
                                 }`}
                             >
                                 {p.code} &middot; {p.name}
@@ -134,7 +134,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 href={property.direct_booking_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-[#FAFAF8] text-zinc-700 text-xs font-medium hover:bg-zinc-100"
+                                className="px-3 py-1.5 rounded-md border border-line-strong bg-surface-muted text-zinc-700 text-xs font-medium hover:bg-zinc-100"
                             >
                                 {t('settings_page.booking_page')} &#8599;
                             </a>
@@ -157,7 +157,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 e.preventDefault();
                                 propForm.post('/settings/property');
                             }}
-                            className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-4 text-xs"
+                            className="bg-white rounded-lg border border-line p-5 space-y-4 text-xs"
                         >
                             <div>
                                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.profile')}</h2>
@@ -227,7 +227,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                     onSuccess: () => xenditForm.reset('secret_key', 'webhook_token'),
                                 });
                             }}
-                            className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-4 text-xs"
+                            className="bg-white rounded-lg border border-line p-5 space-y-4 text-xs"
                         >
                             <div className="flex items-start justify-between gap-2">
                                 <div>
@@ -290,7 +290,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 </div>
                             </div>
 
-                            <div className="p-2.5 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
+                            <div className="p-2.5 rounded-md bg-surface-muted border border-line-soft">
                                 <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                                     {t('settings_page.xendit_webhook')}
                                 </div>
@@ -313,7 +313,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                     onSuccess: () => flywireForm.reset('secret_key', 'webhook_token'),
                                 });
                             }}
-                            className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-4 text-xs"
+                            className="bg-white rounded-lg border border-line p-5 space-y-4 text-xs"
                         >
                             <div className="flex items-start justify-between gap-2">
                                 <div>
@@ -376,7 +376,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 </div>
                             </div>
 
-                            <div className="p-2.5 rounded-md bg-[#FAFAF8] border border-[#ECEAE4]">
+                            <div className="p-2.5 rounded-md bg-surface-muted border border-line-soft">
                                 <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                                     {t('settings_page.flywire_webhook')}
                                 </div>
@@ -398,7 +398,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 e.preventDefault();
                                 staffForm.post('/settings/staff', { onSuccess: () => staffForm.reset('name', 'email', 'password') });
                             }}
-                            className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-3 text-xs"
+                            className="bg-white rounded-lg border border-line p-5 space-y-3 text-xs"
                         >
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.add_staff')}</h2>
                             <FormErrors errors={staffForm.errors} />
@@ -417,8 +417,8 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             </button>
                         </form>
 
-                        <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
-                            <div className="px-4 py-2.5 border-b border-[#ECEAE4] flex items-center justify-between">
+                        <div className="bg-white rounded-lg border border-line overflow-hidden">
+                            <div className="px-4 py-2.5 border-b border-line-soft flex items-center justify-between">
                                 <span className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.team')}</span>
                                 <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{staff.length} {t('settings_page.users')}</span>
                             </div>
@@ -428,7 +428,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 </div>
                             )}
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2.5">{t('settings_page.staff')}</th>
                                         <th className="px-4 py-2.5">{t('settings_page.role')}</th>
@@ -436,9 +436,9 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                         <th className="px-4 py-2.5 text-right">{t('settings.staff_actions')}</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#F1EFEA]">
+                                <tbody className="divide-y divide-line-soft">
                                     {staff.map((s) => (
-                                        <tr key={s.id} className={`hover:bg-[#FAFAF8] ${s.active ? '' : 'opacity-60'}`}>
+                                        <tr key={s.id} className={`hover:bg-surface-muted ${s.active ? '' : 'opacity-60'}`}>
                                             <td className="px-4 py-2.5">
                                                 <div className="font-medium text-zinc-900">
                                                     {s.name}
@@ -452,7 +452,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                                     value={s.role}
                                                     disabled={!s.active}
                                                     onChange={(e) => router.post(`/settings/staff/${s.id}/role`, { role: e.target.value }, { preserveScroll: true })}
-                                                    className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1 text-xs font-medium text-zinc-800 focus:outline-none focus:border-zinc-900"
+                                                    className="rounded-md border border-line-strong bg-white px-2 py-1 text-xs font-medium text-zinc-800 focus:outline-none focus:border-zinc-900"
                                                 >
                                                     {ROLES.map((r) => (
                                                         <option key={r.value} value={r.value}>{t(`settings_page.roles.${r.value}`)}</option>
@@ -475,10 +475,10 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                             </td>
                                             <td className="px-4 py-2.5">
                                                 <div className="flex flex-wrap justify-end gap-1.5">
-                                                    <button type="button" onClick={() => openEditStaff(s)} className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                                                    <button type="button" onClick={() => openEditStaff(s)} className="px-2 py-1 rounded-md border border-line-strong bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
                                                         {t('settings.staff_edit')}
                                                     </button>
-                                                    <button type="button" onClick={() => openPasswordStaff(s)} className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                                                    <button type="button" onClick={() => openPasswordStaff(s)} className="px-2 py-1 rounded-md border border-line-strong bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
                                                         {t('settings.staff_reset_password')}
                                                     </button>
                                                     {!s.is_me && (
@@ -527,7 +527,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                         <input type="email" required maxLength={150} value={editStaffForm.data.email} onChange={(e) => editStaffForm.setData('email', e.target.value)} className={inputCls} />
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
-                        <button type="button" onClick={() => setEditingStaff(null)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                        <button type="button" onClick={() => setEditingStaff(null)} className="px-3.5 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                             {t('settings.staff_cancel')}
                         </button>
                         <button type="submit" disabled={editStaffForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
@@ -563,7 +563,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                         <input type="password" required minLength={8} autoComplete="new-password" value={passwordForm.data.password} onChange={(e) => passwordForm.setData('password', e.target.value)} className={inputCls} />
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
-                        <button type="button" onClick={() => setPasswordStaff(null)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                        <button type="button" onClick={() => setPasswordStaff(null)} className="px-3.5 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                             {t('settings.staff_cancel')}
                         </button>
                         <button type="submit" disabled={passwordForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
@@ -618,7 +618,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                         </div>
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
-                        <button type="button" onClick={() => setShowBranchModal(false)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                        <button type="button" onClick={() => setShowBranchModal(false)} className="px-3.5 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                             {t('settings_page.cancel')}
                         </button>
                         <button type="submit" disabled={branchForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">

@@ -229,14 +229,14 @@ export default function PublicBook({ property, search, offers = [], addons = [],
 
     // 16px text on phones: iOS zooms the page into any smaller field the guest taps.
     const inputCls =
-        'w-full rounded-md border border-[#DCD9D0] bg-white px-3 py-2 text-base sm:text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+        'w-full rounded-md border border-line-strong bg-white px-3 py-2 text-base sm:text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
     return (
-        <div className="min-h-screen bg-[#F6F5F1] text-zinc-900">
+        <div className="min-h-screen bg-surface-hover text-zinc-900">
             <Head title={`Book Direct · ${property.name}`} />
 
             {/* Editorial Top Header */}
-            <header className="bg-[#14171A] text-white border-b border-zinc-800">
+            <header className="bg-sidebar text-white border-b border-zinc-800">
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
                     <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -257,7 +257,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                 {/* Search Strip */}
                 <form
                     onSubmit={handleSearch}
-                    className="bg-white rounded-xl border border-[#E7E5E0] p-4 sm:p-5 grid grid-cols-2 lg:grid-cols-5 gap-3 items-end shadow-xs"
+                    className="bg-white rounded-xl border border-line p-4 sm:p-5 grid grid-cols-2 lg:grid-cols-5 gap-3 items-end shadow-xs"
                 >
                     <div>
                         <label className="block text-[11px] font-medium text-zinc-500 mb-1">Check-in</label>
@@ -307,13 +307,13 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                 {/* Room Offers */}
                 <div className="space-y-4">
                     {offers.length === 0 ? (
-                        <div className="bg-white rounded-xl border border-[#E7E5E0] p-10 text-center text-xs text-zinc-500">
+                        <div className="bg-white rounded-xl border border-line p-10 text-center text-xs text-zinc-500">
                             No room types are currently published for {property.name}.
                         </div>
                     ) : (
                         offers.map((rt) => (
-                            <div key={rt.id} className="bg-white rounded-xl border border-[#E7E5E0] overflow-hidden">
-                                <div className="flex flex-col md:flex-row border-b border-[#ECEAE4] bg-[#FAFAF8]">
+                            <div key={rt.id} className="bg-white rounded-xl border border-line overflow-hidden">
+                                <div className="flex flex-col md:flex-row border-b border-line-soft bg-surface-muted">
                                     {rt.photos?.length > 0 && (
                                         <RoomCover roomType={rt} onOpen={(index) => setGallery({ roomType: rt, index })} />
                                     )}
@@ -322,7 +322,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                                             <div>
                                                 <div className="flex items-center gap-2">
                                                     <h2 className="text-sm font-semibold text-zinc-900">{rt.name}</h2>
-                                                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#E7E5E0] text-zinc-600">
+                                                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white border border-line text-zinc-600">
                                                         {rt.code}
                                                     </span>
                                                 </div>
@@ -344,7 +344,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                                     </div>
                                 </div>
 
-                                <div className="divide-y divide-[#F1EFEA]">
+                                <div className="divide-y divide-line-soft">
                                     {rt.plans.map((plan, idx) => (
                                         <div key={plan.id ?? idx} className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                             <div className="space-y-1">
@@ -480,7 +480,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                         <fieldset className="space-y-1.5">
                             <legend className="text-[11px] font-medium text-zinc-500 mb-1">Add extras to your stay</legend>
                             {addons.map((addon) => (
-                                <label key={addon.id} className={`flex items-start gap-2.5 rounded-md border px-3 py-2 cursor-pointer ${form.data.addons.includes(addon.id) ? 'border-zinc-900 bg-[#FAFAF8]' : 'border-[#E7E5E0] bg-white hover:bg-[#FAFAF8]'}`}>
+                                <label key={addon.id} className={`flex items-start gap-2.5 rounded-md border px-3 py-2 cursor-pointer ${form.data.addons.includes(addon.id) ? 'border-zinc-900 bg-surface-muted' : 'border-line bg-white hover:bg-surface-muted'}`}>
                                     <input type="checkbox" className="mt-0.5" checked={form.data.addons.includes(addon.id)} onChange={() => toggleAddon(addon.id)} />
                                     <span className="flex-1 min-w-0">
                                         <span className="block font-medium text-zinc-900">{addon.name}</span>
@@ -508,7 +508,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                     <PublicPolicySummary policy={selectedOffer?.plan.policy ?? policy} />
                     <StayRules rules={property.stay_rules} currency={property.currency_code} />
                     <div className="pt-2 flex justify-end gap-2">
-                        <button type="button" onClick={() => setSelectedOffer(null)} className="px-3.5 py-2 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                        <button type="button" onClick={() => setSelectedOffer(null)} className="px-3.5 py-2 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                             Cancel
                         </button>
                         <button type="submit" disabled={form.processing} className="px-4 py-2 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">

@@ -3,7 +3,7 @@ import { router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
-const card = 'bg-white rounded-lg border border-[#E7E5E0]';
+const card = 'bg-white rounded-lg border border-line';
 const th = 'px-3 py-2 text-right font-medium whitespace-nowrap';
 const td = 'px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap';
 
@@ -22,7 +22,7 @@ function OccupancyBar({ pct }) {
     const tone = width >= 85 ? 'bg-emerald-600' : width >= 50 ? 'bg-emerald-400' : 'bg-zinc-300';
     return (
         <div className="flex items-center justify-end gap-2">
-            <div className="h-1.5 w-16 rounded-full bg-[#F1EFEA] overflow-hidden print:hidden">
+            <div className="h-1.5 w-16 rounded-full bg-line-soft overflow-hidden print:hidden">
                 <div className={`h-full ${tone}`} style={{ width: `${width}%` }} />
             </div>
             <span className="w-14 text-right">{Number(pct).toFixed(2)}%</span>
@@ -58,20 +58,20 @@ export default function ForecastReport({ report, business_date: businessDate }) 
                         <label className="flex items-center gap-1">
                             {t('forecast_report.from')}
                             <input type="date" value={from} min={businessDate} max={to} onChange={(e) => setFrom(e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 font-mono text-xs" />
+                                className="rounded-md border border-line-strong bg-white px-2 py-1.5 font-mono text-xs" />
                         </label>
                         <label className="flex items-center gap-1">
                             {t('forecast_report.to')}
                             <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 font-mono text-xs" />
+                                className="rounded-md border border-line-strong bg-white px-2 py-1.5 font-mono text-xs" />
                         </label>
                         <button type="submit" className="rounded-md bg-zinc-900 px-3 py-1.5 font-medium text-white hover:bg-zinc-800">
                             {t('forecast_report.apply')}
                         </button>
-                        <a href={`/reports/forecast/export?${query}`} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
+                        <a href={`/reports/forecast/export?${query}`} className="rounded-md border border-line-strong bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
                             {t('forecast_report.export')}
                         </a>
-                        <button type="button" onClick={() => window.print()} className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
+                        <button type="button" onClick={() => window.print()} className="rounded-md border border-line-strong bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50">
                             {t('forecast_report.print')}
                         </button>
                     </form>
@@ -94,10 +94,10 @@ export default function ForecastReport({ report, business_date: businessDate }) 
                 )}
 
                 <section className={`${card} overflow-hidden`}>
-                    <h2 className="px-4 py-3 border-b border-[#ECEAE4] text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('forecast_report.by_night')}</h2>
+                    <h2 className="px-4 py-3 border-b border-line-soft text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('forecast_report.by_night')}</h2>
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs">
-                            <thead className="bg-[#FAFAF8] text-[11px] text-zinc-500">
+                            <thead className="bg-surface-muted text-[11px] text-zinc-500">
                                 <tr>
                                     <th className="px-3 py-2 text-left font-medium">{t('forecast_report.date')}</th>
                                     <th className={th}>{t('forecast_report.available')}</th>
@@ -111,9 +111,9 @@ export default function ForecastReport({ report, business_date: businessDate }) 
                                     <th className={th}>ADR</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F1EFEA] tabular-nums">
+                            <tbody className="divide-y divide-line-soft tabular-nums">
                                 {report.days.map((day) => (
-                                    <tr key={day.date} className={day.date === businessDate ? 'bg-[#FAFAF8]' : ''}>
+                                    <tr key={day.date} className={day.date === businessDate ? 'bg-surface-muted' : ''}>
                                         <td className="px-3 py-2 font-mono text-zinc-700 whitespace-nowrap">{day.date}</td>
                                         <td className={`${td} text-zinc-700`}>{day.available_rooms}</td>
                                         <td className={`${td} ${day.ooo_rooms > 0 ? 'text-rose-700' : 'text-zinc-400'}`}>{day.ooo_rooms}</td>
@@ -126,7 +126,7 @@ export default function ForecastReport({ report, business_date: businessDate }) 
                                         <td className={`${td} text-zinc-700`}>{money(day.adr_minor)}</td>
                                     </tr>
                                 ))}
-                                <tr className="bg-[#FAFAF8] font-semibold">
+                                <tr className="bg-surface-muted font-semibold">
                                     <td className="px-3 py-2 text-zinc-900">{t('forecast_report.total')}</td>
                                     <td className={td}>{totals.available_room_nights}</td>
                                     <td className={td}>{totals.ooo_room_nights}</td>
@@ -144,9 +144,9 @@ export default function ForecastReport({ report, business_date: businessDate }) 
                 </section>
 
                 <section className={`${card} overflow-hidden`}>
-                    <h2 className="px-4 py-3 border-b border-[#ECEAE4] text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('forecast_report.by_room_type')}</h2>
+                    <h2 className="px-4 py-3 border-b border-line-soft text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('forecast_report.by_room_type')}</h2>
                     <table className="w-full text-xs">
-                        <thead className="bg-[#FAFAF8] text-[11px] text-zinc-500">
+                        <thead className="bg-surface-muted text-[11px] text-zinc-500">
                             <tr>
                                 <th className="px-3 py-2 text-left font-medium">{t('forecast_report.room_type')}</th>
                                 <th className={th}>{t('forecast_report.available_nights')}</th>
@@ -155,7 +155,7 @@ export default function ForecastReport({ report, business_date: businessDate }) 
                                 <th className={th}>{t('forecast_report.revenue')}</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#F1EFEA] tabular-nums">
+                        <tbody className="divide-y divide-line-soft tabular-nums">
                             {report.by_room_type.map((type) => (
                                 <tr key={type.room_type_id}>
                                     <td className="px-3 py-2 text-zinc-800">{type.name}</td>

@@ -4,9 +4,9 @@ import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, sourceLabel, useI18n } from '../../i18n';
 
 const inputCls =
-    'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900';
+    'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900';
 const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
-const btnGhost = 'px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-xs font-medium disabled:opacity-50';
+const btnGhost = 'px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-xs font-medium disabled:opacity-50';
 
 const ACTION_STYLES = {
     import: 'bg-emerald-50 text-emerald-800 border-emerald-200',
@@ -20,7 +20,7 @@ function FieldError({ message }) {
 
 function Card({ title, hint, children }) {
     return (
-        <section className="bg-white rounded-lg border border-[#E7E5E0] p-4 space-y-3 text-xs">
+        <section className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs">
             <div>
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{title}</h2>
                 {hint && <p className="mt-0.5 text-[11px] text-zinc-500">{hint}</p>}
@@ -128,7 +128,7 @@ export default function ImportReservations({
                                 type="file"
                                 accept=".csv,text/csv"
                                 onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)}
-                                className="block w-full text-xs text-zinc-700 file:mr-3 file:rounded-md file:border file:border-[#DCD9D0] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium"
+                                className="block w-full text-xs text-zinc-700 file:mr-3 file:rounded-md file:border file:border-line-strong file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium"
                             />
                             <FieldError message={form.errors.file} />
                         </div>
@@ -216,7 +216,7 @@ export default function ImportReservations({
                                         key={key}
                                         type="button"
                                         onClick={() => setFilter(key)}
-                                        className={`px-2.5 py-1 rounded-md border text-[11px] font-medium ${filter === key ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-[#DCD9D0] hover:bg-zinc-50'}`}
+                                        className={`px-2.5 py-1 rounded-md border text-[11px] font-medium ${filter === key ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-line-strong hover:bg-zinc-50'}`}
                                     >
                                         {t(`import_page.filters.${key}`)}
                                     </button>
@@ -232,7 +232,7 @@ export default function ImportReservations({
                             {!form.data.file && <p className="text-[11px] text-amber-700">{t('import_page.pick_file_again')}</p>}
                             <div className="overflow-x-auto -mx-4">
                                 <table className="w-full text-xs">
-                                    <thead className="bg-[#FAFAF8] text-[11px] uppercase tracking-wider text-zinc-500">
+                                    <thead className="bg-surface-muted text-[11px] uppercase tracking-wider text-zinc-500">
                                         <tr>
                                             <th className="px-4 py-2 text-left font-medium">{t('import_page.col_line')}</th>
                                             <th className="px-4 py-2 text-left font-medium">{t('import_page.col_result')}</th>
@@ -245,7 +245,7 @@ export default function ImportReservations({
                                             <th className="px-4 py-2 text-left font-medium">{t('import_page.col_source')}</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-[#F0EEE8]">
+                                    <tbody className="divide-y divide-line-soft">
                                         {rows.map((row) => (
                                             <tr key={row.line} className="align-top">
                                                 <td className="px-4 py-2 font-mono text-zinc-500">{row.line}</td>

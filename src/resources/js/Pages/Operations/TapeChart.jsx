@@ -114,18 +114,18 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
     };
 
     const inputCls =
-        'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+        'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
     return (
         <AppLayout title={`Tape Chart - ${property.code}`}>
             <div className="space-y-4 select-none" onMouseUp={handleMouseUp}>
                 {/* Toolbar */}
-                <div className="bg-white rounded-lg border border-[#E7E5E0] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="bg-white rounded-lg border border-line px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-1.5">
                         <button
                             type="button"
                             onClick={() => navigateDates(addDays(matrix.start_date, -7))}
-                            className="px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 font-mono font-medium text-zinc-700"
+                            className="px-2.5 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 font-mono font-medium text-zinc-700"
                         >
                             &larr; 7d
                         </button>
@@ -139,14 +139,14 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                         <button
                             type="button"
                             onClick={() => navigateDates(addDays(matrix.start_date, 7))}
-                            className="px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 font-mono font-medium text-zinc-700"
+                            className="px-2.5 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 font-mono font-medium text-zinc-700"
                         >
                             7d &rarr;
                         </button>
                         <select
                             value={matrix.days}
                             onChange={(e) => navigateDates(matrix.start_date, Number(e.target.value))}
-                            className="rounded-md border border-[#DCD9D0] px-2.5 py-1.5 bg-white font-medium text-zinc-700"
+                            className="rounded-md border border-line-strong px-2.5 py-1.5 bg-white font-medium text-zinc-700"
                         >
                             <option value={14}>{t('tape_page.days_14')}</option>
                             <option value={30}>{t('tape_page.days_30')}</option>
@@ -161,7 +161,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                         <button
                             type="button"
                             onClick={() => setShowOps((v) => !v)}
-                            className="px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-[#FAFAF8] text-zinc-800 font-medium hover:bg-zinc-100"
+                            className="px-2.5 py-1.5 rounded-md border border-line-strong bg-surface-muted text-zinc-800 font-medium hover:bg-zinc-100"
                         >
                             {showOps ? 'Hide Ops Hub' : `Ops Hub (${openTickets.length} OOO)`}
                         </button>
@@ -169,11 +169,11 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                 </div>
 
                 {/* Tape Chart Grid */}
-                <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                <div className="bg-white rounded-lg border border-line overflow-x-auto">
                     <table className="w-full border-collapse text-xs">
                         <thead>
-                            <tr className="bg-[#FAFAF8] border-b border-[#ECEAE4]">
-                                <th className="sticky left-0 z-20 bg-[#FAFAF8] px-3 py-2.5 text-left text-[11px] font-semibold text-zinc-600 border-r border-[#ECEAE4] min-w-[165px]">
+                            <tr className="bg-surface-muted border-b border-line-soft">
+                                <th className="sticky left-0 z-20 bg-surface-muted px-3 py-2.5 text-left text-[11px] font-semibold text-zinc-600 border-r border-line-soft min-w-[165px]">
                                     {t('tape_page.room_count')} ({matrix.room_count})
                                 </th>
                                 {matrix.dates.map((d) => {
@@ -181,7 +181,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                     return (
                                         <th
                                             key={d}
-                                            className={`px-1.5 py-2 text-center font-mono text-[11px] font-medium border-r border-[#ECEAE4] min-w-[78px] tabular-nums ${
+                                            className={`px-1.5 py-2 text-center font-mono text-[11px] font-medium border-r border-line-soft min-w-[78px] tabular-nums ${
                                                 isToday ? 'bg-emerald-50 text-emerald-800 font-semibold' : 'text-zinc-500'
                                             }`}
                                         >
@@ -191,7 +191,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                 })}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#ECEAE4]">
+                        <tbody className="divide-y divide-line-soft">
                             {matrix.rooms.map((room) => {
                                 const isDropTarget = dropTargetRoomId === room.room_id;
                                 const renderedCells = [];
@@ -212,7 +212,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                         const colorClass = STATUS_COLORS[res?.status] || STATUS_COLORS.confirmed;
 
                                         renderedCells.push(
-                                            <td key={date} colSpan={span} className="p-1 border-r border-[#F1EFEA] align-middle">
+                                            <td key={date} colSpan={span} className="p-1 border-r border-line-soft align-middle">
                                                 <div
                                                     draggable
                                                     onDragStart={() => setDraggedResRoomId(cell.reservation_room_id)}
@@ -234,7 +234,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                         i += span;
                                     } else if (cell && cell.block_type === 'ooo') {
                                         renderedCells.push(
-                                            <td key={date} className="p-1 border-r border-[#F1EFEA] bg-rose-50/70 text-center">
+                                            <td key={date} className="p-1 border-r border-line-soft bg-rose-50/70 text-center">
                                                 <span className="inline-block w-full rounded bg-rose-600 text-white font-mono text-[10px] font-semibold py-1">
                                                     OOO
                                                 </span>
@@ -252,8 +252,8 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                                         setSelecting({ ...selecting, endDate: date });
                                                     }
                                                 }}
-                                                className={`border-r border-[#F1EFEA] h-9 cursor-crosshair transition ${
-                                                    selected ? 'bg-emerald-200/70' : 'hover:bg-[#FAFAF8]'
+                                                className={`border-r border-line-soft h-9 cursor-crosshair transition ${
+                                                    selected ? 'bg-emerald-200/70' : 'hover:bg-surface-muted'
                                                 }`}
                                             />
                                         );
@@ -275,14 +275,14 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                         }}
                                         className={isDropTarget ? 'bg-emerald-50 ring-1 ring-inset ring-emerald-400' : ''}
                                     >
-                                        <td className="sticky left-0 z-10 bg-white px-3 py-2 border-r border-[#ECEAE4]">
+                                        <td className="sticky left-0 z-10 bg-white px-3 py-2 border-r border-line-soft">
                                             <div className="flex items-center gap-2">
                                                 <span
                                                     className={`w-2 h-2 rounded-full ${HK_DOT[room.housekeeping_status] || 'bg-zinc-400'}`}
                                                     title={`Housekeeping: ${room.housekeeping_status}`}
                                                 />
                                                 <span className="font-mono font-semibold text-zinc-900">{room.room_number}</span>
-                                                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#FAFAF8] border border-[#E7E5E0] text-zinc-600">
+                                                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-surface-muted border border-line text-zinc-600">
                                                     {room.room_type_code}
                                                 </span>
                                             </div>
@@ -298,26 +298,26 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                 {/* Collapsible Ops Hub */}
                 {showOps && (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs">
-                        <div className="bg-white rounded-lg border border-[#E7E5E0] p-4">
+                        <div className="bg-white rounded-lg border border-line p-4">
                             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600 mb-2.5">
                                 {t('tape_page.open_tickets')} ({openTickets.length})
                             </h3>
                             <ul className="space-y-1.5">
                                 {openTickets.length === 0 ? <li className="text-zinc-400">{t('tape_page.no_tickets')}</li> : openTickets.map((ticket) => (
-                                    <li key={ticket.id} className="flex justify-between items-center border-b border-[#F1EFEA] pb-1.5">
+                                    <li key={ticket.id} className="flex justify-between items-center border-b border-line-soft pb-1.5">
                                         <span className="text-zinc-800">{ticket.title}</span>
                                         <span className="font-mono text-[10px] uppercase font-semibold text-rose-700">{t(`maintenance.priority_${ticket.priority}`)}</span>
                                     </li>
                                 ))}
                             </ul>
                         </div>
-                        <div className="bg-white rounded-lg border border-[#E7E5E0] p-4">
+                        <div className="bg-white rounded-lg border border-line p-4">
                             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600 mb-2.5">
                                 {t('tape_page.recent_links')} ({recentPayments.length})
                             </h3>
                             <ul className="space-y-1.5">
                                 {recentPayments.length === 0 ? <li className="text-zinc-400">{t('tape_page.no_payments')}</li> : recentPayments.slice(0, 5).map((p) => (
-                                    <li key={p.id} className="flex justify-between items-center border-b border-[#F1EFEA] pb-1.5">
+                                    <li key={p.id} className="flex justify-between items-center border-b border-line-soft pb-1.5">
                                         <span className="font-mono uppercase text-zinc-700">{p.provider}</span>
                                         <span className={`font-mono text-[11px] uppercase font-medium ${p.status === 'paid' ? 'text-emerald-700' : 'text-amber-700'}`}>
                                             {statusLabel('payment', p.status)}
@@ -326,13 +326,13 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                 ))}
                             </ul>
                         </div>
-                        <div className="bg-white rounded-lg border border-[#E7E5E0] p-4">
+                        <div className="bg-white rounded-lg border border-line p-4">
                             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600 mb-2.5">
                                 {t('tape_page.channels')} ({channels.length})
                             </h3>
                             <ul className="space-y-1.5">
                                 {channels.length === 0 ? <li className="text-zinc-400">{t('tape_page.no_channels')}</li> : channels.map((c) => (
-                                    <li key={c.id} className="flex justify-between items-center border-b border-[#F1EFEA] pb-1.5">
+                                    <li key={c.id} className="flex justify-between items-center border-b border-line-soft pb-1.5">
                                         <span className="text-zinc-800">{c.name}</span>
                                         <span className="text-emerald-700 font-medium">{c.is_active ? 'Active' : 'Paused'}</span>
                                     </li>
@@ -346,9 +346,9 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
             {/* Slide-over Reservation Drawer */}
             {selectedRes && (
                 <div className="fixed inset-0 z-50 flex justify-end bg-zinc-950/40 backdrop-blur-[1px]" onClick={(e) => { if (e.target === e.currentTarget) setSelectedRes(null); }}>
-                    <div className="w-full max-w-md bg-white h-full border-l border-[#E7E5E0] shadow-xl flex flex-col justify-between p-6 overflow-y-auto">
+                    <div className="w-full max-w-md bg-white h-full border-l border-line shadow-xl flex flex-col justify-between p-6 overflow-y-auto">
                         <div className="space-y-5">
-                            <div className="flex items-start justify-between border-b border-[#ECEAE4] pb-4">
+                            <div className="flex items-start justify-between border-b border-line-soft pb-4">
                                 <div>
                                     <span className="inline-block font-mono text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md border border-sky-200 bg-sky-50 text-sky-800">
                                         {selectedRes.status}
@@ -359,7 +359,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                 <CloseButton onClick={() => setSelectedRes(null)} />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3 text-xs bg-[#FAFAF8] p-3.5 rounded-lg border border-[#ECEAE4]">
+                            <div className="grid grid-cols-2 gap-3 text-xs bg-surface-muted p-3.5 rounded-lg border border-line-soft">
                                 <div>
                                     <div className="text-[11px] text-zinc-400">{t('tape_page.room')}</div>
                                     <div className="font-medium text-zinc-900 mt-0.5">
@@ -412,7 +412,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                 </div>
                             </div>
 
-                            <div className="space-y-2 pt-3 border-t border-[#ECEAE4] text-xs">
+                            <div className="space-y-2 pt-3 border-t border-line-soft text-xs">
                                 <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600">{t('tape_page.fd_actions')}</div>
                                 <div className="grid grid-cols-2 gap-2">
                                     {selectedRes.status === 'confirmed' && (
@@ -436,7 +436,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                     {selectedRes.folio_id && (
                                         <Link
                                             href={`/folios/${selectedRes.folio_id}`}
-                                            className="px-3 py-2 rounded-md border border-[#DCD9D0] bg-white text-center font-medium text-zinc-800 hover:bg-zinc-50"
+                                            className="px-3 py-2 rounded-md border border-line-strong bg-white text-center font-medium text-zinc-800 hover:bg-zinc-50"
                                         >
                                             {t('tape_page.open_folio')}
                                         </Link>
@@ -448,7 +448,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                         <button
                             type="button"
                             onClick={() => setSelectedRes(null)}
-                            className="w-full py-2 rounded-md border border-[#DCD9D0] bg-[#FAFAF8] text-zinc-700 text-xs font-medium hover:bg-zinc-100"
+                            className="w-full py-2 rounded-md border border-line-strong bg-surface-muted text-zinc-700 text-xs font-medium hover:bg-zinc-100"
                         >
                             {t('tape_page.close_drawer')}
                         </button>
@@ -467,9 +467,9 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                 onSuccess: () => setQuickBookModal(null),
                             });
                         }}
-                        className="w-full max-w-md bg-white rounded-lg border border-[#E7E5E0] shadow-xl p-6 space-y-4 text-xs"
+                        className="w-full max-w-md bg-white rounded-lg border border-line shadow-xl p-6 space-y-4 text-xs"
                     >
-                        <div className="flex justify-between items-start border-b border-[#ECEAE4] pb-3">
+                        <div className="flex justify-between items-start border-b border-line-soft pb-3">
                             <div>
                                 <h3 className="text-sm font-semibold text-zinc-900">
                                     {t('tape_page.quick_booking')} <span className="font-mono">{quickBookModal.room.room_number}</span>
@@ -497,7 +497,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                         </div>
 
                         <div className="flex justify-end gap-2 pt-2">
-                            <button type="button" onClick={() => setQuickBookModal(null)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                            <button type="button" onClick={() => setQuickBookModal(null)} className="px-3.5 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                                 {t('tape_page.cancel')}
                             </button>
                             <button type="submit" disabled={qbForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">

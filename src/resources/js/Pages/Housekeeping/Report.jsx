@@ -13,7 +13,7 @@ const STATUS_CLS = {
 
 function Stat({ label, value }) {
     return (
-        <div className="bg-white rounded-lg border border-[#E7E5E0] px-4 py-3">
+        <div className="bg-white rounded-lg border border-line px-4 py-3">
             <div className="text-[11px] text-zinc-500">{label}</div>
             <div className="text-xl font-semibold font-mono tabular-nums text-zinc-900">{value}</div>
         </div>
@@ -34,15 +34,15 @@ export default function HousekeepingReport({ date, summary, rows }) {
                         <label className="space-y-1">
                             <span className="block text-[11px] font-medium text-zinc-500">{t('housekeeping.report_date')}</span>
                             <input type="date" required value={day} onChange={(e) => setDay(e.target.value)}
-                                className="rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs font-mono focus:outline-none focus:border-zinc-900" />
+                                className="rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs font-mono focus:outline-none focus:border-zinc-900" />
                         </label>
                         <button type="submit" className="px-3 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800">{t('housekeeping.show')}</button>
                     </form>
                     <div className="flex items-center gap-2 text-xs">
-                        <a href={`/housekeeping/report.csv?date=${encodeURIComponent(date)}`} className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 font-medium text-zinc-700">
+                        <a href={`/housekeeping/report.csv?date=${encodeURIComponent(date)}`} className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 font-medium text-zinc-700">
                             {t('housekeeping.export_csv')}
                         </a>
-                        <Link href="/housekeeping" className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 font-medium text-zinc-700">
+                        <Link href="/housekeeping" className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 font-medium text-zinc-700">
                             {t('housekeeping.back_to_board')}
                         </Link>
                     </div>
@@ -55,7 +55,7 @@ export default function HousekeepingReport({ date, summary, rows }) {
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
-                    <div className="bg-white rounded-lg border border-[#E7E5E0] p-4">
+                    <div className="bg-white rounded-lg border border-line p-4">
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-2">{t('housekeeping.by_type')}</h2>
                         <ul className="space-y-1">
                             {Object.entries(summary.by_type).map(([type, count]) => (
@@ -66,7 +66,7 @@ export default function HousekeepingReport({ date, summary, rows }) {
                             ))}
                         </ul>
                     </div>
-                    <div className="bg-white rounded-lg border border-[#E7E5E0] p-4">
+                    <div className="bg-white rounded-lg border border-line p-4">
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-2">{t('housekeeping.by_housekeeper')}</h2>
                         {summary.by_housekeeper.length === 0 ? (
                             <p className="text-zinc-500">{t('housekeeping.not_assigned')}</p>
@@ -85,12 +85,12 @@ export default function HousekeepingReport({ date, summary, rows }) {
                     </div>
                 </div>
 
-                <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
+                <div className="bg-white rounded-lg border border-line overflow-x-auto">
                     {rows.length === 0 ? (
                         <p className="px-4 py-6 text-center text-xs text-zinc-500">{t('housekeeping.no_report_rows')}</p>
                     ) : (
                         <table className="w-full text-xs text-left">
-                            <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                            <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2.5">{t('housekeeping.col_room')}</th>
                                     <th className="px-4 py-2.5">{t('housekeeping.col_type')}</th>
@@ -100,7 +100,7 @@ export default function HousekeepingReport({ date, summary, rows }) {
                                     <th className="px-4 py-2.5 text-right">{t('housekeeping.col_completed')}</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F1EFEA]">
+                            <tbody className="divide-y divide-line-soft">
                                 {rows.map((r) => (
                                     <tr key={r.id}>
                                         <td className="px-4 py-2.5 font-mono font-semibold">{r.room_number}</td>

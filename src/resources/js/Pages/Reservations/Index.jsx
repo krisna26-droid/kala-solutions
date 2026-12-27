@@ -7,7 +7,7 @@ import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
 const inputCls =
-    'w-full px-2.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    'w-full px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] text-zinc-500 mb-1';
 
 /**
@@ -43,7 +43,7 @@ function ReturningGuestPicker({ chosen, onChoose, t }) {
 
     if (chosen) {
         return (
-            <div className="rounded-md border border-[#ECEAE4] bg-[#FAFAF8] p-2.5 space-y-2">
+            <div className="rounded-md border border-line-soft bg-surface-muted p-2.5 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                     <div>
                         <div className="text-[11px] text-zinc-500">{t('new_booking.returning_guest')}</div>
@@ -68,10 +68,10 @@ function ReturningGuestPicker({ chosen, onChoose, t }) {
                 placeholder={t('new_booking.find_guest_ph')} className={inputCls} />
             {searching && <p className="text-[11px] text-zinc-400">{t('new_booking.searching')}</p>}
             {matches.length > 0 && (
-                <ul className="rounded-md border border-[#ECEAE4] divide-y divide-[#F1EFEA] bg-white">
+                <ul className="rounded-md border border-line-soft divide-y divide-line-soft bg-white">
                     {matches.map((g) => (
                         <li key={g.id}>
-                            <button type="button" onClick={() => onChoose(g)} className="w-full text-left px-2.5 py-1.5 hover:bg-[#FAFAF8]">
+                            <button type="button" onClick={() => onChoose(g)} className="w-full text-left px-2.5 py-1.5 hover:bg-surface-muted">
                                 <span className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-zinc-900">{g.full_name}<GuestBadges guest={g} t={t} /></span>
                                 <span className="block text-[11px] text-zinc-500">{[g.email, g.phone].filter(Boolean).join(' · ') || '-'}</span>
                             </button>
@@ -96,7 +96,7 @@ function BookingLine({ line, index, roomTypes, rooms, takenRoomIds = [], canSetR
     };
 
     return (
-        <div className="p-2.5 rounded-md border border-[#ECEAE4] bg-[#FAFAF8] space-y-2">
+        <div className="p-2.5 rounded-md border border-line-soft bg-surface-muted space-y-2">
             <div className="grid grid-cols-6 gap-2 items-end">
                 <div className="col-span-3">
                     <label htmlFor={`line_type_${index}`} className={labelCls}>{t('new_booking.room_type')}</label>
@@ -130,7 +130,7 @@ function BookingLine({ line, index, roomTypes, rooms, takenRoomIds = [], canSetR
                             const active = line.room_ids.includes(room.id);
                             return (
                                 <button key={room.id} type="button" onClick={() => toggleRoom(room.id)} aria-pressed={active}
-                                    className={`px-2 py-0.5 rounded border font-mono text-[11px] ${active ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-[#DCD9D0] hover:bg-zinc-50'}`}>
+                                    className={`px-2 py-0.5 rounded border font-mono text-[11px] ${active ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-line-strong hover:bg-zinc-50'}`}>
                                     {room.room_number}
                                 </button>
                             );
@@ -259,7 +259,7 @@ export default function ReservationsIndex({
         <AppLayout title={t('reservations.title')}>
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
                 {/* New Booking */}
-                <div className="xl:col-span-4 bg-white rounded-lg border border-[#E7E5E0] p-5">
+                <div className="xl:col-span-4 bg-white rounded-lg border border-line p-5">
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-800">
                             {t('reservations.new_booking')}
@@ -412,8 +412,8 @@ export default function ReservationsIndex({
                 </div>
 
                 {/* Reservation Ledger Table */}
-                <div className="xl:col-span-8 bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
-                    <div className="px-4 py-3 border-b border-[#ECEAE4] flex flex-wrap items-center justify-between gap-3">
+                <div className="xl:col-span-8 bg-white rounded-lg border border-line overflow-hidden">
+                    <div className="px-4 py-3 border-b border-line-soft flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                             {[
                                 ['all', t('reservations.all')],
@@ -441,14 +441,14 @@ export default function ReservationsIndex({
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder={t('reservations.search')}
-                            className="w-56 px-2.5 py-1 rounded-md border border-[#DCD9D0] text-xs placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
+                            className="w-56 px-2.5 py-1 rounded-md border border-line-strong text-xs placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
                         />
                     </div>
 
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs">
                             <thead>
-                                <tr className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-left text-[11px] font-medium text-zinc-500">
+                                <tr className="bg-surface-muted border-b border-line-soft text-left text-[11px] font-medium text-zinc-500">
                                     <th className="px-4 py-2.5">{t('reservations.col_code')}</th>
                                     <th className="px-4 py-2.5">{t('reservations.col_guest')}</th>
                                     <th className="px-4 py-2.5">{t('reservations.col_dates')}</th>
@@ -457,7 +457,7 @@ export default function ReservationsIndex({
                                     <th className="px-4 py-2.5 text-right">{t('reservations.col_actions')}</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F1EFEA]">
+                            <tbody className="divide-y divide-line-soft">
                                 {filtered.length === 0 ? (
                                     <tr>
                                         <td colSpan="6" className="px-4 py-8 text-center text-zinc-400">
@@ -466,7 +466,7 @@ export default function ReservationsIndex({
                                     </tr>
                                 ) : (
                                     filtered.map((r) => (
-                                        <tr key={r.id} className="hover:bg-[#FAFAF8] transition-colors">
+                                        <tr key={r.id} className="hover:bg-surface-muted transition-colors">
                                             <td className="px-4 py-2.5 font-mono text-[11px] font-medium whitespace-nowrap">
                                                 <Link href={`/reservations/${r.id}`} className="text-zinc-800 underline-offset-2 hover:underline">
                                                     {r.confirmation_code}
@@ -518,7 +518,7 @@ export default function ReservationsIndex({
                                                     {canOpenFolios && (
                                                         <Link
                                                             href={r.folio_id ? `/folios/${r.folio_id}` : `/reservations/${r.id}`}
-                                                            className="px-2 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                                            className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
                                                         >
                                                             {t('reservations.folio')}
                                                         </Link>
@@ -532,7 +532,7 @@ export default function ReservationsIndex({
                         </table>
                     </div>
                     {pagination.last_page > 1 && (
-                        <div className="flex items-center justify-between gap-3 border-t border-[#ECEAE4] px-4 py-2.5 text-[11px] text-zinc-500">
+                        <div className="flex items-center justify-between gap-3 border-t border-line-soft px-4 py-2.5 text-[11px] text-zinc-500">
                             <span>
                                 {t('reservations.page_of')
                                     .replace(':page', pagination.current_page)
@@ -544,7 +544,7 @@ export default function ReservationsIndex({
                                     type="button"
                                     disabled={pagination.current_page <= 1}
                                     onClick={() => goToPage(pagination.current_page - 1)}
-                                    className="px-2.5 py-1 rounded-md border border-[#DCD9D0] text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
+                                    className="px-2.5 py-1 rounded-md border border-line-strong text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
                                 >
                                     {t('reservations.prev_page')}
                                 </button>
@@ -552,7 +552,7 @@ export default function ReservationsIndex({
                                     type="button"
                                     disabled={pagination.current_page >= pagination.last_page}
                                     onClick={() => goToPage(pagination.current_page + 1)}
-                                    className="px-2.5 py-1 rounded-md border border-[#DCD9D0] text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
+                                    className="px-2.5 py-1 rounded-md border border-line-strong text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
                                 >
                                     {t('reservations.next_page')}
                                 </button>

@@ -43,6 +43,7 @@ use App\Http\Controllers\OtaWebhookController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\RateCalendarController;
 use App\Http\Controllers\PromoCodeController;
+use App\Http\Controllers\PropertyLogoController;
 use App\Http\Controllers\RatesAndSettingsController;
 use App\Http\Controllers\RoomTypePhotoController;
 use App\Http\Controllers\ReservationController;
@@ -79,6 +80,7 @@ Route::middleware(['auth'])->group(function (): void {
 
     Route::middleware(EnsureStaffPermission::class.':view_dashboard')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+        Route::get('/property/logo', [PropertyLogoController::class, 'show'])->name('property.logo');
     });
 
     Route::middleware(EnsureStaffPermission::class.':manage_operations')->group(function (): void {

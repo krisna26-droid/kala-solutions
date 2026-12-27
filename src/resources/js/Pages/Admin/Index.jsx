@@ -4,6 +4,7 @@ import Modal from '../../Components/Modal';
 import FlashBanner from '../../Components/FlashBanner';
 import LanguageSwitcher from '../../Components/LanguageSwitcher';
 import { statusLabel, useI18n } from '../../i18n';
+import BrandMark from '../../Components/BrandMark';
 
 export default function AdminIndex({ kpis, tenants }) {
     const { t } = useI18n();
@@ -30,15 +31,13 @@ export default function AdminIndex({ kpis, tenants }) {
     };
 
     const inputCls =
-        'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+        'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
     return (
-        <div className="min-h-screen bg-[#F7F6F3] text-zinc-900">
-            <header className="h-14 bg-[#14171A] text-white px-6 flex items-center justify-between border-b border-zinc-800">
+        <div className="min-h-screen bg-canvas text-zinc-900">
+            <header className="h-14 bg-sidebar text-white px-6 flex items-center justify-between border-b border-zinc-800">
                 <div className="flex items-center gap-3">
-                    <div className="w-7 h-7 rounded-md bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-xs font-bold text-emerald-300">
-                        K
-                    </div>
+                    <BrandMark size="sm" />
                     <div>
                         <div className="text-[13px] font-semibold tracking-tight leading-tight">
                             {t('admin.title')}
@@ -75,7 +74,7 @@ export default function AdminIndex({ kpis, tenants }) {
                         ['Total Properties', kpis.total_properties, 'text-zinc-900'],
                         ['Reservations', kpis.total_reservations, 'text-zinc-900'],
                     ].map(([label, val, color]) => (
-                        <div key={label} className="bg-white rounded-lg border border-[#E7E5E0] px-4 py-3.5">
+                        <div key={label} className="bg-white rounded-lg border border-line px-4 py-3.5">
                             <div className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">{label}</div>
                             <div className={`text-2xl font-semibold mt-1.5 tabular-nums ${color}`}>{val}</div>
                         </div>
@@ -96,10 +95,10 @@ export default function AdminIndex({ kpis, tenants }) {
                     </button>
                 </div>
 
-                <div className="bg-white rounded-lg border border-[#E7E5E0] overflow-hidden">
+                <div className="bg-white rounded-lg border border-line overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs text-left">
-                            <thead className="bg-[#FAFAF8] border-b border-[#ECEAE4] text-[11px] font-medium text-zinc-500">
+                            <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2.5">Tenant</th>
                                     <th className="px-4 py-2.5">Primary Property</th>
@@ -108,9 +107,9 @@ export default function AdminIndex({ kpis, tenants }) {
                                     <th className="px-4 py-2.5 text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F1EFEA]">
+                            <tbody className="divide-y divide-line-soft">
                                 {tenants.map((t) => (
-                                    <tr key={t.id} className="hover:bg-[#FAFAF8]">
+                                    <tr key={t.id} className="hover:bg-surface-muted">
                                         <td className="px-4 py-3">
                                             <div className="font-medium text-zinc-900">{t.name}</div>
                                             <div className="text-[11px] font-mono text-zinc-400">{t.slug}</div>
@@ -133,7 +132,7 @@ export default function AdminIndex({ kpis, tenants }) {
                                             <button
                                                 type="button"
                                                 onClick={() => router.post(`/admin/tenants/${t.id}/impersonate`)}
-                                                className="px-2.5 py-1 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-800 font-medium"
+                                                className="px-2.5 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-800 font-medium"
                                             >
                                                 Login as Tenant
                                             </button>
@@ -192,7 +191,7 @@ export default function AdminIndex({ kpis, tenants }) {
                         </div>
                     </div>
                     <div className="flex justify-end gap-2 pt-1">
-                        <button type="button" onClick={() => setShowOnboard(false)} className="px-3.5 py-1.5 rounded-md border border-[#DCD9D0] bg-white text-zinc-700 font-medium hover:bg-zinc-50">
+                        <button type="button" onClick={() => setShowOnboard(false)} className="px-3.5 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                             Cancel
                         </button>
                         <button type="submit" disabled={form.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">

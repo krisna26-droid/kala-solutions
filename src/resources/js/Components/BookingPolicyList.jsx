@@ -27,7 +27,7 @@ export default function BookingPolicyList({ policies = [] }) {
     };
 
     return (
-        <section className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-4 text-xs">
+        <section className="bg-white rounded-lg border border-line p-5 space-y-4 text-xs">
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('policy.list_title')}</h2>
@@ -35,14 +35,14 @@ export default function BookingPolicyList({ policies = [] }) {
                 </div>
                 {editing !== 'new' && (
                     <button type="button" onClick={() => setEditing('new')}
-                        className="px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white font-medium text-zinc-700 hover:bg-zinc-50">
+                        className="px-3 py-1.5 rounded-md border border-line-strong bg-white font-medium text-zinc-700 hover:bg-zinc-50">
                         {t('policy.add')}
                     </button>
                 )}
             </div>
 
             {policies.length > 0 && (
-                <ul className="divide-y divide-[#F1EFEA] rounded-md border border-[#ECEAE4]">
+                <ul className="divide-y divide-line-soft rounded-md border border-line-soft">
                     {policies.map((policy) => (
                         <li key={policy.id} className="p-3 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -60,12 +60,12 @@ export default function BookingPolicyList({ policies = [] }) {
                                 <div className="flex items-center gap-2">
                                     {!policy.is_default && (
                                         <button type="button" onClick={() => makeDefault(policy)}
-                                            className="px-3 py-1 rounded-md border border-[#DCD9D0] bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                                            className="px-3 py-1 rounded-md border border-line-strong bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
                                             {t('policy.make_default')}
                                         </button>
                                     )}
                                     <button type="button" onClick={() => setEditing(editing === policy.id ? null : policy.id)}
-                                        className="px-3 py-1 rounded-md border border-[#DCD9D0] bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                                        className="px-3 py-1 rounded-md border border-line-strong bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
                                         {editing === policy.id ? t('policy.cancel') : t('policy.edit')}
                                     </button>
                                 </div>

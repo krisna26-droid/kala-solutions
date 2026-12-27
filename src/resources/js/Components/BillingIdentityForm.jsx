@@ -4,7 +4,7 @@ import FormErrors from './FormErrors';
 import { useI18n } from '../i18n';
 
 const inputCls =
-    'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
 
 /**
@@ -47,7 +47,7 @@ export default function BillingIdentityForm({ identity, propertyName }) {
     };
 
     return (
-        <form onSubmit={submit} className="bg-white rounded-lg border border-[#E7E5E0] p-5 space-y-4 text-xs">
+        <form onSubmit={submit} className="bg-white rounded-lg border border-line p-5 space-y-4 text-xs">
             <div>
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('billing_identity.title')}</h2>
                 <p className="text-zinc-500 mt-1">{t('billing_identity.hint').replace(':name', propertyName)}</p>
@@ -90,7 +90,7 @@ export default function BillingIdentityForm({ identity, propertyName }) {
                 <div>
                     <span className={labelCls}>{t('billing_identity.logo')}</span>
                     <div className="flex flex-wrap items-center gap-3">
-                        {preview && <img src={preview} alt="" className="h-10 max-w-[140px] object-contain rounded border border-[#E7E5E0]" />}
+                        {preview && <img src={preview} alt="" className="h-10 max-w-[140px] object-contain rounded border border-line" />}
                         {!preview && current.has_logo && !form.data.remove_logo && (
                             <span className="text-[11px] text-emerald-700">{t('billing_identity.logo_set')}</span>
                         )}

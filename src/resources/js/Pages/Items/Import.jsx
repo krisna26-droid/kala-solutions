@@ -3,10 +3,10 @@ import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
-const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
-const inputCls = 'w-full rounded-md border border-[#DCD9D0] bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900';
+const card = 'bg-white rounded-lg border border-line p-5';
+const inputCls = 'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900';
 const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
-const btnGhost = 'px-3 py-1.5 rounded-md border border-[#DCD9D0] bg-white hover:bg-zinc-50 text-zinc-700 text-xs font-medium disabled:opacity-50';
+const btnGhost = 'px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-xs font-medium disabled:opacity-50';
 const ACTION_STYLE = {
     import: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     skip: 'bg-zinc-100 text-zinc-600 border-zinc-200',
@@ -94,17 +94,17 @@ export default function ItemsImport({ preview = null, categories = [], maxRows, 
                             </button>
                         </section>
 
-                        <section className="bg-white rounded-lg border border-[#E7E5E0] overflow-x-auto">
-                            <div className="flex gap-1.5 p-3 border-b border-[#ECEAE4]">
+                        <section className="bg-white rounded-lg border border-line overflow-x-auto">
+                            <div className="flex gap-1.5 p-3 border-b border-line-soft">
                                 {['all', 'import', 'skip', 'error'].map((f) => (
                                     <button key={f} type="button" onClick={() => setFilter(f)}
-                                        className={`px-2.5 py-1 rounded-md border text-[11px] font-medium ${filter === f ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-[#DCD9D0]'}`}>
+                                        className={`px-2.5 py-1 rounded-md border text-[11px] font-medium ${filter === f ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-line-strong'}`}>
                                         {t(`item_import.filter_${f}`)}
                                     </button>
                                 ))}
                             </div>
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-[#FAFAF8] text-[11px] text-zinc-500">
+                                <thead className="bg-surface-muted text-[11px] text-zinc-500">
                                     <tr>
                                         <th className="px-3 py-2">{t('item_import.row')}</th>
                                         <th className="px-3 py-2">{t('items.name')}</th>
@@ -115,7 +115,7 @@ export default function ItemsImport({ preview = null, categories = [], maxRows, 
                                         <th className="px-3 py-2">{t('item_import.action')}</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#F1EFEA]">
+                                <tbody className="divide-y divide-line-soft">
                                     {rows.map((r) => (
                                         <tr key={r.row}>
                                             <td className="px-3 py-2 font-mono text-zinc-500">{r.row}</td>

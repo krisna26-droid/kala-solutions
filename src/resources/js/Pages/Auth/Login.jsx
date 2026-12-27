@@ -2,6 +2,7 @@ import React from 'react';
 import { useForm } from '@inertiajs/react';
 import { useI18n } from '../../i18n';
 import LanguageSwitcher from '../../Components/LanguageSwitcher';
+import BrandMark from '../../Components/BrandMark';
 
 export default function Login() {
     const { t } = useI18n();
@@ -16,15 +17,13 @@ export default function Login() {
     };
 
     const inputCls =
-        'w-full px-3 py-2 rounded-md border border-[#DCD9D0] bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+        'w-full px-3 py-2 rounded-md border border-line-strong bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 
     return (
-        <div className="min-h-screen flex bg-[#F7F6F3] text-zinc-900">
-            <div className="hidden lg:flex lg:w-[44%] bg-[#14171A] text-zinc-200 p-12 flex-col justify-between border-r border-zinc-800">
+        <div className="min-h-screen flex bg-canvas text-zinc-900">
+            <div className="hidden lg:flex lg:w-[44%] bg-sidebar text-zinc-200 p-12 flex-col justify-between border-r border-zinc-950">
                 <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-md bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-sm font-bold text-emerald-300">
-                        K
-                    </div>
+                    <BrandMark />
                     <div>
                         <div className="text-sm font-semibold text-white tracking-tight">{t('app.name')}</div>
                         <div className="text-xs text-zinc-400">{t('app.subtitle')}</div>
@@ -32,7 +31,7 @@ export default function Login() {
                 </div>
 
                 <div className="max-w-sm space-y-4">
-                    <div className="text-[11px] font-mono uppercase tracking-widest text-emerald-400">
+                    <div className="text-[11px] uppercase tracking-widest text-terracotta-300">
                         {t('auth.badge')}
                     </div>
                     <h2 className="text-2xl font-semibold tracking-tight text-white leading-snug">
@@ -43,7 +42,7 @@ export default function Login() {
                     </p>
                 </div>
 
-                <div className="text-[11px] font-mono text-zinc-500">
+                <div className="text-[11px] text-zinc-400">
                     Kala Solutions PMS
                 </div>
             </div>
@@ -54,11 +53,9 @@ export default function Login() {
                 </div>
 
                 <div className="flex-1 flex items-center justify-center p-6 -mt-10">
-                    <div className="w-full max-w-sm bg-white rounded-lg border border-[#E7E5E0] p-7">
+                    <div className="w-full max-w-sm bg-white rounded-lg border border-line p-7">
                         <div className="lg:hidden flex items-center gap-2 mb-5">
-                            <div className="w-7 h-7 rounded-md bg-[#14171A] text-emerald-300 flex items-center justify-center text-xs font-bold">
-                                K
-                            </div>
+                            <BrandMark size="sm" />
                             <span className="text-xs font-semibold tracking-tight text-zinc-900">{t('app.name')}</span>
                         </div>
 

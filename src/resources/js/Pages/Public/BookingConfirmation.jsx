@@ -32,10 +32,10 @@ export default function BookingConfirmation({ property, booking, payment, policy
                 : { text: 'Awaiting Payment', tone: 'bg-amber-50 text-amber-800 border-amber-200' };
 
     return (
-        <div className="min-h-screen bg-[#F6F5F1] text-zinc-900">
+        <div className="min-h-screen bg-surface-hover text-zinc-900">
             <Head title={`${managing ? 'Manage booking' : 'Confirmation'} ${booking.confirmation_code} · ${property.name}`} />
 
-            <header className="bg-[#14171A] text-white border-b border-zinc-800">
+            <header className="bg-sidebar text-white border-b border-zinc-800">
                 <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
                     <div>
                         <div className="text-sm sm:text-base font-semibold tracking-tight">{property.name}</div>
@@ -53,8 +53,8 @@ export default function BookingConfirmation({ property, booking, payment, policy
             <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-5">
                 <FlashBanner />
 
-                <div className="bg-white rounded-xl border border-[#E7E5E0] overflow-hidden">
-                    <div className="px-6 py-5 border-b border-[#ECEAE4] flex flex-wrap items-center justify-between gap-3 bg-[#FAFAF8]">
+                <div className="bg-white rounded-xl border border-line overflow-hidden">
+                    <div className="px-6 py-5 border-b border-line-soft flex flex-wrap items-center justify-between gap-3 bg-surface-muted">
                         <div>
                             <div className="text-[11px] uppercase tracking-wider font-semibold text-zinc-500">
                                 Confirmation Code
@@ -97,7 +97,7 @@ export default function BookingConfirmation({ property, booking, payment, policy
                         {booking.addons?.length > 0 && (
                             <div>
                                 <div className="text-[11px] text-zinc-500 mb-1.5">Extras</div>
-                                <ul className="divide-y divide-[#F1EFEA] rounded-lg border border-[#ECEAE4]">
+                                <ul className="divide-y divide-line-soft rounded-lg border border-line-soft">
                                     {booking.addons.map((addon) => (
                                         <li key={addon.id} className="flex items-center justify-between gap-3 px-3 py-2">
                                             <div>
@@ -124,7 +124,7 @@ export default function BookingConfirmation({ property, booking, payment, policy
                         )}
 
                         {/* Folio Summary */}
-                        <div className="rounded-lg border border-[#ECEAE4] bg-[#FAFAF8] p-4 space-y-2 font-mono">
+                        <div className="rounded-lg border border-line-soft bg-surface-muted p-4 space-y-2 font-mono">
                             <div className="flex justify-between text-zinc-600">
                                 <span>{booking.addons?.length > 0 ? 'Room & Extras' : 'Room Charges'}</span>
                                 <span>{fmtMoney(booking.charges_minor, property.currency_code)}</span>
@@ -133,7 +133,7 @@ export default function BookingConfirmation({ property, booking, payment, policy
                                 <span>Taxes &amp; Service Charge</span>
                                 <span>{fmtMoney(booking.taxes_minor, property.currency_code)}</span>
                             </div>
-                            <div className="flex justify-between text-zinc-900 font-semibold border-t border-[#E7E5E0] pt-2">
+                            <div className="flex justify-between text-zinc-900 font-semibold border-t border-line pt-2">
                                 <span>Grand Total</span>
                                 <span>{fmtMoney(booking.total_minor, property.currency_code)}</span>
                             </div>
@@ -147,7 +147,7 @@ export default function BookingConfirmation({ property, booking, payment, policy
                                 <span>Paid</span>
                                 <span>{fmtMoney(booking.paid_minor, property.currency_code)}</span>
                             </div>
-                            <div className="flex justify-between text-zinc-900 font-bold border-t border-[#E7E5E0] pt-2">
+                            <div className="flex justify-between text-zinc-900 font-bold border-t border-line pt-2">
                                 <span>Balance Due</span>
                                 <span>{fmtMoney(booking.balance_minor, property.currency_code)}</span>
                             </div>

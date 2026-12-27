@@ -1,15 +1,79 @@
 @import "tailwindcss";
 
+/*
+ * Kala brand theme.
+ *
+ * The neutral scale Tailwind calls "zinc" is retuned to the brand's Deep Navy (#365067), so text,
+ * borders and primary buttons across every page take the brand without each page being edited;
+ * "sky" (used for neutral information such as a confirmed booking) becomes the brand's Soft and
+ * Light Blue. Emerald, amber and rose keep their meaning: done, needs attention, problem.
+ * Terracotta is the accent: it marks where you are, never a block of text.
+ */
+@theme {
+    --font-sans: "Helvetica Neue", Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+    --color-zinc-50: #f6f7f9;
+    --color-zinc-100: #edf0f3;
+    --color-zinc-200: #dce2e8;
+    --color-zinc-300: #bec8d2;
+    --color-zinc-400: #8e9dab;
+    --color-zinc-500: #5e7185;
+    --color-zinc-600: #4e6276;
+    --color-zinc-700: #415a70;
+    --color-zinc-800: #365067;
+    --color-zinc-900: #2a3f53;
+    --color-zinc-950: #1d2e3d;
+
+    --color-sky-50: #f1f5ff;
+    --color-sky-100: #e1ebff;
+    --color-sky-200: #c0d7ff;
+    --color-sky-300: #a9bfe6;
+    --color-sky-400: #93a6d0;
+    --color-sky-500: #7f93c2;
+    --color-sky-600: #6a80b0;
+    --color-sky-700: #566a96;
+    --color-sky-800: #46587d;
+    --color-sky-900: #3a4966;
+
+    --color-terracotta-50: #fbf1ec;
+    --color-terracotta-100: #f6e0d7;
+    --color-terracotta-200: #ffd0c1;
+    --color-terracotta-300: #e2ae9a;
+    --color-terracotta-400: #d59880;
+    --color-terracotta-500: #c8856e;
+    --color-terracotta-600: #b06d57;
+    --color-terracotta-700: #8f5645;
+
+    --color-beige: #eddfd4;
+    --color-cream: #fff5ee;
+    --color-muted-blue: #789fb0;
+
+    /* Page and surface tones, warm like the brand's beige and cream. */
+    --color-canvas: #faf7f4;
+    --color-surface-muted: #f8f4ef;
+    --color-surface-hover: #f6f0ea;
+    --color-line: #eae2da;
+    --color-line-strong: #d8cdc2;
+    --color-line-soft: #f0eae4;
+    --color-sidebar: #24394c;
+}
+
 @layer base {
     body {
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        background-color: #F7F6F3;
-        color: #18181B;
-        font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+        font-family: var(--font-sans);
+        background-color: var(--color-canvas);
+        color: var(--color-zinc-900);
+        -webkit-font-smoothing: antialiased;
     }
 
     code, pre, .font-mono {
-        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-family: var(--font-mono);
+    }
+
+    ::selection {
+        background-color: var(--color-terracotta-200);
+        color: var(--color-zinc-950);
     }
 }
 

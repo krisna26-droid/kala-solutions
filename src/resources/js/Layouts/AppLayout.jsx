@@ -6,10 +6,11 @@ import { useI18n } from '../i18n';
 import LanguageSwitcher from '../Components/LanguageSwitcher';
 import FlashBanner from '../Components/FlashBanner';
 import CloseButton from '../Components/CloseButton';
+import BrandMark from '../Components/BrandMark';
 
 function NavIcon({ name }) {
     const props = {
-        className: 'w-4 h-4 shrink-0 opacity-80',
+        className: 'w-4 h-4 shrink-0',
         fill: 'none',
         viewBox: '0 0 24 24',
         stroke: 'currentColor',
@@ -132,21 +133,27 @@ export default function AppLayout({ title, children }) {
         .toUpperCase();
 
     return (
-        <div className="min-h-screen flex bg-[#F7F6F3] text-zinc-900">
+        <div className="min-h-screen flex bg-canvas text-zinc-900">
             <Head title={title ? `${title} · Kala Solutions` : 'Kala Solutions PMS'} />
-            {mobileNavOpen && <div className="fixed inset-0 z-30 bg-zinc-950/50 lg:hidden" onClick={() => setMobileNavOpen(false)} />}<aside className={`fixed inset-y-0 left-0 z-40 w-60 bg-[#14171A] text-zinc-300 flex flex-col shrink-0 border-r border-zinc-800/80 transform transition-transform duration-200 lg:static lg:translate-x-0 ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-                <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-white/[0.07]"><div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-md bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-xs font-bold text-emerald-300 tracking-tight">
-                        K
-                    </div>
-                    <div className="min-w-0">
-                        <div className="text-[13px] font-semibold tracking-tight text-white leading-tight truncate">
-                            {t('app.name')}
+            {mobileNavOpen && <div className="fixed inset-0 z-30 bg-zinc-950/50 lg:hidden" onClick={() => setMobileNavOpen(false)} />}<aside className={`fixed inset-y-0 left-0 z-40 w-60 bg-sidebar text-zinc-300 flex flex-col shrink-0 transform transition-transform duration-200 lg:static lg:translate-x-0 ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+                <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-white/[0.08]">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        {activeProperty?.logo_url ? (
+                            // The hotel's own logo sits on cream so a dark logo stays readable on the navy sidebar.
+                            <span className="h-9 max-w-[7.5rem] shrink-0 rounded-md bg-cream px-1.5 py-1 flex items-center">
+                                <img src={activeProperty.logo_url} alt={activeProperty.name} className="max-h-7 w-auto object-contain" />
+                            </span>
+                        ) : (
+                            <BrandMark size="sm" />
+                        )}
+                        <div className="min-w-0">
+                            <div className="text-[13px] font-medium tracking-tight text-white leading-tight truncate">
+                                {activeProperty?.logo_url ? activeProperty.name : t('app.name')}
+                            </div>
+                            <div className="text-[11px] text-sky-300 leading-tight truncate">
+                                {activeProperty?.logo_url ? t('app.name') : t('app.subtitle')}
+                            </div>
                         </div>
-                        <div className="text-[11px] text-zinc-400 leading-tight truncate">
-                            {t('app.subtitle')}
-                        </div>
-                    </div>
                     </div>
                     <CloseButton onClick={() => setMobileNavOpen(false)} className="lg:hidden text-zinc-400 hover:text-white hover:bg-white/10" />
                 </div>
@@ -154,7 +161,7 @@ export default function AppLayout({ title, children }) {
                 <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
                     {navGroups.map((group) => (
                         <div key={group.heading}>
-                            <div className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
+                            <div className="px-2.5 mb-1.5 text-[10px] font-medium uppercase tracking-widest text-sky-300/80">
                                 {group.heading}
                             </div>
                             <div className="space-y-0.5">
@@ -167,10 +174,11 @@ export default function AppLayout({ title, children }) {
                                         <Link
                                             key={item.href}
                                             href={item.href}
-                                            className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] transition-colors ${
+                                            aria-current={isActive ? 'page' : undefined}
+                                            className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-md border-l-2 text-[13px] transition-colors ${
                                                 isActive
-                                                    ? 'bg-white/10 text-white font-medium'
-                                                    : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100'
+                                                    ? 'border-terracotta-400 bg-white/10 text-white font-medium'
+                                                    : 'border-transparent text-zinc-300 hover:bg-white/[0.06] hover:text-white'
                                             }`}
                                         >
                                             <NavIcon name={item.icon} />
@@ -183,28 +191,28 @@ export default function AppLayout({ title, children }) {
                     ))}
                 </nav>
 
-                <div className="p-3 border-t border-white/[0.07]">
+                <div className="p-3 border-t border-white/[0.08]">
                     <div className="flex items-center gap-2.5 px-2 py-1.5">
-                        <div className="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200 flex items-center justify-center shrink-0">
+                        <div className="w-7 h-7 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium text-white flex items-center justify-center shrink-0">
                             {initials}
                         </div>
                         <div className="min-w-0 flex-1">
                             <div className="text-xs font-medium text-zinc-100 truncate">{user?.name}</div>
-                            <div className="text-[10px] uppercase tracking-wider text-emerald-400/90 font-medium truncate">
+                            <div className="text-[10px] uppercase tracking-wider text-terracotta-300 font-medium truncate">
                                 {roleLabel}
                             </div>
                         </div>
                     </div>
                     <Link
                         href="/account/security"
-                        className="mt-2 block w-full text-left px-2.5 py-1.5 rounded-md text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors"
+                        className="mt-2 block w-full text-left px-2.5 py-1.5 rounded-md text-xs text-zinc-300 hover:bg-white/[0.06] hover:text-white transition-colors"
                     >
                         {t('nav.account_security')}
                     </Link>
                     <button
                         type="button"
                         onClick={() => router.post('/logout')}
-                        className="w-full text-left px-2.5 py-1.5 rounded-md text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors"
+                        className="w-full text-left px-2.5 py-1.5 rounded-md text-xs text-zinc-300 hover:bg-white/[0.06] hover:text-white transition-colors"
                     >
                         {t('nav.logout')}
                     </button>
@@ -228,10 +236,10 @@ export default function AppLayout({ title, children }) {
                     </div>
                 )}
 
-                <header className="h-14 bg-white/90 backdrop-blur border-b border-[#E7E5E0] px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+                <header className="h-14 bg-white/90 backdrop-blur border-b border-line px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
                     <div className="flex items-center gap-3 min-w-0">
-                        <button type="button" onClick={() => setMobileNavOpen(true)} aria-label={t('layout.open_menu')} className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-md border border-[#DCD9D0] text-zinc-700 hover:bg-zinc-50"><svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>
-                        <h1 className="text-[15px] font-semibold tracking-tight text-zinc-900 truncate">{title}</h1>
+                        <button type="button" onClick={() => setMobileNavOpen(true)} aria-label={t('layout.open_menu')} className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-md border border-line-strong text-zinc-700 hover:bg-zinc-50"><svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>
+                        <h1 className="text-[15px] font-medium tracking-tight text-zinc-900 truncate">{title}</h1>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                         {activeProperty && (
@@ -241,7 +249,7 @@ export default function AppLayout({ title, children }) {
                                         aria-label={t('layout.switch_property')}
                                         value={activeProperty.id}
                                         onChange={(e) => router.post('/properties/switch', { property_id: Number(e.target.value) }, { preserveScroll: true })}
-                                        className="rounded-md border border-[#DCD9D0] bg-[#FAFAF8] px-2.5 py-1 text-xs font-medium text-zinc-800 focus:outline-none focus:border-zinc-900"
+                                        className="rounded-md border border-line-strong bg-surface-muted px-2.5 py-1 text-xs font-medium text-zinc-800 focus:outline-none focus:border-zinc-900"
                                     >
                                         {properties.map((p) => (
                                             <option key={p.id} value={p.id}>
@@ -258,7 +266,7 @@ export default function AppLayout({ title, children }) {
                                     </>
                                 )}
                                 <span className="text-zinc-300">|</span>
-                                <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 tabular-nums">
+                                <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 tabular-nums" title={t('layout.business_date')}>
                                     BD {activeProperty.current_business_date}
                                 </span>
                             </div>

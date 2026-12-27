@@ -19,7 +19,7 @@ export default function SimulatedPayment({ payment }) {
     const base = `/payments/simulated/${encodeURIComponent(payment.reference)}`;
 
     return (
-        <div className="min-h-screen bg-[#F6F5F1] text-zinc-900">
+        <div className="min-h-screen bg-surface-hover text-zinc-900">
             <Head title={`Payment ${payment.reference}`} />
 
             <div className="bg-amber-100 border-b border-amber-200 text-amber-900 text-[11px] text-center px-4 py-2">
@@ -29,8 +29,8 @@ export default function SimulatedPayment({ payment }) {
             <main className="max-w-md mx-auto px-4 sm:px-6 py-10 space-y-4">
                 <FlashBanner />
 
-                <div className="bg-white rounded-xl border border-[#E7E5E0] overflow-hidden">
-                    <div className="px-6 py-5 border-b border-[#ECEAE4] bg-[#FAFAF8] flex items-start justify-between gap-3">
+                <div className="bg-white rounded-xl border border-line overflow-hidden">
+                    <div className="px-6 py-5 border-b border-line-soft bg-surface-muted flex items-start justify-between gap-3">
                         <div>
                             <div className="text-[11px] uppercase tracking-wider font-semibold text-zinc-500">{payment.provider} · test payment</div>
                             <div className="mt-0.5 text-sm font-semibold text-zinc-900">{payment.property_name}</div>
@@ -65,7 +65,7 @@ export default function SimulatedPayment({ payment }) {
                                     type="button"
                                     disabled={form.processing}
                                     onClick={() => form.post(`${base}/expire`, { preserveScroll: true })}
-                                    className="py-2.5 px-4 rounded-md border border-[#DCD9D0] text-xs font-medium text-zinc-700 hover:bg-[#FAFAF8] disabled:opacity-50"
+                                    className="py-2.5 px-4 rounded-md border border-line-strong text-xs font-medium text-zinc-700 hover:bg-surface-muted disabled:opacity-50"
                                 >
                                     Let the link expire
                                 </button>
