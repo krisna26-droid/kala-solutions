@@ -906,7 +906,8 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                                     {discountFor === e.id ? t('folios.discount_cancel') : t('folios.discount')}
                                                 </button>
                                             )}
-                                            {e.entry_type !== 'reversal' && !e.reversed_entry_id && !discountCutIds.has(e.id) && (
+                                            {e.entry_type !== 'reversal' && !e.reversed_entry_id && !discountCutIds.has(e.id) && !reversedIds.has(e.id)
+                                                && !e.moved && !(e.entry_type === 'transfer_in' && e.parent_entry_id) && (
                                                 <div className="flex items-center gap-1">
                                                     <input
                                                         type="text"

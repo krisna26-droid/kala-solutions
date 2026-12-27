@@ -427,5 +427,7 @@
   "errors.transfer_already_moved": "Tagihan ini sudah dipindah ke folio lain.",
   "errors.write_off_house_account_only": "Hanya saldo house account yang bisa dihapus buku. Untuk tagihan tamu, beri diskon atau pindahkan.",
   "errors.write_off_reason_required": "Isi alasan hapus buku.",
-  "flash.written_off": "Saldo dihapus buku."
+  "flash.written_off": "Saldo dihapus buku.",
+  "errors.reverse_moved_line": "Baris ini sudah dipindah ke folio lain. Batalkan pindahannya dengan reversal baris \"Pindahan keluar\".",
+  "errors.reverse_transfer_in": "Batalkan pindahan dari folio asalnya, dengan reversal baris \"Pindahan keluar\"."
 }
