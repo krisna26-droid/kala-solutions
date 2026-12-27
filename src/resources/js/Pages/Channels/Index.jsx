@@ -3,7 +3,7 @@ import { router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import Modal from '../../Components/Modal';
 import FormErrors from '../../Components/FormErrors';
-import { useI18n } from '../../i18n';
+import { statusLabel, useI18n } from '../../i18n';
 
 const OTA_PROVIDERS = [
     { code: 'booking_com', label: 'Booking.com' },
@@ -233,7 +233,7 @@ export default function ChannelsIndex({ property, connections = [], logs = [], r
                                                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                                         : 'bg-rose-50 text-rose-800 border-rose-200'
                                                 }`}>
-                                                    {l.status}
+                                                    {statusLabel('sync', l.status)}
                                                 </span>
                                             </td>
                                             <td className="px-4 py-2.5 text-right font-mono text-[11px] text-zinc-500 tabular-nums">

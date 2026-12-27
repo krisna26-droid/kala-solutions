@@ -3,7 +3,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import ReservationStatus from '../../Components/ReservationStatus';
 import { GuestAlert, GuestBadges } from '../../Components/GuestFlags';
-import { folioStatusLabel, formatMoney, sourceLabel, useI18n } from '../../i18n';
+import { folioStatusLabel, formatMoney, sourceLabel, statusLabel, useI18n } from '../../i18n';
 
 const card = 'bg-white rounded-lg border border-[#E7E5E0] p-5';
 const cardTitle = 'text-xs font-semibold uppercase tracking-wider text-zinc-800 mb-3';
@@ -640,7 +640,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                                 <td className="py-2 pr-3 font-mono">{room.room_number ?? t('reservation_detail.unassigned')}</td>
                                                 <td className="py-2 pr-3 font-mono text-zinc-600">{room.check_in_date} &rarr; {room.check_out_date}</td>
                                                 <td className="py-2 pr-3">{room.nights}</td>
-                                                <td className="py-2 pr-3 capitalize text-zinc-600">{room.status}</td>
+                                                <td className="py-2 pr-3 text-zinc-600">{statusLabel('stay', room.status)}</td>
                                                 <td className="py-2 text-right">
                                                     {actions.can_move_rooms && room.status === 'active' && movingRoomId !== room.id && (
                                                         <button
@@ -790,7 +790,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                                     {p.capture_method === 'manual' ? t('reservation_detail.card_hold') : t('reservation_detail.payment_link')}
                                                     {p.purpose && p.purpose !== 'payment' ? ` · ${p.purpose}` : ''}
                                                 </td>
-                                                <td className="py-2 pr-3 capitalize text-zinc-700">{String(p.status).replace(/_/g, ' ')}</td>
+                                                <td className="py-2 pr-3 text-zinc-700">{statusLabel('payment', p.status)}</td>
                                                 <td className="py-2 text-right font-mono tabular-nums">
                                                     {formatMoney(p.capture_method === 'manual' ? (p.captured_amount_minor || p.authorized_amount_minor || p.amount_minor) : p.amount_minor, p.currency || currency)}
                                                 </td>

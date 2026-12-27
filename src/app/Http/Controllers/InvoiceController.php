@@ -28,13 +28,13 @@ class InvoiceController extends Controller
             'company_address' => ['nullable', 'string', 'max:500'],
             'company_tax_id' => ['nullable', 'string', 'max:30', 'regex:/^[0-9.\-\s]+$/', function (string $attribute, mixed $value, \Closure $fail): void {
                 if (! in_array(strlen(preg_replace('/\D/', '', (string) $value)), [15, 16], true)) {
-                    $fail('NPWP harus 15 atau 16 digit.');
+                    $fail(__('errors.npwp_digits'));
                 }
             }],
             'company_email' => ['nullable', 'email', 'max:150'],
         ], [
             'company_name.required_if' => __('errors.invoice_company_required'),
-            'company_tax_id.regex' => 'NPWP hanya boleh berisi angka, titik, dan tanda minus.',
+            'company_tax_id.regex' => __('errors.npwp_characters'),
         ]);
 
         $billTo = $data['bill_to'] === 'company'

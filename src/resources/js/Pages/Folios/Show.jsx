@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
-import { folioStatusLabel, formatMoney, useI18n } from '../../i18n';
+import { folioStatusLabel, formatMoney, statusLabel, useI18n } from '../../i18n';
 
 /** Kinds of charge typed by hand; the taxes that apply follow the kind (C4.4c). */
 const CHARGE_CATEGORIES = ['food_beverage', 'minibar', 'laundry', 'transport', 'spa', 'activity', 'other'];
@@ -291,7 +291,7 @@ function ItemSaleForm({ folio, items, t }) {
     );
 }
 
-export default function Show({ folio, siblingFolios = [], entries = [], hasOpenShift, paymentLinks = [], catalogItems = [], invoices = [], can_issue_invoice: canIssueInvoice = false, can_request_hold: canRequestHold = false }) {
+export default function Show({ folio, siblingFolios = [], entries = [], hasOpenShift, paymentLinks = [], catalogItems = [], invoices = [], can_issue_invoice: canIssueInvoice = false, can_request_hold: canRequestHold = false, can_open_reservation: canOpenReservation = true }) {
     const { errors = {} } = usePage().props;
     // Cancelling a link cannot be undone, so it takes a second click (no browser dialog).
     const [cancellingLink, setCancellingLink] = useState(null);
@@ -433,10 +433,10 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
 
                     <div className="flex flex-wrap items-center gap-2">
                         <Link
-                            href="/reservations"
+                            href={canOpenReservation ? `/reservations/${folio.reservation_id}` : '/reports/finance'}
                             className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                         >
-                            &larr; {t('folios.back_reservations')}
+                            &larr; {canOpenReservation ? t('folios.back_reservations') : t('folios.back_finance')}
                         </Link>
                         {canPost && (
                             <button
@@ -521,7 +521,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                 <input
                                     type="number"
                                     min="1"
-                                    placeholder={`Amount (${folio.currency_code})`}
+                                    placeholder={t('folios.amount_placeholder').replace(':currency', folio.currency_code)}
                                     value={addonForm.data.amount_minor}
                                     onChange={(e) => addonForm.setData('amount_minor', e.target.value)}
                                     className={`${inputCls} font-mono`}
@@ -605,7 +605,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                             <input
                                 type="number"
                                 min="1"
-                                placeholder={`Amount (${folio.currency_code})`}
+                                placeholder={t('folios.amount_placeholder').replace(':currency', folio.currency_code)}
                                 value={linkForm.data.amount_minor}
                                 onChange={(e) => linkForm.setData('amount_minor', e.target.value)}
                                 className={`${inputCls} font-mono`}
@@ -750,7 +750,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                             )}
                                         </td>
                                         <td className="px-4 py-2">
-                                            <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium uppercase ${
+                                            <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
                                                 tx.status === 'paid'
                                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                                     : tx.status === 'pending'
@@ -758,7 +758,7 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                                         : 'bg-zinc-50 text-zinc-500 border-zinc-200'
                                             }`}>
                                                 <span className={`w-1.5 h-1.5 rounded-full ${tx.status === 'paid' ? 'bg-emerald-500' : tx.status === 'pending' ? 'bg-amber-500' : 'bg-zinc-400'}`} />
-                                                {tx.status}
+                                                {statusLabel('payment', tx.status)}
                                             </span>
                                         </td>
                                         <td className="px-4 py-2 text-right">

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
-import { formatMoney, useI18n } from '../../i18n';
+import { formatMoney, statusLabel, useI18n } from '../../i18n';
 
 export default function CashAndAudit({ openShift, recentShifts, auditRuns, businessDate, canRunAudit = true, pendingDepartures = [] }) {
     const { t } = useI18n();
@@ -39,7 +39,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                                     : 'bg-zinc-100 text-zinc-600 border-zinc-200'
                             }`}>
                                 <span className={`w-1.5 h-1.5 rounded-full ${openShift ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
-                                {openShift ? 'Open' : 'Closed'}
+                                {statusLabel('shift', openShift ? 'open' : 'closed')}
                             </span>
                         </div>
 
@@ -204,12 +204,12 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                                         <tr key={s.id} className="hover:bg-[#FAFAF8]">
                                             <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700 tabular-nums">{String(s.business_date).slice(0, 10)}</td>
                                             <td className="px-4 py-2.5">
-                                                <span className={`px-2 py-0.5 rounded-md border text-[10px] font-medium uppercase ${
+                                                <span className={`px-2 py-0.5 rounded-md border text-[10px] font-medium ${
                                                     s.status === 'open'
                                                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                                         : 'bg-zinc-100 text-zinc-600 border-zinc-200'
                                                 }`}>
-                                                    {s.status}
+                                                    {statusLabel('shift', s.status)}
                                                 </span>
                                             </td>
                                             <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-800">

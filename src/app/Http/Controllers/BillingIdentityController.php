@@ -49,14 +49,14 @@ class BillingIdentityController extends Controller
             'tax_id' => ['nullable', 'string', 'max:30', 'regex:/^[0-9.\-\s]+$/', function (string $attribute, mixed $value, \Closure $fail): void {
                 $digits = strlen(preg_replace('/\D/', '', (string) $value));
                 if (! in_array($digits, [15, 16], true)) {
-                    $fail('NPWP harus 15 atau 16 digit.');
+                    $fail(__('errors.npwp_digits'));
                 }
             }],
             'invoice_footer' => ['nullable', 'string', 'max:1000'],
             'logo' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:512', 'dimensions:max_width=2000,max_height=2000'],
             'remove_logo' => ['sometimes', 'boolean'],
         ], [
-            'tax_id.regex' => 'NPWP hanya boleh berisi angka, titik, dan tanda minus.',
+            'tax_id.regex' => __('errors.npwp_characters'),
             'phone.regex' => __('errors.phone_characters'),
             'logo.mimes' => __('errors.logo_type'),
             'logo.max' => __('errors.logo_size'),

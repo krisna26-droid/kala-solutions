@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import FlashBanner from '../../Components/FlashBanner';
 import LanguageSwitcher from '../../Components/LanguageSwitcher';
 import { useI18n } from '../../i18n';
@@ -175,6 +175,7 @@ export default function Security({ twoFactor, setup, recoveryCodes, homeUrl }) {
 
     return (
         <div className="min-h-screen bg-[#F7F6F3] text-zinc-900">
+            <Head title={`${t('two_factor.page_title')} · Kala Solutions`} />
             <header className="bg-[#14171A] text-white px-6 py-3 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     {canLeave && (

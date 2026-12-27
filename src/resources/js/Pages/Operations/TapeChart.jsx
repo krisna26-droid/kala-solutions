@@ -5,7 +5,7 @@ import CloseButton from '../../Components/CloseButton';
 import Modal from '../../Components/Modal';
 import FormErrors from '../../Components/FormErrors';
 import { useTapeChartRealtime } from '../../hooks/useTapeChartRealtime';
-import { formatMoney, useI18n } from '../../i18n';
+import { formatMoney, statusLabel, useI18n } from '../../i18n';
 
 const STATUS_COLORS = {
     confirmed: 'bg-sky-600 hover:bg-sky-700 text-white border-sky-700/80',
@@ -303,10 +303,10 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                 {t('tape_page.open_tickets')} ({openTickets.length})
                             </h3>
                             <ul className="space-y-1.5">
-                                {openTickets.length === 0 ? <li className="text-zinc-400">{t('tape_page.no_tickets')}</li> : openTickets.map((t) => (
-                                    <li key={t.id} className="flex justify-between items-center border-b border-[#F1EFEA] pb-1.5">
-                                        <span className="text-zinc-800">{t.title}</span>
-                                        <span className="font-mono text-[10px] uppercase font-semibold text-rose-700">{t.priority}</span>
+                                {openTickets.length === 0 ? <li className="text-zinc-400">{t('tape_page.no_tickets')}</li> : openTickets.map((ticket) => (
+                                    <li key={ticket.id} className="flex justify-between items-center border-b border-[#F1EFEA] pb-1.5">
+                                        <span className="text-zinc-800">{ticket.title}</span>
+                                        <span className="font-mono text-[10px] uppercase font-semibold text-rose-700">{t(`maintenance.priority_${ticket.priority}`)}</span>
                                     </li>
                                 ))}
                             </ul>
@@ -320,7 +320,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                     <li key={p.id} className="flex justify-between items-center border-b border-[#F1EFEA] pb-1.5">
                                         <span className="font-mono uppercase text-zinc-700">{p.provider}</span>
                                         <span className={`font-mono text-[11px] uppercase font-medium ${p.status === 'paid' ? 'text-emerald-700' : 'text-amber-700'}`}>
-                                            {p.status}
+                                            {statusLabel('payment', p.status)}
                                         </span>
                                     </li>
                                 ))}

@@ -326,7 +326,7 @@
   "errors.platform_admin_required": "Hanya Platform Super Admin yang bisa membuka halaman ini.",
   "errors.tenant_suspended": "Akun properti ini sedang dibekukan. Silakan hubungi dukungan Kala Solutions.",
   "errors.impersonation_no_export": "Data pribadi tamu tidak bisa diekspor saat masuk sebagai tenant.",
-  "errors.no_module_access": "Anda tidak punya akses ke modul ini (:permission).",
+  "errors.no_module_access": "Anda tidak punya akses ke modul ini. Minta owner menambahkan akses bila perlu.",
   "errors.svc_check_in_status": "Hanya reservasi confirmed yang bisa check-in (sekarang: :status).",
   "errors.svc_check_in_not_yet": "Check-in baru bisa pada tanggal kedatangan (:date).",
   "errors.svc_stay_ended": "Masa menginap ini sudah lewat; ubah tanggalnya dulu sebelum check-in.",
@@ -405,5 +405,14 @@
   "flash.reservations_imported": ":count reservasi berhasil diimpor.",
   "errors.svc_no_show_not_yet": "Booking baru bisa ditandai no-show mulai tanggal kedatangannya (:date).",
   "errors.audit_departures_pending": "Masih ada tamu yang seharusnya sudah check-out: :codes. Check-out-kan atau perpanjang menginapnya dulu sebelum menutup hari.",
-  "errors.refund_after_stay": "Kredit tamu baru bisa dikembalikan setelah menginap selesai (check-out, batal, atau no-show)."
+  "errors.refund_after_stay": "Kredit tamu baru bisa dikembalikan setelah menginap selesai (check-out, batal, atau no-show).",
+  "hk_status.dirty": "kotor",
+  "hk_status.clean": "bersih",
+  "hk_status.inspected": "sudah diperiksa",
+  "errors.npwp_digits": "NPWP harus 15 atau 16 digit.",
+  "errors.npwp_characters": "NPWP hanya boleh berisi angka, titik, dan tanda minus.",
+  "errors.forbidden_title": "Tidak ada akses ke halaman ini",
+  "errors.forbidden_page": "Peran Anda tidak mencakup halaman ini.",
+  "errors.forbidden_home": "Kembali ke dashboard",
+  "errors.forbidden_back": "Halaman sebelumnya"
 }

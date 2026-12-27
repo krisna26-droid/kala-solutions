@@ -87,8 +87,9 @@ function ReturningGuestPicker({ chosen, onChoose, t }) {
 }
 
 /** One booking line: a room type, how many rooms, optional specific rooms and an optional group price. */
-function BookingLine({ line, index, roomTypes, rooms, canSetRate, onChange, onRemove, removable, t }) {
-    const typeRooms = rooms.filter((r) => String(r.room_type_id) === String(line.room_type_id));
+function BookingLine({ line, index, roomTypes, rooms, takenRoomIds = [], canSetRate, onChange, onRemove, removable, t }) {
+    // Rooms taken on any night of the picked dates are not offered.
+    const typeRooms = rooms.filter((r) => String(r.room_type_id) === String(line.room_type_id) && !takenRoomIds.includes(r.id));
     const toggleRoom = (id) => {
         const selected = line.room_ids.includes(id) ? line.room_ids.filter((x) => x !== id) : [...line.room_ids, id];
         onChange({ ...line, room_ids: selected.slice(0, Number(line.quantity) || 1) });
@@ -203,6 +204,34 @@ export default function ReservationsIndex({
 
     const filtered = reservations;
 
+    // Rooms taken on any night of the picked dates; a room picked before the dates changed and
+    // now taken is unpicked so the form never sends it.
+    const [takenRoomIds, setTakenRoomIds] = useState([]);
+    useEffect(() => {
+        if (!data.check_in_date || !data.check_out_date || data.check_out_date <= data.check_in_date) {
+            setTakenRoomIds([]);
+            return undefined;
+        }
+        const controller = new AbortController();
+        const query = new URLSearchParams({ check_in_date: data.check_in_date, check_out_date: data.check_out_date });
+        fetch(`/reservations/taken-rooms?${query}`, {
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+            signal: controller.signal,
+        })
+            .then((r) => (r.ok ? r.json() : { room_ids: [] }))
+            .then((body) => {
+                const taken = (body.room_ids || []).map(Number);
+                setTakenRoomIds(taken);
+                if (data.lines.some((l) => l.room_ids.some((id) => taken.includes(Number(id))))) {
+                    setData('lines', data.lines.map((l) => ({ ...l, room_ids: l.room_ids.filter((id) => !taken.includes(Number(id))) })));
+                }
+            })
+            .catch(() => {});
+        return () => controller.abort();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [data.check_in_date, data.check_out_date]);
+
     const roomCount = data.lines.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0);
     const capacity = data.lines.reduce((sum, line) => {
         const type = roomTypes.find((rt) => String(rt.id) === String(line.room_type_id));
@@ -306,6 +335,7 @@ export default function ReservationsIndex({
                                     index={index}
                                     roomTypes={roomTypes}
                                     rooms={rooms}
+                                    takenRoomIds={takenRoomIds}
                                     canSetRate={canSetRoomRate}
                                     removable={data.lines.length > 1}
                                     onChange={(next) => updateLine(index, next)}

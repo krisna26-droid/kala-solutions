@@ -125,7 +125,7 @@ class HousekeepingController extends Controller
 
         $service->updateRoomStatus($room, $data['status'], (int) $request->user()->id);
 
-        return back()->with('success', __('flash.hk_room_status', ['room' => $room->room_number, 'status' => $data['status']]));
+        return back()->with('success', __('flash.hk_room_status', ['room' => $room->room_number, 'status' => __('hk_status.' . $data['status'])]));
     }
 
     /**
