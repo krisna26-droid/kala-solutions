@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { folioStatusLabel, formatMoney, statusLabel, useI18n } from '../../i18n';
+import PaymentMethodOptions, { needsReference, referencePlaceholder } from '../../Components/PaymentMethodOptions';
 
 /** Kinds of charge typed by hand; the taxes that apply follow the kind (C4.4c). */
 const CHARGE_CATEGORIES = ['food_beverage', 'minibar', 'laundry', 'transport', 'spa', 'activity', 'other'];
@@ -559,14 +560,12 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                         <div className="space-y-2">
                             <div className="flex gap-2">
                                 <select
+                                    aria-label={t('payments.method')}
                                     value={payForm.data.method}
                                     onChange={(e) => payForm.setData('method', e.target.value)}
                                     className="rounded-md border border-[#DCD9D0] bg-white px-2 py-1.5 text-xs text-zinc-800"
                                 >
-                                    <option value="edc">{t('folio_page.edc')}</option>
-                                    <option value="cash" disabled={!hasOpenShift}>
-                                        {t('folio_page.cash')} {!hasOpenShift ? '(No Shift)' : ''}
-                                    </option>
+                                    <PaymentMethodOptions cashOpen={hasOpenShift} t={t} />
                                 </select>
                                 <input
                                     type="number"
@@ -580,11 +579,16 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                             </div>
                             <input
                                 type="text"
-                                placeholder={t('folio_page.reference_ph')}
+                                aria-label={referencePlaceholder(payForm.data.method, t)}
+                                placeholder={referencePlaceholder(payForm.data.method, t)}
                                 value={payForm.data.note}
                                 onChange={(e) => payForm.setData('note', e.target.value)}
                                 className={inputCls}
+                                maxLength={180}
+                                minLength={needsReference(payForm.data.method) ? 3 : undefined}
+                                required={needsReference(payForm.data.method)}
                             />
+                            {payForm.data.method === 'ota' && <p className="text-[11px] text-zinc-500">{t('payments.ota_hint')}</p>}
                         </div>
                         <button type="submit" disabled={payForm.processing} className="w-full rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50">
                             {t('folio_page.record_payment')}

@@ -22,7 +22,7 @@ final class NetRevenue
 {
     public const REVENUE_KINDS = ['room', 'addon', 'discount', 'service_charge', 'tax'];
 
-    public const METHODS = ['cash', 'edc', 'online', 'transfer'];
+    public const METHODS = ['cash', 'edc', 'online', 'transfer', 'ota'];
 
     /**
      * Totals for each business date in [from, to] that has entries.
@@ -152,6 +152,8 @@ final class NetRevenue
             'payment_cash' => ['cash', 'payment'],
             'payment_edc' => ['edc', 'payment'],
             'payment_online' => ['online', 'payment'],
+            'payment_transfer' => ['transfer', 'payment'],
+            'payment_ota' => ['ota', 'payment'],
             'refund_cash' => ['cash', 'refund'],
             'refund_edc' => ['edc', 'refund'],
             'refund_online' => ['online', 'refund'],

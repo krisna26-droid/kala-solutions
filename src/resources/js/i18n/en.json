@@ -1107,14 +1107,15 @@
         "pay_cash": "Cash (less refunds)",
         "pay_edc": "EDC / card",
         "pay_online": "Online (Xendit)",
-        "pay_transfer": "Bank transfer refunds",
+        "pay_transfer": "Bank transfer (less refunds)",
         "movements": "Guest movements",
         "mov_arrivals": "Arrivals",
         "mov_departures": "Departures",
         "mov_in_house": "In house tonight",
         "mov_no_show": "No-shows",
         "mov_cancelled_arrivals": "Cancelled arrivals",
-        "notes": "Revenue is net: a reversal reduces the kind of charge it reverses, room discounts reduce room revenue for ADR and RevPAR, and transfers between folios are not counted. Available rooms use the current number of active rooms."
+        "notes": "Revenue is net: a reversal reduces the kind of charge it reverses, room discounts reduce room revenue for ADR and RevPAR, and transfers between folios are not counted. Available rooms use the current number of active rooms.",
+        "pay_ota": "Via OTA / third party"
     },
     "finance_report": {
         "title": "Finance report",
@@ -1169,7 +1170,10 @@
         "system": "System",
         "kind_payment": "Payment",
         "kind_refund": "Refund",
-        "kind_reversal": "Payment reversed"
+        "kind_reversal": "Payment reversed",
+        "recv_transfer": "Bank transfer",
+        "recv_ota": "Via OTA",
+        "method_ota": "Via OTA / third party"
     },
     "forecast_report": {
         "title": "Occupancy forecast",
@@ -1487,7 +1491,9 @@
             "reversal": "Reversal",
             "transfer_in": "Transfer in",
             "transfer_out": "Transfer out",
-            "payment_prior": "Earlier payment (before go-live)"
+            "payment_prior": "Earlier payment (before go-live)",
+            "payment_transfer": "Bank transfer payment",
+            "payment_ota": "Paid via OTA"
         }
     },
     "cash_page": {
@@ -1801,5 +1807,18 @@
             "active": "Active",
             "suspended": "Suspended"
         }
+    },
+    "payments": {
+        "method": "Payment method",
+        "method_cash": "Cash",
+        "method_edc": "EDC / card",
+        "method_transfer": "Bank transfer",
+        "method_ota": "Paid via OTA / third party",
+        "no_shift": "cash shift not open",
+        "reference": "Reference",
+        "reference_ph_optional": "Reference / note (optional)",
+        "reference_ph_transfer": "Transfer reference (required)",
+        "reference_ph_ota": "OTA and booking number (required)",
+        "ota_hint": "Use this when the OTA or agent charged the guest; they pay the hotel later."
     }
 }

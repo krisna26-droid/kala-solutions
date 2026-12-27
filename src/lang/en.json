@@ -414,5 +414,6 @@
   "errors.forbidden_title": "No access to this page",
   "errors.forbidden_page": "Your role does not include this page.",
   "errors.forbidden_home": "Back to the dashboard",
-  "errors.forbidden_back": "Previous page"
+  "errors.forbidden_back": "Previous page",
+  "errors.payment_reference_required": "Enter a reference for this payment (transfer number, or the OTA and its booking number)."
 }

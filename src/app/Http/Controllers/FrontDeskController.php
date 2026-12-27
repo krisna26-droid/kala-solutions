@@ -37,6 +37,7 @@ use Illuminate\Http\Request;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -523,7 +524,7 @@ class FrontDeskController extends Controller
         return back()->with('success', __('flash.item_added_to_folio', ['item' => $line->description, 'folio' => $folio->folio_number]));
     }
 
-    /** Takes a cash or EDC payment on one of this stay's folios, never more than its balance. */
+    /** Takes a payment (cash, EDC, transfer or OTA) on one of this stay's folios, never more than its balance. */
     public function takePayment(int $reservation, Request $request, FolioService $folioService): RedirectResponse
     {
         $property = Property::activeOrFail();
@@ -531,7 +532,7 @@ class FrontDeskController extends Controller
 
         $data = $request->validate([
             'folio_id' => ['required', 'integer'],
-            'method' => ['required', 'in:cash,edc'],
+            'method' => ['required', Rule::in(FolioEntry::PAYMENT_METHODS)],
             'amount_minor' => ['required', 'integer', 'min:1'],
             'note' => ['nullable', 'string', 'max:180'],
         ]);

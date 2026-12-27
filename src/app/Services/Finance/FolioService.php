@@ -185,8 +185,12 @@ final class FolioService
         }
         ClosedFolioException::unlessOpen($folio);
 
-        if (! in_array($method, ['cash', 'edc'], true)) {
+        if (! in_array($method, FolioEntry::PAYMENT_METHODS, true)) {
             throw new \InvalidArgumentException(__('errors.payment_method_unsupported', ['method' => $method]));
+        }
+        $note = $note === null ? null : trim($note);
+        if (in_array($method, FolioEntry::REFERENCED_PAYMENT_METHODS, true) && mb_strlen((string) $note) < 3) {
+            throw new \InvalidArgumentException(__('errors.payment_reference_required'));
         }
 
         if ($method === 'cash' && ($cashShift === null || $cashShift->status !== 'open')) {
@@ -198,7 +202,7 @@ final class FolioService
             'property_id' => $folio->property_id,
             'folio_id' => $folio->id,
             'business_date' => $businessDate,
-            'entry_type' => $method === 'cash' ? 'payment_cash' : 'payment_edc',
+            'entry_type' => 'payment_' . $method,
             'description' => $note ?: ('Payment via ' . strtoupper($method)),
             'amount_minor' => -$amountMinor,
             'currency_code' => $folio->currency_code,
