@@ -861,8 +861,12 @@ class ReservationController extends Controller
 
         $status = in_array($request->query('status'), self::LIST_STATUSES, true) ? (string) $request->query('status') : 'all';
         $search = mb_substr(trim((string) $request->query('q', '')), 0, 100);
+        // Sources staff pick by hand plus those channel and online bookings came with (booking_com...).
+        $filterSources = collect(Reservation::SOURCE_OPTIONS)
+            ->merge(Reservation::query()->where('property_id', $property->id)->whereNotNull('source')->distinct()->pluck('source'))
+            ->map(fn ($s): string => (string) $s)->filter()->unique()->values()->all();
         // Odd values are ignored rather than refused: the list always opens.
-        $source = in_array($request->query('source'), Reservation::SOURCE_OPTIONS, true) ? (string) $request->query('source') : null;
+        $source = in_array($request->query('source'), $filterSources, true) ? (string) $request->query('source') : null;
         $roomTypeId = ctype_digit((string) $request->query('room_type_id')) ? (int) $request->query('room_type_id') : null;
         $dateType = in_array($request->query('date_type'), ['arrival', 'departure', 'stay'], true) ? (string) $request->query('date_type') : null;
         $dateOf = fn (string $key): ?string => is_string($request->query($key)) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query($key)) === 1
@@ -973,6 +977,7 @@ class ReservationController extends Controller
             'rooms' => $rooms,
             'roomTypes' => RoomType::query()->where('property_id', $property->id)->where('is_active', true)->orderBy('id')->get(['id', 'name', 'base_rate_minor', 'max_occupancy']),
             'sourceOptions' => Reservation::SOURCE_OPTIONS,
+            'filterSources' => $filterSources,
             'segmentOptions' => $this->segmentOptions($property),
             'allotmentOptions' => Allotment::query()
                 ->where('property_id', $property->id)
