@@ -153,6 +153,7 @@ export default function ReservationsIndex({
     rooms,
     roomTypes = [],
     sourceOptions = [],
+    filterSources = [],
     segmentOptions = [],
     allotmentOptions = [],
     canSetRoomRate = false,
@@ -478,7 +479,9 @@ export default function ReservationsIndex({
                             <span className="text-[11px] text-zinc-500">{t('reservations.filter_source')}</span>
                             <select value={filters.source ?? ''} onChange={(e) => applyFilter({ source: e.target.value || undefined })} className={`${filterCls} w-36`}>
                                 <option value="">{t('reservations.filter_any')}</option>
-                                {sourceOptions.map((source) => <option key={source} value={source}>{sourceLabel(source, locale)}</option>)}
+                                {[...filterSources]
+                                    .sort((a, b) => sourceLabel(a, locale).localeCompare(sourceLabel(b, locale)))
+                                    .map((source) => <option key={source} value={source}>{sourceLabel(source, locale)}</option>)}
                             </select>
                         </label>
                         <label className="flex flex-col gap-1">
