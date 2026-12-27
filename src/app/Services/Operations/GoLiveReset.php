@@ -46,6 +46,7 @@ final class GoLiveReset
             'reservation_rooms' => DB::table('reservation_rooms')->where('property_id', $p)->count(),
             'room_nights' => DB::table('room_nights')->where('property_id', $p)->count(),
             'folios' => DB::table('folios')->where('property_id', $p)->count(),
+            'house_accounts' => DB::table('house_accounts')->where('property_id', $p)->count(),
             'folio_entries' => DB::table('folio_entries')->where('property_id', $p)->count(),
             'payment_transactions' => DB::table('payment_transactions')->where('property_id', $p)->count(),
             'payment_refunds' => DB::table('payment_refunds')->where('property_id', $p)->count(),
@@ -103,6 +104,8 @@ final class GoLiveReset
             DB::table('folio_entries')->where('property_id', $p)->update(['parent_entry_id' => null, 'reversed_entry_id' => null]);
             DB::table('folio_entries')->where('property_id', $p)->delete();
             DB::table('folios')->where('property_id', $p)->delete();
+            // Trial house accounts go with their folios; the real ones are opened after go-live.
+            DB::table('house_accounts')->where('property_id', $p)->delete();
             DB::table('night_audit_runs')->where('property_id', $p)->delete();
             DB::table('cash_shifts')->where('property_id', $p)->delete();
             DB::table('housekeeping_tasks')->where('property_id', $p)->delete();

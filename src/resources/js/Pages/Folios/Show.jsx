@@ -426,20 +426,35 @@ export default function Show({ folio, siblingFolios = [], entries = [], hasOpenS
                                 {folioStatusLabel(folio.status, folio.balance_minor, locale)}
                             </span>
                         </div>
-                        <p className="mt-1 text-xs text-zinc-500">
-                            {t('folio_page.guest')} <strong className="font-medium text-zinc-800">{folio.guest_name}</strong> &middot; {t('folio_page.reservation')}{' '}
-                            <span className="font-mono font-medium text-zinc-700">{folio.reservation_code}</span>
-                        </p>
+                        {folio.house_account ? (
+                            <p className="mt-1 text-xs text-zinc-500">
+                                {t('house_accounts.account')} <strong className="font-medium text-zinc-800">{folio.house_account.name}</strong>
+                            </p>
+                        ) : (
+                            <p className="mt-1 text-xs text-zinc-500">
+                                {t('folio_page.guest')} <strong className="font-medium text-zinc-800">{folio.guest_name}</strong> &middot; {t('folio_page.reservation')}{' '}
+                                <span className="font-mono font-medium text-zinc-700">{folio.reservation_code}</span>
+                            </p>
+                        )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                            href={canOpenReservation ? `/reservations/${folio.reservation_id}` : '/reports/finance'}
-                            className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-                        >
-                            &larr; {canOpenReservation ? t('folios.back_reservations') : t('folios.back_finance')}
-                        </Link>
-                        {canPost && (
+                        {folio.house_account ? (
+                            <Link
+                                href={`/house-accounts/${folio.house_account.id}`}
+                                className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                            >
+                                &larr; {t('house_accounts.back_to_account')}
+                            </Link>
+                        ) : (
+                            <Link
+                                href={canOpenReservation ? `/reservations/${folio.reservation_id}` : '/reports/finance'}
+                                className="rounded-md border border-[#DCD9D0] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                            >
+                                &larr; {canOpenReservation ? t('folios.back_reservations') : t('folios.back_finance')}
+                            </Link>
+                        )}
+                        {canPost && !folio.house_account && (
                             <button
                                 onClick={createSplit}
                                 type="button"

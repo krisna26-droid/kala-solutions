@@ -89,6 +89,7 @@ export default function AppLayout({ title, children }) {
             heading: t('nav.group_finance'),
             items: [
                 { href: '/cash-audit', label: t('nav.cash_audit'), icon: 'cash', perm: ['manage_operations', 'manage_finance'] },
+                { href: '/house-accounts', label: t('nav.house_accounts'), icon: 'cash', perm: ['manage_operations', 'manage_finance'] },
                 { href: '/rates', label: t('nav.rates'), icon: 'rates', perm: 'manage_rates' },
                 { href: '/items', label: t('nav.items'), icon: 'items', perm: 'manage_rates' },
                 { href: '/promotions', label: t('nav.promotions'), icon: 'rates', perm: 'manage_rates' },

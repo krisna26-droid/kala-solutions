@@ -182,7 +182,7 @@ export default function FinanceReport({ report, transactions = [], method = null
                                                 ) : '—'}
                                                 {row.confirmation_code && <div className="text-[10px] text-zinc-500">{row.confirmation_code}</div>}
                                             </td>
-                                            <td className="px-3 py-2 text-zinc-700">{row.guest_name ?? '—'}</td>
+                                            <td className="px-3 py-2 text-zinc-700">{row.guest_name ?? (row.house_account ? `${t('house_accounts.account')}: ${row.house_account}` : '—')}</td>
                                             <td className="px-3 py-2 text-zinc-500 whitespace-nowrap">{row.posted_by ?? t('finance_report.system')}</td>
                                             <td className="px-3 py-2 text-zinc-500 max-w-[16rem] truncate" title={row.description}>{row.description}</td>
                                         </tr>

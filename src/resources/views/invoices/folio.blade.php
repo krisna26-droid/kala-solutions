@@ -116,10 +116,15 @@
                 @if($billTo['email'])<div>{{ $billTo['email'] }}</div>@endif
             </div>
             <div style="text-align: right;">
-                <div class="label">Reservasi / Reservation</div>
-                <div>Kode / Code: <strong>{{ $res['code'] }}</strong></div>
-                <div>{{ $res['check_in'] }} &ndash; {{ $res['check_out'] }}</div>
-                @if($res['rooms'] !== '')<div>Kamar / Room: {{ $res['rooms'] }}</div>@endif
+                @if($res)
+                    <div class="label">Reservasi / Reservation</div>
+                    <div>Kode / Code: <strong>{{ $res['code'] }}</strong></div>
+                    <div>{{ $res['check_in'] }} &ndash; {{ $res['check_out'] }}</div>
+                    @if($res['rooms'] !== '')<div>Kamar / Room: {{ $res['rooms'] }}</div>@endif
+                @else
+                    <div class="label">Akun / Account</div>
+                    <div><strong>{{ $billTo['name'] }}</strong></div>
+                @endif
             </div>
         </div>
 

@@ -31,7 +31,8 @@ class FolioController extends Controller
     public function show(int $folio, Request $request, FolioService $folioService): Response
     {
         $folio = $this->activeFolio($folio);
-        $folio->load(['reservation.primaryGuest', 'entries']);
+        $folio->load(['reservation.primaryGuest', 'houseAccount', 'entries']);
+        $reservation = $folio->reservation;
         $businessDate = Property::query()->whereKey($folio->property_id)->value('current_business_date');
         $openShift = CashShift::query()
             ->where('property_id', $folio->property_id)
@@ -39,10 +40,11 @@ class FolioController extends Controller
             ->where('status', 'open')
             ->first();
 
-        $siblingFolios = Folio::query()
+        // A house account has one folio and nothing to move entries between.
+        $siblingFolios = ($reservation === null ? collect() : Folio::query()
             ->where('reservation_id', $folio->reservation_id)
             ->orderBy('id')
-            ->get()
+            ->get())
             ->map(fn (Folio $f): array => [
                 'id' => $f->id,
                 'folio_number' => $f->folio_number,
@@ -65,10 +67,16 @@ class FolioController extends Controller
                 'credit_minor' => max(0, -$folio->balanceMinor()),
                 // Until every night is posted the balance is not what the stay owes: no refund yet,
                 // and an invoice issued now says that nights are still to come.
-                'stay_charges_complete' => $folio->reservation->stayChargesComplete($businessDate),
-                'nights_to_post' => $folio->reservation->nightsToPost($businessDate),
-                'reservation_code' => $folio->reservation->confirmation_code,
-                'guest_name' => trim($folio->reservation->primaryGuest->first_name . ' ' . $folio->reservation->primaryGuest->last_name),
+                // A house account has no nights: what it shows is what it owes.
+                'stay_charges_complete' => $reservation?->stayChargesComplete($businessDate) ?? true,
+                'nights_to_post' => $reservation?->nightsToPost($businessDate) ?? 0,
+                'reservation_code' => $reservation?->confirmation_code,
+                'guest_name' => $reservation === null ? null : trim($reservation->primaryGuest->first_name . ' ' . $reservation->primaryGuest->last_name),
+                'house_account' => $folio->houseAccount === null ? null : [
+                    'id' => $folio->houseAccount->id,
+                    'name' => $folio->houseAccount->name,
+                    'status' => $folio->houseAccount->status,
+                ],
             ],
             'siblingFolios' => $siblingFolios,
             'entries' => $folio->entries->sortBy('id')->values()->map(fn (FolioEntry $e): array => [
@@ -120,8 +128,8 @@ class FolioController extends Controller
                     'apply_taxes' => (bool) $item->apply_taxes,
                 ])
                 ->values(),
-            // A card hold can be asked for while the folio still takes postings.
-            'can_request_hold' => $folio->status !== 'closed',
+            // A card hold can be asked for while a guest's folio still takes postings.
+            'can_request_hold' => $folio->status !== 'closed' && $reservation !== null,
             'paymentLinks' => PaymentTransaction::query()->with('refunds')->where('folio_id', $folio->id)->latest('id')->get()->map(fn (PaymentTransaction $tx): array => [
                 'id' => $tx->id,
                 'provider' => $tx->provider,
@@ -176,7 +184,7 @@ class FolioController extends Controller
         ]);
 
         $property = Property::query()->findOrFail($folio->property_id);
-        if (! $folio->reservation->stayChargesComplete($property->current_business_date)) {
+        if ($folio->reservation !== null && ! $folio->reservation->stayChargesComplete($property->current_business_date)) {
             return back()->with('error', __('errors.refund_after_stay'));
         }
         $shift = $data['method'] === 'cash'
@@ -312,6 +320,9 @@ class FolioController extends Controller
     public function split(int $folio, FolioService $folioService): RedirectResponse
     {
         $folio = $this->activeFolio($folio);
+        if ($folio->reservation === null) {
+            return back()->with('error', __('errors.house_account_no_split'));
+        }
 
         try {
             $newFolio = $folioService->createSplitFolio($folio->reservation);

@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Folio;
+use App\Models\HouseAccount;
 use App\Models\Guest;
 use App\Models\Property;
 use App\Models\Reservation;
@@ -31,6 +32,7 @@ class ActivityLogController extends Controller
         Reservation::class => '/reservations/%d',
         Guest::class => '/guests/%d',
         Folio::class => '/folios/%d',
+        HouseAccount::class => '/house-accounts/%d',
     ];
 
     public function index(Request $request): Response

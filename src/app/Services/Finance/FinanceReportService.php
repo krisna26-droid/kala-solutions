@@ -64,6 +64,7 @@ final class FinanceReportService
             ->leftJoin('folio_entries as o', 'o.id', '=', 'e.reversed_entry_id')
             ->leftJoin('folios as f', 'f.id', '=', 'e.folio_id')
             ->leftJoin('reservations as r', 'r.id', '=', 'f.reservation_id')
+            ->leftJoin('house_accounts as ha', 'ha.id', '=', 'f.house_account_id')
             ->leftJoin('guests as g', 'g.id', '=', 'r.primary_guest_id')
             ->leftJoin('users as u', 'u.id', '=', 'e.posted_by_user_id')
             ->where('e.property_id', $property->id)
@@ -74,7 +75,7 @@ final class FinanceReportService
             ->get([
                 'e.id', 'e.business_date', 'e.created_at', 'e.entry_type', 'o.entry_type as reversed_type', 'e.amount_minor',
                 'e.description', 'f.id as folio_id', 'f.folio_number', 'r.id as reservation_id', 'r.confirmation_code',
-                'g.first_name', 'g.last_name', 'u.name as posted_by',
+                'g.first_name', 'g.last_name', 'ha.name as house_account', 'u.name as posted_by',
             ]);
 
         $list = [];
@@ -98,6 +99,7 @@ final class FinanceReportService
                 'reservation_id' => $row->reservation_id === null ? null : (int) $row->reservation_id,
                 'confirmation_code' => $row->confirmation_code,
                 'guest_name' => trim(((string) $row->first_name) . ' ' . ((string) $row->last_name)) ?: null,
+                'house_account' => $row->house_account,
                 'posted_by' => $row->posted_by,
             ];
         }

@@ -21,6 +21,7 @@ class Folio extends Model
         'tenant_id',
         'property_id',
         'reservation_id',
+        'house_account_id',
         'reservation_room_id',
         'folio_number',
         'currency_code',
@@ -30,6 +31,17 @@ class Folio extends Model
     public function reservation(): BelongsTo
     {
         return $this->belongsTo(Reservation::class);
+    }
+
+    /** Set on the folio of a house account; such a folio has no reservation. */
+    public function houseAccount(): BelongsTo
+    {
+        return $this->belongsTo(HouseAccount::class);
+    }
+
+    public function isHouseAccount(): bool
+    {
+        return $this->house_account_id !== null;
     }
 
     public function reservationRoom(): BelongsTo

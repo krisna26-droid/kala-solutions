@@ -32,7 +32,8 @@
         "activity": "Log aktivitas",
         "segments": "Segmen pasar",
         "allotments": "Allotment",
-        "import_reservations": "Impor dari Cloudbeds"
+        "import_reservations": "Impor dari Cloudbeds",
+        "house_accounts": "House account"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -1335,7 +1336,8 @@
             "card_hold": "Card hold",
             "promo": "Promo",
             "catalog": "Katalog",
-            "channel": "Channel"
+            "channel": "Channel",
+            "house_account": "House account"
         }
     },
     "segments": {
@@ -1687,7 +1689,9 @@
         "total_recomputed": "total dihitung ulang",
         "two_factor_reset": "two-factor direset",
         "updated": "diperbarui",
-        "voided": "dibatalkan"
+        "voided": "dibatalkan",
+        "opened": "dibuka",
+        "closed": "ditutup"
     },
     "import_page": {
         "title": "Impor reservasi dari Cloudbeds",
@@ -1806,6 +1810,10 @@
         "tenant": {
             "active": "Aktif",
             "suspended": "Ditangguhkan"
+        },
+        "house_account": {
+            "open": "Buka",
+            "closed": "Ditutup"
         }
     },
     "payments": {
@@ -1820,5 +1828,37 @@
         "reference_ph_transfer": "Nomor referensi transfer (wajib)",
         "reference_ph_ota": "Nama OTA dan nomor booking (wajib)",
         "ota_hint": "Pakai ini bila OTA atau agen yang menagih tamu; mereka membayar hotel belakangan."
+    },
+    "house_accounts": {
+        "title": "House account",
+        "hint": "Tagihan berjalan yang tidak terikat tamu menginap: penjualan ke tamu luar, item complimentary, pembelian staf.",
+        "open_title": "Buka house account",
+        "name": "Nama",
+        "name_ph": "mis. Tamu luar, FnB, Complimentary",
+        "notes": "Keterangan",
+        "notes_ph": "Untuk apa akun ini (opsional)",
+        "open": "Buka akun",
+        "folio": "Folio",
+        "status": "Status",
+        "balance": "Saldo",
+        "empty": "Belum ada house account.",
+        "account": "House account",
+        "back": "Daftar house account",
+        "back_to_account": "Kembali ke akun",
+        "open_folio": "Folio lengkap",
+        "close": "Tutup akun",
+        "close_confirm": "Tutup house account :name? Akun tidak akan menerima tagihan atau pembayaran baru.",
+        "close_needs_zero": "Hanya akun yang sudah lunas (saldo 0) yang bisa ditutup.",
+        "sell_title": "Jual item",
+        "payment_title": "Terima pembayaran",
+        "item": "Item",
+        "sell": "Tambahkan ke akun",
+        "no_items": "Belum ada item katalog aktif. Tambahkan di menu Item.",
+        "closed_note": "Akun ini sudah ditutup dan tidak menerima tagihan atau pembayaran baru.",
+        "date": "Tanggal",
+        "kind": "Jenis",
+        "description": "Keterangan",
+        "amount": "Jumlah",
+        "no_entries": "Belum ada transaksi."
     }
 }

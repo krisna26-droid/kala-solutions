@@ -75,7 +75,7 @@ class FinanceReportController extends Controller
             foreach ($rows as $row) {
                 fputcsv($out, [
                     $row['business_date'], $row['posted_at'], $row['method'], $row['kind'], $row['amount_minor'],
-                    $row['folio_number'], $row['confirmation_code'], $row['guest_name'], $row['posted_by'], $row['description'],
+                    $row['folio_number'], $row['confirmation_code'], $row['guest_name'] ?? $row['house_account'], $row['posted_by'], $row['description'],
                 ]);
             }
             fclose($out);
