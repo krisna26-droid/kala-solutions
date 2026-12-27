@@ -91,7 +91,20 @@
         "col_actions": "Aksi",
         "page_of": "Halaman :page dari :pages · :total reservasi",
         "prev_page": "Sebelumnya",
-        "next_page": "Berikutnya"
+        "next_page": "Berikutnya",
+        "no_show": "No-show",
+        "filter_source": "Sumber",
+        "filter_any": "Semua",
+        "filter_room_type": "Tipe kamar",
+        "filter_dates": "Tanggal",
+        "date_arrival": "Datang",
+        "date_departure": "Pulang",
+        "date_stay": "Menginap",
+        "date_from": "Dari",
+        "date_to": "Sampai",
+        "filter_reset": "Hapus filter",
+        "room_short": "Kamar",
+        "unassigned": "Kamar belum ditentukan"
     },
     "housekeeping": {
         "title": "Housekeeping",
