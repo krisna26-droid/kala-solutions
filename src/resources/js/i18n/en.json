@@ -982,7 +982,17 @@
             "dirty": "Dirty",
             "out_of_order": "Out of order"
         },
-        "open_wizard": "Open"
+        "open_wizard": "Open",
+        "id_on_file": "ID on file",
+        "id_missing": "No ID yet",
+        "late": "Late arrival",
+        "overdue": "Past departure",
+        "credit": "Overpaid",
+        "confirm_check_in": "Check in :guest to room :rooms now?",
+        "confirm_check_out": "Check out :guest from room :rooms now?",
+        "found": ":count match",
+        "not_ready_count": ":count not ready",
+        "overdue_count": ":count past departure"
     },
     "check_in": {
         "title": "Check-In",
