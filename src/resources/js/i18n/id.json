@@ -992,7 +992,10 @@
         "confirm_check_out": "Check-out :guest dari kamar :rooms sekarang?",
         "found": ":count cocok",
         "not_ready_count": ":count belum siap",
-        "overdue_count": ":count lewat jadwal"
+        "overdue_count": ":count lewat jadwal",
+        "prepaid": "Dibayar di muka",
+        "refund_first": "Kembalikan kelebihan dulu",
+        "no_match": "Tidak ada tamu yang cocok dengan pencarian ini."
     },
     "check_in": {
         "title": "Check-In",
