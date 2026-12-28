@@ -982,7 +982,17 @@
             "dirty": "Kotor",
             "out_of_order": "Rusak / OOO"
         },
-        "open_wizard": "Proses"
+        "open_wizard": "Proses",
+        "id_on_file": "ID ada",
+        "id_missing": "ID belum ada",
+        "late": "Terlambat datang",
+        "overdue": "Lewat jadwal keluar",
+        "credit": "Kelebihan bayar",
+        "confirm_check_in": "Check-in :guest ke kamar :rooms sekarang?",
+        "confirm_check_out": "Check-out :guest dari kamar :rooms sekarang?",
+        "found": ":count cocok",
+        "not_ready_count": ":count belum siap",
+        "overdue_count": ":count lewat jadwal"
     },
     "check_in": {
         "title": "Check-In",

@@ -52,6 +52,8 @@ class FrontDeskController extends Controller
     /** @var list<int> rooms with an open out-of-service ticket, for arrival readiness */
     private array $outOfService = [];
 
+    private string $businessDate = '';
+
     public function index(): Response
     {
         $property = Property::activeOrFail();
@@ -73,6 +75,7 @@ class FrontDeskController extends Controller
         $departures = $inHouse->filter(fn (Reservation $r): bool => $r->check_out_date->toDateString() <= $businessDate)->values();
 
         $balances = $this->balances($arrivals->merge($inHouse));
+        $this->businessDate = $businessDate;
         $this->idRequired = (bool) $property->require_id_at_check_in;
         $this->outOfService = MaintenanceTicket::outOfServiceRoomIds($property->id);
 
@@ -826,11 +829,23 @@ class FrontDeskController extends Controller
             }
         }
 
+        $guest = $r->primaryGuest;
+        $notes = trim((string) $r->notes);
+
         return [
             'id' => $r->id,
             'confirmation_code' => $r->confirmation_code,
-            'guest_name' => trim(($r->primaryGuest->first_name ?? '') . ' ' . ($r->primaryGuest->last_name ?? '')),
+            'guest_name' => trim(($guest->first_name ?? '') . ' ' . ($guest->last_name ?? '')),
             'group_name' => $r->group_name,
+            'source' => $r->source,
+            // What the desk checks before serving the guest, without opening the booking.
+            'has_id' => self::hasIdDocument($guest),
+            'is_vip' => (bool) $guest?->is_vip,
+            'is_blacklisted' => (bool) $guest?->is_blacklisted,
+            'notes' => $notes === '' ? null : mb_substr($notes, 0, 300),
+            // An arrival due on an earlier day and not checked in yet; a guest past their departure.
+            'late' => $isArrival && $r->check_in_date->toDateString() < $this->businessDate,
+            'overdue' => ! $isArrival && $r->check_out_date->toDateString() < $this->businessDate,
             'check_in_date' => $r->check_in_date->toDateString(),
             'check_out_date' => $r->check_out_date->toDateString(),
             'nights' => (int) $r->check_in_date->diffInDays($r->check_out_date),
