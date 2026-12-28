@@ -28,6 +28,7 @@ use App\Services\Booking\AllotmentHolds;
 use App\Services\Booking\BookingPolicyService;
 use App\Services\Booking\InventoryHorizonService;
 use App\Services\Booking\ReservationBookingService;
+use App\Services\Booking\RoomMoveRules;
 use App\Services\Finance\FolioService;
 use App\Services\Operations\FrontDeskService;
 use App\Services\Payments\PaymentLinkCanceller;
@@ -132,9 +133,7 @@ class ReservationController extends Controller
         $reject = fn (string $message): RedirectResponse => back()->withErrors(['room' => $message]);
 
         if (! $this->canMoveRooms($model, $property)) {
-            return $reject($model->status === 'checked_in'
-                ? __('errors.move_mid_stay')
-                : __('errors.move_not_allowed'));
+            return $reject(RoomMoveRules::refusal($model));
         }
 
         $target = Room::query()->with('roomType')->where('property_id', $property->id)->find((int) $data['target_room_id']);
@@ -600,9 +599,7 @@ class ReservationController extends Controller
 
     private function canMoveRooms(Reservation $reservation, Property $property): bool
     {
-        return $reservation->status === 'confirmed'
-            || ($reservation->status === 'checked_in'
-                && CarbonImmutable::parse($reservation->check_in_date)->startOfDay()->equalTo($this->businessDate($property)));
+        return RoomMoveRules::allows($reservation, $this->businessDate($property));
     }
 
     /**
