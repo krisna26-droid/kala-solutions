@@ -22,24 +22,24 @@ function OnlinePaymentActions({ tx, folioId, t }) {
         });
     };
     const open = (next, defaultAmount) => { setMode(next); setAmount(defaultAmount ? String(defaultAmount) : ''); setReason(''); };
-    const inputCls = 'w-28 rounded border border-line-strong bg-white px-1.5 py-0.5 text-right font-mono text-[11px]';
+    const inputCls = 'w-28 rounded border border-line-strong bg-white px-1.5 py-0.5 text-right font-mono text-[12px]';
 
     if (mode === 'capture') {
         return (
             <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
                 <input type="number" min="1" max={tx.authorized_amount_minor} value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} />
-                <button type="button" onClick={() => setMode(null)} className="px-2 py-0.5 rounded border border-line-strong text-[11px] text-zinc-700">{t('folios.hold_back')}</button>
-                <button type="button" disabled={busy} onClick={() => send(`card-holds/${tx.id}/capture`, { amount_minor: amount })} className="px-2 py-0.5 rounded bg-zinc-900 text-[11px] font-medium text-white disabled:opacity-50">{t('folios.hold_capture')}</button>
+                <button type="button" onClick={() => setMode(null)} className="px-2 py-0.5 rounded border border-line-strong text-[12px] text-zinc-700">{t('folios.hold_back')}</button>
+                <button type="button" disabled={busy} onClick={() => send(`card-holds/${tx.id}/capture`, { amount_minor: amount })} className="px-2 py-0.5 rounded bg-zinc-900 text-[12px] font-medium text-white disabled:opacity-50">{t('folios.hold_capture')}</button>
             </span>
         );
     }
     if (mode === 'release') {
         return (
             <span className="inline-flex flex-col items-end gap-1">
-                <span className="text-[11px] text-zinc-600">{t('folios.hold_release_confirm')}</span>
+                <span className="text-[12px] text-zinc-600">{t('folios.hold_release_confirm')}</span>
                 <span className="inline-flex gap-1.5">
-                    <button type="button" onClick={() => setMode(null)} className="px-2 py-0.5 rounded border border-line-strong text-[11px] text-zinc-700">{t('folios.hold_back')}</button>
-                    <button type="button" disabled={busy} onClick={() => send(`card-holds/${tx.id}/release`, {})} className="px-2 py-0.5 rounded bg-rose-700 text-[11px] font-medium text-white disabled:opacity-50">{t('folios.hold_release')}</button>
+                    <button type="button" onClick={() => setMode(null)} className="px-2 py-0.5 rounded border border-line-strong text-[12px] text-zinc-700">{t('folios.hold_back')}</button>
+                    <button type="button" disabled={busy} onClick={() => send(`card-holds/${tx.id}/release`, {})} className="px-2 py-0.5 rounded bg-rose-700 text-[12px] font-medium text-white disabled:opacity-50">{t('folios.hold_release')}</button>
                 </span>
             </span>
         );
@@ -48,9 +48,9 @@ function OnlinePaymentActions({ tx, folioId, t }) {
         return (
             <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
                 <input type="number" min="1" max={tx.refundable_minor} value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} />
-                <input type="text" placeholder={t('folios.refund_reason')} value={reason} onChange={(e) => setReason(e.target.value)} className="w-40 rounded border border-line-strong bg-white px-1.5 py-0.5 text-[11px]" />
-                <button type="button" onClick={() => setMode(null)} className="px-2 py-0.5 rounded border border-line-strong text-[11px] text-zinc-700">{t('folios.hold_back')}</button>
-                <button type="button" disabled={busy || reason.trim().length < 3} onClick={() => send(`online-payments/${tx.id}/refund`, { amount_minor: amount, reason })} className="px-2 py-0.5 rounded bg-zinc-900 text-[11px] font-medium text-white disabled:opacity-50">{t('folios.online_refund')}</button>
+                <input type="text" placeholder={t('folios.refund_reason')} value={reason} onChange={(e) => setReason(e.target.value)} className="w-40 rounded border border-line-strong bg-white px-1.5 py-0.5 text-[12px]" />
+                <button type="button" onClick={() => setMode(null)} className="px-2 py-0.5 rounded border border-line-strong text-[12px] text-zinc-700">{t('folios.hold_back')}</button>
+                <button type="button" disabled={busy || reason.trim().length < 3} onClick={() => send(`online-payments/${tx.id}/refund`, { amount_minor: amount, reason })} className="px-2 py-0.5 rounded bg-zinc-900 text-[12px] font-medium text-white disabled:opacity-50">{t('folios.online_refund')}</button>
             </span>
         );
     }
@@ -58,13 +58,13 @@ function OnlinePaymentActions({ tx, folioId, t }) {
     return (
         <span className="inline-flex items-center gap-3">
             {tx.can_capture && (
-                <button type="button" onClick={() => open('capture', tx.authorized_amount_minor)} className="text-[11px] font-medium text-zinc-800 hover:text-zinc-950">{t('folios.hold_capture')}</button>
+                <button type="button" onClick={() => open('capture', tx.authorized_amount_minor)} className="text-[12px] font-medium text-zinc-800 hover:text-zinc-950">{t('folios.hold_capture')}</button>
             )}
             {tx.can_release && (
-                <button type="button" onClick={() => open('release')} className="text-[11px] font-medium text-rose-700 hover:text-rose-900">{t('folios.hold_release')}</button>
+                <button type="button" onClick={() => open('release')} className="text-[12px] font-medium text-rose-700 hover:text-rose-900">{t('folios.hold_release')}</button>
             )}
             {tx.refundable_minor > 0 && (
-                <button type="button" onClick={() => open('refund', tx.refundable_minor)} className="text-[11px] font-medium text-zinc-700 hover:text-zinc-950">{t('folios.online_refund')}</button>
+                <button type="button" onClick={() => open('refund', tx.refundable_minor)} className="text-[12px] font-medium text-zinc-700 hover:text-zinc-950">{t('folios.online_refund')}</button>
             )}
         </span>
     );
@@ -104,13 +104,13 @@ function DiscountRow({ entry, currency, onDone, t }) {
                         className="min-w-[14rem] flex-1 rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs" />
                     <span className={`font-mono ${tooMuch ? 'text-rose-700' : 'text-zinc-700'}`}>−{money(amount)}</span>
                     <button type="submit" disabled={form.processing || amount < 1 || tooMuch || form.data.reason.trim().length < 3}
-                        className="rounded-md bg-zinc-900 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
+                        className="rounded-md bg-zinc-900 px-3 py-1.5 text-[12px] font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
                         {t('folios.discount_apply')}
                     </button>
-                    <p className="w-full text-[11px] text-zinc-500">
+                    <p className="w-full text-[12px] text-zinc-500">
                         {t('folios.discount_hint').replace(':left', money(entry.discountable_minor))}
                     </p>
-                    {error && <p className="w-full text-[11px] text-rose-600" role="alert">{error}</p>}
+                    {error && <p className="w-full text-[12px] text-rose-600" role="alert">{error}</p>}
                 </form>
             </td>
         </tr>
@@ -144,7 +144,7 @@ function InvoicesPanel({ folio, invoices, canIssue, t }) {
         <section className="rounded-lg border border-line bg-white p-4 space-y-3 text-xs">
             <div>
                 <h2 className="text-xs font-semibold text-zinc-800">{t('folios.invoices_title')}</h2>
-                <p className="mt-0.5 text-[11px] text-zinc-500">{t('folios.invoices_hint')}</p>
+                <p className="mt-0.5 text-[12px] text-zinc-500">{t('folios.invoices_hint')}</p>
             </div>
 
             {invoices.length > 0 && (
@@ -153,37 +153,37 @@ function InvoicesPanel({ folio, invoices, canIssue, t }) {
                         <li key={invoice.id} className="py-2">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-mono font-semibold text-zinc-900">{invoice.number}</span>
-                                <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${invoice.status === 'void' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
+                                <span className={`px-2 py-0.5 rounded-md border text-[12px] font-medium ${invoice.status === 'void' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
                                     {invoice.status === 'void' ? t('folios.invoice_void') : t('folios.invoice_issued')}
                                 </span>
                                 <span className="text-zinc-700">{invoice.bill_to_name}</span>
                                 <span className="font-mono text-zinc-900">{money(invoice.total_minor)}</span>
                                 <span className="ml-auto flex gap-1.5">
                                     <a href={`/invoices/${invoice.id}`} target="_blank" rel="noreferrer"
-                                        className="rounded-md border border-line-strong bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                                        className="rounded-md border border-line-strong bg-white px-2 py-1 text-[12px] font-medium text-zinc-700 hover:bg-zinc-50">
                                         {t('folios.invoice_view')}
                                     </a>
                                     {invoice.status !== 'void' && (
                                         <button type="button" onClick={() => setVoiding(voiding === invoice.id ? null : invoice.id)}
-                                            className="rounded-md border border-line-strong bg-white px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-50">
+                                            className="rounded-md border border-line-strong bg-white px-2 py-1 text-[12px] font-medium text-rose-700 hover:bg-rose-50">
                                             {voiding === invoice.id ? t('folios.discount_cancel') : t('folios.invoice_void_action')}
                                         </button>
                                     )}
                                 </span>
                             </div>
                             {invoice.status === 'void' && invoice.void_reason && (
-                                <p className="mt-0.5 text-[11px] text-zinc-500">{invoice.void_reason}</p>
+                                <p className="mt-0.5 text-[12px] text-zinc-500">{invoice.void_reason}</p>
                             )}
                             {voiding === invoice.id && (
                                 <form onSubmit={(e) => submitVoid(e, invoice)} className="mt-2 flex flex-wrap items-center gap-2">
                                     <input required minLength={3} maxLength={200} value={voidForm.data.reason} onChange={(e) => voidForm.setData('reason', e.target.value)}
                                         placeholder={t('folios.invoice_void_reason')} aria-label={t('folios.invoice_void_reason')} className={`${input} flex-1 min-w-[14rem]`} />
                                     <button type="submit" disabled={voidForm.processing || voidForm.data.reason.trim().length < 3}
-                                        className="rounded-md bg-rose-700 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-rose-800 disabled:opacity-50">
+                                        className="rounded-md bg-rose-700 px-3 py-1.5 text-[12px] font-medium text-white hover:bg-rose-800 disabled:opacity-50">
                                         {t('folios.invoice_void_action')}
                                     </button>
                                     {(voidForm.errors.reason || voidForm.errors.invoice) && (
-                                        <p className="w-full text-[11px] text-rose-600" role="alert">{voidForm.errors.reason || voidForm.errors.invoice}</p>
+                                        <p className="w-full text-[12px] text-rose-600" role="alert">{voidForm.errors.reason || voidForm.errors.invoice}</p>
                                     )}
                                 </form>
                             )}
@@ -195,7 +195,7 @@ function InvoicesPanel({ folio, invoices, canIssue, t }) {
             {canIssue ? (
                 <form onSubmit={issue} className="space-y-2 border-t border-line-soft pt-3">
                     {folio.stay_charges_complete === false && (
-                        <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800" role="status">
+                        <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[12px] text-amber-800" role="status">
                             {t('folios.invoice_nights_pending').replace(':nights', nightsToPost)}
                         </p>
                     )}
@@ -220,15 +220,15 @@ function InvoicesPanel({ folio, invoices, canIssue, t }) {
                         </div>
                     )}
                     {Object.values(form.errors).length > 0 && (
-                        <p className="text-[11px] text-rose-600" role="alert">{Object.values(form.errors)[0]}</p>
+                        <p className="text-[12px] text-rose-600" role="alert">{Object.values(form.errors)[0]}</p>
                     )}
                     <button type="submit" disabled={form.processing}
-                        className="rounded-md bg-zinc-900 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
+                        className="rounded-md bg-zinc-900 px-3 py-1.5 text-[12px] font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
                         {t('folios.invoice_issue')}
                     </button>
                 </form>
             ) : (
-                <p className="text-[11px] text-zinc-500">{t('folios.invoice_live_hint')}</p>
+                <p className="text-[12px] text-zinc-500">{t('folios.invoice_live_hint')}</p>
             )}
         </section>
     );
@@ -252,7 +252,7 @@ function ItemSaleForm({ folio, items, t }) {
         <form onSubmit={submit} className="rounded-lg border border-line bg-white p-4 flex flex-col justify-between gap-2.5">
             <div className="text-xs font-semibold text-zinc-800">{t('folios.sell_item')}</div>
             {items.length === 0 ? (
-                <p className="text-[11px] text-zinc-500 leading-relaxed">
+                <p className="text-[12px] text-zinc-500 leading-relaxed">
                     {t('folios.no_catalog')} <a href="/items" className="underline">{t('folios.open_catalog')}</a>
                 </p>
             ) : (
@@ -273,15 +273,15 @@ function ItemSaleForm({ folio, items, t }) {
                             ))}
                         </select>
                         <div className="flex items-center gap-2">
-                            <label htmlFor="sell_qty" className="text-[11px] text-zinc-600">{t('folios.quantity')}</label>
+                            <label htmlFor="sell_qty" className="text-[12px] text-zinc-600">{t('folios.quantity')}</label>
                             <input id="sell_qty" type="number" min="1" max="999" required value={form.data.quantity}
                                 onChange={(e) => form.setData('quantity', e.target.value)}
                                 className="w-20 rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs font-mono" />
                             <span className="ml-auto font-mono text-xs text-zinc-900">{money(total)}</span>
                         </div>
-                        <p className="text-[11px] text-zinc-500">{item?.apply_taxes ? t('folios.item_plus_tax') : t('folios.item_no_tax')}</p>
+                        <p className="text-[12px] text-zinc-500">{item?.apply_taxes ? t('folios.item_plus_tax') : t('folios.item_no_tax')}</p>
                         {(form.errors.catalog_item_id || form.errors.quantity) && (
-                            <p className="text-[11px] text-rose-600" role="alert">{form.errors.catalog_item_id || form.errors.quantity}</p>
+                            <p className="text-[12px] text-rose-600" role="alert">{form.errors.catalog_item_id || form.errors.quantity}</p>
                         )}
                     </div>
                     <button type="submit" disabled={form.processing || !item || quantity < 1} className="w-full rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50">
@@ -420,7 +420,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                             <h2 className="text-lg font-semibold tracking-tight font-mono text-zinc-900">
                                 {folio.folio_number}
                             </h2>
-                            <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium uppercase ${
+                            <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[12px] font-medium uppercase ${
                                 isSettled && !owesGuest
                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                     : 'bg-amber-50 text-amber-800 border-amber-200'
@@ -502,7 +502,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                 <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-4">
                     <div className="rounded-lg border border-line bg-white p-4 flex flex-col justify-between">
                         <div>
-                            <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                            <div className="text-[12px] font-medium uppercase tracking-wider text-zinc-500">
                                 {t('folios.balance_due')}
                             </div>
                             <div className={`mt-2 text-2xl font-semibold font-mono tracking-tight tabular-nums ${
@@ -511,7 +511,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                 {fmt(folio.balance_minor)}
                             </div>
                         </div>
-                        <p className="mt-4 text-[11px] text-zinc-500 leading-relaxed">
+                        <p className="mt-4 text-[12px] text-zinc-500 leading-relaxed">
                             {t('folios.append_only_note')}
                         </p>
                     </div>
@@ -546,7 +546,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                     className={`${inputCls} font-mono`}
                                     required
                                 />
-                                <label className="flex items-center gap-1.5 text-[11px] text-zinc-600 whitespace-nowrap">
+                                <label className="flex items-center gap-1.5 text-[12px] text-zinc-600 whitespace-nowrap">
                                     <input
                                         type="checkbox"
                                         checked={addonForm.data.apply_taxes}
@@ -606,7 +606,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                 minLength={needsReference(payForm.data.method) ? 3 : undefined}
                                 required={needsReference(payForm.data.method)}
                             />
-                            {payForm.data.method === 'ota' && <p className="text-[11px] text-zinc-500">{t('payments.ota_hint')}</p>}
+                            {payForm.data.method === 'ota' && <p className="text-[12px] text-zinc-500">{t('payments.ota_hint')}</p>}
                         </div>
                         <button type="submit" disabled={payForm.processing} className="w-full rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50">
                             {t('folio_page.record_payment')}
@@ -644,7 +644,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                 {/* A credit before the stay is over is the nights still to come, paid ahead: it is
                     handed back only once the stay has ended (checked out, cancelled or no-show). */}
                 {creditMinor > 0 && folio.stay_charges_complete === false && (
-                    <p className="rounded-lg border border-line bg-surface-muted p-3 text-[11px] text-zinc-600 leading-relaxed" role="status">
+                    <p className="rounded-lg border border-line bg-surface-muted p-3 text-[12px] text-zinc-600 leading-relaxed" role="status">
                         {t('folios.refund_after_stay').replace(':amount', fmt(creditMinor))}
                     </p>
                 )}
@@ -656,7 +656,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                             <div className="text-xs font-semibold text-zinc-800">{t('folios.refund_title')}</div>
                             <div className="text-xs font-mono text-amber-800">{t('folios.refund_credit')}: {fmt(creditMinor)}</div>
                         </div>
-                        <p className="text-[11px] text-zinc-600 leading-relaxed">{t('folios.refund_hint')}</p>
+                        <p className="text-[12px] text-zinc-600 leading-relaxed">{t('folios.refund_hint')}</p>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr_2fr_auto]">
                             <select
                                 value={refundForm.data.method}
@@ -702,7 +702,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                 {canRequestHold && (
                     <form onSubmit={submitHold} className="rounded-lg border border-line bg-white p-4 space-y-2.5">
                         <div className="text-xs font-semibold text-zinc-800">{t('folios.hold_title')}</div>
-                        <p className="text-[11px] text-zinc-500 leading-relaxed">{t('folios.hold_hint')}</p>
+                        <p className="text-[12px] text-zinc-500 leading-relaxed">{t('folios.hold_hint')}</p>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto]">
                             <input
                                 type="number"
@@ -739,7 +739,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                             <p className="border-b border-line-soft bg-rose-50 px-4 py-2 text-xs text-rose-700">{errors.payment_link || errors.card_hold || errors.amount_minor}</p>
                         )}
                         <table className="w-full text-left text-xs">
-                            <thead className="border-b border-line-soft bg-surface-muted text-[11px] font-medium text-zinc-500">
+                            <thead className="border-b border-line-soft bg-surface-muted text-[12px] font-medium text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2">{t('folio_page.provider')}</th>
                                     <th className="px-4 py-2">{t('folio_page.reference')}</th>
@@ -751,11 +751,11 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                             <tbody className="divide-y divide-line-soft">
                                 {paymentLinks.map((tx) => (
                                     <tr key={tx.id} className="hover:bg-surface-muted">
-                                        <td className="px-4 py-2 uppercase font-semibold text-[11px] text-zinc-700">{tx.provider}</td>
-                                        <td className="px-4 py-2 font-mono text-[11px] text-zinc-700">
+                                        <td className="px-4 py-2 uppercase font-semibold text-[12px] text-zinc-700">{tx.provider}</td>
+                                        <td className="px-4 py-2 font-mono text-[12px] text-zinc-700">
                                             {tx.external_reference}
                                             {tx.is_hold && (
-                                                <div className="mt-0.5 font-sans text-[10px] uppercase tracking-wide text-zinc-500">
+                                                <div className="mt-0.5 font-sans text-[11px] uppercase tracking-wide text-zinc-500">
                                                     {t('folios.hold_badge')} · {t(`folios.hold_purpose_${['guarantee', 'incidentals'].includes(tx.purpose) ? tx.purpose : 'deposit'}`)}
                                                 </div>
                                             )}
@@ -763,16 +763,16 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                         <td className="px-4 py-2 text-right font-mono tabular-nums text-zinc-900">
                                             {formatMoney(tx.amount_minor, tx.currency)}
                                             {tx.is_hold && tx.captured_amount_minor > 0 && (
-                                                <div className="text-[10px] text-zinc-500">{t('folios.hold_captured')}: {formatMoney(tx.captured_amount_minor, tx.currency)}</div>
+                                                <div className="text-[11px] text-zinc-500">{t('folios.hold_captured')}: {formatMoney(tx.captured_amount_minor, tx.currency)}</div>
                                             )}
                                             {tx.is_hold && tx.status === 'authorized' && tx.authorization_expires_at && (
-                                                <div className={`text-[10px] ${tx.expires_soon ? 'font-semibold text-amber-700' : 'text-zinc-500'}`}>
+                                                <div className={`text-[11px] ${tx.expires_soon ? 'font-semibold text-amber-700' : 'text-zinc-500'}`}>
                                                     {tx.expires_soon ? t('folios.hold_expires_soon') : t('folios.hold_expires')}: {new Date(tx.authorization_expires_at).toLocaleString('id-ID')}
                                                 </div>
                                             )}
                                         </td>
                                         <td className="px-4 py-2">
-                                            <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                                            <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[12px] font-medium ${
                                                 tx.status === 'paid'
                                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                                     : tx.status === 'pending'
@@ -786,12 +786,12 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                         <td className="px-4 py-2 text-right">
                                             {cancellingLink === tx.id ? (
                                                 <div className="inline-flex flex-col items-end gap-1.5">
-                                                    <span className="text-[11px] text-zinc-600">{t('folios.cancel_link_confirm')}</span>
+                                                    <span className="text-[12px] text-zinc-600">{t('folios.cancel_link_confirm')}</span>
                                                     <span className="inline-flex gap-1.5">
-                                                        <button type="button" onClick={() => setCancellingLink(null)} className="px-2 py-0.5 rounded border border-line-strong text-[11px] text-zinc-700 hover:bg-zinc-50">
+                                                        <button type="button" onClick={() => setCancellingLink(null)} className="px-2 py-0.5 rounded border border-line-strong text-[12px] text-zinc-700 hover:bg-zinc-50">
                                                             {t('folios.cancel_link_no')}
                                                         </button>
-                                                        <button type="button" onClick={() => cancelLink(tx)} className="px-2 py-0.5 rounded bg-rose-700 text-[11px] font-medium text-white hover:bg-rose-800">
+                                                        <button type="button" onClick={() => cancelLink(tx)} className="px-2 py-0.5 rounded bg-rose-700 text-[12px] font-medium text-white hover:bg-rose-800">
                                                             {t('folios.cancel_link_yes')}
                                                         </button>
                                                     </span>
@@ -805,7 +805,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                                         </a>
                                                     ) : '-'}
                                                     {tx.can_cancel && (
-                                                        <button type="button" onClick={() => setCancellingLink(tx.id)} className="text-[11px] font-medium text-rose-700 hover:text-rose-900">
+                                                        <button type="button" onClick={() => setCancellingLink(tx.id)} className="text-[12px] font-medium text-rose-700 hover:text-rose-900">
                                                             {t('folios.cancel_link')}
                                                         </button>
                                                     )}
@@ -826,10 +826,10 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                 <div className="overflow-x-auto rounded-lg border border-line bg-white">
                     <div className="border-b border-line-soft px-4 py-2.5 flex items-center justify-between">
                         <span className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('folios.ledger_entries')}</span>
-                        <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{entries.length} {t('folio_page.entries')}</span>
+                        <span className="font-mono text-[12px] text-zinc-400 tabular-nums">{entries.length} {t('folio_page.entries')}</span>
                     </div>
                     <table className="w-full text-left text-xs">
-                        <thead className="border-b border-line-soft bg-surface-muted text-[11px] font-medium text-zinc-500">
+                        <thead className="border-b border-line-soft bg-surface-muted text-[12px] font-medium text-zinc-500">
                             <tr>
                                 <th className="px-4 py-2.5">{t('folio_page.date')}</th>
                                 <th className="px-4 py-2.5">{t('folio_page.type')}</th>
@@ -849,17 +849,17 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                             {entries.map((e) => (
                                 <React.Fragment key={e.id}>
                                 <tr className="hover:bg-surface-muted">
-                                    <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600 whitespace-nowrap tabular-nums">
+                                    <td className="px-4 py-2.5 font-mono text-[12px] text-zinc-600 whitespace-nowrap tabular-nums">
                                         {e.business_date}
                                     </td>
                                     <td className="px-4 py-2.5 whitespace-nowrap">
-                                        <span className="rounded-md border border-line bg-surface-muted px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-zinc-700">
+                                        <span className="rounded-md border border-line bg-surface-muted px-2 py-0.5 font-mono text-[11px] font-medium uppercase text-zinc-700">
                                             {entryTypeLabel(e.entry_type)}
                                         </span>
                                     </td>
                                     <td className="px-4 py-2.5">
                                         <div className="text-zinc-900">{e.description}</div>
-                                        {e.reason && <div className="text-[11px] text-zinc-400 mt-0.5">{t('folio_page.reason')} {e.reason}</div>}
+                                        {e.reason && <div className="text-[12px] text-zinc-400 mt-0.5">{t('folio_page.reason')} {e.reason}</div>}
                                     </td>
                                     <td className={`px-4 py-2.5 text-right font-mono font-medium whitespace-nowrap tabular-nums ${
                                         e.amount_minor < 0 ? 'text-emerald-700' : 'text-zinc-900'
@@ -875,7 +875,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                                     <select
                                                         value={transferTarget[e.id] || ''}
                                                         onChange={(ev) => setTransferTarget({ ...transferTarget, [e.id]: ev.target.value })}
-                                                        className="rounded-md border border-line-strong bg-white px-1.5 py-1 text-[11px]"
+                                                        className="rounded-md border border-line-strong bg-white px-1.5 py-1 text-[12px]"
                                                     >
                                                         <option value="">{t('folio_page.transfer_to')}</option>
                                                         {otherFolios.map((of) => (
@@ -892,7 +892,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                                     <button
                                                         type="button"
                                                         onClick={() => transferEntry(e.id)}
-                                                        className="rounded-md border border-line-strong bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100"
+                                                        className="rounded-md border border-line-strong bg-white px-2 py-1 text-[12px] font-medium text-zinc-700 hover:bg-zinc-100"
                                                     >
                                                         {t('folio_page.move')}
                                                     </button>
@@ -902,7 +902,7 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                                 <button
                                                     type="button"
                                                     onClick={() => setDiscountFor(discountFor === e.id ? null : e.id)}
-                                                    className="rounded-md border border-line-strong bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100"
+                                                    className="rounded-md border border-line-strong bg-white px-2 py-1 text-[12px] font-medium text-zinc-700 hover:bg-zinc-100"
                                                 >
                                                     {discountFor === e.id ? t('folios.discount_cancel') : t('folios.discount')}
                                                 </button>
@@ -915,12 +915,12 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                                                         placeholder={t('folio_page.reversal_reason')}
                                                         value={reverseReason[e.id] || ''}
                                                         onChange={(ev) => setReverseReason({ ...reverseReason, [e.id]: ev.target.value })}
-                                                        className="w-28 rounded-md border border-line-strong px-2 py-1 text-[11px] focus:outline-none focus:border-zinc-900"
+                                                        className="w-28 rounded-md border border-line-strong px-2 py-1 text-[12px] focus:outline-none focus:border-zinc-900"
                                                     />
                                                     <button
                                                         type="button"
                                                         onClick={() => reverseEntry(e.id)}
-                                                        className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
+                                                        className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[12px] font-medium text-rose-700 hover:bg-rose-100"
                                                     >
                                                         {t('folio_page.reverse')}
                                                     </button>

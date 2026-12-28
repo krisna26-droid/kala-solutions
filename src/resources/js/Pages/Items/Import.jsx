@@ -47,7 +47,7 @@ export default function ItemsImport({ preview = null, categories = [], maxRows, 
                     <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('item_import.upload_title')}</h2>
-                            <p className="mt-1 text-[11px] text-zinc-500">{t('item_import.hint').replace(':max', maxRows)}</p>
+                            <p className="mt-1 text-[12px] text-zinc-500">{t('item_import.hint').replace(':max', maxRows)}</p>
                         </div>
                         <Link href="/items" className={btnGhost}>&larr; {t('item_import.back')}</Link>
                     </div>
@@ -56,7 +56,7 @@ export default function ItemsImport({ preview = null, categories = [], maxRows, 
                             onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)} className="text-xs" required />
                         <button type="submit" disabled={form.processing || !form.data.file} className={btnPrimary}>{t('item_import.check')}</button>
                     </div>
-                    {form.errors.file && <p className="text-[11px] text-rose-700" role="alert">{form.errors.file}</p>}
+                    {form.errors.file && <p className="text-[12px] text-rose-700" role="alert">{form.errors.file}</p>}
                 </form>
 
                 {preview && (
@@ -70,8 +70,8 @@ export default function ItemsImport({ preview = null, categories = [], maxRows, 
                             </p>
                             {preview.groups.length > 0 && (
                                 <div>
-                                    <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">{t('item_import.groups_title')}</h3>
-                                    <p className="mb-2 text-[11px] text-zinc-500">{t('item_import.groups_hint')}</p>
+                                    <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-zinc-600">{t('item_import.groups_title')}</h3>
+                                    <p className="mb-2 text-[12px] text-zinc-500">{t('item_import.groups_hint')}</p>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                                         {preview.groups.map((g) => (
                                             <label key={g.name} className="flex items-center gap-2">
@@ -85,7 +85,7 @@ export default function ItemsImport({ preview = null, categories = [], maxRows, 
                                         ))}
                                     </div>
                                     {Object.keys(form.errors).some((key) => key.startsWith('group_categories')) && (
-                                        <p className="mt-2 text-[11px] text-rose-700" role="alert">{t('item_import.group_invalid')}</p>
+                                        <p className="mt-2 text-[12px] text-rose-700" role="alert">{t('item_import.group_invalid')}</p>
                                     )}
                                 </div>
                             )}
@@ -98,13 +98,13 @@ export default function ItemsImport({ preview = null, categories = [], maxRows, 
                             <div className="flex gap-1.5 p-3 border-b border-line-soft">
                                 {['all', 'import', 'skip', 'error'].map((f) => (
                                     <button key={f} type="button" onClick={() => setFilter(f)}
-                                        className={`px-2.5 py-1 rounded-md border text-[11px] font-medium ${filter === f ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-line-strong'}`}>
+                                        className={`px-2.5 py-1 rounded-md border text-[12px] font-medium ${filter === f ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-line-strong'}`}>
                                         {t(`item_import.filter_${f}`)}
                                     </button>
                                 ))}
                             </div>
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted text-[11px] text-zinc-500">
+                                <thead className="bg-surface-muted text-[12px] text-zinc-500">
                                     <tr>
                                         <th className="px-3 py-2">{t('item_import.row')}</th>
                                         <th className="px-3 py-2">{t('items.name')}</th>
@@ -125,8 +125,8 @@ export default function ItemsImport({ preview = null, categories = [], maxRows, 
                                             <td className="px-3 py-2 font-mono text-zinc-600">{r.code ?? '—'}</td>
                                             <td className="px-3 py-2 text-right font-mono">{r.price_minor ? formatMoney(r.price_minor, currencyCode) : '—'}</td>
                                             <td className="px-3 py-2">
-                                                <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${ACTION_STYLE[r.action]}`}>{t(`item_import.action_${r.action}`)}</span>
-                                                {r.reason && <span className="ml-2 text-[11px] text-zinc-500">{t(`item_import.reasons.${r.reason}`)}</span>}
+                                                <span className={`px-2 py-0.5 rounded-md border text-[12px] font-medium ${ACTION_STYLE[r.action]}`}>{t(`item_import.action_${r.action}`)}</span>
+                                                {r.reason && <span className="ml-2 text-[12px] text-zinc-500">{t(`item_import.reasons.${r.reason}`)}</span>}
                                             </td>
                                         </tr>
                                     ))}

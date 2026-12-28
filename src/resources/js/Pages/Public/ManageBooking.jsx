@@ -97,7 +97,7 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
         <div className="bg-white rounded-xl border border-line overflow-hidden">
             <div className="px-6 py-4 border-b border-line-soft bg-surface-muted">
                 <h2 className="text-sm font-semibold text-zinc-900">Change your dates</h2>
-                <p className="mt-0.5 text-[11px] text-zinc-500">
+                <p className="mt-0.5 text-[12px] text-zinc-500">
                     {dateChange.free_until
                         ? `You can move this booking online until ${dateChange.free_until}, while cancellation is still free.`
                         : 'You can move this booking online while cancellation is still free.'}{' '}
@@ -108,7 +108,7 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
             <div className="p-6 space-y-4 text-xs">
                 <form onSubmit={check} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
                     <label className="block">
-                        <span className="block text-[11px] font-medium text-zinc-600 mb-1">Check-in</span>
+                        <span className="block text-[12px] font-medium text-zinc-600 mb-1">Check-in</span>
                         <input
                             type="date"
                             required
@@ -119,7 +119,7 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
                         />
                     </label>
                     <label className="block">
-                        <span className="block text-[11px] font-medium text-zinc-600 mb-1">Check-out</span>
+                        <span className="block text-[12px] font-medium text-zinc-600 mb-1">Check-out</span>
                         <input
                             type="date"
                             required
@@ -139,8 +139,8 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
                     </button>
                 </form>
 
-                {problem && <p className="text-[11px] text-rose-700">{problem}</p>}
-                {errors.dates && !quote && <p className="text-[11px] text-rose-700">{errors.dates}</p>}
+                {problem && <p className="text-[12px] text-rose-700">{problem}</p>}
+                {errors.dates && !quote && <p className="text-[12px] text-rose-700">{errors.dates}</p>}
 
                 {quote && (
                     <div className="space-y-3">
@@ -162,7 +162,7 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
                                 <span>
                                     {money(quote.total_minor)}
                                     {difference !== 0 && (
-                                        <span className={`ml-2 text-[11px] ${difference > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+                                        <span className={`ml-2 text-[12px] ${difference > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
                                             ({difference > 0 ? '+' : '−'}{money(Math.abs(difference))})
                                         </span>
                                     )}
@@ -183,22 +183,22 @@ function DateChangePanel({ property, booking, dateChange, cancellationAllowed })
                         </div>
 
                         {quote.promo && (
-                            <p className={`text-[11px] ${quote.promo.kept ? 'text-emerald-700' : 'text-amber-800'}`}>
+                            <p className={`text-[12px] ${quote.promo.kept ? 'text-emerald-700' : 'text-amber-800'}`}>
                                 {quote.promo.kept
                                     ? `Your promo ${quote.promo.code} still applies: ${money(quote.promo.discount_minor)} off.`
                                     : `Your promo ${quote.promo.code} does not apply to these dates, so its discount is removed.`}
                             </p>
                         )}
                         {quote.room_changed && (
-                            <p className="text-[11px] text-zinc-600">Your room is taken on some of these nights, so you will get another {booking.room_type} room.</p>
+                            <p className="text-[12px] text-zinc-600">Your room is taken on some of these nights, so you will get another {booking.room_type} room.</p>
                         )}
-                        <p className="text-[11px] text-zinc-500">
+                        <p className="text-[12px] text-zinc-500">
                             {quote.pay_now_minor > 0
                                 ? 'After confirming, a payment link for this amount appears on this page and in your email. The rest is paid at the property.'
                                 : 'The rest is paid at the property.'}
                             {quote.free_until ? ` Free cancellation for the new dates until ${quote.free_until}.` : ''}
                         </p>
-                        {errors.dates && <p className="text-[11px] text-rose-700">{errors.dates}</p>}
+                        {errors.dates && <p className="text-[12px] text-rose-700">{errors.dates}</p>}
 
                         <button
                             type="button"
@@ -243,7 +243,7 @@ function CancellationPanel({ property, booking, cancellation }) {
         <form onSubmit={submit} className="bg-white rounded-xl border border-line overflow-hidden">
             <div className="px-6 py-4 border-b border-line-soft bg-surface-muted">
                 <h2 className="text-sm font-semibold text-zinc-900">Cancel this booking</h2>
-                <p className="mt-0.5 text-[11px] text-zinc-500">
+                <p className="mt-0.5 text-[12px] text-zinc-500">
                     {cancellation.free
                         ? cancellation.free_until
                             ? `Free cancellation until ${cancellation.free_until}.`
@@ -275,7 +275,7 @@ function CancellationPanel({ property, booking, cancellation }) {
                     )}
                 </div>
                 {cancellation.refund_due_minor > 0 && (
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-[12px] text-zinc-500">
                         {property.name} returns this amount to you. Refunds are handled by the property, usually to the method you paid with.
                     </p>
                 )}
@@ -287,8 +287,8 @@ function CancellationPanel({ property, booking, cancellation }) {
                         {cancellation.fee_minor > 0 ? ` and accept the cancellation fee of ${money(cancellation.fee_minor)}.` : '.'} This cannot be undone.
                     </span>
                 </label>
-                {(form.errors.confirm || errors.confirm) && <p className="text-[11px] text-rose-700">{form.errors.confirm || errors.confirm}</p>}
-                {(form.errors.cancel || errors.cancel) && <p className="text-[11px] text-rose-700">{form.errors.cancel || errors.cancel}</p>}
+                {(form.errors.confirm || errors.confirm) && <p className="text-[12px] text-rose-700">{form.errors.confirm || errors.confirm}</p>}
+                {(form.errors.cancel || errors.cancel) && <p className="text-[12px] text-rose-700">{form.errors.cancel || errors.cancel}</p>}
 
                 <button
                     type="submit"
@@ -313,7 +313,7 @@ export default function ManageBooking({ cancellation = null, date_change: dateCh
                 cancellationAllowed={Boolean(cancellation?.allowed)}
             />
             <CancellationPanel property={props.property} booking={props.booking} cancellation={cancellation} />
-            <p className="text-[11px] text-zinc-500 text-center">
+            <p className="text-[12px] text-zinc-500 text-center">
                 This page was opened with a personal link. Please do not share it.
             </p>
         </BookingConfirmation>

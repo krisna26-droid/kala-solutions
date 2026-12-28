@@ -8,12 +8,12 @@ import { formatMoney, useI18n } from '../../i18n';
 const card = 'bg-white rounded-lg border border-line p-5';
 const cardTitle = 'text-xs font-semibold uppercase tracking-wider text-zinc-800 mb-3';
 const inputCls = 'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
-const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
+const labelCls = 'block text-[12px] font-medium text-zinc-500 mb-1';
 
 function Field({ name, children }) {
     return (
         <div>
-            <div className="text-[11px] text-zinc-500">{name}</div>
+            <div className="text-[12px] text-zinc-500">{name}</div>
             <div className="text-xs text-zinc-900 break-words">{children || '-'}</div>
         </div>
     );
@@ -42,7 +42,7 @@ function EditForm({ guest, onDone, t }) {
             <label htmlFor={`guest-${name}`} className={labelCls}>{t(`guests.field_${name}`)}</label>
             <input id={`guest-${name}`} value={form.data[name]} onChange={(e) => form.setData(name, props.upper ? e.target.value.toUpperCase() : e.target.value)}
                 className={`${inputCls} ${props.mono ? 'font-mono' : ''}`} {...props.attrs} />
-            {errors[name] && <p className="mt-1 text-[11px] text-rose-600" role="alert">{errors[name]}</p>}
+            {errors[name] && <p className="mt-1 text-[12px] text-rose-600" role="alert">{errors[name]}</p>}
         </div>
     );
 
@@ -60,15 +60,15 @@ function EditForm({ guest, onDone, t }) {
                         <option value="">-</option>
                         {['PASSPORT', 'KTP', 'KITAS'].map((type) => <option key={type} value={type}>{type}</option>)}
                     </select>
-                    {errors.doc_type && <p className="mt-1 text-[11px] text-rose-600" role="alert">{errors.doc_type}</p>}
+                    {errors.doc_type && <p className="mt-1 text-[12px] text-rose-600" role="alert">{errors.doc_type}</p>}
                 </div>
                 {text('issuing_country', { mono: true, upper: true, attrs: { maxLength: 2, placeholder: 'AU' } })}
                 <div>
                     {text('id_number', { mono: true, attrs: { maxLength: 80, autoComplete: 'off', placeholder: guest.has_id_number ? t('guests.id_number_keep') : '' } })}
-                    <p className="mt-1 text-[11px] text-zinc-500">{t('guests.id_number_hint')}</p>
+                    <p className="mt-1 text-[12px] text-zinc-500">{t('guests.id_number_hint')}</p>
                 </div>
             </div>
-            {errors.guest && <p className="text-[11px] text-rose-600" role="alert">{errors.guest}</p>}
+            {errors.guest && <p className="text-[12px] text-rose-600" role="alert">{errors.guest}</p>}
             <div className="flex justify-end gap-2 pt-1">
                 <button type="button" onClick={onDone} className="px-3.5 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-zinc-50">
                     {t('common.cancel')}
@@ -84,7 +84,7 @@ function EditForm({ guest, onDone, t }) {
 function Stat({ name, children }) {
     return (
         <div className="rounded-md border border-line-soft bg-surface-muted px-3 py-2">
-            <div className="text-[11px] text-zinc-500">{name}</div>
+            <div className="text-[12px] text-zinc-500">{name}</div>
             <div className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums">{children}</div>
         </div>
     );
@@ -118,7 +118,7 @@ function FlagsForm({ guest, canBlacklist, t }) {
                 <label htmlFor="guest-preferences" className={labelCls}>{t('guests.preferences')}</label>
                 <textarea id="guest-preferences" rows={3} maxLength={1000} value={form.data.preferences}
                     onChange={(e) => form.setData('preferences', e.target.value)} placeholder={t('guests.preferences_ph')} className={inputCls} />
-                {errors.preferences && <p className="mt-1 text-[11px] text-rose-600" role="alert">{errors.preferences}</p>}
+                {errors.preferences && <p className="mt-1 text-[12px] text-rose-600" role="alert">{errors.preferences}</p>}
             </div>
             <div className="rounded-md border border-line-soft p-3 space-y-2">
                 <label className={`flex items-center gap-2 ${canBlacklist ? 'text-zinc-800' : 'text-zinc-400'}`}>
@@ -131,12 +131,12 @@ function FlagsForm({ guest, canBlacklist, t }) {
                         <input value={form.data.blacklist_reason} disabled={!canBlacklist} maxLength={255} required minLength={3}
                             onChange={(e) => form.setData('blacklist_reason', e.target.value)}
                             placeholder={t('guests.blacklist_reason')} aria-label={t('guests.blacklist_reason')} className={inputCls} />
-                        {errors.blacklist_reason && <p className="mt-1 text-[11px] text-rose-600" role="alert">{errors.blacklist_reason}</p>}
+                        {errors.blacklist_reason && <p className="mt-1 text-[12px] text-rose-600" role="alert">{errors.blacklist_reason}</p>}
                     </div>
                 )}
-                <p className="text-[11px] text-zinc-500">{canBlacklist ? t('guests.blacklist_hint') : t('guests.blacklist_managers_only')}</p>
+                <p className="text-[12px] text-zinc-500">{canBlacklist ? t('guests.blacklist_hint') : t('guests.blacklist_managers_only')}</p>
             </div>
-            {errors.guest && <p className="text-[11px] text-rose-600" role="alert">{errors.guest}</p>}
+            {errors.guest && <p className="text-[12px] text-rose-600" role="alert">{errors.guest}</p>}
             <div className="flex justify-end">
                 <button type="submit" disabled={form.processing || !dirty}
                     className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
@@ -196,7 +196,7 @@ function MergePanel({ guest, duplicates, t }) {
                     <Link href={`/guests/${other.id}`} className="underline decoration-zinc-300 hover:decoration-zinc-900">{other.full_name}</Link>
                     <GuestBadges guest={other} t={t} />
                 </div>
-                <div className="text-[11px] text-zinc-500">
+                <div className="text-[12px] text-zinc-500">
                     {[other.email, other.phone].filter(Boolean).join(' · ') || '-'}
                     {other.stays !== undefined && ` · ${t('guests.merge_stays').replace(':count', other.stays)}`}
                     {other.has_id_number && ` · ${t('guests.id_on_file')}`}
@@ -204,7 +204,7 @@ function MergePanel({ guest, duplicates, t }) {
                 </div>
             </div>
             <button type="button" disabled={merging !== null} onClick={() => merge(other)}
-                className="px-2.5 py-1 rounded-md border border-line-strong bg-white text-[11px] font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50">
+                className="px-2.5 py-1 rounded-md border border-line-strong bg-white text-[12px] font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50">
                 {merging === other.id ? t('guests.merging') : t('guests.merge_into_this')}
             </button>
         </li>
@@ -213,14 +213,14 @@ function MergePanel({ guest, duplicates, t }) {
     return (
         <section className={card}>
             <h2 className={cardTitle}>{t('guests.merge_title')}</h2>
-            <p className="-mt-1 mb-3 text-[11px] text-zinc-500">{t('guests.merge_hint')}</p>
+            <p className="-mt-1 mb-3 text-[12px] text-zinc-500">{t('guests.merge_hint')}</p>
             {duplicates.length > 0 ? (
                 <>
-                    <div className="text-[11px] font-medium text-zinc-700">{t('guests.likely_duplicates')}</div>
+                    <div className="text-[12px] font-medium text-zinc-700">{t('guests.likely_duplicates')}</div>
                     <ul className="divide-y divide-line-soft">{duplicates.map(row)}</ul>
                 </>
             ) : (
-                <p className="text-[11px] text-zinc-400">{t('guests.no_likely_duplicates')}</p>
+                <p className="text-[12px] text-zinc-400">{t('guests.no_likely_duplicates')}</p>
             )}
             <div className="mt-3">
                 <label htmlFor="merge-search" className={labelCls}>{t('guests.merge_search')}</label>
@@ -228,7 +228,7 @@ function MergePanel({ guest, duplicates, t }) {
                     placeholder={t('new_booking.find_guest_ph')} className={inputCls} />
                 {found.length > 0 && <ul className="divide-y divide-line-soft">{found.map(row)}</ul>}
             </div>
-            {error && <p className="mt-2 text-[11px] text-rose-600" role="alert">{error}</p>}
+            {error && <p className="mt-2 text-[12px] text-rose-600" role="alert">{error}</p>}
         </section>
     );
 }
@@ -243,10 +243,10 @@ export default function GuestShow({ guest, summary = null, stays = [], documents
             <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
                     <div>
-                        <Link href="/guests" className="text-[11px] text-zinc-500 hover:text-zinc-800">← {t('guests.back_to_directory')}</Link>
+                        <Link href="/guests" className="text-[12px] text-zinc-500 hover:text-zinc-800">← {t('guests.back_to_directory')}</Link>
                         <h1 className="mt-1 flex flex-wrap items-center gap-2 text-base font-semibold text-zinc-900">{name}<GuestBadges guest={guest} t={t} /></h1>
                         {guest.is_anonymized && (
-                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-700 font-mono text-[10px] font-medium">
+                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-700 font-mono text-[11px] font-medium">
                                 {t('guests.anonymized')}
                             </span>
                         )}
@@ -272,12 +272,12 @@ export default function GuestShow({ guest, summary = null, stays = [], documents
                                 {summary.spend.length === 0 ? '-' : summary.spend.map((row) => (
                                     <div key={row.currency_code}>
                                         {formatMoney(row.charges_minor, row.currency_code)}
-                                        <div className="text-[11px] font-normal text-zinc-500">{t('guests.paid')} {formatMoney(row.paid_minor, row.currency_code)}</div>
+                                        <div className="text-[12px] font-normal text-zinc-500">{t('guests.paid')} {formatMoney(row.paid_minor, row.currency_code)}</div>
                                     </div>
                                 ))}
                             </Stat>
                         </div>
-                        <p className="mt-2 text-[11px] text-zinc-500">{t('guests.summary_hint')}</p>
+                        <p className="mt-2 text-[12px] text-zinc-500">{t('guests.summary_hint')}</p>
                     </section>
                 )}
 
@@ -318,12 +318,12 @@ export default function GuestShow({ guest, summary = null, stays = [], documents
                         {documents.length === 0 ? (
                             <p className="text-xs text-zinc-400">{t('guests.no_documents')}</p>
                         ) : (
-                            <ul className="space-y-1.5 text-[11px]">
+                            <ul className="space-y-1.5 text-[12px]">
                                 {documents.map((doc) => (
                                     <li key={doc.id} className="flex items-center gap-2">
                                         <span className="font-mono font-medium text-zinc-700">{doc.document_type}</span>
                                         {doc.is_purged ? (
-                                            <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px]">{t('guests.purged')}</span>
+                                            <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[11px]">{t('guests.purged')}</span>
                                         ) : (
                                             <>
                                                 <span className="font-mono text-zinc-400">{t('guests.expires')} {doc.expires_at}</span>
@@ -336,7 +336,7 @@ export default function GuestShow({ guest, summary = null, stays = [], documents
                                 ))}
                             </ul>
                         )}
-                        <p className="mt-3 text-[11px] text-zinc-500">{t('guests.documents_hint')}</p>
+                        <p className="mt-3 text-[12px] text-zinc-500">{t('guests.documents_hint')}</p>
                     </section>
                     </div>
                 </div>
@@ -346,11 +346,11 @@ export default function GuestShow({ guest, summary = null, stays = [], documents
                 <section className="bg-white rounded-lg border border-line overflow-hidden">
                     <div className="px-5 pt-4">
                         <h2 className={cardTitle}>{t('guests.stays')}</h2>
-                        <p className="-mt-2 mb-3 text-[11px] text-zinc-500">{t('guests.stays_hint')}</p>
+                        <p className="-mt-2 mb-3 text-[12px] text-zinc-500">{t('guests.stays_hint')}</p>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs text-left">
-                            <thead className="bg-surface-muted border-y border-line-soft text-[11px] font-medium text-zinc-500">
+                            <thead className="bg-surface-muted border-y border-line-soft text-[12px] font-medium text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2.5">{t('guests.col_code')}</th>
                                     <th className="px-4 py-2.5">{t('guests.col_dates')}</th>
@@ -367,7 +367,7 @@ export default function GuestShow({ guest, summary = null, stays = [], documents
                                         <td className="px-4 py-2.5">
                                             <Link href={`/reservations/${stay.id}`} className="font-mono font-medium text-zinc-900 underline">{stay.confirmation_code}</Link>
                                         </td>
-                                        <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700">{stay.check_in_date} → {stay.check_out_date}</td>
+                                        <td className="px-4 py-2.5 font-mono text-[12px] text-zinc-700">{stay.check_in_date} → {stay.check_out_date}</td>
                                         <td className="px-4 py-2.5 text-zinc-700">{stay.is_primary ? t('guests.role_primary') : t('guests.role_companion')}</td>
                                         <td className="px-4 py-2.5"><ReservationStatus status={stay.status} /></td>
                                         <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">{formatMoney(stay.estimated_total_minor, stay.currency_code)}</td>

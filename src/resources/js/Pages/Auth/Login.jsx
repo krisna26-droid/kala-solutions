@@ -31,7 +31,7 @@ export default function Login() {
                 </div>
 
                 <div className="max-w-sm space-y-4">
-                    <div className="text-[11px] uppercase tracking-widest text-terracotta-300">
+                    <div className="text-[12px] uppercase tracking-widest text-terracotta-300">
                         {t('auth.badge')}
                     </div>
                     <h2 className="text-2xl font-semibold tracking-tight text-white leading-snug">
@@ -42,7 +42,7 @@ export default function Login() {
                     </p>
                 </div>
 
-                <div className="text-[11px] text-zinc-400">
+                <div className="text-[12px] text-zinc-400">
                     Kala Solutions PMS
                 </div>
             </div>

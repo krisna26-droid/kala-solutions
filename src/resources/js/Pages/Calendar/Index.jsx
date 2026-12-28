@@ -32,7 +32,7 @@ export default function CalendarIndex({ days, rooms, nights }) {
                         {t('calendar_page.matrix_a')} <span className="font-mono font-medium text-zinc-800">{days.length}</span> {t('calendar_page.matrix_b')}{' '}
                         <span className="font-mono font-medium text-zinc-800">{rooms.length}</span> {t('calendar_page.matrix_c')}
                     </p>
-                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-600">
+                    <div className="flex flex-wrap items-center gap-3 text-[12px] text-zinc-600">
                         <span className="inline-flex items-center gap-1.5">
                             <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600" /> {t('calendar_page.in_house')}
                         </span>
@@ -49,13 +49,13 @@ export default function CalendarIndex({ days, rooms, nights }) {
                     <table className="w-full text-xs border-collapse">
                         <thead>
                             <tr className="bg-surface-muted border-b border-line-soft">
-                                <th className="px-3.5 py-2.5 text-left text-[11px] font-medium text-zinc-500 min-w-[170px] sticky left-0 z-10 bg-surface-muted border-r border-line-soft">
+                                <th className="px-3.5 py-2.5 text-left text-[12px] font-medium text-zinc-500 min-w-[170px] sticky left-0 z-10 bg-surface-muted border-r border-line-soft">
                                     {t('calendar.room')}
                                 </th>
                                 {days.map((d) => (
                                     <th
                                         key={d}
-                                        className="px-2 py-2.5 text-center font-mono text-[11px] font-medium text-zinc-600 min-w-[84px] border-l border-line-soft tabular-nums"
+                                        className="px-2 py-2.5 text-center font-mono text-[12px] font-medium text-zinc-600 min-w-[84px] border-l border-line-soft tabular-nums"
                                     >
                                         {d.slice(5)}
                                     </th>
@@ -70,7 +70,7 @@ export default function CalendarIndex({ days, rooms, nights }) {
                                             <span className={`w-1.5 h-1.5 rounded-full ${HK_DOT[room.housekeeping_status] || 'bg-zinc-400'}`} />
                                             <span className="font-mono font-semibold text-zinc-900">{room.room_number}</span>
                                         </div>
-                                        <div className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                                        <div className="text-[12px] text-zinc-500 mt-0.5 truncate">
                                             {room.room_type} &middot; {String(room.housekeeping_status || '').replace('_', ' ')}
                                         </div>
                                     </td>
@@ -79,7 +79,7 @@ export default function CalendarIndex({ days, rooms, nights }) {
                                         return (
                                             <td key={d} className={`px-1.5 py-1.5 text-center border-l border-line-soft ${cellClass(n)}`}>
                                                 {n ? (
-                                                    <span className="block truncate text-[11px] font-medium px-1">{n.label}</span>
+                                                    <span className="block truncate text-[12px] font-medium px-1">{n.label}</span>
                                                 ) : null}
                                             </td>
                                         );

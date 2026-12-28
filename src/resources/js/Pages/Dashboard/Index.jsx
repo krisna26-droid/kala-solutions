@@ -14,7 +14,7 @@ function KpiTile({ label, value, meta, tone = 'default' }) {
 
     return (
         <div className="bg-white rounded-lg border border-line px-4 py-3.5">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">{label}</div>
+            <div className="text-[12px] font-medium uppercase tracking-wider text-zinc-500">{label}</div>
             <div className={`mt-1.5 text-2xl font-semibold tracking-tight tabular-nums ${toneMap[tone] || toneMap.default}`}>
                 {value}
             </div>
@@ -154,11 +154,11 @@ export default function DashboardIndex({ businessDate, kpis, housekeeping, arriv
                     <div className="bg-white rounded-lg border border-line overflow-hidden">
                         <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('dashboard.todays_arrivals')}</h2>
-                            <span className="font-mono text-[11px] text-zinc-500 tabular-nums">{arrivals.length} {t('dashboard_page.guests')}</span>
+                            <span className="font-mono text-[12px] text-zinc-500 tabular-nums">{arrivals.length} {t('dashboard_page.guests')}</span>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2">{t('dashboard_page.code')}</th>
                                         <th className="px-4 py-2">{t('dashboard_page.guest')}</th>
@@ -176,7 +176,7 @@ export default function DashboardIndex({ businessDate, kpis, housekeeping, arriv
                                     ) : (
                                         arrivals.map((item) => (
                                             <tr key={item.id} className="hover:bg-surface-muted">
-                                                <td className="px-4 py-2.5 font-mono text-[11px] font-medium text-zinc-700">{item.code}</td>
+                                                <td className="px-4 py-2.5 font-mono text-[12px] font-medium text-zinc-700">{item.code}</td>
                                                 <td className="px-4 py-2.5 font-medium text-zinc-900">{item.guest_name}</td>
                                                 <td className="px-4 py-2.5 font-mono text-zinc-600">{item.room_number ?? <span className="font-sans italic text-zinc-500">{t('reservations.unassigned')}</span>}</td>
                                                 <td className="px-4 py-2.5 text-right"><ReservationStatus status={item.status} /></td>
@@ -191,11 +191,11 @@ export default function DashboardIndex({ businessDate, kpis, housekeeping, arriv
                     <div className="bg-white rounded-lg border border-line overflow-hidden">
                         <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('dashboard.todays_departures')}</h2>
-                            <span className="font-mono text-[11px] text-zinc-500 tabular-nums">{departures.length} {t('dashboard_page.guests')}</span>
+                            <span className="font-mono text-[12px] text-zinc-500 tabular-nums">{departures.length} {t('dashboard_page.guests')}</span>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2">{t('dashboard_page.code')}</th>
                                         <th className="px-4 py-2">{t('dashboard_page.guest')}</th>
@@ -213,7 +213,7 @@ export default function DashboardIndex({ businessDate, kpis, housekeeping, arriv
                                     ) : (
                                         departures.map((item) => (
                                             <tr key={item.id} className="hover:bg-surface-muted">
-                                                <td className="px-4 py-2.5 font-mono text-[11px] font-medium text-zinc-700">{item.code}</td>
+                                                <td className="px-4 py-2.5 font-mono text-[12px] font-medium text-zinc-700">{item.code}</td>
                                                 <td className="px-4 py-2.5 font-medium text-zinc-900">{item.guest_name}</td>
                                                 <td className="px-4 py-2.5 font-mono text-zinc-600">{item.room_number ?? <span className="font-sans italic text-zinc-500">{t('reservations.unassigned')}</span>}</td>
                                                 <td className="px-4 py-2.5 text-right"><ReservationStatus status={item.status} /></td>

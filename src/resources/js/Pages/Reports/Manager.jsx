@@ -11,9 +11,9 @@ function Kpi({ label, today, lastWeek, mtd, format }) {
     const delta = lastWeek === 0 ? null : ((today - lastWeek) / Math.abs(lastWeek)) * 100;
     return (
         <div className={`${card} p-4`}>
-            <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">{label}</div>
+            <div className="text-[12px] font-medium uppercase tracking-wider text-zinc-500">{label}</div>
             <div className="mt-1 text-xl font-semibold tabular-nums text-zinc-900">{format(today)}</div>
-            <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-zinc-500 tabular-nums">
+            <div className="mt-1 flex flex-wrap gap-x-3 text-[12px] text-zinc-500 tabular-nums">
                 <span>
                     {format(lastWeek)}
                     {delta !== null && (
@@ -31,7 +31,7 @@ function Table({ title, rows, total, t }) {
         <section className={`${card} overflow-hidden`}>
             <h2 className="px-4 py-3 border-b border-line-soft text-xs font-semibold uppercase tracking-wider text-zinc-700">{title}</h2>
             <table className="w-full text-xs">
-                <thead className="bg-surface-muted text-[11px] text-zinc-500">
+                <thead className="bg-surface-muted text-[12px] text-zinc-500">
                     <tr>
                         <th className="px-4 py-2 text-left font-medium" />
                         <th className="px-4 py-2 text-right font-medium">{t('manager_report.col_today')}</th>
@@ -71,7 +71,7 @@ export default function ManagerReport({ report, business_date: businessDate }) {
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <h1 className="text-base font-semibold text-zinc-900">{t('manager_report.title')} · {report.property_name}</h1>
-                        <p className="text-[11px] text-zinc-500">
+                        <p className="text-[12px] text-zinc-500">
                             {t('manager_report.subtitle').replace(':date', report.date).replace(':last_week', lastWeek.date).replace(':from', mtd.from)}
                         </p>
                     </div>
@@ -91,7 +91,7 @@ export default function ManagerReport({ report, business_date: businessDate }) {
                     <Kpi label="ADR" today={today.adr_minor} lastWeek={lastWeek.adr_minor} mtd={mtd.adr_minor} format={money} />
                     <Kpi label="RevPAR" today={today.revpar_minor} lastWeek={lastWeek.revpar_minor} mtd={mtd.revpar_minor} format={money} />
                 </div>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-[12px] text-zinc-500">
                     {t('manager_report.rooms_line')
                         .replace(':occupied', today.occupied_rooms).replace(':available', today.available_rooms).replace(':ooo', today.ooo_rooms)}
                 </p>
@@ -110,13 +110,13 @@ export default function ManagerReport({ report, business_date: businessDate }) {
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                         {['arrivals', 'departures', 'in_house', 'no_show', 'cancelled_arrivals'].map((k) => (
                             <div key={k} className="rounded-md border border-line-soft bg-surface-muted px-3 py-2">
-                                <div className="text-[11px] text-zinc-500">{t(`manager_report.mov_${k}`)}</div>
+                                <div className="text-[12px] text-zinc-500">{t(`manager_report.mov_${k}`)}</div>
                                 <div className="text-lg font-semibold tabular-nums text-zinc-900">{movements[k]}</div>
                             </div>
                         ))}
                     </div>
                 </section>
-                <p className="text-[11px] text-zinc-500">{t('manager_report.notes')}</p>
+                <p className="text-[12px] text-zinc-500">{t('manager_report.notes')}</p>
             </div>
         </AppLayout>
     );

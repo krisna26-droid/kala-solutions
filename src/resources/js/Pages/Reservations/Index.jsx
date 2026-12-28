@@ -9,7 +9,7 @@ import { formatMoney, sourceLabel, useI18n } from '../../i18n';
 
 const inputCls =
     'w-full px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
-const labelCls = 'block text-[11px] text-zinc-500 mb-1';
+const labelCls = 'block text-[12px] text-zinc-500 mb-1';
 // Filter controls take their own width.
 const filterCls = inputCls.replace('w-full ', '');
 
@@ -49,13 +49,13 @@ function ReturningGuestPicker({ chosen, onChoose, t }) {
             <div className="rounded-md border border-line-soft bg-surface-muted p-2.5 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                     <div>
-                        <div className="text-[11px] text-zinc-500">{t('new_booking.returning_guest')}</div>
+                        <div className="text-[12px] text-zinc-500">{t('new_booking.returning_guest')}</div>
                         <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-zinc-900">
                             {chosen.full_name}<GuestBadges guest={chosen} t={t} />
                         </div>
-                        <div className="text-[11px] text-zinc-500">{[chosen.email, chosen.phone].filter(Boolean).join(' · ') || '-'}</div>
+                        <div className="text-[12px] text-zinc-500">{[chosen.email, chosen.phone].filter(Boolean).join(' · ') || '-'}</div>
                     </div>
-                    <button type="button" onClick={() => { onChoose(null); setQ(''); }} className="text-[11px] text-zinc-600 underline hover:text-zinc-900">
+                    <button type="button" onClick={() => { onChoose(null); setQ(''); }} className="text-[12px] text-zinc-600 underline hover:text-zinc-900">
                         {t('new_booking.change_guest')}
                     </button>
                 </div>
@@ -69,21 +69,21 @@ function ReturningGuestPicker({ chosen, onChoose, t }) {
             <label htmlFor="nb_find" className={labelCls}>{t('new_booking.find_guest')}</label>
             <input id="nb_find" type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
                 placeholder={t('new_booking.find_guest_ph')} className={inputCls} />
-            {searching && <p className="text-[11px] text-zinc-400">{t('new_booking.searching')}</p>}
+            {searching && <p className="text-[12px] text-zinc-400">{t('new_booking.searching')}</p>}
             {matches.length > 0 && (
                 <ul className="rounded-md border border-line-soft divide-y divide-line-soft bg-white">
                     {matches.map((g) => (
                         <li key={g.id}>
                             <button type="button" onClick={() => onChoose(g)} className="w-full text-left px-2.5 py-1.5 hover:bg-surface-muted">
                                 <span className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-zinc-900">{g.full_name}<GuestBadges guest={g} t={t} /></span>
-                                <span className="block text-[11px] text-zinc-500">{[g.email, g.phone].filter(Boolean).join(' · ') || '-'}</span>
+                                <span className="block text-[12px] text-zinc-500">{[g.email, g.phone].filter(Boolean).join(' · ') || '-'}</span>
                             </button>
                         </li>
                     ))}
                 </ul>
             )}
             {!searching && q.trim().length >= 2 && matches.length === 0 && (
-                <p className="text-[11px] text-zinc-400">{t('new_booking.no_returning_guest')}</p>
+                <p className="text-[12px] text-zinc-400">{t('new_booking.no_returning_guest')}</p>
             )}
         </div>
     );
@@ -133,7 +133,7 @@ function BookingLine({ line, index, roomTypes, rooms, takenRoomIds = [], canSetR
                             const active = line.room_ids.includes(room.id);
                             return (
                                 <button key={room.id} type="button" onClick={() => toggleRoom(room.id)} aria-pressed={active}
-                                    className={`px-2 py-0.5 rounded border font-mono text-[11px] ${active ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-line-strong hover:bg-zinc-50'}`}>
+                                    className={`px-2 py-0.5 rounded border font-mono text-[12px] ${active ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-line-strong hover:bg-zinc-50'}`}>
                                     {room.room_number}
                                 </button>
                             );
@@ -142,7 +142,7 @@ function BookingLine({ line, index, roomTypes, rooms, takenRoomIds = [], canSetR
                 </div>
             )}
             {removable && (
-                <button type="button" onClick={onRemove} className="text-[11px] text-rose-700 hover:underline">{t('new_booking.remove_line')}</button>
+                <button type="button" onClick={onRemove} className="text-[12px] text-rose-700 hover:underline">{t('new_booking.remove_line')}</button>
             )}
         </div>
     );
@@ -355,7 +355,7 @@ export default function ReservationsIndex({
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className={labelCls}>{t('new_booking.rooms')}</span>
-                                <span className="text-[11px] text-zinc-500">{t('new_booking.summary').replace(':rooms', roomCount).replace(':capacity', capacity)}</span>
+                                <span className="text-[12px] text-zinc-500">{t('new_booking.summary').replace(':rooms', roomCount).replace(':capacity', capacity)}</span>
                             </div>
                             {data.lines.map((line, index) => (
                                 <BookingLine
@@ -373,7 +373,7 @@ export default function ReservationsIndex({
                                 />
                             ))}
                             <button type="button" onClick={() => setData('lines', [...data.lines, emptyLine()])}
-                                className="text-[11px] text-zinc-700 hover:text-zinc-900 underline underline-offset-2">
+                                className="text-[12px] text-zinc-700 hover:text-zinc-900 underline underline-offset-2">
                                 + {t('new_booking.add_line')}
                             </button>
                         </div>
@@ -407,7 +407,7 @@ export default function ReservationsIndex({
                                         </option>
                                     ))}
                                 </select>
-                                <p className="mt-1 text-[11px] text-zinc-500">{t('reservation_detail.allotment_hint')}</p>
+                                <p className="mt-1 text-[12px] text-zinc-500">{t('reservation_detail.allotment_hint')}</p>
                             </div>
                         )}
                         {segmentOptions.length > 0 && (
@@ -455,7 +455,7 @@ export default function ReservationsIndex({
                                     key={val}
                                     type="button"
                                     onClick={() => setStatusFilter(val)}
-                                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                                    className={`px-2.5 py-1 rounded-md text-[12px] font-medium transition-colors ${
                                         statusFilter === val
                                             ? 'bg-zinc-900 text-white'
                                             : 'text-zinc-600 hover:bg-zinc-100'
@@ -476,7 +476,7 @@ export default function ReservationsIndex({
                     </div>
                     <div className="px-4 py-2.5 border-b border-line-soft bg-surface-muted flex flex-wrap items-end gap-2.5 text-xs">
                         <label className="flex flex-col gap-1">
-                            <span className="text-[11px] text-zinc-500">{t('reservations.filter_source')}</span>
+                            <span className="text-[12px] text-zinc-500">{t('reservations.filter_source')}</span>
                             <select value={filters.source ?? ''} onChange={(e) => applyFilter({ source: e.target.value || undefined })} className={`${filterCls} w-36`}>
                                 <option value="">{t('reservations.filter_any')}</option>
                                 {[...filterSources]
@@ -485,14 +485,14 @@ export default function ReservationsIndex({
                             </select>
                         </label>
                         <label className="flex flex-col gap-1">
-                            <span className="text-[11px] text-zinc-500">{t('reservations.filter_room_type')}</span>
+                            <span className="text-[12px] text-zinc-500">{t('reservations.filter_room_type')}</span>
                             <select value={filters.room_type_id ?? ''} onChange={(e) => applyFilter({ room_type_id: e.target.value || undefined })} className={`${filterCls} w-44`}>
                                 <option value="">{t('reservations.filter_any')}</option>
                                 {roomTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
                             </select>
                         </label>
                         <label className="flex flex-col gap-1">
-                            <span className="text-[11px] text-zinc-500">{t('reservations.filter_dates')}</span>
+                            <span className="text-[12px] text-zinc-500">{t('reservations.filter_dates')}</span>
                             <select value={filters.date_type ?? ''} onChange={(e) => applyFilter({ date_type: e.target.value || undefined })} className={`${filterCls} w-36`}>
                                 <option value="">{t('reservations.filter_any')}</option>
                                 <option value="arrival">{t('reservations.date_arrival')}</option>
@@ -503,19 +503,19 @@ export default function ReservationsIndex({
                         {filters.date_type && (
                             <>
                                 <label className="flex flex-col gap-1">
-                                    <span className="text-[11px] text-zinc-500">{t('reservations.date_from')}</span>
+                                    <span className="text-[12px] text-zinc-500">{t('reservations.date_from')}</span>
                                     <input type="date" value={filters.from ?? ''} max={filters.to || undefined}
                                         onChange={(e) => applyFilter({ from: e.target.value || undefined })} className={`${filterCls} w-36 font-mono`} />
                                 </label>
                                 <label className="flex flex-col gap-1">
-                                    <span className="text-[11px] text-zinc-500">{t('reservations.date_to')}</span>
+                                    <span className="text-[12px] text-zinc-500">{t('reservations.date_to')}</span>
                                     <input type="date" value={filters.to ?? ''} min={filters.from || undefined}
                                         onChange={(e) => applyFilter({ to: e.target.value || undefined })} className={`${filterCls} w-36 font-mono`} />
                                 </label>
                             </>
                         )}
                         {hasFilters && (
-                            <button type="button" onClick={resetFilters} className="mb-1 text-[11px] text-zinc-600 underline underline-offset-2 hover:text-zinc-900">
+                            <button type="button" onClick={resetFilters} className="mb-1 text-[12px] text-zinc-600 underline underline-offset-2 hover:text-zinc-900">
                                 {t('reservations.filter_reset')}
                             </button>
                         )}
@@ -524,7 +524,7 @@ export default function ReservationsIndex({
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs">
                             <thead>
-                                <tr className="bg-surface-muted border-b border-line-soft text-left text-[11px] font-medium text-zinc-500">
+                                <tr className="bg-surface-muted border-b border-line-soft text-left text-[12px] font-medium text-zinc-500">
                                     <th className="px-4 py-2.5">{t('reservations.col_code')}</th>
                                     <th className="px-4 py-2.5">{t('reservations.col_guest')}</th>
                                     <th className="px-4 py-2.5">{t('reservations.col_dates')}</th>
@@ -544,7 +544,7 @@ export default function ReservationsIndex({
                                 ) : (
                                     filtered.map((r) => (
                                         <tr key={r.id} className="hover:bg-surface-muted transition-colors">
-                                            <td className="px-4 py-2.5 font-mono text-[11px] font-medium whitespace-nowrap">
+                                            <td className="px-4 py-2.5 font-mono text-[12px] font-medium whitespace-nowrap">
                                                 <Link href={`/reservations/${r.id}`} className="text-zinc-800 underline-offset-2 hover:underline">
                                                     {r.confirmation_code}
                                                 </Link>
@@ -553,19 +553,19 @@ export default function ReservationsIndex({
                                                 <div className="font-medium text-zinc-900">
                                                     {r.guest_name}
                                                     {r.group_name && (
-                                                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-medium">
+                                                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100 text-[11px] font-medium">
                                                             {r.group_name}
                                                         </span>
                                                     )}
                                                 </div>
-                                                <div className="text-[11px] text-zinc-500">
+                                                <div className="text-[12px] text-zinc-500">
                                                     {r.room_number
                                                         ? <>{t('reservations.room_short')} <span className="font-mono text-zinc-700">{r.room_number}</span></>
                                                         : <span className="italic">{t('reservations.unassigned')}</span>} &middot; {r.room_type}
                                                     {r.rooms_count > 1 && <span className="ml-1 text-zinc-600">+{r.rooms_count - 1}</span>}
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600 whitespace-nowrap tabular-nums">
+                                            <td className="px-4 py-2.5 font-mono text-[12px] text-zinc-600 whitespace-nowrap tabular-nums">
                                                 {r.check_in_date} &rarr; {r.check_out_date}
                                             </td>
                                             <td className="px-4 py-2.5 whitespace-nowrap text-zinc-600">{sourceLabel(r.source, locale)}</td>
@@ -580,7 +580,7 @@ export default function ReservationsIndex({
                                                     {r.can_check_in && (
                                                         <Link
                                                             href={`/reservations/${r.id}/check-in`}
-                                                            className="px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium"
+                                                            className="px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[12px] font-medium"
                                                         >
                                                             {t('reservations.check_in')}
                                                         </Link>
@@ -588,7 +588,7 @@ export default function ReservationsIndex({
                                                     {r.status === 'checked_in' && (
                                                         <Link
                                                             href={`/reservations/${r.id}/check-out`}
-                                                            className="px-2 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-medium"
+                                                            className="px-2 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[12px] font-medium"
                                                         >
                                                             {t('reservations.check_out')}
                                                         </Link>
@@ -598,7 +598,7 @@ export default function ReservationsIndex({
                                                     {canOpenFolios && (
                                                         <Link
                                                             href={r.folio_id ? `/folios/${r.folio_id}` : `/reservations/${r.id}`}
-                                                            className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                                            className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium"
                                                         >
                                                             {t('reservations.folio')}
                                                         </Link>
@@ -612,7 +612,7 @@ export default function ReservationsIndex({
                         </table>
                     </div>
                     {pagination.last_page > 1 && (
-                        <div className="flex items-center justify-between gap-3 border-t border-line-soft px-4 py-2.5 text-[11px] text-zinc-500">
+                        <div className="flex items-center justify-between gap-3 border-t border-line-soft px-4 py-2.5 text-[12px] text-zinc-500">
                             <span>
                                 {t('reservations.page_of')
                                     .replace(':page', pagination.current_page)

@@ -19,12 +19,12 @@ function OpenAccountForm({ t }) {
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('house_accounts.open_title')}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div>
-                    <label htmlFor="ha_name" className="block text-[11px] text-zinc-500 mb-1">{t('house_accounts.name')}</label>
+                    <label htmlFor="ha_name" className="block text-[12px] text-zinc-500 mb-1">{t('house_accounts.name')}</label>
                     <input id="ha_name" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} maxLength={100}
                         placeholder={t('house_accounts.name_ph')} className={inputCls} required />
                 </div>
                 <div>
-                    <label htmlFor="ha_notes" className="block text-[11px] text-zinc-500 mb-1">{t('house_accounts.notes')}</label>
+                    <label htmlFor="ha_notes" className="block text-[12px] text-zinc-500 mb-1">{t('house_accounts.notes')}</label>
                     <input id="ha_notes" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} maxLength={500}
                         placeholder={t('house_accounts.notes_ph')} className={inputCls} />
                 </div>
@@ -33,7 +33,7 @@ function OpenAccountForm({ t }) {
                 </button>
             </div>
             {(form.errors.name || form.errors.notes) && (
-                <p className="text-[11px] text-rose-600" role="alert">{form.errors.name || form.errors.notes}</p>
+                <p className="text-[12px] text-rose-600" role="alert">{form.errors.name || form.errors.notes}</p>
             )}
         </form>
     );
@@ -66,16 +66,16 @@ export default function HouseAccountsIndex({ accounts = [], can_manage: canManag
                                 <tr key={a.id} className="border-t border-line-soft">
                                     <td className="px-4 py-2">
                                         <Link href={`/house-accounts/${a.id}`} className="font-medium text-zinc-900 hover:underline">{a.name}</Link>
-                                        {a.notes && <div className="text-[11px] text-zinc-500">{a.notes}</div>}
+                                        {a.notes && <div className="text-[12px] text-zinc-500">{a.notes}</div>}
                                     </td>
                                     <td className="px-4 py-2 font-mono text-zinc-600">{a.folio_number}</td>
                                     <td className="px-4 py-2">
-                                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium ${
+                                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[12px] font-medium ${
                                             a.status === 'open' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'
                                         }`}>
                                             {statusLabel('house_account', a.status)}
                                         </span>
-                                        {a.closed_at && <span className="ml-2 text-[11px] text-zinc-500">{a.closed_at}</span>}
+                                        {a.closed_at && <span className="ml-2 text-[12px] text-zinc-500">{a.closed_at}</span>}
                                     </td>
                                     <td className={`px-4 py-2 text-right font-mono ${a.balance_minor > 0 ? 'text-rose-700' : 'text-zinc-700'}`}>
                                         {formatMoney(a.balance_minor, currencyCode)}

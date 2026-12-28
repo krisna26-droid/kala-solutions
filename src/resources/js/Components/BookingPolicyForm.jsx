@@ -7,7 +7,7 @@ const PENALTY_TYPES = ['none', 'first_night', 'percent', 'full_stay'];
 
 const inputCls =
     'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
-const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
+const labelCls = 'block text-[12px] font-medium text-zinc-500 mb-1';
 
 function PenaltyFields({ form, prefix, t, deposit = false, idPrefix = '' }) {
     const typeKey = deposit ? 'deposit_type' : `${prefix}_penalty_type`;
@@ -79,7 +79,7 @@ export default function BookingPolicyForm({ policy, action = '/settings/booking-
         <form onSubmit={submit} className="bg-white rounded-lg border border-line p-5 space-y-4 text-xs">
             <div>
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{title ?? t('policy.title')}</h2>
-                <p className="text-[11px] text-zinc-500 mt-1">{policy ? t('policy.applies_to_new') : t('policy.none_yet')}</p>
+                <p className="text-[12px] text-zinc-500 mt-1">{policy ? t('policy.applies_to_new') : t('policy.none_yet')}</p>
             </div>
             <FormErrors errors={form.errors} />
 
@@ -94,7 +94,7 @@ export default function BookingPolicyForm({ policy, action = '/settings/booking-
 
             <div className="grid grid-cols-3 gap-2.5 items-end">
                 <div className="col-span-2">
-                    <label className="flex items-center gap-2 text-[11px] text-zinc-700">
+                    <label className="flex items-center gap-2 text-[12px] text-zinc-700">
                         <input type="checkbox" checked={form.data.non_refundable} onChange={(e) => form.setData('non_refundable', e.target.checked)} />
                         {t('policy.non_refundable')}
                     </label>
@@ -118,7 +118,7 @@ export default function BookingPolicyForm({ policy, action = '/settings/booking-
             <PenaltyFields form={form} prefix="no_show" t={t} idPrefix={idPrefix} />
             <PenaltyFields form={form} prefix="deposit" t={t} deposit idPrefix={idPrefix} />
 
-            <p className="text-[11px] text-zinc-500">{t('policy.fee_note')}</p>
+            <p className="text-[12px] text-zinc-500">{t('policy.fee_note')}</p>
 
             <div className="flex items-center gap-2">
                 <button type="submit" disabled={form.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">

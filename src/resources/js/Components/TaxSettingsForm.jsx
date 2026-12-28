@@ -7,8 +7,8 @@ const KINDS = ['service_charge', 'tax'];
 
 const inputCls =
     'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
-const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
-const smallBtn = 'px-2.5 py-1 rounded-md border border-line-strong text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50';
+const labelCls = 'block text-[12px] font-medium text-zinc-500 mb-1';
+const smallBtn = 'px-2.5 py-1 rounded-md border border-line-strong text-[12px] font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50';
 
 /** Name, kind, rate, order and compound fields shared by the add and edit forms. */
 function RuleFields({ form, t, idPrefix }) {
@@ -34,7 +34,7 @@ function RuleFields({ form, t, idPrefix }) {
                 <label htmlFor={`${idPrefix}_order`} className={labelCls}>{t('tax.order')}</label>
                 <input id={`${idPrefix}_order`} type="number" required min={1} max={20} value={form.data.calculation_order} onChange={(e) => form.setData('calculation_order', e.target.value)} className={`${inputCls} font-mono`} />
             </div>
-            <label className="flex items-center gap-2 text-[11px] text-zinc-700 self-end pb-1.5">
+            <label className="flex items-center gap-2 text-[12px] text-zinc-700 self-end pb-1.5">
                 <input type="checkbox" checked={form.data.is_compound} onChange={(e) => form.setData('is_compound', e.target.checked)} />
                 {t('tax.compound')}
             </label>
@@ -56,30 +56,30 @@ function ScopeFields({ form, t, locale, categories, sources, idPrefix }) {
         <div className="col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-line-soft bg-white p-2.5">
             <fieldset className="space-y-1">
                 <legend className={labelCls}>{t('tax.scope')}</legend>
-                <label className="flex items-center gap-2 text-[11px] text-zinc-700">
+                <label className="flex items-center gap-2 text-[12px] text-zinc-700">
                     <input type="checkbox" checked={everything}
                         onChange={(e) => form.setData('applies_to', e.target.checked ? ['everything'] : [...categories])} />
                     {t('tax.scope_everything')}
                 </label>
                 {!everything && categories.map((category) => (
-                    <label key={category} htmlFor={`${idPrefix}_cat_${category}`} className="flex items-center gap-2 pl-4 text-[11px] text-zinc-700">
+                    <label key={category} htmlFor={`${idPrefix}_cat_${category}`} className="flex items-center gap-2 pl-4 text-[12px] text-zinc-700">
                         <input id={`${idPrefix}_cat_${category}`} type="checkbox" checked={form.data.applies_to.includes(category)} onChange={() => toggleIn('applies_to', category)} />
                         {categoryLabel(category, t)}
                     </label>
                 ))}
-                <p className="text-[10px] text-zinc-500">{t('tax.scope_hint')}</p>
+                <p className="text-[11px] text-zinc-500">{t('tax.scope_hint')}</p>
             </fieldset>
             <fieldset className="space-y-1">
                 <legend className={labelCls}>{t('tax.excluded_sources')}</legend>
                 <div className="grid grid-cols-2 gap-x-2 gap-y-1">
                     {sources.map((source) => (
-                        <label key={source} htmlFor={`${idPrefix}_src_${source}`} className="flex items-center gap-2 text-[11px] text-zinc-700">
+                        <label key={source} htmlFor={`${idPrefix}_src_${source}`} className="flex items-center gap-2 text-[12px] text-zinc-700">
                             <input id={`${idPrefix}_src_${source}`} type="checkbox" checked={form.data.excluded_sources.includes(source)} onChange={() => toggleIn('excluded_sources', source)} />
                             {sourceLabel(source, locale)}
                         </label>
                     ))}
                 </div>
-                <p className="text-[10px] text-zinc-500">{t('tax.excluded_hint')}</p>
+                <p className="text-[11px] text-zinc-500">{t('tax.excluded_hint')}</p>
             </fieldset>
         </div>
     );
@@ -110,7 +110,7 @@ function EditRule({ rule, t, locale, categories, sources, onDone }) {
             </div>
             <div className="flex justify-end gap-2">
                 <button type="button" onClick={onDone} className={smallBtn}>{t('tax.cancel')}</button>
-                <button type="submit" disabled={form.processing} className="px-3 py-1 rounded-md bg-zinc-900 text-white text-[11px] font-medium hover:bg-zinc-800 disabled:opacity-50">
+                <button type="submit" disabled={form.processing} className="px-3 py-1 rounded-md bg-zinc-900 text-white text-[12px] font-medium hover:bg-zinc-800 disabled:opacity-50">
                     {t('tax.save_rule')}
                 </button>
             </div>
@@ -158,19 +158,19 @@ export default function TaxSettingsForm({ settings }) {
         <div className="bg-white rounded-lg border border-line p-5 space-y-5 text-xs">
             <div>
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('tax.title')}</h2>
-                <p className="text-[11px] text-zinc-500 mt-1">{t('tax.applies_to_new')}</p>
+                <p className="text-[12px] text-zinc-500 mt-1">{t('tax.applies_to_new')}</p>
             </div>
 
             <form onSubmit={saveMode} className="space-y-2">
                 <span className={labelCls}>{t('tax.mode')}</span>
                 {[false, true].map((value) => (
-                    <label key={String(value)} className="flex items-start gap-2 text-[11px] text-zinc-700">
+                    <label key={String(value)} className="flex items-start gap-2 text-[12px] text-zinc-700">
                         <input type="radio" name="prices_include_tax" className="mt-0.5" checked={modeForm.data.prices_include_tax === value} onChange={() => modeForm.setData('prices_include_tax', value)} />
                         <span>{value ? t('tax.mode_nett') : t('tax.mode_plus')}</span>
                     </label>
                 ))}
                 {modeForm.data.prices_include_tax !== inclusive && (
-                    <button type="submit" disabled={modeForm.processing} className="px-3 py-1 rounded-md bg-zinc-900 text-white text-[11px] font-medium hover:bg-zinc-800 disabled:opacity-50">
+                    <button type="submit" disabled={modeForm.processing} className="px-3 py-1 rounded-md bg-zinc-900 text-white text-[12px] font-medium hover:bg-zinc-800 disabled:opacity-50">
                         {t('tax.save_mode')}
                     </button>
                 )}
@@ -179,14 +179,14 @@ export default function TaxSettingsForm({ settings }) {
             <div className="space-y-2">
                 {rules.length === 0 ? (
                     <div className="rounded-md border border-dashed border-line-strong p-3 space-y-2">
-                        <p className="text-[11px] text-zinc-600">{t('tax.none_yet')}</p>
-                        {errors.preset && <p className="text-[11px] text-rose-700">{errors.preset}</p>}
+                        <p className="text-[12px] text-zinc-600">{t('tax.none_yet')}</p>
+                        {errors.preset && <p className="text-[12px] text-rose-700">{errors.preset}</p>}
                         <button type="button" onClick={applyPreset} className={smallBtn}>{t('tax.bali_preset')}</button>
                     </div>
                 ) : (
                     <table className="w-full text-left">
                         <thead>
-                            <tr className="text-[10px] uppercase tracking-wider text-zinc-500 border-b border-line-soft">
+                            <tr className="text-[11px] uppercase tracking-wider text-zinc-500 border-b border-line-soft">
                                 <th className="py-1.5 font-medium">{t('tax.order_short')}</th>
                                 <th className="py-1.5 font-medium">{t('tax.name')}</th>
                                 <th className="py-1.5 font-medium text-right">{t('tax.rate')}</th>
@@ -199,8 +199,8 @@ export default function TaxSettingsForm({ settings }) {
                                     <tr className={`border-b border-line-soft ${rule.is_active ? '' : 'text-zinc-400'}`}>
                                         <td className="py-2 font-mono">{rule.calculation_order}</td>
                                         <td className="py-2">
-                                            <div className="font-medium">{rule.name} <span className="font-mono text-[10px] text-zinc-400">{rule.code}</span></div>
-                                            <div className="text-[10px] text-zinc-500">
+                                            <div className="font-medium">{rule.name} <span className="font-mono text-[11px] text-zinc-400">{rule.code}</span></div>
+                                            <div className="text-[11px] text-zinc-500">
                                                 {/* Skip the type when the name already says it, e.g. "Service Charge". */}
                                                 {[
                                                     rule.name.trim().toLowerCase() === t(`tax.kinds.${rule.kind}`).toLowerCase() ? null : t(`tax.kinds.${rule.kind}`),
@@ -233,20 +233,20 @@ export default function TaxSettingsForm({ settings }) {
 
             {example && example.lines.length > 0 && (
                 <div className="rounded-md bg-zinc-50 border border-line-soft p-3 space-y-1">
-                    <p className="text-[11px] font-medium text-zinc-700">
+                    <p className="text-[12px] font-medium text-zinc-700">
                         {(inclusive ? t('tax.example_nett') : t('tax.example_plus')).replace(':amount', formatMoney(example.base_minor))}
                     </p>
-                    <div className="flex justify-between text-[11px] text-zinc-600">
+                    <div className="flex justify-between text-[12px] text-zinc-600">
                         <span>{t('tax.example_base')}</span>
                         <span className="font-mono">{formatMoney(example.net_minor)}</span>
                     </div>
                     {example.lines.map((line) => (
-                        <div key={line.code} className="flex justify-between text-[11px] text-zinc-600">
+                        <div key={line.code} className="flex justify-between text-[12px] text-zinc-600">
                             <span>{line.name}</span>
                             <span className="font-mono">{formatMoney(line.amount_minor)}</span>
                         </div>
                     ))}
-                    <div className="flex justify-between text-[11px] font-semibold text-zinc-900 border-t border-line pt-1">
+                    <div className="flex justify-between text-[12px] font-semibold text-zinc-900 border-t border-line pt-1">
                         <span>{t('tax.example_total')}</span>
                         <span className="font-mono">{formatMoney(example.total_minor)}</span>
                     </div>
@@ -254,7 +254,7 @@ export default function TaxSettingsForm({ settings }) {
             )}
 
             <form onSubmit={addRule} className="space-y-2.5 border-t border-line-soft pt-4">
-                <p className="text-[11px] font-semibold text-zinc-700">{t('tax.add')}</p>
+                <p className="text-[12px] font-semibold text-zinc-700">{t('tax.add')}</p>
                 <FormErrors errors={addForm.errors} />
                 <div className="grid grid-cols-3 gap-2.5">
                     <div>
@@ -264,7 +264,7 @@ export default function TaxSettingsForm({ settings }) {
                     <RuleFields form={addForm} t={t} idPrefix="add" />
                     <ScopeFields form={addForm} t={t} locale={locale} categories={categories} sources={sources} idPrefix="add" />
                 </div>
-                <p className="text-[11px] text-zinc-500">{t('tax.compound_hint')}</p>
+                <p className="text-[12px] text-zinc-500">{t('tax.compound_hint')}</p>
                 <button type="submit" disabled={addForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
                     {t('tax.add_button')}
                 </button>

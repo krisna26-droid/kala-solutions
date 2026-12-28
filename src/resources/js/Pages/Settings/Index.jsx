@@ -110,7 +110,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                 {/* Multi-Property Strip */}
                 <div className="bg-white rounded-lg border border-line px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                        <span className="text-[12px] font-semibold uppercase tracking-wider text-zinc-500">
                             {t('settings_page.tenant_properties')} ({properties.length || 1})
                         </span>
                         {properties.map((p) => (
@@ -118,7 +118,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 key={p.id}
                                 type="button"
                                 onClick={() => router.post('/properties/switch', { property_id: p.id })}
-                                className={`px-2.5 py-1 rounded-md font-mono text-[11px] border transition-colors ${
+                                className={`px-2.5 py-1 rounded-md font-mono text-[12px] border transition-colors ${
                                     p.id === property.id
                                         ? 'bg-zinc-900 text-white border-zinc-900'
                                         : 'bg-surface-muted text-zinc-700 border-line hover:bg-zinc-100'
@@ -169,25 +169,25 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             <FormErrors errors={propForm.errors} />
                             <div className="space-y-3">
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.property_name')}</label>
+                                    <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.property_name')}</label>
                                     <input type="text" required value={propForm.data.name} onChange={(e) => propForm.setData('name', e.target.value)} className={inputCls} />
                                 </div>
                                 <div className="grid grid-cols-3 gap-2.5">
                                     <div>
-                                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.timezone')}</label>
+                                        <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.timezone')}</label>
                                         <input type="text" required value={propForm.data.timezone} onChange={(e) => propForm.setData('timezone', e.target.value)} className={`${inputCls} font-mono`} />
                                     </div>
                                     <div>
-                                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.currency')}</label>
+                                        <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.currency')}</label>
                                         <input type="text" required maxLength={3} value={propForm.data.currency_code} onChange={(e) => propForm.setData('currency_code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
                                     </div>
                                     <div>
-                                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.night_audit_hour')}</label>
+                                        <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.night_audit_hour')}</label>
                                         <input type="number" required min={0} max={23} value={propForm.data.night_audit_hour} onChange={(e) => propForm.setData('night_audit_hour', e.target.value)} className={`${inputCls} font-mono`} />
                                     </div>
                                 </div>
                             </div>
-                            <label className="flex items-start gap-2 text-[11px] text-zinc-700">
+                            <label className="flex items-start gap-2 text-[12px] text-zinc-700">
                                 <input type="checkbox" className="mt-0.5" checked={propForm.data.require_id_at_check_in}
                                     onChange={(e) => propForm.setData('require_id_at_check_in', e.target.checked)} />
                                 <span>
@@ -195,7 +195,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                     <span className="block text-zinc-500">{t('settings.require_id_hint')}</span>
                                 </span>
                             </label>
-                            <label className="flex items-start gap-2 text-[11px] text-zinc-700">
+                            <label className="flex items-start gap-2 text-[12px] text-zinc-700">
                                 <input type="checkbox" className="mt-0.5" checked={propForm.data.auto_night_audit}
                                     onChange={(e) => propForm.setData('auto_night_audit', e.target.checked)} />
                                 <span>
@@ -234,11 +234,11 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                     <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                                         {t('settings_page.xendit_title')} ({property.code})
                                     </h2>
-                                    <p className="text-[11px] text-zinc-500 mt-0.5">
+                                    <p className="text-[12px] text-zinc-500 mt-0.5">
                                         {t('settings_page.gateway_hint')}
                                     </p>
                                 </div>
-                                <span className={`px-2 py-0.5 rounded-md border font-mono text-[10px] uppercase font-medium ${
+                                <span className={`px-2 py-0.5 rounded-md border font-mono text-[11px] uppercase font-medium ${
                                     xenditGw.has_secret_key
                                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                         : 'bg-zinc-100 text-zinc-600 border-zinc-200'
@@ -251,7 +251,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.mode')}</label>
+                                    <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.mode')}</label>
                                     <select value={xenditForm.data.mode} onChange={(e) => xenditForm.setData('mode', e.target.value)} className={inputCls}>
                                         <option value="simulated">{t('settings_page.mode_simulated')}</option>
                                         <option value="sandbox">{t('settings_page.xendit_sandbox')}</option>
@@ -259,11 +259,11 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.api_base_url')}</label>
+                                    <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.api_base_url')}</label>
                                     <input type="url" value={xenditForm.data.base_url} onChange={(e) => xenditForm.setData('base_url', e.target.value)} className={`${inputCls} font-mono`} />
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">
+                                    <label className="block text-[12px] font-medium text-zinc-500 mb-1">
                                         {t('settings_page.secret_key')} {xenditGw.has_secret_key ? '(Configured)' : ''}
                                     </label>
                                     <input
@@ -276,7 +276,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">
+                                    <label className="block text-[12px] font-medium text-zinc-500 mb-1">
                                         {t('settings_page.webhook_token')} {xenditGw.has_webhook_token ? '(Configured)' : ''}
                                     </label>
                                     <input
@@ -291,10 +291,10 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             </div>
 
                             <div className="p-2.5 rounded-md bg-surface-muted border border-line-soft">
-                                <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                                <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                                     {t('settings_page.xendit_webhook')}
                                 </div>
-                                <div className="mt-1 font-mono text-[11px] text-zinc-800 break-all select-all">
+                                <div className="mt-1 font-mono text-[12px] text-zinc-800 break-all select-all">
                                     {xenditGw.webhook_url}
                                 </div>
                             </div>
@@ -320,11 +320,11 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                     <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                                         {t('settings_page.flywire_title')} ({property.code})
                                     </h2>
-                                    <p className="text-[11px] text-zinc-500 mt-0.5">
+                                    <p className="text-[12px] text-zinc-500 mt-0.5">
                                         {t('settings_page.flywire_hint')}
                                     </p>
                                 </div>
-                                <span className={`px-2 py-0.5 rounded-md border font-mono text-[10px] uppercase font-medium ${
+                                <span className={`px-2 py-0.5 rounded-md border font-mono text-[11px] uppercase font-medium ${
                                     flywireGw.has_secret_key
                                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                         : 'bg-zinc-100 text-zinc-600 border-zinc-200'
@@ -337,7 +337,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.mode')}</label>
+                                    <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.mode')}</label>
                                     <select value={flywireForm.data.mode} onChange={(e) => flywireForm.setData('mode', e.target.value)} className={inputCls}>
                                         <option value="simulated">{t('settings_page.mode_simulated')}</option>
                                         <option value="sandbox">{t('settings_page.flywire_sandbox')}</option>
@@ -345,11 +345,11 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.api_base_url')}</label>
+                                    <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.api_base_url')}</label>
                                     <input type="url" value={flywireForm.data.base_url} onChange={(e) => flywireForm.setData('base_url', e.target.value)} className={`${inputCls} font-mono`} />
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">
+                                    <label className="block text-[12px] font-medium text-zinc-500 mb-1">
                                         {t('settings_page.api_secret_key')} {flywireGw.has_secret_key ? '(Configured)' : ''}
                                     </label>
                                     <input
@@ -362,7 +362,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">
+                                    <label className="block text-[12px] font-medium text-zinc-500 mb-1">
                                         {t('settings_page.hmac_secret')} {flywireGw.has_webhook_token ? '(Configured)' : ''}
                                     </label>
                                     <input
@@ -377,10 +377,10 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                             </div>
 
                             <div className="p-2.5 rounded-md bg-surface-muted border border-line-soft">
-                                <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                                <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                                     {t('settings_page.flywire_webhook')}
                                 </div>
-                                <div className="mt-1 font-mono text-[11px] text-zinc-800 break-all select-all">
+                                <div className="mt-1 font-mono text-[12px] text-zinc-800 break-all select-all">
                                     {flywireGw.webhook_url}
                                 </div>
                             </div>
@@ -420,7 +420,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                         <div className="bg-white rounded-lg border border-line overflow-hidden">
                             <div className="px-4 py-2.5 border-b border-line-soft flex items-center justify-between">
                                 <span className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('settings.team')}</span>
-                                <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{staff.length} {t('settings_page.users')}</span>
+                                <span className="font-mono text-[12px] text-zinc-400 tabular-nums">{staff.length} {t('settings_page.users')}</span>
                             </div>
                             {pageErrors.staff && (
                                 <div className="px-4 pt-3">
@@ -428,7 +428,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                 </div>
                             )}
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2.5">{t('settings_page.staff')}</th>
                                         <th className="px-4 py-2.5">{t('settings_page.role')}</th>
@@ -442,10 +442,10 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                             <td className="px-4 py-2.5">
                                                 <div className="font-medium text-zinc-900">
                                                     {s.name}
-                                                    {s.is_me && <span className="ml-1.5 text-[10px] font-normal text-zinc-400">({t('settings.staff_you')})</span>}
+                                                    {s.is_me && <span className="ml-1.5 text-[11px] font-normal text-zinc-400">({t('settings.staff_you')})</span>}
                                                 </div>
-                                                <div className="text-[11px] text-zinc-500">{s.email}</div>
-                                                <div className="text-[10px] text-zinc-400 font-mono tabular-nums">{t('settings.staff_joined')} {s.created_at}</div>
+                                                <div className="text-[12px] text-zinc-500">{s.email}</div>
+                                                <div className="text-[11px] text-zinc-400 font-mono tabular-nums">{t('settings.staff_joined')} {s.created_at}</div>
                                             </td>
                                             <td className="px-4 py-2.5">
                                                 <select
@@ -461,12 +461,12 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                             </td>
                                             <td className="px-4 py-2.5">
                                                 {s.active ? (
-                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-medium text-emerald-800">
                                                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                                                         {t('settings.staff_active')}
                                                     </span>
                                                 ) : (
-                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-[12px] font-medium text-zinc-600">
                                                         <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
                                                         {t('settings.staff_inactive')}
                                                         {s.deactivated_at && <span className="font-mono tabular-nums text-zinc-400">{s.deactivated_at}</span>}
@@ -475,17 +475,17 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                                             </td>
                                             <td className="px-4 py-2.5">
                                                 <div className="flex flex-wrap justify-end gap-1.5">
-                                                    <button type="button" onClick={() => openEditStaff(s)} className="px-2 py-1 rounded-md border border-line-strong bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                                                    <button type="button" onClick={() => openEditStaff(s)} className="px-2 py-1 rounded-md border border-line-strong bg-white text-[12px] font-medium text-zinc-700 hover:bg-zinc-50">
                                                         {t('settings.staff_edit')}
                                                     </button>
-                                                    <button type="button" onClick={() => openPasswordStaff(s)} className="px-2 py-1 rounded-md border border-line-strong bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                                                    <button type="button" onClick={() => openPasswordStaff(s)} className="px-2 py-1 rounded-md border border-line-strong bg-white text-[12px] font-medium text-zinc-700 hover:bg-zinc-50">
                                                         {t('settings.staff_reset_password')}
                                                     </button>
                                                     {!s.is_me && (
                                                         <button
                                                             type="button"
                                                             onClick={() => toggleStaffActive(s)}
-                                                            className={`px-2 py-1 rounded-md border text-[11px] font-medium ${
+                                                            className={`px-2 py-1 rounded-md border text-[12px] font-medium ${
                                                                 s.active
                                                                     ? 'border-rose-200 bg-white text-rose-700 hover:bg-rose-50'
                                                                     : 'border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50'
@@ -519,11 +519,11 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                 >
                     <FormErrors errors={editStaffForm.errors} />
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.staff_name')} *</label>
+                        <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings.staff_name')} *</label>
                         <input type="text" required maxLength={100} value={editStaffForm.data.name} onChange={(e) => editStaffForm.setData('name', e.target.value)} className={inputCls} />
                     </div>
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Email *</label>
+                        <label className="block text-[12px] font-medium text-zinc-500 mb-1">Email *</label>
                         <input type="email" required maxLength={150} value={editStaffForm.data.email} onChange={(e) => editStaffForm.setData('email', e.target.value)} className={inputCls} />
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
@@ -559,7 +559,7 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                 >
                     <FormErrors errors={passwordForm.errors} />
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings.staff_new_password')} *</label>
+                        <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings.staff_new_password')} *</label>
                         <input type="password" required minLength={8} autoComplete="new-password" value={passwordForm.data.password} onChange={(e) => passwordForm.setData('password', e.target.value)} className={inputCls} />
                     </div>
                     <div className="pt-2 flex justify-end gap-2">
@@ -594,26 +594,26 @@ export default function SettingsIndex({ property, paymentGateways = [], staff, b
                 >
                     <FormErrors errors={branchForm.errors} />
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.property_name_req')}</label>
+                        <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.property_name_req')}</label>
                         <input type="text" required placeholder={t('settings_page.property_name_ph')} value={branchForm.data.name} onChange={(e) => branchForm.setData('name', e.target.value)} className={inputCls} />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.property_code_req')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.property_code_req')}</label>
                             <input type="text" required maxLength={16} placeholder={t('settings_page.property_code_ph')} value={branchForm.data.code} onChange={(e) => branchForm.setData('code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.currency_req')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.currency_req')}</label>
                             <input type="text" required maxLength={3} value={branchForm.data.currency_code} onChange={(e) => branchForm.setData('currency_code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
                         </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.timezone_req')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.timezone_req')}</label>
                             <input type="text" required value={branchForm.data.timezone} onChange={(e) => branchForm.setData('timezone', e.target.value)} className={`${inputCls} font-mono`} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('settings_page.night_audit_hour_req')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('settings_page.night_audit_hour_req')}</label>
                             <input type="number" required min={0} max={23} value={branchForm.data.night_audit_hour} onChange={(e) => branchForm.setData('night_audit_hour', e.target.value)} className={`${inputCls} font-mono`} />
                         </div>
                     </div>

@@ -20,7 +20,7 @@ export default function StayRules({ rules, currency = 'IDR', className = '' }) {
     }
 
     return (
-        <div className={`rounded-lg border border-line-soft bg-surface-muted p-3 text-[11px] text-zinc-600 space-y-1 ${className}`}>
+        <div className={`rounded-lg border border-line-soft bg-surface-muted p-3 text-[12px] text-zinc-600 space-y-1 ${className}`}>
             <div className="text-xs font-semibold text-zinc-900">Stay rules</div>
             <p>
                 Check-in from <span className="font-mono">{rules.check_in_time}</span>, check-out by{' '}

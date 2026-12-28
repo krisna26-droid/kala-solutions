@@ -5,7 +5,7 @@
     },
     "nav": {
         "group_operations": "Operations",
-        "group_finance": "Finance & Distribution",
+        "group_finance": "Finance",
         "group_config": "Configuration",
         "dashboard": "Dashboard",
         "tape_chart": "Tape Chart",
@@ -33,7 +33,9 @@
         "segments": "Market segments",
         "allotments": "Allotments",
         "import_reservations": "Import from Cloudbeds",
-        "house_accounts": "House accounts"
+        "house_accounts": "House accounts",
+        "group_sales": "Sales & distribution",
+        "group_reports": "Reports"
     },
     "auth": {
         "badge": "Hospitality Operating System",
@@ -1671,7 +1673,9 @@
         "exit_impersonation": "Exit impersonation",
         "open_menu": "Open menu",
         "switch_property": "Switch property",
-        "business_date": "Business date"
+        "business_date": "Business date",
+        "loading": "Loading page...",
+        "main_menu": "Main menu"
     },
     "reservations_page": {
         "no_match": "No reservations match this filter."

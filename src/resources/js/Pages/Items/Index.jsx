@@ -6,10 +6,10 @@ import { formatMoney, useI18n } from '../../i18n';
 const inputCls =
     'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
-const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
+const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium disabled:opacity-50';
 
 function FieldError({ message }) {
-    return message ? <p className="mt-1 text-[11px] text-rose-700">{message}</p> : null;
+    return message ? <p className="mt-1 text-[12px] text-rose-700">{message}</p> : null;
 }
 
 function CategorySelect({ value, onChange, categories, t }) {
@@ -42,21 +42,21 @@ function GroupAndSkuFields({ form, idPrefix, t }) {
 function OnlineFields({ form, pricings, idPrefix, t }) {
     return (
         <div className="space-y-2">
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-700">
+            <label className="inline-flex items-center gap-1.5 text-[12px] text-zinc-700">
                 <input type="checkbox" checked={form.data.sold_online} onChange={(e) => form.setData('sold_online', e.target.checked)} />
                 {t('items.sold_online')}
             </label>
             {form.data.sold_online && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-start">
                     <div>
-                        <label htmlFor={`${idPrefix}-pricing`} className="block mb-1 text-[11px] text-zinc-500">{t('items.online_pricing')}</label>
+                        <label htmlFor={`${idPrefix}-pricing`} className="block mb-1 text-[12px] text-zinc-500">{t('items.online_pricing')}</label>
                         <select id={`${idPrefix}-pricing`} value={form.data.online_pricing} onChange={(e) => form.setData('online_pricing', e.target.value)} className={inputCls}>
                             {pricings.map((p) => <option key={p} value={p}>{t(`items.pricing.${p}`)}</option>)}
                         </select>
                         <FieldError message={form.errors.online_pricing} />
                     </div>
                     <div className="sm:col-span-2">
-                        <label htmlFor={`${idPrefix}-description`} className="block mb-1 text-[11px] text-zinc-500">{t('items.description')}</label>
+                        <label htmlFor={`${idPrefix}-description`} className="block mb-1 text-[12px] text-zinc-500">{t('items.description')}</label>
                         <textarea id={`${idPrefix}-description`} rows={2} maxLength={300} placeholder={t('items.description_ph')} value={form.data.description}
                             onChange={(e) => form.setData('description', e.target.value)} className={inputCls} />
                         <FieldError message={form.errors.description} />
@@ -95,24 +95,24 @@ function ItemRow({ item, categories, pricings, money, t }) {
             <tr className={`hover:bg-surface-muted ${item.is_active ? '' : 'opacity-60'}`}>
                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">
                     {item.code}
-                    {item.sku && item.sku !== item.code && <div className="text-[10px] font-normal text-zinc-500">{t('items.sku')} {item.sku}</div>}
+                    {item.sku && item.sku !== item.code && <div className="text-[11px] font-normal text-zinc-500">{t('items.sku')} {item.sku}</div>}
                 </td>
                 <td className="px-4 py-2.5 text-zinc-800">
                     {item.name}
                     {item.sold_online && (
-                        <span className="ml-1.5 px-1.5 py-0.5 rounded border border-sky-200 bg-sky-50 text-sky-800 text-[10px] font-medium whitespace-nowrap">
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded border border-sky-200 bg-sky-50 text-sky-800 text-[11px] font-medium whitespace-nowrap">
                             {t('items.online_badge').replace(':pricing', t(`items.pricing.${item.online_pricing}`))}
                         </span>
                     )}
                 </td>
                 <td className="px-4 py-2.5 text-zinc-600">
                     {item.group_name && <div className="text-zinc-800">{item.group_name}</div>}
-                    <div className={item.group_name ? 'text-[11px] text-zinc-500' : ''}>{t(`items.categories.${item.category}`)}</div>
+                    <div className={item.group_name ? 'text-[12px] text-zinc-500' : ''}>{t(`items.categories.${item.category}`)}</div>
                 </td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">{money(item.price_minor)}</td>
                 <td className="px-4 py-2.5 text-zinc-600">{item.apply_taxes ? t('items.taxed') : t('items.untaxed')}</td>
                 <td className="px-4 py-2.5">
-                    <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${item.is_active ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
+                    <span className={`px-2 py-0.5 rounded-md border text-[12px] font-medium ${item.is_active ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
                         {item.is_active ? t('rates.active') : t('rates.inactive')}
                     </span>
                 </td>
@@ -134,7 +134,7 @@ function ItemRow({ item, categories, pricings, money, t }) {
                                 <input type="number" required min={1} value={form.data.price_minor} onChange={(e) => form.setData('price_minor', e.target.value)} className={`${inputCls} font-mono`} aria-label={t('items.price')} />
                                 <FieldError message={form.errors.price_minor} />
                             </div>
-                            <label className="flex items-center gap-1.5 text-[11px] text-zinc-700">
+                            <label className="flex items-center gap-1.5 text-[12px] text-zinc-700">
                                 <input type="checkbox" checked={form.data.apply_taxes} onChange={(e) => form.setData('apply_taxes', e.target.checked)} />
                                 {t('items.apply_taxes')}
                             </label>
@@ -144,7 +144,7 @@ function ItemRow({ item, categories, pricings, money, t }) {
                             </div>
                             <div className="sm:col-span-5 flex items-center gap-2">
                                 <button type="submit" disabled={form.processing} className={btnPrimary}>{t('rates.save')}</button>
-                                <span className="text-[11px] text-zinc-500">{t('items.edit_hint')}</span>
+                                <span className="text-[12px] text-zinc-500">{t('items.edit_hint')}</span>
                             </div>
                         </form>
                     </td>
@@ -182,7 +182,7 @@ export default function ItemsIndex({ currencyCode, categories, groups = [], onli
                     <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('items.add')}</h2>
-                            <p className="mt-0.5 text-[11px] text-zinc-500">{t('items.hint')}</p>
+                            <p className="mt-0.5 text-[12px] text-zinc-500">{t('items.hint')}</p>
                         </div>
                         <Link href="/items/import" className={btnGhost}>{t('items.import_link')}</Link>
                     </div>
@@ -209,7 +209,7 @@ export default function ItemsIndex({ currencyCode, categories, groups = [], onli
                                 onChange={(e) => form.setData('price_minor', e.target.value)} className={`${inputCls} font-mono`} />
                             <FieldError message={form.errors.price_minor} />
                         </div>
-                        <label className="flex items-center gap-1.5 pt-1.5 text-[11px] text-zinc-700">
+                        <label className="flex items-center gap-1.5 pt-1.5 text-[12px] text-zinc-700">
                             <input type="checkbox" checked={form.data.apply_taxes} onChange={(e) => form.setData('apply_taxes', e.target.checked)} />
                             {t('items.apply_taxes')}
                         </label>
@@ -221,7 +221,7 @@ export default function ItemsIndex({ currencyCode, categories, groups = [], onli
 
                 <div className="bg-white rounded-lg border border-line overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                        <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                        <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                             <tr>
                                 <th className="px-4 py-2.5">{t('rates.code')}</th>
                                 <th className="px-4 py-2.5">{t('items.name')}</th>

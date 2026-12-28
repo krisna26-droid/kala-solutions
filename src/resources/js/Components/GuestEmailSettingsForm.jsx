@@ -5,7 +5,7 @@ import { useI18n } from '../i18n';
 
 const inputCls =
     'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
-const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
+const labelCls = 'block text-[12px] font-medium text-zinc-500 mb-1';
 
 /** C9.2: the notes the property sends on its own before arrival and after the stay. */
 export default function GuestEmailSettingsForm({ settings }) {

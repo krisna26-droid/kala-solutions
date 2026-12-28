@@ -5,7 +5,7 @@
     },
     "nav": {
         "group_operations": "Operasional",
-        "group_finance": "Keuangan & Distribusi",
+        "group_finance": "Keuangan",
         "group_config": "Konfigurasi",
         "dashboard": "Dasbor",
         "tape_chart": "Tape Chart",
@@ -33,7 +33,9 @@
         "segments": "Segmen pasar",
         "allotments": "Allotment",
         "import_reservations": "Impor dari Cloudbeds",
-        "house_accounts": "House account"
+        "house_accounts": "House account",
+        "group_sales": "Penjualan & distribusi",
+        "group_reports": "Laporan"
     },
     "auth": {
         "badge": "Sistem Operasi Perhotelan",
@@ -1671,7 +1673,9 @@
         "exit_impersonation": "Keluar dari impersonasi",
         "open_menu": "Buka menu",
         "switch_property": "Ganti properti",
-        "business_date": "Tanggal bisnis"
+        "business_date": "Tanggal bisnis",
+        "loading": "Memuat halaman...",
+        "main_menu": "Menu utama"
     },
     "reservations_page": {
         "no_match": "Tidak ada reservasi yang cocok dengan filter ini."

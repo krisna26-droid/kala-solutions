@@ -4,7 +4,7 @@ import AppLayout from '../../Layouts/AppLayout';
 import { useI18n } from '../../i18n';
 
 const inputCls = 'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
-const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
+const labelCls = 'block text-[12px] font-medium text-zinc-500 mb-1';
 
 const PRIORITY_META = {
     urgent: 'bg-rose-50 text-rose-700 border-rose-200',
@@ -14,7 +14,7 @@ const PRIORITY_META = {
 };
 
 function Pill({ className, children }) {
-    return <span className={`inline-flex px-2 py-0.5 rounded-md border text-[11px] font-medium ${className}`}>{children}</span>;
+    return <span className={`inline-flex px-2 py-0.5 rounded-md border text-[12px] font-medium ${className}`}>{children}</span>;
 }
 
 /** C6.2a: report a problem. Blocking the room (out of order) is offered to operations staff only. */
@@ -29,7 +29,7 @@ function ReportForm({ rooms, staff, priorities, canBlockRooms, businessDate, t }
         form.transform((d) => ({ ...d, assigned_to: d.assigned_to || null, ...(d.blocks_room ? {} : { ooo_start_date: null, ooo_end_date: null }) }));
         form.post('/maintenance', { preserveScroll: true, onSuccess: () => form.reset('title', 'description', 'assigned_to', 'blocks_room', 'out_of_service', 'ooo_end_date') });
     };
-    const err = (k) => errors[k] && <p className="mt-1 text-[11px] text-rose-600" role="alert">{errors[k]}</p>;
+    const err = (k) => errors[k] && <p className="mt-1 text-[12px] text-rose-600" role="alert">{errors[k]}</p>;
 
     return (
         <form onSubmit={submit} className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs">
@@ -73,7 +73,7 @@ function ReportForm({ rooms, staff, priorities, canBlockRooms, businessDate, t }
                         onChange={(e) => form.setData((d) => ({ ...d, out_of_service: e.target.checked, blocks_room: e.target.checked ? false : d.blocks_room }))} />
                     {t('maintenance.out_of_service')}
                 </label>
-                <p className="text-[11px] text-zinc-500">{t('maintenance.out_of_service_hint')}</p>
+                <p className="text-[12px] text-zinc-500">{t('maintenance.out_of_service_hint')}</p>
                 {err('out_of_service')}
             </div>
             {canBlockRooms && (
@@ -97,10 +97,10 @@ function ReportForm({ rooms, staff, priorities, canBlockRooms, businessDate, t }
                             </div>
                         </div>
                     )}
-                    <p className="text-[11px] text-zinc-500">{t('maintenance.blocks_room_hint')}</p>
+                    <p className="text-[12px] text-zinc-500">{t('maintenance.blocks_room_hint')}</p>
                 </div>
             )}
-            {errors.maintenance && <p className="text-[11px] text-rose-600" role="alert">{errors.maintenance}</p>}
+            {errors.maintenance && <p className="text-[12px] text-rose-600" role="alert">{errors.maintenance}</p>}
             <button type="submit" disabled={form.processing} className="w-full py-2 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
                 {t('maintenance.submit')}
             </button>
@@ -131,7 +131,7 @@ function TicketCard({ ticket, staff, priorities, canBlockRooms, t }) {
                     </div>
                     <div className="mt-1 text-sm font-medium text-zinc-900">{ticket.title}</div>
                     {ticket.description && <p className="mt-0.5 text-zinc-600 whitespace-pre-line">{ticket.description}</p>}
-                    <p className="mt-1 text-[11px] text-zinc-500">
+                    <p className="mt-1 text-[12px] text-zinc-500">
                         {t('maintenance.reported_by').replace(':name', ticket.reported_by_name || '-').replace(':at', ticket.created_at || '')}
                     </p>
                 </div>
@@ -153,7 +153,7 @@ function TicketCard({ ticket, staff, priorities, canBlockRooms, t }) {
                 </div>
             ) : (
                 <div className="rounded-md bg-surface-muted border border-line-soft px-3 py-2">
-                    <div className="text-[11px] text-zinc-500">
+                    <div className="text-[12px] text-zinc-500">
                         {t('maintenance.resolved_by').replace(':name', ticket.resolved_by_name || '-').replace(':at', ticket.resolved_at || '')}
                         {ticket.assigned_to_name && ` · ${t('maintenance.assigned_to')}: ${ticket.assigned_to_name}`}
                     </div>
@@ -168,7 +168,7 @@ function TicketCard({ ticket, staff, priorities, canBlockRooms, t }) {
                 </button>
             )}
             {isOpen && ticket.blocks_room && !canBlockRooms && (
-                <p className="text-[11px] text-zinc-500">{t('maintenance.ooo_release_hint')}</p>
+                <p className="text-[12px] text-zinc-500">{t('maintenance.ooo_release_hint')}</p>
             )}
             {resolving && (
                 <form onSubmit={(e) => { e.preventDefault(); resolveForm.post(`/maintenance/${ticket.id}/resolve`, { preserveScroll: true, onSuccess: () => setResolving(false) }); }} className="space-y-2">
@@ -176,7 +176,7 @@ function TicketCard({ ticket, staff, priorities, canBlockRooms, t }) {
                         onChange={(e) => resolveForm.setData('resolution_note', e.target.value)}
                         placeholder={t('maintenance.resolution_note_ph')} aria-label={t('maintenance.resolution_note')} className={inputCls} />
                     {(resolveForm.errors.resolution_note || resolveForm.errors.ticket) && (
-                        <p className="text-[11px] text-rose-600" role="alert">{resolveForm.errors.resolution_note || resolveForm.errors.ticket}</p>
+                        <p className="text-[12px] text-rose-600" role="alert">{resolveForm.errors.resolution_note || resolveForm.errors.ticket}</p>
                     )}
                     <div className="flex gap-2">
                         <button type="submit" disabled={resolveForm.processing} className="px-3 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
@@ -210,7 +210,7 @@ export default function MaintenanceIndex({ business_date: businessDate, filters,
                                 {t(`maintenance.filter_${key}`)}
                             </button>
                         ))}
-                        <span className="ml-auto text-[11px] text-zinc-500">{t('maintenance.count').replace(':total', pagination.total)}</span>
+                        <span className="ml-auto text-[12px] text-zinc-500">{t('maintenance.count').replace(':total', pagination.total)}</span>
                     </div>
                     {tickets.length === 0 ? (
                         <p className="rounded-lg border border-dashed border-line-strong bg-white px-4 py-8 text-center text-xs text-zinc-500">{t('maintenance.empty')}</p>
@@ -222,7 +222,7 @@ export default function MaintenanceIndex({ business_date: businessDate, filters,
                         </ul>
                     )}
                     {pagination.last_page > 1 && (
-                        <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                        <div className="flex items-center justify-between text-[12px] text-zinc-500">
                             <span>{t('maintenance.page_of').replace(':page', pagination.current_page).replace(':pages', pagination.last_page)}</span>
                             <span className="inline-flex gap-1.5">
                                 <button type="button" disabled={pagination.current_page <= 1} onClick={() => visit({ status: filters.status, page: pagination.current_page - 1 })}

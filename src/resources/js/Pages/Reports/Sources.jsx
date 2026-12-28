@@ -10,9 +10,9 @@ const td = 'px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap';
 function Stat({ label, value, hint }) {
     return (
         <div className={`${card} p-4`}>
-            <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">{label}</div>
+            <div className="text-[12px] font-medium uppercase tracking-wider text-zinc-500">{label}</div>
             <div className="mt-1 text-lg font-semibold tabular-nums text-zinc-900">{value}</div>
-            {hint && <div className="mt-0.5 text-[11px] text-zinc-500">{hint}</div>}
+            {hint && <div className="mt-0.5 text-[12px] text-zinc-500">{hint}</div>}
         </div>
     );
 }
@@ -41,7 +41,7 @@ function ProductionTable({ title, heading, rows, totals, rowKey, rowLabel, forma
             ) : (
                 <div className="overflow-x-auto">
                     <table className="w-full text-xs">
-                        <thead className="bg-surface-muted text-[11px] text-zinc-500">
+                        <thead className="bg-surface-muted text-[12px] text-zinc-500">
                             <tr>
                                 <th className="px-3 py-2 text-left font-medium">{heading}</th>
                                 <th className={th}>{t('source_report.stays')}</th>
@@ -121,7 +121,7 @@ export default function SourcesReport({ report }) {
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <h1 className="text-base font-semibold text-zinc-900">{t('source_report.title')} · {report.property_name}</h1>
-                        <p className="text-[11px] text-zinc-500">
+                        <p className="text-[12px] text-zinc-500">
                             {t('source_report.subtitle').replace(':from', report.from).replace(':to', report.to)}
                         </p>
                     </div>
@@ -179,7 +179,7 @@ export default function SourcesReport({ report }) {
                             : <>{row.segment_name} <span className="font-mono text-zinc-500">({row.segment})</span></>)}
                         formatters={formatters} t={t} />
                 )}
-                <p className="text-[11px] text-zinc-500">{t('source_report.notes')}</p>
+                <p className="text-[12px] text-zinc-500">{t('source_report.notes')}</p>
             </div>
         </AppLayout>
     );

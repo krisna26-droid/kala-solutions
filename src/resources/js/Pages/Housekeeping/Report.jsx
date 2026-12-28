@@ -14,7 +14,7 @@ const STATUS_CLS = {
 function Stat({ label, value }) {
     return (
         <div className="bg-white rounded-lg border border-line px-4 py-3">
-            <div className="text-[11px] text-zinc-500">{label}</div>
+            <div className="text-[12px] text-zinc-500">{label}</div>
             <div className="text-xl font-semibold font-mono tabular-nums text-zinc-900">{value}</div>
         </div>
     );
@@ -32,7 +32,7 @@ export default function HousekeepingReport({ date, summary, rows }) {
                     <form onSubmit={(e) => { e.preventDefault(); router.get('/housekeeping/report', { date: day }, { preserveState: true }); }}
                         className="flex items-end gap-2 text-xs">
                         <label className="space-y-1">
-                            <span className="block text-[11px] font-medium text-zinc-500">{t('housekeeping.report_date')}</span>
+                            <span className="block text-[12px] font-medium text-zinc-500">{t('housekeeping.report_date')}</span>
                             <input type="date" required value={day} onChange={(e) => setDay(e.target.value)}
                                 className="rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs font-mono focus:outline-none focus:border-zinc-900" />
                         </label>
@@ -72,7 +72,7 @@ export default function HousekeepingReport({ date, summary, rows }) {
                             <p className="text-zinc-500">{t('housekeeping.not_assigned')}</p>
                         ) : (
                             <table className="w-full text-left">
-                                <thead className="text-[11px] text-zinc-500">
+                                <thead className="text-[12px] text-zinc-500">
                                     <tr><th className="py-1">{t('housekeeping.col_assignee')}</th><th className="py-1 text-right">{t('housekeeping.assigned_count')}</th><th className="py-1 text-right">{t('housekeeping.done_count')}</th></tr>
                                 </thead>
                                 <tbody>
@@ -90,7 +90,7 @@ export default function HousekeepingReport({ date, summary, rows }) {
                         <p className="px-4 py-6 text-center text-xs text-zinc-500">{t('housekeeping.no_report_rows')}</p>
                     ) : (
                         <table className="w-full text-xs text-left">
-                            <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                            <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2.5">{t('housekeeping.col_room')}</th>
                                     <th className="px-4 py-2.5">{t('housekeeping.col_type')}</th>
@@ -107,7 +107,7 @@ export default function HousekeepingReport({ date, summary, rows }) {
                                         <td className="px-4 py-2.5 text-zinc-600">{r.room_type}</td>
                                         <td className="px-4 py-2.5"><TaskTypePill type={r.task_type} t={t} /></td>
                                         <td className="px-4 py-2.5">
-                                            <span className={`inline-flex px-2 py-0.5 rounded-md border text-[11px] font-medium ${STATUS_CLS[r.status] || STATUS_CLS.pending}`}>
+                                            <span className={`inline-flex px-2 py-0.5 rounded-md border text-[12px] font-medium ${STATUS_CLS[r.status] || STATUS_CLS.pending}`}>
                                                 {t(`housekeeping.task_${r.status}`)}
                                             </span>
                                         </td>

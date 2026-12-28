@@ -22,7 +22,7 @@ export default function SimulatedPayment({ payment }) {
         <div className="min-h-screen bg-surface-hover text-zinc-900">
             <Head title={`Payment ${payment.reference}`} />
 
-            <div className="bg-amber-100 border-b border-amber-200 text-amber-900 text-[11px] text-center px-4 py-2">
+            <div className="bg-amber-100 border-b border-amber-200 text-amber-900 text-[12px] text-center px-4 py-2">
                 Simulated checkout for local demos. No real money moves and no card details are asked.
             </div>
 
@@ -32,22 +32,22 @@ export default function SimulatedPayment({ payment }) {
                 <div className="bg-white rounded-xl border border-line overflow-hidden">
                     <div className="px-6 py-5 border-b border-line-soft bg-surface-muted flex items-start justify-between gap-3">
                         <div>
-                            <div className="text-[11px] uppercase tracking-wider font-semibold text-zinc-500">{payment.provider} · test payment</div>
+                            <div className="text-[12px] uppercase tracking-wider font-semibold text-zinc-500">{payment.provider} · test payment</div>
                             <div className="mt-0.5 text-sm font-semibold text-zinc-900">{payment.property_name}</div>
                             {payment.guest_name && <div className="text-xs text-zinc-500">{payment.guest_name}</div>}
                         </div>
-                        <span className={`px-2.5 py-1 rounded-md border font-mono text-[11px] font-semibold uppercase ${STATUS_TONE[payment.status] ?? STATUS_TONE.expired}`}>
+                        <span className={`px-2.5 py-1 rounded-md border font-mono text-[12px] font-semibold uppercase ${STATUS_TONE[payment.status] ?? STATUS_TONE.expired}`}>
                             {payment.status}
                         </span>
                     </div>
 
                     <div className="p-6 space-y-5">
                         <div>
-                            <div className="text-[11px] text-zinc-500">Amount</div>
+                            <div className="text-[12px] text-zinc-500">Amount</div>
                             <div className="text-2xl font-mono font-bold text-zinc-900">{fmtMoney(payment.amount_minor, payment.currency)}</div>
-                            <div className="mt-1 text-[11px] text-zinc-500 font-mono">Ref {payment.reference}</div>
+                            <div className="mt-1 text-[12px] text-zinc-500 font-mono">Ref {payment.reference}</div>
                             {payment.confirmation_code && (
-                                <div className="text-[11px] text-zinc-500">Booking <span className="font-mono">{payment.confirmation_code}</span></div>
+                                <div className="text-[12px] text-zinc-500">Booking <span className="font-mono">{payment.confirmation_code}</span></div>
                             )}
                         </div>
 

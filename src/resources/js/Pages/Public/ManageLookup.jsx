@@ -21,7 +21,7 @@ export default function ManageLookup({ property }) {
                 <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
                     <div>
                         <div className="text-sm sm:text-base font-semibold tracking-tight">{property.name}</div>
-                        <div className="text-[11px] text-zinc-400">Manage Your Booking</div>
+                        <div className="text-[12px] text-zinc-400">Manage Your Booking</div>
                     </div>
                     <Link href={`/book/${property.code}`} className="text-xs text-zinc-300 hover:text-white underline underline-offset-4">
                         Back to Rooms
@@ -38,7 +38,7 @@ export default function ManageLookup({ property }) {
                         </p>
                     </div>
                     <div>
-                        <label htmlFor="confirmation_code" className="block text-[11px] font-medium text-zinc-500 mb-1">Confirmation code</label>
+                        <label htmlFor="confirmation_code" className="block text-[12px] font-medium text-zinc-500 mb-1">Confirmation code</label>
                         <input
                             id="confirmation_code"
                             type="text"
@@ -50,10 +50,10 @@ export default function ManageLookup({ property }) {
                             onChange={(e) => form.setData('confirmation_code', e.target.value.toUpperCase())}
                             className={`${inputCls} font-mono uppercase`}
                         />
-                        {form.errors.confirmation_code && <p className="mt-1 text-[11px] text-rose-700">{form.errors.confirmation_code}</p>}
+                        {form.errors.confirmation_code && <p className="mt-1 text-[12px] text-rose-700">{form.errors.confirmation_code}</p>}
                     </div>
                     <div>
-                        <label htmlFor="email" className="block text-[11px] font-medium text-zinc-500 mb-1">Email</label>
+                        <label htmlFor="email" className="block text-[12px] font-medium text-zinc-500 mb-1">Email</label>
                         <input
                             id="email"
                             type="email"
@@ -64,7 +64,7 @@ export default function ManageLookup({ property }) {
                             onChange={(e) => form.setData('email', e.target.value)}
                             className={inputCls}
                         />
-                        {form.errors.email && <p className="mt-1 text-[11px] text-rose-700">{form.errors.email}</p>}
+                        {form.errors.email && <p className="mt-1 text-[12px] text-rose-700">{form.errors.email}</p>}
                     </div>
                     <button
                         type="submit"

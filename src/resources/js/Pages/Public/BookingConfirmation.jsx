@@ -39,7 +39,7 @@ export default function BookingConfirmation({ property, booking, payment, policy
                 <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
                     <div>
                         <div className="text-sm sm:text-base font-semibold tracking-tight">{property.name}</div>
-                        <div className="text-[11px] text-zinc-400">{managing ? 'Manage Your Booking' : 'Reservation Confirmation'}</div>
+                        <div className="text-[12px] text-zinc-400">{managing ? 'Manage Your Booking' : 'Reservation Confirmation'}</div>
                     </div>
                     <Link
                         href={`/book/${property.code}`}
@@ -56,7 +56,7 @@ export default function BookingConfirmation({ property, booking, payment, policy
                 <div className="bg-white rounded-xl border border-line overflow-hidden">
                     <div className="px-6 py-5 border-b border-line-soft flex flex-wrap items-center justify-between gap-3 bg-surface-muted">
                         <div>
-                            <div className="text-[11px] uppercase tracking-wider font-semibold text-zinc-500">
+                            <div className="text-[12px] uppercase tracking-wider font-semibold text-zinc-500">
                                 Confirmation Code
                             </div>
                             <div className="text-xl font-mono font-bold text-zinc-900 mt-0.5">
@@ -73,36 +73,36 @@ export default function BookingConfirmation({ property, booking, payment, policy
                     <div className="p-6 space-y-5 text-xs">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <div className="text-[11px] text-zinc-500">Guest</div>
+                                <div className="text-[12px] text-zinc-500">Guest</div>
                                 <div className="font-semibold text-zinc-900 mt-0.5">{booking.guest_name}</div>
                                 <div className="text-zinc-500">{booking.guest_email}</div>
                             </div>
                             <div>
-                                <div className="text-[11px] text-zinc-500">Accommodation</div>
+                                <div className="text-[12px] text-zinc-500">Accommodation</div>
                                 <div className="font-semibold text-zinc-900 mt-0.5">{booking.room_type}</div>
                                 <div className="text-zinc-500 font-mono">Room {booking.room_number}</div>
                             </div>
                             <div>
-                                <div className="text-[11px] text-zinc-500">Stay Dates</div>
+                                <div className="text-[12px] text-zinc-500">Stay Dates</div>
                                 <div className="font-mono font-medium text-zinc-900 mt-0.5">
                                     {booking.check_in_date} &rarr; {booking.check_out_date} ({booking.nights} night{booking.nights > 1 ? 's' : ''})
                                 </div>
                             </div>
                             <div>
-                                <div className="text-[11px] text-zinc-500">Reservation Status</div>
+                                <div className="text-[12px] text-zinc-500">Reservation Status</div>
                                 <div className="font-mono uppercase font-medium text-zinc-900 mt-0.5">{booking.status}</div>
                             </div>
                         </div>
 
                         {booking.addons?.length > 0 && (
                             <div>
-                                <div className="text-[11px] text-zinc-500 mb-1.5">Extras</div>
+                                <div className="text-[12px] text-zinc-500 mb-1.5">Extras</div>
                                 <ul className="divide-y divide-line-soft rounded-lg border border-line-soft">
                                     {booking.addons.map((addon) => (
                                         <li key={addon.id} className="flex items-center justify-between gap-3 px-3 py-2">
                                             <div>
                                                 <div className="font-medium text-zinc-900">{addon.name}</div>
-                                                <div className="text-[11px] text-zinc-500">
+                                                <div className="text-[12px] text-zinc-500">
                                                     {addon.quantity} × {fmtMoney(addon.unit_price_minor, property.currency_code)} · {PRICING_LABELS[addon.pricing] ?? addon.pricing}
                                                 </div>
                                             </div>
@@ -159,7 +159,7 @@ export default function BookingConfirmation({ property, booking, payment, policy
 
                         {!isPaid && payment?.checkout_url && payment.status !== 'paid' && (
                             <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                                <div className="text-[11px] text-zinc-500">
+                                <div className="text-[12px] text-zinc-500">
                                     Ref: <span className="font-mono text-zinc-700">{payment.external_reference}</span>
                                 </div>
                                 <a
@@ -178,7 +178,7 @@ export default function BookingConfirmation({ property, booking, payment, policy
                 {children}
 
                 {!managing && (
-                    <p className="text-[11px] text-zinc-500 text-center">
+                    <p className="text-[12px] text-zinc-500 text-center">
                         Need to review this booking later?{' '}
                         <Link href={`/book/${property.code}/manage`} className="text-zinc-900 font-medium underline underline-offset-2">Manage your booking</Link>
                         {' '}with your confirmation code and email.

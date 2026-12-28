@@ -15,7 +15,7 @@ const ACTION_STYLES = {
 };
 
 function FieldError({ message }) {
-    return message ? <p className="mt-1 text-[11px] text-rose-700">{message}</p> : null;
+    return message ? <p className="mt-1 text-[12px] text-rose-700">{message}</p> : null;
 }
 
 function Card({ title, hint, children }) {
@@ -23,7 +23,7 @@ function Card({ title, hint, children }) {
         <section className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs">
             <div>
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{title}</h2>
-                {hint && <p className="mt-0.5 text-[11px] text-zinc-500">{hint}</p>}
+                {hint && <p className="mt-0.5 text-[12px] text-zinc-500">{hint}</p>}
             </div>
             {children}
         </section>
@@ -122,7 +122,7 @@ export default function ImportReservations({
                 <Card title={t('import_page.upload')} hint={t('import_page.upload_hint').replace(':date', businessDate).replace(':max', maxRows)}>
                     <form onSubmit={check} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-start">
                         <div className="md:col-span-2">
-                            <label className="block text-[11px] font-medium text-zinc-600 mb-1" htmlFor="import-file">{t('import_page.file')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-600 mb-1" htmlFor="import-file">{t('import_page.file')}</label>
                             <input
                                 id="import-file"
                                 type="file"
@@ -133,7 +133,7 @@ export default function ImportReservations({
                             <FieldError message={form.errors.file} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-600 mb-1" htmlFor="import-date-format">{t('import_page.date_format')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-600 mb-1" htmlFor="import-date-format">{t('import_page.date_format')}</label>
                             <select id="import-date-format" value={form.data.date_format} onChange={(e) => form.setData('date_format', e.target.value)} className={inputCls}>
                                 {dateFormats.map((format) => (
                                     <option key={format} value={format}>{t(`import_page.date_formats.${format.replace(/\//g, '_').replace(/-/g, '_')}`)}</option>
@@ -142,7 +142,7 @@ export default function ImportReservations({
                             <FieldError message={form.errors.date_format} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-600 mb-1" htmlFor="import-price-mode">{t('import_page.price_mode')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-600 mb-1" htmlFor="import-price-mode">{t('import_page.price_mode')}</label>
                             <select id="import-price-mode" value={form.data.price_mode} onChange={(e) => form.setData('price_mode', e.target.value)} className={inputCls}>
                                 {priceModes.map((mode) => (
                                     <option key={mode} value={mode}>{t(`import_page.price_modes.${mode}`)}</option>
@@ -154,7 +154,7 @@ export default function ImportReservations({
                             <button type="submit" disabled={form.processing || !form.data.file} className={btnPrimary}>
                                 {preview ? t('import_page.check_again') : t('import_page.check')}
                             </button>
-                            <span className="text-[11px] text-zinc-500">{t('import_page.check_hint')}</span>
+                            <span className="text-[12px] text-zinc-500">{t('import_page.check_hint')}</span>
                         </div>
                     </form>
                 </Card>
@@ -165,7 +165,7 @@ export default function ImportReservations({
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                                 {fields.map((field) => (
                                     <div key={field}>
-                                        <label className="block text-[11px] font-medium text-zinc-600 mb-1" htmlFor={`map-${field}`}>{t(`import_page.fields.${field}`)}</label>
+                                        <label className="block text-[12px] font-medium text-zinc-600 mb-1" htmlFor={`map-${field}`}>{t(`import_page.fields.${field}`)}</label>
                                         <select
                                             id={`map-${field}`}
                                             value={form.data.mapping?.[field] ?? ''}
@@ -216,23 +216,23 @@ export default function ImportReservations({
                                         key={key}
                                         type="button"
                                         onClick={() => setFilter(key)}
-                                        className={`px-2.5 py-1 rounded-md border text-[11px] font-medium ${filter === key ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-line-strong hover:bg-zinc-50'}`}
+                                        className={`px-2.5 py-1 rounded-md border text-[12px] font-medium ${filter === key ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-line-strong hover:bg-zinc-50'}`}
                                     >
                                         {t(`import_page.filters.${key}`)}
                                     </button>
                                 ))}
                                 <span className="ml-auto flex items-center gap-2">
-                                    {choicesChanged && <span className="text-[11px] text-amber-700">{t('import_page.check_first')}</span>}
+                                    {choicesChanged && <span className="text-[12px] text-amber-700">{t('import_page.check_first')}</span>}
                                     <button type="button" onClick={check} disabled={form.processing || !form.data.file} className={btnGhost}>{t('import_page.check_again')}</button>
                                     <button type="button" onClick={runImport} disabled={form.processing || !form.data.file || choicesChanged || preview.counts.import === 0} className={btnPrimary}>
                                         {t('import_page.import').replace(':count', preview.counts.import)}
                                     </button>
                                 </span>
                             </div>
-                            {!form.data.file && <p className="text-[11px] text-amber-700">{t('import_page.pick_file_again')}</p>}
+                            {!form.data.file && <p className="text-[12px] text-amber-700">{t('import_page.pick_file_again')}</p>}
                             <div className="overflow-x-auto -mx-4">
                                 <table className="w-full text-xs">
-                                    <thead className="bg-surface-muted text-[11px] uppercase tracking-wider text-zinc-500">
+                                    <thead className="bg-surface-muted text-[12px] uppercase tracking-wider text-zinc-500">
                                         <tr>
                                             <th className="px-4 py-2 text-left font-medium">{t('import_page.col_line')}</th>
                                             <th className="px-4 py-2 text-left font-medium">{t('import_page.col_result')}</th>
@@ -250,10 +250,10 @@ export default function ImportReservations({
                                             <tr key={row.line} className="align-top">
                                                 <td className="px-4 py-2 font-mono text-zinc-500">{row.line}</td>
                                                 <td className="px-4 py-2">
-                                                    <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${ACTION_STYLES[row.action]}`}>{t(`import_page.actions.${row.action}`)}</span>
-                                                    {row.reason && <p className="mt-1 max-w-xs text-[11px] text-zinc-600">{row.reason}</p>}
+                                                    <span className={`px-2 py-0.5 rounded-md border text-[12px] font-medium ${ACTION_STYLES[row.action]}`}>{t(`import_page.actions.${row.action}`)}</span>
+                                                    {row.reason && <p className="mt-1 max-w-xs text-[12px] text-zinc-600">{row.reason}</p>}
                                                     {(row.warnings ?? []).map((warning) => (
-                                                        <p key={warning} className="mt-1 max-w-xs text-[11px] text-amber-700">{warning}</p>
+                                                        <p key={warning} className="mt-1 max-w-xs text-[12px] text-amber-700">{warning}</p>
                                                     ))}
                                                 </td>
                                                 <td className="px-4 py-2 font-mono text-zinc-800">{row.reference || '—'}</td>

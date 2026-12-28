@@ -5,7 +5,7 @@ import { useI18n } from '../i18n';
 
 const inputCls =
     'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
-const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
+const labelCls = 'block text-[12px] font-medium text-zinc-500 mb-1';
 
 /**
  * C10.2: the stay rules guests see on the booking engine, their confirmation and the confirmation
@@ -64,7 +64,7 @@ export default function StayRulesForm({ rules, currency = 'IDR' }) {
                         onChange={(e) => form.setData('late_check_out_fee_minor', e.target.value)} className={`${inputCls} font-mono`} />
                 </div>
             </div>
-            <p className="text-[11px] text-zinc-500">{t('stay_rules.late_hint')}</p>
+            <p className="text-[12px] text-zinc-500">{t('stay_rules.late_hint')}</p>
 
             <div className="flex flex-wrap gap-5">
                 <label className="flex items-center gap-2 text-zinc-700">
