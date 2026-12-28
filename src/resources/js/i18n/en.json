@@ -22,7 +22,7 @@
         "settings": "Property Settings",
         "admin": "Platform Admin",
         "logout": "Sign Out",
-        "account_security": "Account Security",
+        "account_security": "Security",
         "front_desk": "Front Desk",
         "maintenance": "Maintenance",
         "manager_report": "Manager's Report",
@@ -997,7 +997,9 @@
         "overdue_count": ":count past departure",
         "prepaid": "Paid in advance",
         "refund_first": "Refund the credit first",
-        "no_match": "No guest matches this search."
+        "no_match": "No guest matches this search.",
+        "settled": "Settled",
+        "owed": "still owed"
     },
     "check_in": {
         "title": "Check-In",

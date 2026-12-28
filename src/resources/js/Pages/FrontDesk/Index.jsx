@@ -1,10 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
+import { TriangleAlert, ArrowRight, BadgeCheck, Clock, CreditCard, IdCard, LogIn, LogOut, Search, StickyNote, Users } from 'lucide-react';
 import AppLayout from '../../Layouts/AppLayout';
-import { GuestBadges } from '../../Components/GuestFlags';
+import Avatar from '../../Components/ui/Avatar';
+import EmptyState from '../../Components/ui/EmptyState';
+import Pill from '../../Components/ui/Pill';
+import { formatStay } from '../../lib/dates';
 import { formatMoney, sourceLabel, useI18n } from '../../i18n';
 
 const TABS = ['arrivals', 'departures', 'in_house'];
+const TAB_ICONS = { arrivals: LogIn, departures: LogOut, in_house: Users };
 
 /** The tab the desk was on survives a refresh and the reload after a check-in or check-out. */
 function initialTab() {
@@ -21,38 +26,42 @@ function matches(row, q) {
         || row.rooms.some((room) => String(room.room_number ?? '').toLowerCase().includes(q));
 }
 
-function RoomChips({ rooms, t }) {
+function RoomTag({ room, t }) {
+    const unassigned = room.room_number === null;
+    const ready = ['clean', 'inspected'].includes(room.housekeeping_status);
+    const dot = unassigned ? 'bg-amber-400' : ready ? 'bg-emerald-500' : 'bg-rose-500';
+    const status = room.housekeeping_status ? t(`front_desk.hk.${room.housekeeping_status}`) : t('reservation_detail.unassigned');
+
     return (
-        <div className="flex flex-wrap gap-1">
-            {rooms.map((room, i) => (
-                <span
-                    key={`${room.room_number ?? 'u'}-${i}`}
-                    title={room.housekeeping_status ? t(`front_desk.hk.${room.housekeeping_status}`) : t('reservation_detail.unassigned')}
-                    className={`px-1.5 py-0.5 rounded border font-mono text-[11px] ${
-                        room.room_number === null
-                            ? 'border-amber-200 bg-amber-50 text-amber-800'
-                            : ['clean', 'inspected'].includes(room.housekeeping_status)
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                : 'border-rose-200 bg-rose-50 text-rose-800'
-                    }`}
-                >
-                    {room.room_number ?? t('reservation_detail.unassigned')}
-                    <span className="ml-1 font-sans text-zinc-500">{room.room_type}</span>
-                </span>
-            ))}
-        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2 py-1 text-[12px] text-zinc-700" title={status}>
+            <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${dot}`} />
+            <span className="font-semibold text-zinc-900 tabular-nums">{room.room_number ?? t('reservation_detail.unassigned')}</span>
+            <span className="text-zinc-500 truncate max-w-[9rem]">{room.room_type}</span>
+            <span className="sr-only">{status}</span>
+        </span>
     );
 }
 
-function Tag({ tone, children }) {
-    const tones = {
-        warn: 'border-amber-200 bg-amber-50 text-amber-800',
-        bad: 'border-rose-200 bg-rose-50 text-rose-700',
-        ok: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-        info: 'border-sky-200 bg-sky-50 text-sky-800',
-    };
+function Balance({ row, tab, departsToday, t }) {
+    const credit = row.balance_minor < 0;
+    // A credit before the last night is money paid ahead; only at departure is it an overpayment.
+    const overpaid = credit && departsToday && tab !== 'arrivals';
+    const amount = formatMoney(Math.abs(row.balance_minor), row.currency_code);
 
-    return <span className={`inline-block px-1.5 py-0.5 rounded border font-sans text-[11px] font-medium ${tones[tone]}`}>{children}</span>;
+    if (row.balance_minor === 0) {
+        return <span className="text-[13px] font-medium text-emerald-700">{t('front_desk.settled')}</span>;
+    }
+
+    return (
+        <span className="text-right">
+            <span className={`block text-[13px] font-semibold tabular-nums ${row.balance_minor > 0 ? 'text-rose-700' : overpaid ? 'text-amber-700' : 'text-zinc-800'}`}>
+                {amount}
+            </span>
+            <span className="block text-[12px] text-zinc-500">
+                {row.balance_minor > 0 ? t('front_desk.owed') : t(overpaid ? 'front_desk.credit' : 'front_desk.prepaid')}
+            </span>
+        </span>
+    );
 }
 
 function Row({ row, tab, businessDate, t, locale }) {
@@ -67,90 +76,92 @@ function Row({ row, tab, businessDate, t, locale }) {
 
     const departsToday = row.check_out_date <= businessDate;
     const canCheckOut = tab !== 'arrivals' && row.balance_minor === 0;
-    // A credit before the last night is money paid ahead for nights not posted yet; only at departure
-    // is it an overpayment that must be handed back before the guest leaves.
-    const credit = row.balance_minor < 0;
-    const overpaid = credit && departsToday && tab !== 'arrivals';
-    const balanceTone = row.balance_minor > 0 ? 'text-rose-700' : overpaid ? 'text-amber-700' : credit ? 'text-zinc-700' : 'text-emerald-700';
+    const overpaid = row.balance_minor < 0 && departsToday && tab !== 'arrivals';
+    const people = `${row.adults} ${t('reservation_detail.adults').toLowerCase()}${row.children > 0 ? `, ${row.children} ${t('reservation_detail.children').toLowerCase()}` : ''}`;
+
+    const primaryBtn = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-white disabled:opacity-50 transition-colors';
 
     return (
-        <tr className="border-b border-line-soft last:border-0 align-top hover:bg-surface-muted/60">
-            <td className="py-2.5 pl-4 pr-3">
-                <Link href={`/reservations/${row.id}`} className="font-mono text-[12px] font-medium text-zinc-800 hover:underline underline-offset-2">
-                    {row.confirmation_code}
-                </Link>
-                <div className="mt-0.5 text-[11px] text-zinc-500">{sourceLabel(row.source, locale)}</div>
-                {row.group_name && <div className="mt-0.5 text-[11px] text-sky-800">{row.group_name}</div>}
-            </td>
-            <td className="py-2.5 pr-3 max-w-[18rem]">
-                <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs font-medium text-zinc-900">{row.guest_name}</span>
-                    <GuestBadges guest={row} t={t} />
-                    {row.has_id
-                        ? <Tag tone="ok">{t('front_desk.id_on_file')}</Tag>
-                        : <Tag tone="warn">{t('front_desk.id_missing')}</Tag>}
-                </div>
-                <div className="text-[12px] text-zinc-500">
-                    {row.adults} {t('reservation_detail.adults').toLowerCase()}
-                    {row.children > 0 && ` · ${row.children} ${t('reservation_detail.children').toLowerCase()}`}
-                </div>
-                {row.notes && (
-                    <p className="mt-1 text-[12px] text-zinc-600 line-clamp-2 whitespace-pre-line" title={row.notes}>{row.notes}</p>
-                )}
-            </td>
-            <td className="py-2.5 pr-3"><RoomChips rooms={row.rooms} t={t} /></td>
-            <td className="py-2.5 pr-3 font-mono text-[12px] text-zinc-600 whitespace-nowrap">
-                {row.check_in_date} &rarr; {row.check_out_date}
-                <div className="text-zinc-500 font-sans">{row.nights} {t('reservation_detail.nights').toLowerCase()}</div>
-                {row.late && <div className="mt-0.5"><Tag tone="warn">{t('front_desk.late')}</Tag></div>}
-                {row.overdue && <div className="mt-0.5"><Tag tone="bad">{t('front_desk.overdue')}</Tag></div>}
-            </td>
-            <td className={`py-2.5 pr-3 font-mono text-xs tabular-nums whitespace-nowrap ${balanceTone}`}>
-                {formatMoney(row.balance_minor, row.currency_code)}
-                {credit && (
-                    <div className={`font-sans text-[11px] ${overpaid ? 'text-amber-700' : 'text-zinc-500'}`}>
-                        {t(overpaid ? 'front_desk.credit' : 'front_desk.prepaid')}
+        <li className="group px-4 sm:px-5 py-4 hover:bg-surface-muted/60 transition-colors">
+            <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-5">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                    <Avatar name={row.guest_name} />
+                    <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <Link href={`/reservations/${row.id}`} className="text-sm font-semibold text-zinc-950 hover:underline underline-offset-2">
+                                {row.guest_name}
+                            </Link>
+                            {row.is_vip && <Pill tone="warning" icon={BadgeCheck}>{t('guests.vip')}</Pill>}
+                            {row.is_blacklisted && <Pill tone="danger" icon={TriangleAlert}>{t('guests.blacklisted')}</Pill>}
+                            {row.has_id
+                                ? <Pill tone="success" icon={IdCard}>{t('front_desk.id_on_file')}</Pill>
+                                : <Pill tone="warning" icon={IdCard}>{t('front_desk.id_missing')}</Pill>}
+                            {row.late && <Pill tone="warning" icon={Clock}>{t('front_desk.late')}</Pill>}
+                            {row.overdue && <Pill tone="danger" icon={Clock}>{t('front_desk.overdue')}</Pill>}
+                        </div>
+                        <p className="mt-0.5 text-[13px] text-zinc-500">
+                            <span className="tabular-nums">{formatStay(row.check_in_date, row.check_out_date, locale)}</span>
+                            {' · '}{row.nights} {t('reservation_detail.nights').toLowerCase()}
+                            {' · '}{people}
+                            {' · '}{sourceLabel(row.source, locale)}
+                            {' · '}<span className="tabular-nums">{row.confirmation_code}</span>
+                            {row.group_name && <>{' · '}<span className="text-sky-800">{row.group_name}</span></>}
+                        </p>
+                        {row.notes && (
+                            <p className="mt-1.5 flex items-start gap-1.5 text-[13px] text-zinc-600" title={row.notes}>
+                                <StickyNote aria-hidden="true" className="w-3.5 h-3.5 mt-0.5 shrink-0 text-zinc-400" />
+                                <span className="line-clamp-2 whitespace-pre-line">{row.notes}</span>
+                            </p>
+                        )}
                     </div>
-                )}
-            </td>
-            <td className="py-2.5 pr-4 text-right whitespace-nowrap">
-                {tab === 'arrivals' && (
-                    <div className="inline-flex items-center gap-2">
-                        {row.ready ? (
-                            <button type="button" disabled={busy}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 lg:w-56 lg:justify-start pl-12 lg:pl-0">
+                    {row.rooms.map((room, i) => <RoomTag key={`${room.room_number ?? 'u'}-${i}`} room={room} t={t} />)}
+                </div>
+
+                <div className="flex items-center justify-between lg:justify-end gap-4 pl-12 lg:pl-0 lg:w-[22rem] shrink-0">
+                    <Balance row={row} tab={tab} departsToday={departsToday} t={t} />
+
+                    <div className="flex items-center gap-2">
+                        {tab === 'arrivals' && (row.ready ? (
+                            <button
+                                type="button"
+                                disabled={busy}
                                 onClick={() => act('check-in', t('front_desk.confirm_check_in').replace(':guest', row.guest_name).replace(':rooms', roomList))}
-                                className="px-2.5 py-1 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[12px] font-medium disabled:opacity-50">
-                                {t('reservations.check_in')}
+                                className={`${primaryBtn} bg-emerald-700 hover:bg-emerald-800`}
+                            >
+                                <LogIn aria-hidden="true" className="w-4 h-4" /> {t('reservations.check_in')}
                             </button>
                         ) : (
-                            <span className="text-[12px] text-amber-700">{t(`front_desk.blockers.${row.blocker}`)}</span>
-                        )}
-                        <Link href={`/reservations/${row.id}/check-in`} className="text-[12px] text-zinc-700 underline underline-offset-2 hover:text-zinc-900">
-                            {t('front_desk.open_wizard')}
-                        </Link>
-                    </div>
-                )}
-                {tab !== 'arrivals' && (
-                    <div className="inline-flex items-center gap-2">
-                        {departsToday && canCheckOut && (
-                            <button type="button" disabled={busy}
-                                onClick={() => act('check-out', t('front_desk.confirm_check_out').replace(':guest', row.guest_name).replace(':rooms', roomList))}
-                                className="px-2.5 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[12px] font-medium disabled:opacity-50">
-                                {t('reservations.check_out')}
-                            </button>
-                        )}
-                        {departsToday && !canCheckOut && (
-                            <span className={`text-[12px] ${overpaid ? 'text-amber-700' : 'text-rose-700'}`}>
-                                {t(overpaid ? 'front_desk.refund_first' : 'front_desk.settle_first')}
+                            <span className="inline-flex items-center gap-1 text-[12px] text-amber-800 max-w-[10rem] text-right">
+                                <TriangleAlert aria-hidden="true" className="w-3.5 h-3.5 shrink-0" /> {t(`front_desk.blockers.${row.blocker}`)}
                             </span>
-                        )}
-                        <Link href={`/reservations/${row.id}/check-out`} className="text-[12px] text-zinc-700 underline underline-offset-2 hover:text-zinc-900">
-                            {t('front_desk.open_wizard')}
+                        ))}
+                        {tab !== 'arrivals' && departsToday && (canCheckOut ? (
+                            <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => act('check-out', t('front_desk.confirm_check_out').replace(':guest', row.guest_name).replace(':rooms', roomList))}
+                                className={`${primaryBtn} bg-zinc-900 hover:bg-zinc-800`}
+                            >
+                                <LogOut aria-hidden="true" className="w-4 h-4" /> {t('reservations.check_out')}
+                            </button>
+                        ) : (
+                            <span className={`inline-flex items-center gap-1 text-[12px] ${overpaid ? 'text-amber-800' : 'text-rose-700'}`}>
+                                <CreditCard aria-hidden="true" className="w-3.5 h-3.5 shrink-0" /> {t(overpaid ? 'front_desk.refund_first' : 'front_desk.settle_first')}
+                            </span>
+                        ))}
+                        <Link
+                            href={`/reservations/${row.id}/${tab === 'arrivals' ? 'check-in' : 'check-out'}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-white px-3 py-1.5 text-[13px] font-medium text-zinc-800 hover:bg-surface-hover"
+                        >
+                            {t('front_desk.open_wizard')} <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" />
                         </Link>
                     </div>
-                )}
-            </td>
-        </tr>
+                </div>
+            </div>
+        </li>
     );
 }
 
@@ -176,73 +187,71 @@ export default function FrontDeskIndex({ business_date, counts, arrivals, depart
         departures: departures.filter((r) => r.overdue).length,
         in_house: 0,
     };
+    const EmptyIcon = TAB_ICONS[tab];
 
     return (
         <AppLayout title={t('front_desk.title')}>
-            <div className="space-y-4">
+            <div className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {TABS.map((key) => (
-                        <button
-                            key={key}
-                            type="button"
-                            onClick={() => setTab(key)}
-                            aria-pressed={tab === key}
-                            className={`text-left px-4 py-3 rounded-lg border bg-white transition-colors ${
-                                tab === key ? 'border-zinc-900 shadow-[inset_0_2px_0_0_var(--color-terracotta-400)]' : 'border-line hover:border-zinc-400'
-                            }`}
-                        >
-                            <div className="text-[12px] uppercase tracking-wider text-zinc-500">{t(`front_desk.tabs.${key}`)}</div>
-                            <div className="flex items-baseline gap-2">
-                                <span className="text-2xl font-medium text-zinc-900 tabular-nums">{counts[key]}</span>
-                                {q && <span className="text-[12px] text-zinc-500">{t('front_desk.found').replace(':count', found[key].length)}</span>}
-                            </div>
-                            {notes[key] > 0 && (
-                                <div className="text-[12px] text-amber-700">
-                                    {t(key === 'arrivals' ? 'front_desk.not_ready_count' : 'front_desk.overdue_count').replace(':count', notes[key])}
+                    {TABS.map((key) => {
+                        const Icon = TAB_ICONS[key];
+                        const active = tab === key;
+                        return (
+                            <button
+                                key={key}
+                                type="button"
+                                onClick={() => setTab(key)}
+                                aria-pressed={active}
+                                className={`text-left rounded-card border bg-white px-4 py-3.5 transition-colors ${
+                                    active ? 'border-zinc-900 ring-1 ring-zinc-900' : 'border-line hover:border-line-strong'
+                                }`}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span className="text-[13px] font-medium text-zinc-600">{t(`front_desk.tabs.${key}`)}</span>
+                                    <Icon aria-hidden="true" className={`w-4 h-4 ${active ? 'text-terracotta-500' : 'text-zinc-400'}`} strokeWidth={1.75} />
                                 </div>
-                            )}
-                        </button>
-                    ))}
+                                <div className="mt-1 flex items-baseline gap-2">
+                                    <span className="text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">{counts[key]}</span>
+                                    {q && <span className="text-[12px] text-zinc-500">{t('front_desk.found').replace(':count', found[key].length)}</span>}
+                                </div>
+                                <div className="h-5 text-[12px] text-amber-700">
+                                    {notes[key] > 0 && t(key === 'arrivals' ? 'front_desk.not_ready_count' : 'front_desk.overdue_count').replace(':count', notes[key])}
+                                </div>
+                            </button>
+                        );
+                    })}
                 </div>
 
-                <div className="bg-white rounded-lg border border-line overflow-hidden">
-                    <div className="px-4 py-3 border-b border-line-soft flex flex-wrap items-center justify-between gap-3">
-                        <div className="text-xs text-zinc-600">
-                            {t('front_desk.business_date')}: <span className="font-mono text-zinc-900">{business_date}</span>
-                        </div>
-                        <input
-                            type="search"
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder={t('front_desk.search')}
-                            aria-label={t('front_desk.search')}
-                            className="w-72 px-2.5 py-1 rounded-md border border-line-strong text-xs placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
+                <section className="bg-white rounded-card border border-line" aria-label={t(`front_desk.tabs.${tab}`)}>
+                    <div className="px-4 sm:px-5 py-3 border-b border-line-soft flex flex-wrap items-center justify-between gap-3">
+                        <h2 className="text-sm font-semibold text-zinc-900">
+                            {t(`front_desk.tabs.${tab}`)} <span className="ml-1 text-zinc-400 font-normal tabular-nums">{rows.length}</span>
+                        </h2>
+                        <label className="relative w-full sm:w-80">
+                            <span className="sr-only">{t('front_desk.search')}</span>
+                            <Search aria-hidden="true" className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                                type="search"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder={t('front_desk.search')}
+                                className="w-full rounded-lg border border-line-strong bg-white pl-9 pr-3 py-2 text-[13px] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
+                            />
+                        </label>
+                    </div>
+                    {rows.length === 0 ? (
+                        <EmptyState
+                            icon={q ? Search : EmptyIcon}
+                            title={q ? t('front_desk.no_match') : t(`front_desk.empty.${tab}`)}
                         />
-                    </div>
-                    <div className="overflow-x-auto">
-                        {rows.length === 0 ? (
-                            <p className="py-8 text-center text-xs text-zinc-500">{q ? t('front_desk.no_match') : t(`front_desk.empty.${tab}`)}</p>
-                        ) : (
-                            <table className="w-full text-xs">
-                                <thead>
-                                    <tr className="text-left text-[12px] text-zinc-500 border-b border-line-soft bg-surface-muted">
-                                        <th className="py-2 pl-4 pr-3 font-medium">{t('reservations.col_code')}</th>
-                                        <th className="py-2 pr-3 font-medium">{t('front_desk.guest')}</th>
-                                        <th className="py-2 pr-3 font-medium">{t('reservation_detail.room')}</th>
-                                        <th className="py-2 pr-3 font-medium">{t('reservations.col_dates')}</th>
-                                        <th className="py-2 pr-3 font-medium">{t('reservations.col_balance')}</th>
-                                        <th className="py-2 pr-4 font-medium" />
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {rows.map((row) => (
-                                        <Row key={row.id} row={row} tab={tab} businessDate={business_date} t={t} locale={locale} />
-                                    ))}
-                                </tbody>
-                            </table>
-                        )}
-                    </div>
-                </div>
+                    ) : (
+                        <ul className="divide-y divide-line-soft">
+                            {rows.map((row) => (
+                                <Row key={row.id} row={row} tab={tab} businessDate={business_date} t={t} locale={locale} />
+                            ))}
+                        </ul>
+                    )}
+                </section>
             </div>
         </AppLayout>
     );
