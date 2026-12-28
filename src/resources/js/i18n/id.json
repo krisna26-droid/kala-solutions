@@ -1958,5 +1958,35 @@
             "name_exists": "nama sudah ada di katalog",
             "twice_in_file": "muncul dua kali di file"
         }
+    },
+    "dashboard_v2": {
+        "subtitle": "Tanggal bisnis :date",
+        "tonight_short": "Malam ini",
+        "night_detail": ":date · :sold dari :available kamar terjual (:pct%) · :in datang, :out pergi",
+        "occupancy_tonight": "Okupansi malam ini",
+        "sold_of": ":sold dari :available kamar terjual · :left tersisa",
+        "arrivals_hint": "Termasuk yang belum check-in",
+        "outlook_title": "Okupansi 14 malam ke depan",
+        "outlook_avg": "Rata-rata :pct%",
+        "outlook_summary": "Okupansi 14 malam ke depan, rata-rata :pct%.",
+        "no_outlook": "Belum ada inventori untuk tanggal ini.",
+        "attention_title": "Perlu perhatian",
+        "all_clear": "Semua beres",
+        "all_clear_hint": "Tidak ada yang perlu ditindaklanjuti sekarang.",
+        "attention": {
+            "unassigned": "Booking belum dapat kamar (7 hari ke depan)",
+            "overdue_departures": "Tamu lewat jadwal keluar",
+            "dirty_rooms": "Kamar masih kotor",
+            "open_tickets": "Tiket maintenance terbuka"
+        },
+        "performance_title": "Performa hari terakhir",
+        "full_report": "Laporan lengkap",
+        "room_revenue": "Pendapatan kamar",
+        "mtd": "Bulan ini",
+        "performance_note": "Hari yang sudah ditutup: :date. Angka sama dengan Laporan Manajer.",
+        "trend_title": "Pendapatan bersih 14 hari terakhir",
+        "trend_summary": "Pendapatan bersih 14 hari terakhir, total :total.",
+        "revenue_detail": ":date · :total (kamar :rooms)",
+        "no_revenue": "Belum ada pendapatan di 14 hari terakhir."
     }
 }

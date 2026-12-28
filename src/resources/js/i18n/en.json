@@ -1958,5 +1958,35 @@
             "name_exists": "name already in the catalog",
             "twice_in_file": "twice in the file"
         }
+    },
+    "dashboard_v2": {
+        "subtitle": "Business date :date",
+        "tonight_short": "Tonight",
+        "night_detail": ":date · :sold of :available rooms sold (:pct%) · :in arriving, :out leaving",
+        "occupancy_tonight": "Occupancy tonight",
+        "sold_of": ":sold of :available rooms sold · :left left",
+        "arrivals_hint": "Including those not checked in yet",
+        "outlook_title": "Occupancy, next 14 nights",
+        "outlook_avg": "Average :pct%",
+        "outlook_summary": "Occupancy for the next 14 nights, averaging :pct%.",
+        "no_outlook": "No inventory for these dates yet.",
+        "attention_title": "Needs attention",
+        "all_clear": "All clear",
+        "all_clear_hint": "Nothing needs follow-up right now.",
+        "attention": {
+            "unassigned": "Bookings without a room (next 7 days)",
+            "overdue_departures": "Guests past their departure",
+            "dirty_rooms": "Rooms still dirty",
+            "open_tickets": "Open maintenance tickets"
+        },
+        "performance_title": "Last day's performance",
+        "full_report": "Full report",
+        "room_revenue": "Room revenue",
+        "mtd": "Month to date",
+        "performance_note": "Last closed day: :date. Same figures as the Manager's report.",
+        "trend_title": "Net revenue, last 14 days",
+        "trend_summary": "Net revenue over the last 14 days, :total in total.",
+        "revenue_detail": ":date · :total (rooms :rooms)",
+        "no_revenue": "No revenue in the last 14 days yet."
     }
 }

@@ -53,7 +53,7 @@ function Balance({ row, tab, departsToday, t }) {
     }
 
     return (
-        <span className="text-right">
+        <span className="text-left lg:text-right">
             <span className={`block text-[13px] font-semibold tabular-nums ${row.balance_minor > 0 ? 'text-rose-700' : overpaid ? 'text-amber-700' : 'text-zinc-800'}`}>
                 {amount}
             </span>
