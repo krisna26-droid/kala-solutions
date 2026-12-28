@@ -15,7 +15,7 @@ export default function ReservationStatus({ status }) {
     const [cls, dot] = STYLES[s] || ['bg-zinc-100 text-zinc-700 border-zinc-200', 'bg-zinc-400'];
 
     return (
-        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium ${cls}`}>
+        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[12px] font-medium ${cls}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
             {statusLabel('reservation', s, locale)}
         </span>

@@ -5,7 +5,7 @@ import { useI18n } from '../i18n';
 
 const inputCls =
     'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
-const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
+const labelCls = 'block text-[12px] font-medium text-zinc-500 mb-1';
 
 /**
  * C4.3: what invoices and receipts print about the property. Every field is optional; without
@@ -92,18 +92,18 @@ export default function BillingIdentityForm({ identity, propertyName }) {
                     <div className="flex flex-wrap items-center gap-3">
                         {preview && <img src={preview} alt="" className="h-10 max-w-[140px] object-contain rounded border border-line" />}
                         {!preview && current.has_logo && !form.data.remove_logo && (
-                            <span className="text-[11px] text-emerald-700">{t('billing_identity.logo_set')}</span>
+                            <span className="text-[12px] text-emerald-700">{t('billing_identity.logo_set')}</span>
                         )}
                         <input type="file" accept="image/png,image/jpeg,image/webp" aria-label={t('billing_identity.logo')}
-                            onChange={(e) => pickLogo(e.target.files?.[0])} className="text-[11px]" />
+                            onChange={(e) => pickLogo(e.target.files?.[0])} className="text-[12px]" />
                         {current.has_logo && !preview && (
-                            <label className="flex items-center gap-1.5 text-[11px] text-zinc-700">
+                            <label className="flex items-center gap-1.5 text-[12px] text-zinc-700">
                                 <input type="checkbox" checked={form.data.remove_logo} onChange={(e) => form.setData('remove_logo', e.target.checked)} />
                                 {t('billing_identity.remove_logo')}
                             </label>
                         )}
                     </div>
-                    <p className="mt-1 text-[11px] text-zinc-500">{t('billing_identity.logo_hint')}</p>
+                    <p className="mt-1 text-[12px] text-zinc-500">{t('billing_identity.logo_hint')}</p>
                 </div>
             </div>
 

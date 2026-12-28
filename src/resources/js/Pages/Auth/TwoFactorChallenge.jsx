@@ -102,7 +102,7 @@ export default function TwoFactorChallenge() {
                             {useRecovery ? t('two_factor.use_code') : t('two_factor.use_recovery')}
                         </button>
                         <div>
-                            <Link href="/login" className="text-[11px] text-zinc-400 hover:text-zinc-700">
+                            <Link href="/login" className="text-[12px] text-zinc-400 hover:text-zinc-700">
                                 {t('two_factor.back_to_login')}
                             </Link>
                         </div>

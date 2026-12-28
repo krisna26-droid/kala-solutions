@@ -42,14 +42,14 @@ export default function AdminIndex({ kpis, tenants }) {
                         <div className="text-[13px] font-semibold tracking-tight leading-tight">
                             {t('admin.title')}
                         </div>
-                        <div className="text-[11px] text-zinc-400 leading-tight">
+                        <div className="text-[12px] text-zinc-400 leading-tight">
                             Kala Solutions SaaS &middot; Super Admin
                         </div>
                     </div>
                 </div>
                 <div className="flex items-center gap-3 text-xs">
                     <LanguageSwitcher />
-                    <span className="font-mono text-[11px] text-zinc-400 hidden sm:inline">{auth?.user?.email}</span>
+                    <span className="font-mono text-[12px] text-zinc-400 hidden sm:inline">{auth?.user?.email}</span>
                     <Link href="/account/security" className="text-zinc-300 hover:text-white">
                         {t('nav.account_security')}
                     </Link>
@@ -75,7 +75,7 @@ export default function AdminIndex({ kpis, tenants }) {
                         ['Reservations', kpis.total_reservations, 'text-zinc-900'],
                     ].map(([label, val, color]) => (
                         <div key={label} className="bg-white rounded-lg border border-line px-4 py-3.5">
-                            <div className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">{label}</div>
+                            <div className="text-[12px] uppercase tracking-wider text-zinc-500 font-medium">{label}</div>
                             <div className={`text-2xl font-semibold mt-1.5 tabular-nums ${color}`}>{val}</div>
                         </div>
                     ))}
@@ -98,7 +98,7 @@ export default function AdminIndex({ kpis, tenants }) {
                 <div className="bg-white rounded-lg border border-line overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs text-left">
-                            <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                            <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2.5">Tenant</th>
                                     <th className="px-4 py-2.5">Primary Property</th>
@@ -112,14 +112,14 @@ export default function AdminIndex({ kpis, tenants }) {
                                     <tr key={t.id} className="hover:bg-surface-muted">
                                         <td className="px-4 py-3">
                                             <div className="font-medium text-zinc-900">{t.name}</div>
-                                            <div className="text-[11px] font-mono text-zinc-400">{t.slug}</div>
+                                            <div className="text-[12px] font-mono text-zinc-400">{t.slug}</div>
                                         </td>
                                         <td className="px-4 py-3 text-zinc-700">{t.primary_property}</td>
-                                        <td className="px-4 py-3 font-mono text-[11px] text-zinc-600 tabular-nums">
+                                        <td className="px-4 py-3 font-mono text-[12px] text-zinc-600 tabular-nums">
                                             {t.properties_count} prop &middot; {t.users_count} staff &middot; {t.reservations_count} res
                                         </td>
                                         <td className="px-4 py-3">
-                                            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium uppercase ${
+                                            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[12px] font-medium uppercase ${
                                                 t.status === 'active'
                                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                                     : 'bg-rose-50 text-rose-700 border-rose-200'
@@ -166,27 +166,27 @@ export default function AdminIndex({ kpis, tenants }) {
                 <form onSubmit={handleOnboard} className="space-y-4 text-xs">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-600 mb-1">Tenant / Group Name *</label>
+                            <label className="block text-[12px] font-medium text-zinc-600 mb-1">Tenant / Group Name *</label>
                             <input type="text" required placeholder="e.g. Ubud Serenity Group" value={form.data.tenant_name} onChange={(e) => form.setData('tenant_name', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-600 mb-1">First Property Name *</label>
+                            <label className="block text-[12px] font-medium text-zinc-600 mb-1">First Property Name *</label>
                             <input type="text" required placeholder="e.g. Ubud Serenity Villas" value={form.data.property_name} onChange={(e) => form.setData('property_name', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-600 mb-1">Property Code *</label>
+                            <label className="block text-[12px] font-medium text-zinc-600 mb-1">Property Code *</label>
                             <input type="text" required maxLength={16} placeholder="e.g. USV" value={form.data.property_code} onChange={(e) => form.setData('property_code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-600 mb-1">Owner Full Name *</label>
+                            <label className="block text-[12px] font-medium text-zinc-600 mb-1">Owner Full Name *</label>
                             <input type="text" required value={form.data.owner_name} onChange={(e) => form.setData('owner_name', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-600 mb-1">Owner Email *</label>
+                            <label className="block text-[12px] font-medium text-zinc-600 mb-1">Owner Email *</label>
                             <input type="email" required value={form.data.owner_email} onChange={(e) => form.setData('owner_email', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-600 mb-1">Owner Password (min 8) *</label>
+                            <label className="block text-[12px] font-medium text-zinc-600 mb-1">Owner Password (min 8) *</label>
                             <input type="password" required minLength={8} value={form.data.owner_password} onChange={(e) => form.setData('owner_password', e.target.value)} className={inputCls} />
                         </div>
                     </div>

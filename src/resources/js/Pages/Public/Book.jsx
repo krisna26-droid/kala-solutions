@@ -71,7 +71,7 @@ function RoomCover({ roomType, onOpen }) {
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
             {count > 1 && (
-                <span className="absolute bottom-2 right-2 px-2 py-1 rounded-md bg-zinc-950/70 text-white text-[11px] font-medium">
+                <span className="absolute bottom-2 right-2 px-2 py-1 rounded-md bg-zinc-950/70 text-white text-[12px] font-medium">
                     {count} photos
                 </span>
             )}
@@ -88,7 +88,7 @@ function RoomDescription({ text }) {
         <div className="text-xs text-zinc-600 leading-relaxed">
             <p className={`whitespace-pre-line ${long && !open ? 'line-clamp-3' : ''}`}>{text}</p>
             {long && (
-                <button type="button" onClick={() => setOpen((v) => !v)} className="mt-1 text-[11px] font-medium text-zinc-900 underline underline-offset-2">
+                <button type="button" onClick={() => setOpen((v) => !v)} className="mt-1 text-[12px] font-medium text-zinc-900 underline underline-offset-2">
                     {open ? 'Show less' : 'Read more'}
                 </button>
             )}
@@ -160,7 +160,7 @@ function Lightbox({ roomType, index, onIndex, onClose }) {
             </div>
             <div className="px-4 py-3 min-h-12 text-center text-xs text-zinc-200">
                 {photo.caption || ''}
-                {photos.length > 1 && <div className="sm:hidden mt-1 text-[10px] text-zinc-400">Swipe to see more</div>}
+                {photos.length > 1 && <div className="sm:hidden mt-1 text-[11px] text-zinc-400">Swipe to see more</div>}
             </div>
         </div>
     );
@@ -241,11 +241,11 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                     <div className="min-w-0">
                         <div className="flex items-center gap-2">
                             <span className="text-sm sm:text-base font-semibold tracking-tight truncate">{property.name}</span>
-                            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-zinc-300 border border-white/10">
+                            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white/10 text-zinc-300 border border-white/10">
                                 {property.code}
                             </span>
                         </div>
-                        <div className="text-[11px] text-zinc-400">Official Direct Booking &middot; Instant Confirmation</div>
+                        <div className="text-[12px] text-zinc-400">Official Direct Booking &middot; Instant Confirmation</div>
                     </div>
                     <LanguageSwitcher />
                 </div>
@@ -260,15 +260,15 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                     className="bg-white rounded-xl border border-line p-4 sm:p-5 grid grid-cols-2 lg:grid-cols-5 gap-3 items-end shadow-xs"
                 >
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Check-in</label>
+                        <label className="block text-[12px] font-medium text-zinc-500 mb-1">Check-in</label>
                         <input type="date" required value={checkIn} onChange={(e) => setCheckIn(e.target.value)} className={`${inputCls} font-mono`} />
                     </div>
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Check-out</label>
+                        <label className="block text-[12px] font-medium text-zinc-500 mb-1">Check-out</label>
                         <input type="date" required value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className={`${inputCls} font-mono`} />
                     </div>
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Guests (Adults)</label>
+                        <label className="block text-[12px] font-medium text-zinc-500 mb-1">Guests (Adults)</label>
                         <select value={adults} onChange={(e) => setAdults(Number(e.target.value))} className={inputCls}>
                             {[1, 2, 3, 4, 5, 6].map((n) => (
                                 <option key={n} value={n}>{n} Adult{n > 1 ? 's' : ''}</option>
@@ -276,7 +276,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                         </select>
                     </div>
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">Promo code</label>
+                        <label className="block text-[12px] font-medium text-zinc-500 mb-1">Promo code</label>
                         <input type="text" maxLength={30} placeholder="Optional" value={promoCode}
                             onChange={(e) => setPromoCode(e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
                     </div>
@@ -322,16 +322,16 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                                             <div>
                                                 <div className="flex items-center gap-2">
                                                     <h2 className="text-sm font-semibold text-zinc-900">{rt.name}</h2>
-                                                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white border border-line text-zinc-600">
+                                                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white border border-line text-zinc-600">
                                                         {rt.code}
                                                     </span>
                                                 </div>
-                                                <p className="text-[11px] text-zinc-500 mt-0.5">
+                                                <p className="text-[12px] text-zinc-500 mt-0.5">
                                                     Up to {rt.max_occupancy} guest(s) &middot; {search.nights} night(s) ({search.check_in} &rarr; {search.check_out})
                                                 </p>
                                             </div>
                                             <span
-                                                className={`px-2.5 py-1 rounded-md border font-mono text-[11px] font-medium ${
+                                                className={`px-2.5 py-1 rounded-md border font-mono text-[12px] font-medium ${
                                                     rt.available_units > 0
                                                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                                         : 'bg-rose-50 text-rose-800 border-rose-200'
@@ -350,14 +350,14 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                                             <div className="space-y-1">
                                                 <div className="flex items-center gap-2">
                                                     <span className="text-xs font-semibold text-zinc-900">{plan.name}</span>
-                                                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600">
+                                                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600">
                                                         {plan.meal_plan}
                                                     </span>
                                                 </div>
                                                 {plan.restriction_message ? (
-                                                    <div className="text-[11px] text-rose-700 font-medium">{plan.restriction_message}</div>
+                                                    <div className="text-[12px] text-rose-700 font-medium">{plan.restriction_message}</div>
                                                 ) : (
-                                                    <div className="text-[11px] text-zinc-500">
+                                                    <div className="text-[12px] text-zinc-500">
                                                         Room subtotal: <span className="font-mono">{fmtMoney(plan.subtotal_minor, property.currency_code)}</span>
                                                         {plan.tax_lines.length > 0 && (
                                                             <span>
@@ -367,7 +367,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                                                     </div>
                                                 )}
                                                 {plan.policy && (
-                                                    <div className={`text-[11px] font-medium ${plan.policy.free_cancellation_days === null ? 'text-amber-700' : 'text-emerald-700'}`}>
+                                                    <div className={`text-[12px] font-medium ${plan.policy.free_cancellation_days === null ? 'text-amber-700' : 'text-emerald-700'}`}>
                                                         {plan.policy.free_cancellation_days === null
                                                             ? (saysNonRefundable(plan.policy.name) ? plan.policy.name : `${plan.policy.name}: non-refundable`)
                                                             : `${plan.policy.name}: free cancellation until ${plan.policy.free_cancellation_days} day(s) before arrival`}
@@ -378,7 +378,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                                             <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
                                                 <div className="text-left sm:text-right">
                                                     {plan.promo_applied && (
-                                                        <div className="text-[10px] font-mono text-zinc-400 line-through tabular-nums">
+                                                        <div className="text-[11px] font-mono text-zinc-400 line-through tabular-nums">
                                                             {fmtMoney(plan.original_total_minor, property.currency_code)}
                                                         </div>
                                                     )}
@@ -386,18 +386,18 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                                                         {fmtMoney(plan.total_minor, property.currency_code)}
                                                     </div>
                                                     {plan.promo_applied && (
-                                                        <div className="text-[10px] font-mono text-emerald-700">
+                                                        <div className="text-[11px] font-mono text-emerald-700">
                                                             Promo −{fmtMoney(plan.promo_discount_minor, property.currency_code)} room price
                                                         </div>
                                                     )}
                                                     {plan.promo_refusal === 'rate_plan' && (
-                                                        <div className="text-[10px] text-amber-700">Promo not valid for this rate</div>
+                                                        <div className="text-[11px] text-amber-700">Promo not valid for this rate</div>
                                                     )}
-                                                    <div className="text-[10px] text-zinc-500 font-mono">
+                                                    <div className="text-[11px] text-zinc-500 font-mono">
                                                         Total incl. taxes ({search.nights}n)
                                                     </div>
                                                     {(plan.policy ?? policy) && plan.bookable && plan.deposit_due_minor !== plan.total_minor && (
-                                                        <div className="text-[10px] text-emerald-700 font-mono">
+                                                        <div className="text-[11px] text-emerald-700 font-mono">
                                                             {plan.deposit_due_minor > 0
                                                                 ? `Due now ${fmtMoney(plan.deposit_due_minor, property.currency_code)}`
                                                                 : 'Pay at the property'}
@@ -448,44 +448,44 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                     <FormErrors errors={form.errors} />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">First Name *</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">First Name *</label>
                             <input type="text" required value={form.data.first_name} onChange={(e) => form.setData('first_name', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Last Name *</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">Last Name *</label>
                             <input type="text" required value={form.data.last_name} onChange={(e) => form.setData('last_name', e.target.value)} className={inputCls} />
                         </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Email (for confirmation &amp; receipt) *</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">Email (for confirmation &amp; receipt) *</label>
                             <input type="email" required value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">WhatsApp / Phone</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">WhatsApp / Phone</label>
                             <input type="text" placeholder="+62..." value={form.data.phone} onChange={(e) => form.setData('phone', e.target.value)} className={inputCls} />
                         </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Nationality (ISO-2)</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">Nationality (ISO-2)</label>
                             <input type="text" maxLength={2} value={form.data.nationality_code} onChange={(e) => form.setData('nationality_code', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
                         </div>
                         <div className="sm:col-span-2">
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">Special Requests</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">Special Requests</label>
                             <input type="text" placeholder="Airport pickup, late check-in..." value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} className={inputCls} />
                         </div>
                     </div>
                     {addons.length > 0 && (
                         <fieldset className="space-y-1.5">
-                            <legend className="text-[11px] font-medium text-zinc-500 mb-1">Add extras to your stay</legend>
+                            <legend className="text-[12px] font-medium text-zinc-500 mb-1">Add extras to your stay</legend>
                             {addons.map((addon) => (
                                 <label key={addon.id} className={`flex items-start gap-2.5 rounded-md border px-3 py-2 cursor-pointer ${form.data.addons.includes(addon.id) ? 'border-zinc-900 bg-surface-muted' : 'border-line bg-white hover:bg-surface-muted'}`}>
                                     <input type="checkbox" className="mt-0.5" checked={form.data.addons.includes(addon.id)} onChange={() => toggleAddon(addon.id)} />
                                     <span className="flex-1 min-w-0">
                                         <span className="block font-medium text-zinc-900">{addon.name}</span>
-                                        {addon.description && <span className="block text-[11px] text-zinc-500">{addon.description}</span>}
-                                        <span className="block text-[11px] text-zinc-500">
+                                        {addon.description && <span className="block text-[12px] text-zinc-500">{addon.description}</span>}
+                                        <span className="block text-[12px] text-zinc-500">
                                             {fmtMoney(addon.unit_price_minor, property.currency_code)} {PRICING_LABELS[addon.pricing] ?? addon.pricing} · {addon.quantity} for this stay
                                         </span>
                                     </span>
@@ -493,7 +493,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                                 </label>
                             ))}
                             {addonsTotal > 0 && (
-                                <div className="flex justify-between px-1 text-[11px] text-zinc-600">
+                                <div className="flex justify-between px-1 text-[12px] text-zinc-600">
                                     <span>Room {fmtMoney(selectedOffer?.plan.total_minor, property.currency_code)} + extras {fmtMoney(addonsTotal, property.currency_code)} (taxes included)</span>
                                     <span className="font-mono font-semibold text-zinc-900">{fmtMoney(grandTotal, property.currency_code)}</span>
                                 </div>
@@ -501,7 +501,7 @@ export default function PublicBook({ property, search, offers = [], addons = [],
                         </fieldset>
                     )}
                     {form.data.promo_code && (
-                        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800">
+                        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-800">
                             Promo <span className="font-mono font-semibold">{form.data.promo_code}</span> applied to this booking.
                         </div>
                     )}

@@ -28,7 +28,7 @@ export default function Drawer({ open, onClose, title, subtitle, width = 'max-w-
                 <div className="shrink-0 h-14 px-5 border-b border-line-soft flex items-center justify-between gap-3">
                     <div className="min-w-0">
                         {title && <h2 className="text-sm font-medium text-zinc-900 truncate">{title}</h2>}
-                        {subtitle && <p className="text-[11px] text-zinc-500 truncate">{subtitle}</p>}
+                        {subtitle && <p className="text-[12px] text-zinc-500 truncate">{subtitle}</p>}
                     </div>
                     <CloseButton onClick={onClose} />
                 </div>

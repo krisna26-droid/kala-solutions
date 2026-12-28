@@ -94,7 +94,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                             }`}
                         >
                             {t('guests.directory')}{' '}
-                            <span className="ml-1 font-mono text-[11px] opacity-75 tabular-nums">({pagination.total})</span>
+                            <span className="ml-1 font-mono text-[12px] opacity-75 tabular-nums">({pagination.total})</span>
                         </button>
                         <button
                             type="button"
@@ -106,7 +106,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                             }`}
                         >
                             {t('guests.apoa')}{' '}
-                            <span className="ml-1 font-mono text-[11px] opacity-75 tabular-nums">({apoaReports.length})</span>
+                            <span className="ml-1 font-mono text-[12px] opacity-75 tabular-nums">({apoaReports.length})</span>
                         </button>
                     </div>
 
@@ -139,7 +139,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                         <div className="bg-white rounded-lg border border-line overflow-hidden">
                             <div className="overflow-x-auto">
                                 <table className="w-full text-xs text-left">
-                                    <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                                    <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                         <tr>
                                             <th className="px-4 py-2.5">{t('guests.col_guest')}</th>
                                             <th className="px-4 py-2.5">{t('guests.col_contact')}</th>
@@ -162,19 +162,19 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                                         </Link>
                                                         <span className="ml-1.5 inline-flex gap-1 align-middle"><GuestBadges guest={guest} t={t} /></span>
                                                         {guest.is_anonymized && (
-                                                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-700 font-mono text-[10px] font-medium">
+                                                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-700 font-mono text-[11px] font-medium">
                                                                 {t('guests.anonymized')}
                                                             </span>
                                                         )}
                                                     </td>
                                                     <td className="px-4 py-2.5 text-zinc-600">
                                                         <div>{guest.email || '-'}</div>
-                                                        <div className="font-mono text-[11px] text-zinc-400">{guest.phone || '-'}</div>
+                                                        <div className="font-mono text-[12px] text-zinc-400">{guest.phone || '-'}</div>
                                                     </td>
                                                     <td className="px-4 py-2.5">
-                                                        <span className="font-mono text-[11px] text-zinc-700">{guest.doc_type || '-'}</span>
+                                                        <span className="font-mono text-[12px] text-zinc-700">{guest.doc_type || '-'}</span>
                                                         {guest.issuing_country && (
-                                                            <span className="ml-1.5 px-1.5 py-0.5 rounded border border-line bg-surface-muted text-zinc-700 font-mono text-[10px]">
+                                                            <span className="ml-1.5 px-1.5 py-0.5 rounded border border-line bg-surface-muted text-zinc-700 font-mono text-[11px]">
                                                                 {guest.issuing_country}
                                                             </span>
                                                         )}
@@ -184,10 +184,10 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                                             <span className="text-zinc-400">{t('guests.no_documents')}</span>
                                                         ) : (
                                                             guest.documents.map((doc) => (
-                                                                <div key={doc.id} className="flex items-center gap-2 text-[11px]">
+                                                                <div key={doc.id} className="flex items-center gap-2 text-[12px]">
                                                                     <span className="font-mono font-medium text-zinc-700">{doc.document_type}</span>
                                                                     {doc.is_purged ? (
-                                                                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px]">{t('guests.purged')}</span>
+                                                                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[11px]">{t('guests.purged')}</span>
                                                                     ) : (
                                                                         <>
                                                                             <span className="font-mono text-zinc-400">{t('guests.expires')} {doc.expires_at}</span>
@@ -217,7 +217,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setUploadGuest(guest)}
-                                                                    className="px-2.5 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                                                    className="px-2.5 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium"
                                                                 >
                                                                     {t('guests.upload_id')}
                                                                 </button>
@@ -228,7 +228,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                                                         message: t('guests.erase_confirm').replace(':name', `${guest.first_name} ${guest.last_name}`),
                                                                         url: `/guests/${guest.id}/anonymize`,
                                                                     })}
-                                                                    className="px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-[11px] font-medium"
+                                                                    className="px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-[12px] font-medium"
                                                                 >
                                                                     {t('guests.erase_pii')}
                                                                 </button>
@@ -242,7 +242,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                 </table>
                             </div>
                             {pagination.last_page > 1 && (
-                                <div className="flex items-center justify-between gap-3 border-t border-line-soft px-4 py-2.5 text-[11px] text-zinc-500">
+                                <div className="flex items-center justify-between gap-3 border-t border-line-soft px-4 py-2.5 text-[12px] text-zinc-500">
                                     <span>
                                         {t('guests.page_of')
                                             .replace(':page', pagination.current_page)
@@ -269,11 +269,11 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                     <div className="space-y-4">
                         <form onSubmit={handleGenerateApoa} className="bg-white rounded-lg border border-line p-4 flex flex-wrap items-end gap-3 text-xs">
                             <div>
-                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.report_date')}</label>
+                                <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('guests.report_date')}</label>
                                 <input type="date" required value={apoaForm.data.report_date} onChange={(e) => apoaForm.setData('report_date', e.target.value)} className={`${inputCls} font-mono w-auto`} />
                             </div>
                             <div>
-                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.report_type')}</label>
+                                <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('guests.report_type')}</label>
                                 <select value={apoaForm.data.report_type} onChange={(e) => apoaForm.setData('report_type', e.target.value)} className={`${inputCls} w-auto`}>
                                     <option value="APOA">{t('guests.report_apoa')}</option>
                                     <option value="CAKRAWASI">{t('guests.report_cakrawasi')}</option>
@@ -286,7 +286,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
 
                         <div className="bg-white rounded-lg border border-line overflow-hidden">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2.5">{t('guests.col_report_date')}</th>
                                         <th className="px-4 py-2.5">{t('guests.col_report_type')}</th>
@@ -304,15 +304,15 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                                     ) : (
                                         apoaReports.map((rep) => (
                                             <tr key={rep.id} className="hover:bg-surface-muted">
-                                                <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700">{rep.report_date}</td>
+                                                <td className="px-4 py-2.5 font-mono text-[12px] text-zinc-700">{rep.report_date}</td>
                                                 <td className="px-4 py-2.5">
-                                                    <span className="px-2 py-0.5 rounded-md border border-sky-200 bg-sky-50 text-sky-800 font-mono text-[10px] font-medium">
+                                                    <span className="px-2 py-0.5 rounded-md border border-sky-200 bg-sky-50 text-sky-800 font-mono text-[11px] font-medium">
                                                         {rep.report_type}
                                                     </span>
                                                 </td>
                                                 <td className="px-4 py-2.5 font-mono font-medium text-zinc-900 tabular-nums">{rep.foreign_guest_count}</td>
                                                 <td className="px-4 py-2.5 text-right">
-                                                    <a href={`/compliance/apoa/${rep.id}/download`} className="px-2.5 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-800 text-[11px] font-medium">
+                                                    <a href={`/compliance/apoa/${rep.id}/download`} className="px-2.5 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-800 text-[12px] font-medium">
                                                         {t('guests.download_json')}
                                                     </a>
                                                 </td>
@@ -337,23 +337,23 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                 <form onSubmit={handleCreateGuest} className="space-y-3 text-xs">
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_first_name')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('guests.field_first_name')}</label>
                             <input type="text" required value={createForm.data.first_name} onChange={(e) => createForm.setData('first_name', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_last_name')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('guests.field_last_name')}</label>
                             <input type="text" required value={createForm.data.last_name} onChange={(e) => createForm.setData('last_name', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_email')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('guests.field_email')}</label>
                             <input type="email" value={createForm.data.email} onChange={(e) => createForm.setData('email', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_phone')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('guests.field_phone')}</label>
                             <input type="text" value={createForm.data.phone} onChange={(e) => createForm.setData('phone', e.target.value)} className={inputCls} />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_doc_type')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('guests.field_doc_type')}</label>
                             <select value={createForm.data.doc_type} onChange={(e) => createForm.setData('doc_type', e.target.value)} className={inputCls}>
                                 <option value="PASSPORT">PASSPORT</option>
                                 <option value="KTP">KTP</option>
@@ -362,11 +362,11 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                         </div>
                         <div className="grid grid-cols-3 gap-2">
                             <div>
-                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.iso2')}</label>
+                                <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('guests.iso2')}</label>
                                 <input type="text" maxLength={2} placeholder="ID" value={createForm.data.issuing_country} onChange={(e) => createForm.setData('issuing_country', e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
                             </div>
                             <div className="col-span-2">
-                                <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_id_number')}</label>
+                                <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('guests.field_id_number')}</label>
                                 <input type="text" value={createForm.data.id_number} onChange={(e) => createForm.setData('id_number', e.target.value)} className={`${inputCls} font-mono`} />
                             </div>
                         </div>
@@ -392,7 +392,7 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                 <form onSubmit={handleUploadDocument} className="space-y-3 text-xs">
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.field_doc_type')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('guests.field_doc_type')}</label>
                             <select value={uploadForm.data.document_type} onChange={(e) => uploadForm.setData('document_type', e.target.value)} className={inputCls}>
                                 <option value="PASSPORT">PASSPORT</option>
                                 <option value="KTP">KTP</option>
@@ -400,12 +400,12 @@ export default function GuestsIndex({ businessDate, filters, guests, apoaReports
                             </select>
                         </div>
                         <div>
-                            <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.retention_days')}</label>
+                            <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('guests.retention_days')}</label>
                             <input type="number" min={1} max={365} value={uploadForm.data.retention_days} onChange={(e) => uploadForm.setData('retention_days', e.target.value)} className={`${inputCls} font-mono`} />
                         </div>
                     </div>
                     <div>
-                        <label className="block text-[11px] font-medium text-zinc-500 mb-1">{t('guests.identity_scan')}</label>
+                        <label className="block text-[12px] font-medium text-zinc-500 mb-1">{t('guests.identity_scan')}</label>
                         <input type="file" required accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => uploadForm.setData('file', e.target.files[0])} className={inputCls} />
                     </div>
                     <div className="pt-2 flex justify-end gap-2">

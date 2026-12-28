@@ -16,7 +16,7 @@ const KIND_STYLE = { payment: 'text-emerald-700', refund: 'text-amber-700', reve
 function Stat({ label, value }) {
     return (
         <div className={`${card} p-4`}>
-            <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">{label}</div>
+            <div className="text-[12px] font-medium uppercase tracking-wider text-zinc-500">{label}</div>
             <div className="mt-1 text-lg font-semibold tabular-nums text-zinc-900">{value}</div>
         </div>
     );
@@ -28,7 +28,7 @@ function DayTable({ title, head, days, totals, cells, t }) {
             <h2 className="px-4 py-3 border-b border-line-soft text-xs font-semibold uppercase tracking-wider text-zinc-700">{title}</h2>
             <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                    <thead className="bg-surface-muted text-[11px] text-zinc-500">
+                    <thead className="bg-surface-muted text-[12px] text-zinc-500">
                         <tr>
                             <th className="px-3 py-2 text-left font-medium">{t('finance_report.date')}</th>
                             {head.map((h) => <th key={h} className={th}>{h}</th>)}
@@ -75,7 +75,7 @@ export default function FinanceReport({ report, transactions = [], method = null
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <h1 className="text-base font-semibold text-zinc-900">{t('finance_report.title')} · {report.property_name}</h1>
-                        <p className="text-[11px] text-zinc-500">
+                        <p className="text-[12px] text-zinc-500">
                             {t('finance_report.subtitle').replace(':from', report.from).replace(':to', report.to)}
                         </p>
                     </div>
@@ -135,7 +135,7 @@ export default function FinanceReport({ report, transactions = [], method = null
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {REFUNDS.map((k) => (
                             <div key={k} className="rounded-md border border-line-soft bg-surface-muted px-3 py-2">
-                                <div className="text-[11px] text-zinc-500">{t(`finance_report.refund_${k}`)}</div>
+                                <div className="text-[12px] text-zinc-500">{t(`finance_report.refund_${k}`)}</div>
                                 <div className="text-sm font-semibold tabular-nums text-zinc-900">{money(totals.refunds[k])}</div>
                             </div>
                         ))}
@@ -156,7 +156,7 @@ export default function FinanceReport({ report, transactions = [], method = null
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs">
-                                <thead className="bg-surface-muted text-[11px] text-zinc-500">
+                                <thead className="bg-surface-muted text-[12px] text-zinc-500">
                                     <tr>
                                         <th className="px-3 py-2 text-left font-medium">{t('finance_report.date')}</th>
                                         <th className="px-3 py-2 text-left font-medium">{t('finance_report.posted_at')}</th>
@@ -181,7 +181,7 @@ export default function FinanceReport({ report, transactions = [], method = null
                                                 {row.folio_id ? (
                                                     <Link href={`/folios/${row.folio_id}`} className="text-zinc-900 underline decoration-zinc-300 hover:decoration-zinc-900">{row.folio_number}</Link>
                                                 ) : '—'}
-                                                {row.confirmation_code && <div className="text-[10px] text-zinc-500">{row.confirmation_code}</div>}
+                                                {row.confirmation_code && <div className="text-[11px] text-zinc-500">{row.confirmation_code}</div>}
                                             </td>
                                             <td className="px-3 py-2 text-zinc-700">{row.guest_name ?? (row.house_account ? `${t('house_accounts.account')}: ${row.house_account}` : '—')}</td>
                                             <td className="px-3 py-2 text-zinc-500 whitespace-nowrap">{row.posted_by ?? t('finance_report.system')}</td>
@@ -199,7 +199,7 @@ export default function FinanceReport({ report, transactions = [], method = null
                     )}
                 </section>
 
-                <p className="text-[11px] text-zinc-500">{t('finance_report.notes')}</p>
+                <p className="text-[12px] text-zinc-500">{t('finance_report.notes')}</p>
             </div>
         </AppLayout>
     );

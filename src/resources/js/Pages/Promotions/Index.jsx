@@ -5,9 +5,9 @@ import { formatMoney, useI18n } from '../../i18n';
 
 const inputCls =
     'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
-const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
+const labelCls = 'block text-[12px] font-medium text-zinc-500 mb-1';
 const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
-const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
+const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium disabled:opacity-50';
 const STATUS_STYLE = {
     active: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     scheduled: 'bg-sky-50 text-sky-800 border-sky-200',
@@ -21,7 +21,7 @@ function Field({ label, error, children, className = '' }) {
         <div className={className}>
             <label className={labelCls}>{label}</label>
             {children}
-            {error && <p className="mt-1 text-[11px] text-rose-700">{error}</p>}
+            {error && <p className="mt-1 text-[12px] text-rose-700">{error}</p>}
         </div>
     );
 }
@@ -112,9 +112,9 @@ function PromoForm({ promo = null, ratePlans, currencyCode, t, onDone }) {
                         </label>
                     ))}
                 </div>
-                <p className="mt-1 text-[11px] text-zinc-500">{t('promotions.rate_plans_hint')}</p>
+                <p className="mt-1 text-[12px] text-zinc-500">{t('promotions.rate_plans_hint')}</p>
                 {Object.keys(form.errors).filter((k) => k.startsWith('rate_plan_ids')).map((k) => (
-                    <p key={k} className="mt-1 text-[11px] text-rose-700">{form.errors[k]}</p>
+                    <p key={k} className="mt-1 text-[12px] text-rose-700">{form.errors[k]}</p>
                 ))}
             </div>
             <div className="sm:col-span-4 flex items-center gap-2">
@@ -151,7 +151,7 @@ function PromoRow({ promo, ratePlans, currencyCode, money, t }) {
                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{promo.code}</td>
                 <td className="px-4 py-2.5 text-zinc-800">
                     {promo.name}
-                    {describe(promo, money, t) && <div className="text-[10px] text-zinc-500">{describe(promo, money, t)}</div>}
+                    {describe(promo, money, t) && <div className="text-[11px] text-zinc-500">{describe(promo, money, t)}</div>}
                 </td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">
                     {promo.discount_type === 'percent' ? `${promo.discount_value}%` : money(promo.discount_value)}
@@ -161,7 +161,7 @@ function PromoRow({ promo, ratePlans, currencyCode, money, t }) {
                     {promo.times_used}{promo.max_uses ? ` / ${promo.max_uses}` : ''}
                 </td>
                 <td className="px-4 py-2.5">
-                    <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${STATUS_STYLE[promo.status]}`}>{t(`promotions.status_${promo.status}`)}</span>
+                    <span className={`px-2 py-0.5 rounded-md border text-[12px] font-medium ${STATUS_STYLE[promo.status]}`}>{t(`promotions.status_${promo.status}`)}</span>
                 </td>
                 <td className="px-4 py-2.5 text-right whitespace-nowrap space-x-1.5">
                     <button type="button" onClick={() => setEditing((v) => !v)} className={btnGhost}>{editing ? t('promotions.cancel') : t('promotions.edit')}</button>
@@ -188,7 +188,7 @@ export default function PromotionsIndex({ promotions = [], ratePlans = [], curre
             <div className="space-y-5">
                 <div>
                     <h1 className="text-base font-semibold text-zinc-900">{t('promotions.title')}</h1>
-                    <p className="text-[11px] text-zinc-500">{t('promotions.subtitle')}</p>
+                    <p className="text-[12px] text-zinc-500">{t('promotions.subtitle')}</p>
                 </div>
 
                 <section className="bg-white rounded-lg border border-line p-4 space-y-3">
@@ -201,7 +201,7 @@ export default function PromotionsIndex({ promotions = [], ratePlans = [], curre
                         <p className="px-4 py-6 text-center text-xs text-zinc-500">{t('promotions.empty')}</p>
                     ) : (
                         <table className="w-full text-xs text-left">
-                            <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                            <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                 <tr>
                                     <th className="px-4 py-2.5">{t('promotions.code')}</th>
                                     <th className="px-4 py-2.5">{t('promotions.name')}</th>
@@ -220,7 +220,7 @@ export default function PromotionsIndex({ promotions = [], ratePlans = [], curre
                         </table>
                     )}
                 </section>
-                <p className="text-[11px] text-zinc-500">{t('promotions.notes')}</p>
+                <p className="text-[12px] text-zinc-500">{t('promotions.notes')}</p>
             </div>
         </AppLayout>
     );

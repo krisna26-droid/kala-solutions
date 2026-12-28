@@ -6,10 +6,10 @@ import { useI18n } from '../../i18n';
 const inputCls =
     'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
-const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
+const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium disabled:opacity-50';
 
 function FieldError({ message }) {
-    return message ? <p className="mt-1 text-[11px] text-rose-700">{message}</p> : null;
+    return message ? <p className="mt-1 text-[12px] text-rose-700">{message}</p> : null;
 }
 
 function SegmentRow({ segment, t }) {
@@ -32,7 +32,7 @@ function SegmentRow({ segment, t }) {
                 <td className="px-4 py-2.5 text-zinc-800">{segment.name}</td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-700">{segment.reservations}</td>
                 <td className="px-4 py-2.5">
-                    <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${segment.is_active ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
+                    <span className={`px-2 py-0.5 rounded-md border text-[12px] font-medium ${segment.is_active ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
                         {segment.is_active ? t('rates.active') : t('rates.inactive')}
                     </span>
                 </td>
@@ -51,7 +51,7 @@ function SegmentRow({ segment, t }) {
                                 <FieldError message={form.errors.name} />
                             </div>
                             <button type="submit" disabled={form.processing} className={btnPrimary}>{t('rates.save')}</button>
-                            <span className="self-center text-[11px] text-zinc-500">{t('segments.edit_hint')}</span>
+                            <span className="self-center text-[12px] text-zinc-500">{t('segments.edit_hint')}</span>
                         </form>
                     </td>
                 </tr>
@@ -75,7 +75,7 @@ export default function SegmentsIndex({ segments = [] }) {
                 <form onSubmit={submit} className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs">
                     <div>
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('segments.add')}</h2>
-                        <p className="mt-0.5 text-[11px] text-zinc-500">{t('segments.hint')}</p>
+                        <p className="mt-0.5 text-[12px] text-zinc-500">{t('segments.hint')}</p>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-start">
                         <div>
@@ -96,7 +96,7 @@ export default function SegmentsIndex({ segments = [] }) {
 
                 <div className="bg-white rounded-lg border border-line overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                        <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                        <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                             <tr>
                                 <th className="px-4 py-2.5">{t('rates.code')}</th>
                                 <th className="px-4 py-2.5">{t('segments.name')}</th>

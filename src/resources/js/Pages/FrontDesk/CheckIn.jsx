@@ -7,18 +7,18 @@ import { formatMoney, useI18n } from '../../i18n';
 const card = 'bg-white rounded-lg border border-line p-5';
 const title = 'text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-3 flex items-center gap-2';
 const inputCls = 'w-full px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-xs focus:outline-none focus:border-zinc-900';
-const labelCls = 'block text-[11px] text-zinc-500 mb-1';
+const labelCls = 'block text-[12px] text-zinc-500 mb-1';
 
 function StepBadge({ n, done }) {
     return (
-        <span className={`w-5 h-5 rounded-full text-[10px] flex items-center justify-center ${done ? 'bg-emerald-600 text-white' : 'bg-zinc-200 text-zinc-700'}`}>
+        <span className={`w-5 h-5 rounded-full text-[11px] flex items-center justify-center ${done ? 'bg-emerald-600 text-white' : 'bg-zinc-200 text-zinc-700'}`}>
             {done ? '✓' : n}
         </span>
     );
 }
 
 function FieldError({ message }) {
-    return message ? <p className="mt-1 text-[11px] text-rose-600" role="alert">{message}</p> : null;
+    return message ? <p className="mt-1 text-[12px] text-rose-600" role="alert">{message}</p> : null;
 }
 
 const HOLD_STATUS_STYLE = {
@@ -60,39 +60,39 @@ function CardHoldPanel({ reservation, payment, currency, t }) {
 
     return (
         <div className="mt-4 border-t border-line-soft pt-4">
-            <h3 className="text-[11px] font-semibold text-zinc-700">{t('check_in.hold_title')}</h3>
-            <p className="mt-0.5 text-[11px] text-zinc-500">{t('check_in.hold_hint')}</p>
+            <h3 className="text-[12px] font-semibold text-zinc-700">{t('check_in.hold_title')}</h3>
+            <p className="mt-0.5 text-[12px] text-zinc-500">{t('check_in.hold_hint')}</p>
 
             {holds.length > 0 && (
                 <ul className="mt-3 space-y-2">
                     {holds.map((hold) => (
                         <li key={hold.id} className="rounded-md border border-line p-3 text-xs">
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${HOLD_STATUS_STYLE[hold.status] || 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
+                                <span className={`px-2 py-0.5 rounded-md border text-[12px] font-medium ${HOLD_STATUS_STYLE[hold.status] || 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
                                     {statusLabel(hold)}
                                 </span>
                                 <span className="font-mono text-zinc-900">{formatMoney(hold.status === 'pending' ? hold.amount_minor : hold.authorized_amount_minor || hold.amount_minor, hold.currency || currency)}</span>
-                                <span className="font-mono text-[11px] text-zinc-500">{hold.reference}</span>
+                                <span className="font-mono text-[12px] text-zinc-500">{hold.reference}</span>
                                 {hold.status === 'authorized' && hold.authorization_expires_at && (
-                                    <span className="text-[11px] text-zinc-500">
+                                    <span className="text-[12px] text-zinc-500">
                                         {t('check_in.hold_valid_until').replace(':date', hold.authorization_expires_at.slice(0, 10))}
                                     </span>
                                 )}
                             </div>
                             {hold.checkout_url && (
                                 <div className="mt-2 space-y-1.5">
-                                    <p className="text-[11px] text-zinc-600">{t('check_in.hold_link_hint')}</p>
+                                    <p className="text-[12px] text-zinc-600">{t('check_in.hold_link_hint')}</p>
                                     <div className="flex flex-wrap items-center gap-1.5">
                                         <input readOnly value={hold.checkout_url} onFocus={(e) => e.target.select()} aria-label={t('check_in.hold_link')}
-                                            className={`${inputCls} flex-1 min-w-[12rem] font-mono text-[11px]`} />
-                                        <button type="button" onClick={() => copy(hold)} className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px]">
+                                            className={`${inputCls} flex-1 min-w-[12rem] font-mono text-[12px]`} />
+                                        <button type="button" onClick={() => copy(hold)} className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[12px]">
                                             {copied === hold.id ? t('check_in.hold_copied') : t('check_in.hold_copy')}
                                         </button>
-                                        <a href={hold.checkout_url} target="_blank" rel="noopener noreferrer" className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px]">
+                                        <a href={hold.checkout_url} target="_blank" rel="noopener noreferrer" className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[12px]">
                                             {t('check_in.hold_open')}
                                         </a>
                                         <button type="button" onClick={() => router.reload({ only: ['payment'], preserveScroll: true })}
-                                            className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px]">
+                                            className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[12px]">
                                             {t('check_in.hold_refresh')}
                                         </button>
                                     </div>
@@ -166,12 +166,12 @@ export default function CheckIn({ business_date, opens_on = null, reservation, g
                             <span className="ml-2 inline-flex gap-1 align-middle"><GuestBadges guest={guest} t={t} /></span>
                             <span className="ml-2 font-mono text-xs text-zinc-500">{reservation.confirmation_code}</span>
                         </h1>
-                        <p className="text-[11px] text-zinc-500">
+                        <p className="text-[12px] text-zinc-500">
                             {reservation.check_in_date} &rarr; {reservation.check_out_date} · {reservation.nights} {t('reservation_detail.nights').toLowerCase()}
                             {reservation.group_name && ` · ${reservation.group_name}`}
                         </p>
                     </div>
-                    <span className="text-[11px] text-zinc-500">{t('front_desk.business_date')}: <span className="font-mono">{business_date}</span></span>
+                    <span className="text-[12px] text-zinc-500">{t('front_desk.business_date')}: <span className="font-mono">{business_date}</span></span>
                 </div>
 
                 <GuestAlert guest={guest} t={t} />
@@ -209,7 +209,7 @@ export default function CheckIn({ business_date, opens_on = null, reservation, g
                             </li>
                         ))}
                     </ul>
-                    {!roomsClean && <p className="mt-2 text-[11px] text-rose-700">{t('check_in.room_not_ready')}</p>}
+                    {!roomsClean && <p className="mt-2 text-[12px] text-rose-700">{t('check_in.room_not_ready')}</p>}
                     <FieldError message={form.errors.rooms} />
                 </section>
 
@@ -217,12 +217,12 @@ export default function CheckIn({ business_date, opens_on = null, reservation, g
                     <h2 className={title}>
                         <StepBadge n={2} done={idDone} />
                         {t('check_in.step_identity')}
-                        <span className="ml-auto font-normal normal-case tracking-normal text-[11px] text-zinc-500">
+                        <span className="ml-auto font-normal normal-case tracking-normal text-[12px] text-zinc-500">
                             {id_required ? t('check_in.id_required') : t('check_in.id_optional')}
                         </span>
                     </h2>
                     {guest.has_id_document && (
-                        <p className="mb-3 text-[11px] text-emerald-700">
+                        <p className="mb-3 text-[12px] text-emerald-700">
                             {t('check_in.id_on_file').replace(':doc', `${guest.doc_type ?? ''} ${guest.issuing_country ?? ''}`.trim())}
                         </p>
                     )}
@@ -245,7 +245,7 @@ export default function CheckIn({ business_date, opens_on = null, reservation, g
                                 onChange={(e) => form.setData('id_number', e.target.value)} className={`${inputCls} font-mono`} />
                         </div>
                     </div>
-                    <p className="mt-2 text-[11px] text-zinc-500">{t('check_in.id_privacy')}</p>
+                    <p className="mt-2 text-[12px] text-zinc-500">{t('check_in.id_privacy')}</p>
                     <FieldError message={form.errors.id_number || form.errors.doc_type || form.errors.issuing_country} />
                 </section>
 
@@ -253,26 +253,26 @@ export default function CheckIn({ business_date, opens_on = null, reservation, g
                     <h2 className={title}><StepBadge n={3} done={payment.balance_minor <= 0} />{t('check_in.step_payment')}</h2>
                     <dl className="grid grid-cols-3 gap-3 text-xs">
                         <div>
-                            <dt className="text-[11px] text-zinc-500">{t('check_in.stay_total')}</dt>
+                            <dt className="text-[12px] text-zinc-500">{t('check_in.stay_total')}</dt>
                             <dd className="font-mono">{formatMoney(payment.estimated_total_minor, currency)}</dd>
                         </div>
                         <div>
-                            <dt className="text-[11px] text-zinc-500">{t('reservations.col_balance')}</dt>
+                            <dt className="text-[12px] text-zinc-500">{t('reservations.col_balance')}</dt>
                             <dd className={`font-mono ${payment.balance_minor > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{formatMoney(payment.balance_minor, currency)}</dd>
                         </div>
                         {payment.deposit_required_minor !== null && (
                             <div>
-                                <dt className="text-[11px] text-zinc-500">{t('policy.deposit')}</dt>
+                                <dt className="text-[12px] text-zinc-500">{t('policy.deposit')}</dt>
                                 <dd className="font-mono">{formatMoney(payment.deposit_required_minor, currency)}</dd>
                             </div>
                         )}
                     </dl>
-                    {depositShort && <p className="mt-2 text-[11px] text-amber-700">{t('check_in.deposit_short')}</p>}
-                    <p className="mt-2 text-[11px] text-zinc-500">{t('check_in.payment_hint')}</p>
+                    {depositShort && <p className="mt-2 text-[12px] text-amber-700">{t('check_in.deposit_short')}</p>}
+                    <p className="mt-2 text-[12px] text-zinc-500">{t('check_in.payment_hint')}</p>
                     {payment.can_open_folios && payment.folio_ids.length > 0 && (
                         <div className="mt-2 flex gap-2">
                             {payment.folio_ids.map((id, i) => (
-                                <Link key={id} href={`/folios/${id}`} className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px]">
+                                <Link key={id} href={`/folios/${id}`} className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[12px]">
                                     {t('reservation_detail.open_folio')} {payment.folio_ids.length > 1 ? i + 1 : ''}
                                 </Link>
                             ))}

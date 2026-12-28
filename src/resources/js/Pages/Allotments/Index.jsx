@@ -5,12 +5,12 @@ import { useI18n } from '../../i18n';
 
 const inputCls =
     'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
-const labelCls = 'block mb-1 text-[11px] text-zinc-500';
+const labelCls = 'block mb-1 text-[12px] text-zinc-500';
 const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
-const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
+const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium disabled:opacity-50';
 
 function FieldError({ message }) {
-    return message ? <p className="mt-1 text-[11px] text-rose-700">{message}</p> : null;
+    return message ? <p className="mt-1 text-[12px] text-rose-700">{message}</p> : null;
 }
 
 /** The fields shared by the add form and the edit row; code and room type are only set when adding. */
@@ -75,7 +75,7 @@ function AllotmentRow({ allotment, t }) {
                 </td>
                 <td className="px-4 py-2.5 text-zinc-700">
                     <div>{allotment.room_type_name}</div>
-                    <div className="font-mono text-[11px] text-zinc-500">{allotment.start_date} → {allotment.end_date}</div>
+                    <div className="font-mono text-[12px] text-zinc-500">{allotment.start_date} → {allotment.end_date}</div>
                 </td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-700">{allotment.rooms} · {allotment.release_days}d</td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">{allotment.picked_up_room_nights} / {allotment.contracted_room_nights}</td>
@@ -84,7 +84,7 @@ function AllotmentRow({ allotment, t }) {
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-500">{allotment.released_room_nights}</td>
                 <td className="px-4 py-2.5 font-mono text-zinc-700">{allotment.next_release_date ?? t('allotments.none')}</td>
                 <td className="px-4 py-2.5">
-                    <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${allotment.is_active ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
+                    <span className={`px-2 py-0.5 rounded-md border text-[12px] font-medium ${allotment.is_active ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
                         {allotment.is_active ? t('rates.active') : t('rates.inactive')}
                     </span>
                 </td>
@@ -114,7 +114,7 @@ function AllotmentRow({ allotment, t }) {
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <button type="submit" disabled={form.processing} className={btnPrimary}>{t('rates.save')}</button>
-                                <span className="text-[11px] text-zinc-500">{t('allotments.edit_hint')}</span>
+                                <span className="text-[12px] text-zinc-500">{t('allotments.edit_hint')}</span>
                             </div>
                         </form>
                     </td>
@@ -148,7 +148,7 @@ export default function AllotmentsIndex({ businessDate, roomTypes = [], allotmen
                 <form onSubmit={submit} className="bg-white rounded-lg border border-line p-4 space-y-3 text-xs">
                     <div>
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('allotments.add')}</h2>
-                        <p className="mt-0.5 text-[11px] text-zinc-500">{t('allotments.hint')}</p>
+                        <p className="mt-0.5 text-[12px] text-zinc-500">{t('allotments.hint')}</p>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-start">
                         <div>
@@ -184,7 +184,7 @@ export default function AllotmentsIndex({ businessDate, roomTypes = [], allotmen
 
                 <div className="bg-white rounded-lg border border-line overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                        <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                        <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                             <tr>
                                 <th className="px-4 py-2.5">{t('allotments.name')}</th>
                                 <th className="px-4 py-2.5">{t('allotments.room_type')}</th>

@@ -10,17 +10,17 @@ const MEAL_PLANS = ['RO', 'BB', 'HB', 'FB', 'AI'];
 const inputCls =
     'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
-const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium disabled:opacity-50';
+const btnGhost = 'px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium disabled:opacity-50';
 
 function FieldError({ message }) {
     if (!message) return null;
-    return <p className="mt-1 text-[11px] text-rose-700">{message}</p>;
+    return <p className="mt-1 text-[12px] text-rose-700">{message}</p>;
 }
 
 function StatusBadge({ active, t }) {
     return (
         <span
-            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium ${
+            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[12px] font-medium ${
                 active ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'
             }`}
         >
@@ -33,7 +33,7 @@ function StatusBadge({ active, t }) {
 function Field({ label, children, error }) {
     return (
         <label className="block space-y-1">
-            <span className="text-[11px] font-medium text-zinc-500">{label}</span>
+            <span className="text-[12px] font-medium text-zinc-500">{label}</span>
             {children}
             <FieldError message={error} />
         </label>
@@ -62,7 +62,7 @@ function PhotoCard({ roomType, photo, index, count, t }) {
             <div className="relative aspect-[4/3] bg-zinc-100">
                 <img src={photo.url} alt={photo.caption || roomType.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
                 {index === 0 && (
-                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-zinc-900/80 text-white text-[10px] font-medium">{t('rates.photo_cover')}</span>
+                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-zinc-900/80 text-white text-[11px] font-medium">{t('rates.photo_cover')}</span>
                 )}
             </div>
             <form
@@ -103,7 +103,7 @@ function PhotoGallery({ roomType, t }) {
         <div className="space-y-3 text-xs">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
                 <div className="font-medium text-zinc-800">{t('rates.photos_title')} <span className="text-zinc-400">({photos.length}/{MAX_PHOTOS})</span></div>
-                <div className="text-[11px] text-zinc-500">{t('rates.photos_hint')}</div>
+                <div className="text-[12px] text-zinc-500">{t('rates.photos_hint')}</div>
             </div>
             {photos.length > 0 ? (
                 <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
@@ -118,7 +118,7 @@ function PhotoGallery({ roomType, t }) {
                 <form onSubmit={submit} className="flex flex-col sm:flex-row sm:items-end gap-2">
                     <Field label={t('rates.photo_file')} error={form.errors.photo}>
                         <input key={inputKey} type="file" required accept="image/jpeg,image/png"
-                            onChange={(e) => form.setData('photo', e.target.files?.[0] ?? null)} className="block text-[11px]" />
+                            onChange={(e) => form.setData('photo', e.target.files?.[0] ?? null)} className="block text-[12px]" />
                     </Field>
                     <div className="flex-1">
                         <Field label={t('rates.photo_caption')} error={form.errors.caption}>
@@ -157,7 +157,7 @@ function RoomTypeRow({ roomType, t }) {
                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{roomType.code}</td>
                 <td className="px-4 py-2.5 text-zinc-800">
                     <div>{roomType.name}</div>
-                    {roomType.description && <div className="mt-0.5 text-[11px] text-zinc-500 line-clamp-2">{roomType.description}</div>}
+                    {roomType.description && <div className="mt-0.5 text-[12px] text-zinc-500 line-clamp-2">{roomType.description}</div>}
                 </td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-600">{roomType.max_occupancy}</td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">{fmt(roomType.base_rate_minor, roomType.currency_code)}</td>
@@ -301,12 +301,12 @@ function PricingFields({ form, parents, lockedFixedReason, currencyCode, t }) {
                                 onChange={(e) => form.setData('derived_value', e.target.value)} className={`${inputCls} font-mono`} />
                         </div>
                     </Field>
-                    <label className="flex items-end gap-1.5 pb-1.5 text-[11px] text-zinc-700">
+                    <label className="flex items-end gap-1.5 pb-1.5 text-[12px] text-zinc-700">
                         <input type="checkbox" checked={Boolean(form.data.inherit_restrictions)} onChange={(e) => form.setData('inherit_restrictions', e.target.checked)} />
                         {t('rates.inherit_restrictions')}
                     </label>
                     {preview !== null && (
-                        <p className="sm:col-span-full text-[11px] text-zinc-500">
+                        <p className="sm:col-span-full text-[12px] text-zinc-500">
                             {t('rates.derived_preview').replace(':price', fmt(preview, currencyCode)).replace(':parent', parent.code)}
                         </p>
                     )}
@@ -361,15 +361,15 @@ function RatePlanRow({ plan, parents, currencyCode, typeActive, policies, t }) {
                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{plan.code}</td>
                 <td className="px-4 py-2.5 text-zinc-800">
                     {plan.name}
-                    {policyLabel(plan, policies, t) && <div className="text-[10px] text-zinc-500">{policyLabel(plan, policies, t)}</div>}
+                    {policyLabel(plan, policies, t) && <div className="text-[11px] text-zinc-500">{policyLabel(plan, policies, t)}</div>}
                 </td>
-                <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600">{plan.room_type_code}</td>
+                <td className="px-4 py-2.5 font-mono text-[12px] text-zinc-600">{plan.room_type_code}</td>
                 <td className="px-4 py-2.5">
-                    <span className="px-2 py-0.5 rounded-md border border-line bg-surface-muted font-mono text-[10px] font-medium text-zinc-700">{plan.meal_plan}</span>
+                    <span className="px-2 py-0.5 rounded-md border border-line bg-surface-muted font-mono text-[11px] font-medium text-zinc-700">{plan.meal_plan}</span>
                 </td>
                 <td className="px-4 py-2.5 text-right font-mono font-medium tabular-nums text-zinc-900">
                     {fmt(plan.base_rate_minor, currencyCode)}
-                    {derivedLabel && <div className="font-sans text-[10px] font-normal text-zinc-500">{derivedLabel}</div>}
+                    {derivedLabel && <div className="font-sans text-[11px] font-normal text-zinc-500">{derivedLabel}</div>}
                 </td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-600">
                     {plan.base_occupancy} · {fmt(plan.extra_person_rate_minor, currencyCode)}
@@ -422,7 +422,7 @@ function RatePlanRow({ plan, parents, currencyCode, typeActive, policies, t }) {
                             <div className="sm:col-span-6 flex items-center gap-2">
                                 <button type="submit" disabled={form.processing} className={btnPrimary}>{t('rates.save')}</button>
                                 <button type="button" onClick={() => { form.reset(); form.clearErrors(); setEditing(false); }} className={btnGhost}>{t('rates.cancel')}</button>
-                                <span className="text-[11px] text-zinc-500">{t('rates.plan_edit_hint')}</span>
+                                <span className="text-[12px] text-zinc-500">{t('rates.plan_edit_hint')}</span>
                             </div>
                         </form>
                     </td>
@@ -486,7 +486,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                 tab === key ? 'bg-zinc-900 text-white' : 'bg-white border border-line text-zinc-600 hover:bg-zinc-50'
                             }`}
                         >
-                            {label} <span className="ml-1 font-mono text-[11px] opacity-75 tabular-nums">({count})</span>
+                            {label} <span className="ml-1 font-mono text-[12px] opacity-75 tabular-nums">({count})</span>
                         </button>
                     ))}
                     <Link href="/rates/calendar" className="ml-auto px-3.5 py-1.5 rounded-md border border-zinc-900 bg-white text-xs font-medium text-zinc-900 hover:bg-zinc-50">
@@ -563,7 +563,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
 
                         <div className="bg-white rounded-lg border border-line overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2.5">{t('rates.code')}</th>
                                         <th className="px-4 py-2.5">{t('rates.name')}</th>
@@ -586,7 +586,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
 
                         <div className="bg-white rounded-lg border border-line overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2.5">{t('rates.col_room')}</th>
                                         <th className="px-4 py-2.5">{t('rates.col_type')}</th>
@@ -601,7 +601,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                         return (
                                             <tr key={r.id} className="hover:bg-surface-muted">
                                                 <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900">{r.room_number}</td>
-                                                <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-600">{r.room_type_code}</td>
+                                                <td className="px-4 py-2.5 font-mono text-[12px] text-zinc-600">{r.room_type_code}</td>
                                                 <td className="px-4 py-2.5 text-zinc-600">{r.floor || '-'}</td>
                                                 <td className="px-4 py-2.5"><StatusBadge active={r.is_active} t={t} /></td>
                                                 <td className="px-4 py-2.5 text-right">
@@ -677,7 +677,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
 
                         <div className="bg-white rounded-lg border border-line overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2.5">{t('rates.code')}</th>
                                         <th className="px-4 py-2.5">{t('rates.plan_name')}</th>
@@ -751,7 +751,7 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
 
                         <div className="bg-white rounded-lg border border-line overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2.5">{t('rates.col_date')}</th>
                                         <th className="px-4 py-2.5">{t('rates.col_rate_plan')}</th>
@@ -766,16 +766,16 @@ export default function RatesIndex({ businessDate, currencyCode, roomTypes, room
                                     ) : (
                                         restrictions.map((r) => (
                                             <tr key={r.id} className="hover:bg-surface-muted">
-                                                <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700 tabular-nums">{r.stay_date}</td>
+                                                <td className="px-4 py-2.5 font-mono text-[12px] text-zinc-700 tabular-nums">{r.stay_date}</td>
                                                 <td className="px-4 py-2.5 font-mono font-medium text-zinc-900">{r.rate_plan_code}</td>
                                                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">
                                                     {r.rate_override_minor !== null ? fmt(r.rate_override_minor, currencyCode) : '-'}
                                                 </td>
                                                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-600">{r.min_los || '-'} / {r.max_los || '-'}</td>
                                                 <td className="px-4 py-2.5 space-x-1.5">
-                                                    {r.closed_to_arrival && <span className="px-1.5 py-0.5 rounded-md border border-amber-200 bg-amber-50 text-amber-800 font-mono text-[10px] font-medium">CTA</span>}
-                                                    {r.closed_to_departure && <span className="px-1.5 py-0.5 rounded-md border border-amber-200 bg-amber-50 text-amber-800 font-mono text-[10px] font-medium">CTD</span>}
-                                                    {r.stop_sell && <span className="px-1.5 py-0.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 font-mono text-[10px] font-medium">STOP SELL</span>}
+                                                    {r.closed_to_arrival && <span className="px-1.5 py-0.5 rounded-md border border-amber-200 bg-amber-50 text-amber-800 font-mono text-[11px] font-medium">CTA</span>}
+                                                    {r.closed_to_departure && <span className="px-1.5 py-0.5 rounded-md border border-amber-200 bg-amber-50 text-amber-800 font-mono text-[11px] font-medium">CTD</span>}
+                                                    {r.stop_sell && <span className="px-1.5 py-0.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 font-mono text-[11px] font-medium">STOP SELL</span>}
                                                 </td>
                                             </tr>
                                         ))

@@ -6,12 +6,12 @@ export function GuestBadges({ guest, t }) {
     return (
         <>
             {guest.is_vip && (
-                <span className="inline-block px-1.5 py-0.5 rounded border border-amber-200 bg-amber-50 text-amber-800 text-[10px] font-semibold tracking-wide">
+                <span className="inline-block px-1.5 py-0.5 rounded border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-semibold tracking-wide">
                     {t('guests.vip')}
                 </span>
             )}
             {guest.is_blacklisted && (
-                <span className="inline-block px-1.5 py-0.5 rounded border border-rose-200 bg-rose-50 text-rose-700 text-[10px] font-semibold tracking-wide">
+                <span className="inline-block px-1.5 py-0.5 rounded border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-semibold tracking-wide">
                     {t('guests.blacklisted')}
                 </span>
             )}
@@ -28,7 +28,7 @@ export function GuestAlert({ guest, t }) {
                 <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     <div className="font-semibold">{t('guests.blacklist_warning')}</div>
                     {guest.blacklist_reason && <div className="mt-0.5">{guest.blacklist_reason}</div>}
-                    <div className="mt-0.5 text-[11px] text-rose-700">{t('guests.blacklist_warning_hint')}</div>
+                    <div className="mt-0.5 text-[12px] text-rose-700">{t('guests.blacklist_warning_hint')}</div>
                 </div>
             )}
             {(guest.is_vip || guest.preferences) && (

@@ -8,7 +8,7 @@ import { groupCatalogItems } from '../../Components/catalogGroups';
 const card = 'bg-white rounded-lg border border-line p-5';
 const title = 'text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-3';
 const inputCls = 'w-full px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-xs focus:outline-none focus:border-zinc-900';
-const labelCls = 'block text-[11px] text-zinc-500 mb-1';
+const labelCls = 'block text-[12px] text-zinc-500 mb-1';
 
 function SellItemForm({ account, catalogItems, currency, t }) {
     const form = useForm({ catalog_item_id: catalogItems[0]?.id ?? '', quantity: 1 });
@@ -40,11 +40,11 @@ function SellItemForm({ account, catalogItems, currency, t }) {
                 <input id="ha_qty" type="number" min="1" max="999" value={form.data.quantity}
                     onChange={(e) => form.setData('quantity', e.target.value)} className={`${inputCls} font-mono`} required />
             </div>
-            <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50">
+            <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[12px] font-medium disabled:opacity-50">
                 {t('house_accounts.sell')}
             </button>
             {(form.errors.catalog_item_id || form.errors.quantity) && (
-                <p className="sm:col-span-4 text-[11px] text-rose-600" role="alert">{form.errors.catalog_item_id || form.errors.quantity}</p>
+                <p className="sm:col-span-4 text-[12px] text-rose-600" role="alert">{form.errors.catalog_item_id || form.errors.quantity}</p>
             )}
         </form>
     );
@@ -76,11 +76,11 @@ function PaymentForm({ account, hasOpenShift, currency, t }) {
                     placeholder={referencePlaceholder(form.data.method, t)} required={needsReference(form.data.method)}
                     minLength={needsReference(form.data.method) ? 3 : undefined} />
             </div>
-            <button type="submit" disabled={form.processing || account.balance_minor <= 0} className="px-3 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-medium disabled:opacity-50">
+            <button type="submit" disabled={form.processing || account.balance_minor <= 0} className="px-3 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[12px] font-medium disabled:opacity-50">
                 {t('check_out.take_payment')}
             </button>
             {(form.errors.payment || form.errors.amount_minor || form.errors.note) && (
-                <p className="sm:col-span-4 text-[11px] text-rose-600" role="alert">{form.errors.payment || form.errors.amount_minor || form.errors.note}</p>
+                <p className="sm:col-span-4 text-[12px] text-rose-600" role="alert">{form.errors.payment || form.errors.amount_minor || form.errors.note}</p>
             )}
         </form>
     );
@@ -108,11 +108,11 @@ function WriteOffForm({ account, currency, t }) {
                 <input id="ha_wo_reason" value={form.data.reason} minLength={3} maxLength={200} onChange={(e) => form.setData('reason', e.target.value)}
                     placeholder={t('house_accounts.write_off_reason_ph')} className={inputCls} required />
             </div>
-            <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 text-[11px] font-medium disabled:opacity-50">
+            <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 text-[12px] font-medium disabled:opacity-50">
                 {t('house_accounts.write_off')}
             </button>
             {(form.errors.amount_minor || form.errors.reason) && (
-                <p className="sm:col-span-4 text-[11px] text-rose-600" role="alert">{form.errors.amount_minor || form.errors.reason}</p>
+                <p className="sm:col-span-4 text-[12px] text-rose-600" role="alert">{form.errors.amount_minor || form.errors.reason}</p>
             )}
         </form>
     );
@@ -138,7 +138,7 @@ export default function HouseAccountShow({ account, entries = [], catalogItems =
                     <div>
                         <div className="flex items-center gap-2">
                             <h1 className="text-base font-semibold text-zinc-900">{account.name}</h1>
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-medium ${
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[12px] font-medium ${
                                 account.status === 'open' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'
                             }`}>
                                 {statusLabel('house_account', account.status)}
@@ -170,7 +170,7 @@ export default function HouseAccountShow({ account, entries = [], catalogItems =
                             </button>
                         )}
                     </div>
-                    {closeForm.errors.account && <p className="w-full text-[11px] text-rose-600" role="alert">{closeForm.errors.account}</p>}
+                    {closeForm.errors.account && <p className="w-full text-[12px] text-rose-600" role="alert">{closeForm.errors.account}</p>}
                 </div>
 
                 {account.can_post ? (
@@ -191,7 +191,7 @@ export default function HouseAccountShow({ account, entries = [], catalogItems =
                 {canManage && account.can_post && account.balance_minor > 0 && (
                     <section className={card}>
                         <h2 className={title}>{t('house_accounts.write_off_title')}</h2>
-                        <p className="mb-3 text-[11px] text-zinc-500">{t('house_accounts.write_off_hint')}</p>
+                        <p className="mb-3 text-[12px] text-zinc-500">{t('house_accounts.write_off_hint')}</p>
                         <WriteOffForm key={account.balance_minor} account={account} currency={currencyCode} t={t} />
                     </section>
                 )}

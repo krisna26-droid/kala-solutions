@@ -7,7 +7,7 @@ import { folioStatusLabel, formatMoney, sourceLabel, statusLabel, useI18n } from
 
 const card = 'bg-white rounded-lg border border-line p-5';
 const cardTitle = 'text-xs font-semibold uppercase tracking-wider text-zinc-800 mb-3';
-const label = 'text-[11px] text-zinc-500';
+const label = 'text-[12px] text-zinc-500';
 const value = 'text-xs text-zinc-900';
 
 function Field({ name, children }) {
@@ -31,26 +31,26 @@ function penaltyText(type, percent, t) {
 
 function PolicySummary({ policy, deposit, currency, t }) {
     if (!policy) {
-        return <p className="text-[11px] text-zinc-500">{t('policy.no_terms')}</p>;
+        return <p className="text-[12px] text-zinc-500">{t('policy.no_terms')}</p>;
     }
 
     return (
         <div className="space-y-1.5 text-xs text-zinc-900">
             <div className="font-medium">{policy.name}</div>
-            {policy.description && <p className="text-[11px] text-zinc-600">{policy.description}</p>}
-            <div className="text-[11px] text-zinc-600">
+            {policy.description && <p className="text-[12px] text-zinc-600">{policy.description}</p>}
+            <div className="text-[12px] text-zinc-600">
                 {policy.free_cancellation_days === null
                     ? t('policy.non_refundable')
                     : t('policy.free_until').replace(':days', policy.free_cancellation_days)}
             </div>
-            <div className="text-[11px] text-zinc-600">
+            <div className="text-[12px] text-zinc-600">
                 {t('policy.cancellation_penalty')}: {penaltyText(policy.cancellation_penalty_type, policy.cancellation_penalty_percent, t)}
             </div>
-            <div className="text-[11px] text-zinc-600">
+            <div className="text-[12px] text-zinc-600">
                 {t('policy.no_show_penalty')}: {penaltyText(policy.no_show_penalty_type, policy.no_show_penalty_percent, t)}
             </div>
             {deposit && (
-                <div className={`mt-2 text-[11px] px-2.5 py-1.5 rounded-md border ${deposit.is_met ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+                <div className={`mt-2 text-[12px] px-2.5 py-1.5 rounded-md border ${deposit.is_met ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
                     {t('policy.deposit')}: {formatMoney(deposit.required_minor, currency)} · {t('policy.deposit_paid')}: {formatMoney(deposit.paid_minor, currency)}
                 </div>
             )}
@@ -78,8 +78,8 @@ function PolicyAction({ url, labelText, confirmText, feeMinor, feeLabel, canWaiv
 
     return (
         <form className="w-full space-y-2" onSubmit={submit}>
-            <p className="text-[11px] text-zinc-600">{confirmText}</p>
-            <div className={`text-[11px] px-2.5 py-1.5 rounded-md border ${feeMinor > 0 ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
+            <p className="text-[12px] text-zinc-600">{confirmText}</p>
+            <div className={`text-[12px] px-2.5 py-1.5 rounded-md border ${feeMinor > 0 ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
                 {feeMinor > 0 ? `${feeLabel}: ${formatMoney(feeMinor, currency)}` : t('policy.no_fee')}
             </div>
             <input
@@ -92,7 +92,7 @@ function PolicyAction({ url, labelText, confirmText, feeMinor, feeLabel, canWaiv
             />
             {feeMinor > 0 && canWaive && (
                 <div className="space-y-1.5">
-                    <label className="flex items-center gap-2 text-[11px] text-zinc-700">
+                    <label className="flex items-center gap-2 text-[12px] text-zinc-700">
                         <input type="checkbox" checked={form.data.waive_fee} onChange={(e) => form.setData('waive_fee', e.target.checked)} />
                         {t('policy.waive_fee')}
                     </label>
@@ -109,14 +109,14 @@ function PolicyAction({ url, labelText, confirmText, feeMinor, feeLabel, canWaiv
                 </div>
             )}
             {['fee', 'waive_reason', 'status', 'reason'].map((k) => form.errors[k]).filter(Boolean).slice(0, 1).map((msg) => (
-                <div key={msg} className="text-[11px] text-rose-600" role="alert">{msg}</div>
+                <div key={msg} className="text-[12px] text-rose-600" role="alert">{msg}</div>
             ))}
             <div className="flex gap-2">
                 <button type="submit" disabled={form.processing} className={className}>{labelText}</button>
                 <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 text-[11px] font-medium"
+                    className="px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 text-[12px] font-medium"
                 >
                     {t('common.cancel')}
                 </button>
@@ -127,8 +127,8 @@ function PolicyAction({ url, labelText, confirmText, feeMinor, feeLabel, canWaiv
 
 const inputBase =
     'w-full px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-xs focus:outline-none focus:border-zinc-900 disabled:bg-zinc-50 disabled:text-zinc-500';
-const primaryBtn = 'px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50';
-const secondaryBtn = 'px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium';
+const primaryBtn = 'px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[12px] font-medium disabled:opacity-50';
+const secondaryBtn = 'px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium';
 
 const EMAIL_STATUS_CLS = {
     sent: 'bg-emerald-50 text-emerald-800',
@@ -156,29 +156,29 @@ function GuestEmails({ reservationId, emails, canSend }) {
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-800">{t('guest_emails.title')}</h2>
                 {canSend && (
                     <button type="button" onClick={send} disabled={sending}
-                        className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px] font-medium disabled:opacity-50">
+                        className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[12px] font-medium disabled:opacity-50">
                         {t('guest_emails.send_confirmation')}
                     </button>
                 )}
             </div>
-            {errors.email && <p className="mb-2 text-[11px] text-rose-600" role="alert">{errors.email}</p>}
+            {errors.email && <p className="mb-2 text-[12px] text-rose-600" role="alert">{errors.email}</p>}
             {emails.length === 0 ? (
-                <p className="text-[11px] text-zinc-500">{t('guest_emails.none')}</p>
+                <p className="text-[12px] text-zinc-500">{t('guest_emails.none')}</p>
             ) : (
                 <ul className="divide-y divide-line-soft">
                     {emails.map((e) => (
                         <li key={e.id} className="py-2 text-xs">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="font-medium text-zinc-900">{t(`guest_emails.kinds.${e.kind}`)}</span>
-                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${EMAIL_STATUS_CLS[e.status] ?? 'bg-zinc-100 text-zinc-700'}`}>
+                                <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${EMAIL_STATUS_CLS[e.status] ?? 'bg-zinc-100 text-zinc-700'}`}>
                                     {t(`guest_emails.statuses.${e.status}`)}
                                 </span>
                             </div>
-                            <div className="text-[11px] text-zinc-500 break-all">{e.recipient}</div>
-                            <div className="text-[11px] text-zinc-400 font-mono tabular-nums">
+                            <div className="text-[12px] text-zinc-500 break-all">{e.recipient}</div>
+                            <div className="text-[12px] text-zinc-400 font-mono tabular-nums">
                                 {e.sent_at}{e.sent_by ? ` · ${e.sent_by}` : ''}
                             </div>
-                            {e.error && <div className="text-[11px] text-rose-700 break-words">{e.error}</div>}
+                            {e.error && <div className="text-[12px] text-rose-700 break-words">{e.error}</div>}
                         </li>
                     ))}
                 </ul>
@@ -189,7 +189,7 @@ function GuestEmails({ reservationId, emails, canSend }) {
 
 function FirstError({ errors, keys }) {
     const message = keys.map((k) => errors[k]).find(Boolean);
-    return message ? <div className="text-[11px] text-rose-600" role="alert">{message}</div> : null;
+    return message ? <div className="text-[12px] text-rose-600" role="alert">{message}</div> : null;
 }
 
 function DetailsForm({ reservation, sourceOptions, segmentOptions = [], canEditOccupancy, t, onDone }) {
@@ -255,7 +255,7 @@ function DetailsForm({ reservation, sourceOptions, segmentOptions = [], canEditO
                 <textarea id="notes" rows={3} maxLength={2000} value={form.data.notes}
                     onChange={(e) => form.setData('notes', e.target.value)} className={inputBase} />
             </div>
-            {!canEditOccupancy && <p className="text-[11px] text-zinc-500">{t('reservation_detail.closed_notes_only')}</p>}
+            {!canEditOccupancy && <p className="text-[12px] text-zinc-500">{t('reservation_detail.closed_notes_only')}</p>}
             <FirstError errors={form.errors} keys={['details', 'adults', 'children', 'source', 'group_name', 'market_segment_id', 'notes']} />
             <div className="flex gap-2">
                 <button type="submit" disabled={form.processing} className={primaryBtn}>{t('reservation_detail.save')}</button>
@@ -347,7 +347,7 @@ function AddRoomForm({ reservationId, options, canSetRate, currency, t, onDone }
                     </div>
                 )}
             </div>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[12px] text-zinc-500">
                 {t('reservation_detail.add_room_hint').replace(':currency', currency)}
             </p>
             <FirstError errors={form.errors} keys={['rooms', 'room_type_id', 'room_id', 'rate_minor']} />
@@ -369,14 +369,14 @@ function ReleaseRoomForm({ reservationId, room, t, onDone }) {
 
     return (
         <form onSubmit={submit} className="my-2 p-3 rounded-md border border-rose-200 bg-rose-50 space-y-2">
-            <p className="text-[11px] text-rose-900">
+            <p className="text-[12px] text-rose-900">
                 {t('reservation_detail.release_room_confirm').replace(':room', room.room_number ?? room.room_type)}
             </p>
             <input value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} maxLength={250} required
                 placeholder={t('reservation_detail.reason_placeholder')} className={inputBase} />
             <FirstError errors={form.errors} keys={['rooms', 'reason']} />
             <div className="flex gap-2">
-                <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-medium disabled:opacity-50">
+                <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md bg-rose-700 hover:bg-rose-800 text-white text-[12px] font-medium disabled:opacity-50">
                     {t('reservation_detail.release_room')}
                 </button>
                 <button type="button" onClick={onDone} className={secondaryBtn}>{t('common.cancel')}</button>
@@ -393,7 +393,7 @@ function MoveRoomForm({ reservationId, room, t, onDone }) {
 
     if (room.move_candidates.length === 0) {
         return (
-            <div className="text-[11px] text-zinc-500 py-2">
+            <div className="text-[12px] text-zinc-500 py-2">
                 {t('reservation_detail.no_free_rooms')}{' '}
                 <button type="button" onClick={onDone} className="underline">{t('common.close')}</button>
             </div>
@@ -420,7 +420,7 @@ function MoveRoomForm({ reservationId, room, t, onDone }) {
                 ))}
             </select>
             {target && !target.same_type && (
-                <div className="flex flex-col gap-1 text-[11px] text-zinc-700">
+                <div className="flex flex-col gap-1 text-[12px] text-zinc-700">
                     <label className="inline-flex items-center gap-1.5">
                         <input type="radio" name={`rate_policy_${room.id}`} checked={form.data.rate_policy === 'keep'} onChange={() => form.setData('rate_policy', 'keep')} />
                         {t('reservation_detail.rate_keep')}
@@ -432,13 +432,13 @@ function MoveRoomForm({ reservationId, room, t, onDone }) {
                 </div>
             )}
             {(form.errors.room || form.errors.rate_policy || form.errors.target_room_id) && (
-                <div className="text-[11px] text-rose-600" role="alert">{form.errors.room || form.errors.rate_policy || form.errors.target_room_id}</div>
+                <div className="text-[12px] text-rose-600" role="alert">{form.errors.room || form.errors.rate_policy || form.errors.target_room_id}</div>
             )}
             <div className="flex gap-2">
-                <button type="submit" disabled={form.processing} className="px-2.5 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50">
+                <button type="submit" disabled={form.processing} className="px-2.5 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[12px] font-medium disabled:opacity-50">
                     {t('reservation_detail.move_room')}
                 </button>
-                <button type="button" onClick={onDone} className="px-2.5 py-1 rounded-md border border-line-strong bg-white text-zinc-700 text-[11px] font-medium">
+                <button type="button" onClick={onDone} className="px-2.5 py-1 rounded-md border border-line-strong bg-white text-zinc-700 text-[12px] font-medium">
                     {t('common.cancel')}
                 </button>
             </div>
@@ -485,18 +485,18 @@ function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
                     />
                 </div>
             </div>
-            {!actions.can_change_check_in && <p className="text-[11px] text-zinc-500">{t('reservation_detail.in_house_departure_only')}</p>}
-            <p className="text-[11px] text-zinc-500">{t('reservation_detail.reprice_note')}</p>
+            {!actions.can_change_check_in && <p className="text-[12px] text-zinc-500">{t('reservation_detail.in_house_departure_only')}</p>}
+            <p className="text-[12px] text-zinc-500">{t('reservation_detail.reprice_note')}</p>
             {(form.errors.dates || form.errors.check_out_date || form.errors.check_in_date) && (
                 <div className="text-xs text-rose-600" role="alert">
                     {form.errors.dates || form.errors.check_out_date || form.errors.check_in_date}
                 </div>
             )}
             <div className="flex gap-2">
-                <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50">
+                <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[12px] font-medium disabled:opacity-50">
                     {t('reservation_detail.save_dates')}
                 </button>
-                <button type="button" onClick={onDone} className="px-3 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 text-[11px] font-medium">
+                <button type="button" onClick={onDone} className="px-3 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 text-[12px] font-medium">
                     {t('common.cancel')}
                 </button>
             </div>
@@ -534,7 +534,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                     {actions.can_check_in && (
                         <Link
                             href={`/reservations/${reservation.id}/check-in`}
-                            className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium"
+                            className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[12px] font-medium"
                         >
                             {t('reservations.check_in')}
                         </Link>
@@ -542,7 +542,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                     {actions.can_check_out && (
                         <Link
                             href={`/reservations/${reservation.id}/check-out`}
-                            className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-medium"
+                            className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[12px] font-medium"
                         >
                             {t('reservations.check_out')}
                         </Link>
@@ -560,7 +560,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                 <button
                                     type="button"
                                     onClick={() => setEditingDetails(true)}
-                                    className="mb-3 px-2.5 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                    className="mb-3 px-2.5 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium"
                                 >
                                     {t('reservation_detail.edit_details')}
                                 </button>
@@ -569,7 +569,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                 <button
                                     type="button"
                                     onClick={() => setEditingDates(true)}
-                                    className="mb-3 px-2.5 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                    className="mb-3 px-2.5 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium"
                                 >
                                     {t('reservation_detail.change_dates')}
                                 </button>
@@ -623,7 +623,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                         <div className="mt-4 overflow-x-auto">
                             <table className="w-full text-xs">
                                 <thead>
-                                    <tr className="text-left text-[11px] text-zinc-500 border-b border-line-soft">
+                                    <tr className="text-left text-[12px] text-zinc-500 border-b border-line-soft">
                                         <th className="py-2 pr-3 font-medium">{t('reservation_detail.room_type')}</th>
                                         <th className="py-2 pr-3 font-medium">{t('reservation_detail.room')}</th>
                                         <th className="py-2 pr-3 font-medium">{t('reservation_detail.dates')}</th>
@@ -646,7 +646,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                                         <button
                                                             type="button"
                                                             onClick={() => setMovingRoomId(room.id)}
-                                                            className="px-2 py-0.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                                            className="px-2 py-0.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium"
                                                         >
                                                             {t('reservation_detail.move_room')}
                                                         </button>
@@ -655,7 +655,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                                         <button
                                                             type="button"
                                                             onClick={() => setReleasingRoomId(room.id)}
-                                                            className="ml-1.5 px-2 py-0.5 rounded-md border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[11px] font-medium"
+                                                            className="ml-1.5 px-2 py-0.5 rounded-md border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[12px] font-medium"
                                                         >
                                                             {t('reservation_detail.release_room')}
                                                         </button>
@@ -670,7 +670,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                                                 <span
                                                                     key={night.date}
                                                                     title={t('reservation_detail.locked_rate_hint')}
-                                                                    className="px-1.5 py-0.5 rounded border border-line-soft bg-surface-muted font-mono text-[10px] text-zinc-600"
+                                                                    className="px-1.5 py-0.5 rounded border border-line-soft bg-surface-muted font-mono text-[11px] text-zinc-600"
                                                                 >
                                                                     {night.date.slice(5)} · {formatMoney(night.rate_minor, currency)}
                                                                 </span>
@@ -709,7 +709,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                     onDone={() => setAddingRoom(false)}
                                 />
                             ) : (
-                                <button type="button" onClick={() => setAddingRoom(true)} className="mt-3 text-[11px] text-zinc-700 hover:text-zinc-900 underline underline-offset-2">
+                                <button type="button" onClick={() => setAddingRoom(true)} className="mt-3 text-[12px] text-zinc-700 hover:text-zinc-900 underline underline-offset-2">
                                     + {t('reservation_detail.add_room')}
                                 </button>
                             )
@@ -726,7 +726,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                     <li key={folio.id} className="py-2 flex items-center justify-between gap-3">
                                         <div>
                                             <div className="font-mono text-xs text-zinc-900">{folio.folio_number}</div>
-                                            <div className="text-[11px] text-zinc-500">
+                                            <div className="text-[12px] text-zinc-500">
                                                 {folio.room_number
                                                     ? t('reservation_detail.room_folio').replace(':room', folio.room_number)
                                                     : folios.some((f) => f.room_number)
@@ -742,7 +742,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                             {actions.can_open_folios && (
                                                 <Link
                                                     href={`/folios/${folio.id}`}
-                                                    className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                                    className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium"
                                                 >
                                                     {t('reservation_detail.open_folio')}
                                                 </Link>
@@ -754,15 +754,15 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                         )}
                         {actions.can_split_folios_per_room && (
                             <div className="mt-3 pt-3 border-t border-surface-hover">
-                                <p className="text-[11px] text-zinc-500 mb-2">{t('reservation_detail.split_per_room_hint')}</p>
+                                <p className="text-[12px] text-zinc-500 mb-2">{t('reservation_detail.split_per_room_hint')}</p>
                                 <button
                                     type="button"
                                     onClick={() => router.post(`/reservations/${reservation.id}/folios/per-room`, {}, { preserveScroll: true })}
-                                    className="px-2.5 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-medium"
+                                    className="px-2.5 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium"
                                 >
                                     {t('reservation_detail.split_per_room')}
                                 </button>
-                                {errors?.folios && <div className="mt-1 text-[11px] text-rose-600" role="alert">{errors.folios}</div>}
+                                {errors?.folios && <div className="mt-1 text-[12px] text-rose-600" role="alert">{errors.folios}</div>}
                             </div>
                         )}
                     </section>
@@ -775,7 +775,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                             <div className="overflow-x-auto">
                                 <table className="w-full text-xs">
                                     <thead>
-                                        <tr className="text-left text-[11px] text-zinc-500 border-b border-line-soft">
+                                        <tr className="text-left text-[12px] text-zinc-500 border-b border-line-soft">
                                             <th className="py-2 pr-3 font-medium">{t('reservation_detail.reference')}</th>
                                             <th className="py-2 pr-3 font-medium">{t('reservation_detail.type')}</th>
                                             <th className="py-2 pr-3 font-medium">{t('reservation_detail.status')}</th>
@@ -785,7 +785,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                     <tbody>
                                         {payments.map((p) => (
                                             <tr key={p.id} className="border-b border-surface-hover last:border-0">
-                                                <td className="py-2 pr-3 font-mono text-[11px]">{p.external_reference}</td>
+                                                <td className="py-2 pr-3 font-mono text-[12px]">{p.external_reference}</td>
                                                 <td className="py-2 pr-3 text-zinc-600">
                                                     {p.capture_method === 'manual' ? t('reservation_detail.card_hold') : t('reservation_detail.payment_link')}
                                                     {p.purpose && p.purpose !== 'payment' ? ` · ${p.purpose}` : ''}
@@ -808,7 +808,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                         <div className="flex items-center justify-between">
                             <h2 className={cardTitle}>{t('reservation_detail.guest')}</h2>
                             {guest && actions.can_edit_guests && !editingGuest && (
-                                <button type="button" onClick={() => setEditingGuest(true)} className="mb-3 text-[11px] text-zinc-600 hover:text-zinc-900 underline underline-offset-2">
+                                <button type="button" onClick={() => setEditingGuest(true)} className="mb-3 text-[12px] text-zinc-600 hover:text-zinc-900 underline underline-offset-2">
                                     {t('reservation_detail.edit')}
                                 </button>
                             )}
@@ -844,7 +844,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                         <div className="mt-4 pt-3 border-t border-surface-hover">
                             <div className={label}>{t('reservation_detail.additional_guests')}</div>
                             {additional_guests.length === 0 ? (
-                                <p className="text-[11px] text-zinc-400 mt-1">{t('reservation_detail.no_additional_guests')}</p>
+                                <p className="text-[12px] text-zinc-400 mt-1">{t('reservation_detail.no_additional_guests')}</p>
                             ) : (
                                 <ul className="mt-1 space-y-1">
                                     {additional_guests.map((g) => (
@@ -854,7 +854,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                                 <button
                                                     type="button"
                                                     onClick={() => router.post(`/reservations/${reservation.id}/guests/${g.id}/remove`, {}, { preserveScroll: true })}
-                                                    className="text-[11px] text-rose-700 hover:underline"
+                                                    className="text-[12px] text-rose-700 hover:underline"
                                                 >
                                                     {t('reservation_detail.remove')}
                                                 </button>
@@ -875,7 +875,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                         />
                                     </div>
                                 ) : (
-                                    <button type="button" onClick={() => setAddingGuest(true)} className="mt-2 text-[11px] text-zinc-700 hover:text-zinc-900 underline underline-offset-2">
+                                    <button type="button" onClick={() => setAddingGuest(true)} className="mt-2 text-[12px] text-zinc-700 hover:text-zinc-900 underline underline-offset-2">
                                         + {t('reservation_detail.add_guest')}
                                     </button>
                                 )
@@ -894,7 +894,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                         <h2 className={cardTitle}>{t('policy.title')}</h2>
                         <PolicySummary policy={policy} deposit={deposit} currency={currency} t={t} />
                         {promo && (
-                            <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800">
+                            <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-800">
                                 {t('reservation_detail.promo_used')
                                     .replace(':code', promo.code)
                                     .replace(':amount', formatMoney(promo.discount_minor, currency))}
@@ -911,7 +911,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                     <li key={addon.id} className="flex items-start justify-between gap-3 py-1.5">
                                         <div>
                                             <div className="font-medium text-zinc-900">{addon.name}</div>
-                                            <div className="text-[11px] text-zinc-500">
+                                            <div className="text-[12px] text-zinc-500">
                                                 {addon.quantity} × {formatMoney(addon.unit_price_minor, currency)} · {t(`items.pricing.${addon.pricing}`)}
                                             </div>
                                         </div>
@@ -919,7 +919,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                     </li>
                                 ))}
                             </ul>
-                            <p className="mt-2 text-[11px] text-zinc-500">{t('reservation_detail.addons_hint')}</p>
+                            <p className="mt-2 text-[12px] text-zinc-500">{t('reservation_detail.addons_hint')}</p>
                         </section>
                     )}
 
@@ -937,7 +937,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                         feeLabel={t('policy.no_show_fee')}
                                         canWaive={actions.can_waive_fee}
                                         currency={currency}
-                                        className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-medium disabled:opacity-50"
+                                        className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[12px] font-medium disabled:opacity-50"
                                     />
                                 )}
                                 {actions.can_cancel && (
@@ -950,7 +950,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                         feeLabel={t('policy.cancellation_fee')}
                                         canWaive={actions.can_waive_fee}
                                         currency={currency}
-                                        className="px-3 py-1.5 rounded-md bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-medium disabled:opacity-50"
+                                        className="px-3 py-1.5 rounded-md bg-rose-700 hover:bg-rose-800 text-white text-[12px] font-medium disabled:opacity-50"
                                     />
                                 )}
                             </div>
@@ -966,26 +966,26 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                                 <li key={i} className="relative pl-4">
                                     <span className="absolute left-0 top-1.5 w-1.5 h-1.5 rounded-full bg-zinc-400" />
                                     <div className="text-xs text-zinc-900">{historyLabel(h.action)}</div>
-                                    <div className="text-[11px] text-zinc-500">
+                                    <div className="text-[12px] text-zinc-500">
                                         {formatDateTime(h.at, locale)}
                                         {h.actor_name ? ` · ${h.actor_name}` : ''}
                                         {h.details?.source ? ` · ${sourceLabel(h.details.source, locale)}` : ''}
                                     </div>
-                                    {h.details?.reason && <div className="text-[11px] text-zinc-600 italic">{h.details.reason}</div>}
+                                    {h.details?.reason && <div className="text-[12px] text-zinc-600 italic">{h.details.reason}</div>}
                                     {h.details?.fee_minor > 0 && (
-                                        <div className="text-[11px] font-mono text-zinc-600">{t('policy.fee_posted')}: {formatMoney(h.details.fee_minor, currency)}</div>
+                                        <div className="text-[12px] font-mono text-zinc-600">{t('policy.fee_posted')}: {formatMoney(h.details.fee_minor, currency)}</div>
                                     )}
                                     {h.details?.fee_waived && (
-                                        <div className="text-[11px] font-mono text-zinc-600">{t('policy.fee_waived')}: {formatMoney(h.details.waived_fee_minor ?? 0, currency)}</div>
+                                        <div className="text-[12px] font-mono text-zinc-600">{t('policy.fee_waived')}: {formatMoney(h.details.waived_fee_minor ?? 0, currency)}</div>
                                     )}
                                     {h.details?.from?.room_number !== undefined && h.details?.to?.room_number !== undefined && (
-                                        <div className="text-[11px] font-mono text-zinc-600">
+                                        <div className="text-[12px] font-mono text-zinc-600">
                                             {h.details.from.room_number ?? '-'} ({h.details.from.room_type}) &rarr; {h.details.to.room_number} ({h.details.to.room_type})
                                             {h.details.rate_policy ? ` · ${t(`reservation_detail.rate_policy_${h.details.rate_policy}`)}` : ''}
                                         </div>
                                     )}
                                     {h.details?.from?.check_in_date && h.details?.to?.check_in_date && (
-                                        <div className="text-[11px] font-mono text-zinc-600">
+                                        <div className="text-[12px] font-mono text-zinc-600">
                                             {h.details.from.check_in_date} &rarr; {h.details.from.check_out_date}
                                             {' ⇒ '}
                                             {h.details.to.check_in_date} &rarr; {h.details.to.check_out_date}

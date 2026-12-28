@@ -33,7 +33,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                                 {t('cash_audit.active_shift')}
                             </h2>
-                            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium ${
+                            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[12px] font-medium ${
                                 openShift
                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                     : 'bg-zinc-100 text-zinc-600 border-zinc-200'
@@ -46,7 +46,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                         {!openShift ? (
                             <form onSubmit={(e) => { e.preventDefault(); openForm.post('/cash-shifts/open'); }} className="space-y-3 text-xs">
                                 <div>
-                                    <label className="block text-[11px] text-zinc-500 mb-1">{t('cash_page.opening_drawer')}</label>
+                                    <label className="block text-[12px] text-zinc-500 mb-1">{t('cash_page.opening_drawer')}</label>
                                     <input
                                         type="number"
                                         min="0"
@@ -64,23 +64,23 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                             <form onSubmit={(e) => { e.preventDefault(); closeForm.post(`/cash-shifts/${openShift.id}/close`); }} className="space-y-3 text-xs">
                                 <div className="grid grid-cols-2 gap-3 p-3 rounded-md bg-surface-muted border border-line-soft">
                                     <div>
-                                        <div className="text-[11px] text-zinc-500">{t('cash_page.opening_cash')}</div>
+                                        <div className="text-[12px] text-zinc-500">{t('cash_page.opening_cash')}</div>
                                         <div className="font-mono font-semibold text-zinc-900 mt-0.5 tabular-nums">
                                             {formatMoney(openShift.opening_cash_minor)}
                                         </div>
                                     </div>
                                     <div>
-                                        <div className="text-[11px] text-zinc-500">{t('cash_page.expected_drawer')}</div>
+                                        <div className="text-[12px] text-zinc-500">{t('cash_page.expected_drawer')}</div>
                                         <div className="font-mono font-semibold text-emerald-700 mt-0.5 tabular-nums">
                                             {formatMoney(openShift.expected_cash_minor ?? openShift.opening_cash_minor)}
                                         </div>
-                                        <div className="text-[11px] text-zinc-500 mt-0.5">
+                                        <div className="text-[12px] text-zinc-500 mt-0.5">
                                             {t('cash_page.cash_taken').replace(':amount', formatMoney(openShift.cash_collected_minor ?? 0))}
                                         </div>
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] text-zinc-500 mb-1">{t('cash_page.actual_count')}</label>
+                                    <label className="block text-[12px] text-zinc-500 mb-1">{t('cash_page.actual_count')}</label>
                                     <input
                                         type="number"
                                         min="0"
@@ -131,7 +131,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                                                 <span>
                                                     <span className="font-mono">{stay.confirmation_code}</span> · {stay.guest_name} · {stay.check_out_date}
                                                 </span>
-                                                <Link href={`/reservations/${stay.id}/check-out`} className="text-[11px] font-medium underline hover:text-amber-700">
+                                                <Link href={`/reservations/${stay.id}/check-out`} className="text-[12px] font-medium underline hover:text-amber-700">
                                                     {t('cash_page.departures_check_out')}
                                                 </Link>
                                             </li>
@@ -165,7 +165,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                                 </div>
                             ) : (
                                 <div className="flex items-center justify-between gap-3">
-                                    <span className="text-[11px] text-zinc-500 font-mono">{t('cash_page.bd')} {businessDate}</span>
+                                    <span className="text-[12px] text-zinc-500 font-mono">{t('cash_page.bd')} {businessDate}</span>
                                     <button
                                         type="button"
                                         onClick={() => setConfirmingAudit(true)}
@@ -187,11 +187,11 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                     <div className="bg-white rounded-lg border border-line overflow-hidden">
                         <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
                             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('cash_audit.shift_history')}</h3>
-                            <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{recentShifts.length} {t('cash_page.shifts')}</span>
+                            <span className="font-mono text-[12px] text-zinc-400 tabular-nums">{recentShifts.length} {t('cash_page.shifts')}</span>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2">{t('cash_page.date')}</th>
                                         <th className="px-4 py-2">{t('cash_page.status')}</th>
@@ -202,9 +202,9 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                                 <tbody className="divide-y divide-line-soft">
                                     {recentShifts.map((s) => (
                                         <tr key={s.id} className="hover:bg-surface-muted">
-                                            <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700 tabular-nums">{String(s.business_date).slice(0, 10)}</td>
+                                            <td className="px-4 py-2.5 font-mono text-[12px] text-zinc-700 tabular-nums">{String(s.business_date).slice(0, 10)}</td>
                                             <td className="px-4 py-2.5">
-                                                <span className={`px-2 py-0.5 rounded-md border text-[10px] font-medium ${
+                                                <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${
                                                     s.status === 'open'
                                                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                                         : 'bg-zinc-100 text-zinc-600 border-zinc-200'
@@ -231,11 +231,11 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                     <div className="bg-white rounded-lg border border-line overflow-hidden">
                         <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
                             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('cash_audit.audit_history')}</h3>
-                            <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{auditRuns.length} {t('cash_page.runs')}</span>
+                            <span className="font-mono text-[12px] text-zinc-400 tabular-nums">{auditRuns.length} {t('cash_page.runs')}</span>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted border-b border-line-soft text-[11px] font-medium text-zinc-500">
+                                <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
                                     <tr>
                                         <th className="px-4 py-2">{t('cash_page.business_date')}</th>
                                         <th className="px-4 py-2 text-right">{t('cash_page.nights_posted')}</th>
@@ -252,7 +252,7 @@ export default function CashAndAudit({ openShift, recentShifts, auditRuns, busin
                                     ) : (
                                         auditRuns.map((a) => (
                                             <tr key={a.id} className="hover:bg-surface-muted">
-                                                <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-700 tabular-nums">{String(a.business_date).slice(0, 10)}</td>
+                                                <td className="px-4 py-2.5 font-mono text-[12px] text-zinc-700 tabular-nums">{String(a.business_date).slice(0, 10)}</td>
                                                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-900">{a.room_nights_posted}</td>
                                                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-700">{a.no_shows_marked}</td>
                                             </tr>

@@ -7,7 +7,7 @@ const inputCls =
     'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const btnGhost = 'px-2.5 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-xs font-medium disabled:opacity-50';
 const btnPrimary = 'px-3.5 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50';
-const labelCls = 'block text-[11px] font-medium text-zinc-500 mb-1';
+const labelCls = 'block text-[12px] font-medium text-zinc-500 mb-1';
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 const FLAG_FIELDS = ['closed_to_arrival', 'closed_to_departure', 'stop_sell'];
@@ -73,7 +73,7 @@ function Cell({ cell, currency, compact, selected, onPick, t }) {
                 title={tips.join(' · ')}
                 className={`w-full min-w-[4.5rem] h-12 px-1.5 py-1 text-right hover:bg-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 ${tone}`}
             >
-                <div className={`font-mono text-[11px] tabular-nums ${cell.override ? 'font-semibold' : ''}`}>{compact.format(cell.rate_minor)}</div>
+                <div className={`font-mono text-[12px] tabular-nums ${cell.override ? 'font-semibold' : ''}`}>{compact.format(cell.rate_minor)}</div>
                 <div className="mt-0.5 flex justify-end gap-0.5 font-mono text-[9px] leading-none text-zinc-500">
                     {cell.stop_sell && <span className="font-semibold text-rose-700">SS</span>}
                     {cell.closed_to_arrival && <span>CTA</span>}
@@ -201,11 +201,11 @@ export default function RateCalendar({ businessDate, currencyCode, start, days, 
                     <table className="text-xs border-collapse">
                         <thead>
                             <tr className="bg-surface-muted border-b border-line-soft">
-                                <th className="sticky left-0 z-10 bg-surface-muted px-3 py-2 text-left text-[11px] font-medium text-zinc-500 min-w-[11rem]">{t('rate_calendar.plan')}</th>
+                                <th className="sticky left-0 z-10 bg-surface-muted px-3 py-2 text-left text-[12px] font-medium text-zinc-500 min-w-[11rem]">{t('rate_calendar.plan')}</th>
                                 {dates.map((d) => (
                                     <th key={d.date} className={`px-1.5 py-2 text-center font-medium border-l border-line-soft ${d.weekday >= 6 ? 'bg-zinc-100' : ''} ${d.date === businessDate ? 'text-zinc-900 underline underline-offset-4' : 'text-zinc-500'}`}>
-                                        <div className="text-[10px] uppercase">{t(`rate_calendar.wd_${d.weekday}`)}</div>
-                                        <div className="font-mono text-[11px]">{d.date.slice(8, 10)}/{d.date.slice(5, 7)}</div>
+                                        <div className="text-[11px] uppercase">{t(`rate_calendar.wd_${d.weekday}`)}</div>
+                                        <div className="font-mono text-[12px]">{d.date.slice(8, 10)}/{d.date.slice(5, 7)}</div>
                                     </th>
                                 ))}
                             </tr>
@@ -217,24 +217,24 @@ export default function RateCalendar({ businessDate, currencyCode, start, days, 
                             {roomTypes.map((rt) => (
                                 <React.Fragment key={rt.id}>
                                     <tr className="border-t border-line-soft bg-surface-muted">
-                                        <th className="sticky left-0 z-10 bg-surface-muted px-3 py-1.5 text-left text-[11px] font-semibold text-zinc-800">
+                                        <th className="sticky left-0 z-10 bg-surface-muted px-3 py-1.5 text-left text-[12px] font-semibold text-zinc-800">
                                             {rt.code} · {rt.name} {!rt.is_active && <span className="font-normal text-zinc-500">({t('rates.inactive')})</span>}
-                                            <div className="font-normal text-[10px] text-zinc-500">{t('rate_calendar.available')}</div>
+                                            <div className="font-normal text-[11px] text-zinc-500">{t('rate_calendar.available')}</div>
                                         </th>
                                         {rt.availability.map((a, i) => (
-                                            <td key={dates[i].date} className={`px-1.5 py-1.5 text-center font-mono text-[11px] border-l border-line-soft ${a === 0 ? 'text-rose-700 font-semibold' : 'text-zinc-600'}`}>
+                                            <td key={dates[i].date} className={`px-1.5 py-1.5 text-center font-mono text-[12px] border-l border-line-soft ${a === 0 ? 'text-rose-700 font-semibold' : 'text-zinc-600'}`}>
                                                 {a === null ? '–' : a}
                                             </td>
                                         ))}
                                     </tr>
                                     {rt.plans.length === 0 && (
-                                        <tr><td colSpan={dates.length + 1} className="sticky left-0 px-3 py-2 text-[11px] text-zinc-400">{t('rate_calendar.no_plans')}</td></tr>
+                                        <tr><td colSpan={dates.length + 1} className="sticky left-0 px-3 py-2 text-[12px] text-zinc-400">{t('rate_calendar.no_plans')}</td></tr>
                                     )}
                                     {rt.plans.map((plan) => (
                                         <tr key={plan.id} className={`border-t border-line-soft ${plan.is_active ? '' : 'opacity-60'}`}>
                                             <th className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left font-normal">
-                                                <div className="font-mono text-[11px] font-semibold text-zinc-900">{plan.code}</div>
-                                                <div className="text-[10px] text-zinc-500 truncate max-w-[10rem]">
+                                                <div className="font-mono text-[12px] font-semibold text-zinc-900">{plan.code}</div>
+                                                <div className="text-[11px] text-zinc-500 truncate max-w-[10rem]">
                                                     {plan.parent_code ? t('rate_calendar.from_parent').replace(':parent', plan.parent_code) : plan.name}
                                                     {!plan.is_active && ` · ${t('rates.inactive')}`}
                                                 </div>
@@ -250,12 +250,12 @@ export default function RateCalendar({ businessDate, currencyCode, start, days, 
                         </tbody>
                     </table>
                 </div>
-                <p className="text-[11px] text-zinc-500">{t('rate_calendar.legend')}</p>
+                <p className="text-[12px] text-zinc-500">{t('rate_calendar.legend')}</p>
 
                 <form ref={formRef} onSubmit={submit} className="bg-white rounded-lg border border-line p-4 space-y-4 text-xs scroll-mt-4">
                     <div>
                         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('rate_calendar.bulk_title')}</h2>
-                        <p className="mt-0.5 text-[11px] text-zinc-500">{t('rate_calendar.bulk_hint')}</p>
+                        <p className="mt-0.5 text-[12px] text-zinc-500">{t('rate_calendar.bulk_hint')}</p>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -263,12 +263,12 @@ export default function RateCalendar({ businessDate, currencyCode, start, days, 
                             <legend className={labelCls}>{t('rate_calendar.plans')}</legend>
                             {roomTypes.filter((rt) => rt.plans.length > 0).map((rt) => (
                                 <div key={rt.id}>
-                                    <button type="button" onClick={() => toggleType(rt)} className="text-[11px] font-semibold text-zinc-700 hover:underline">{rt.code} · {rt.name}</button>
+                                    <button type="button" onClick={() => toggleType(rt)} className="text-[12px] font-semibold text-zinc-700 hover:underline">{rt.code} · {rt.name}</button>
                                     <div className="mt-1 flex flex-wrap gap-1.5">
                                         {rt.plans.map((plan) => (
                                             <label key={plan.id} className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 cursor-pointer ${data.rate_plan_ids.includes(plan.id) ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-line-strong bg-white text-zinc-700'}`}>
                                                 <input type="checkbox" className="sr-only" checked={data.rate_plan_ids.includes(plan.id)} onChange={() => togglePlan(plan.id)} />
-                                                <span className="font-mono text-[11px]">{plan.code}</span>
+                                                <span className="font-mono text-[12px]">{plan.code}</span>
                                             </label>
                                         ))}
                                     </div>
@@ -293,15 +293,15 @@ export default function RateCalendar({ businessDate, currencyCode, start, days, 
                                 <div className="flex flex-wrap gap-1">
                                     {WEEKDAYS.map((d) => (
                                         <button key={d} type="button" onClick={() => toggleDay(d)} aria-pressed={data.weekdays.includes(d)}
-                                            className={`w-10 py-1 rounded-md border text-[11px] font-medium ${data.weekdays.includes(d) ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-line-strong bg-white text-zinc-600'}`}>
+                                            className={`w-10 py-1 rounded-md border text-[12px] font-medium ${data.weekdays.includes(d) ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-line-strong bg-white text-zinc-600'}`}>
                                             {t(`rate_calendar.wd_${d}`)}
                                         </button>
                                     ))}
                                 </div>
                                 <div className="mt-1.5 flex gap-1.5">
-                                    <button type="button" onClick={() => form.setData('weekdays', [...WEEKDAYS])} className="text-[11px] text-zinc-600 hover:underline">{t('rate_calendar.all_days')}</button>
-                                    <button type="button" onClick={() => form.setData('weekdays', [1, 2, 3, 4, 5])} className="text-[11px] text-zinc-600 hover:underline">{t('rate_calendar.weekdays_only')}</button>
-                                    <button type="button" onClick={() => form.setData('weekdays', [5, 6])} className="text-[11px] text-zinc-600 hover:underline">{t('rate_calendar.weekend')}</button>
+                                    <button type="button" onClick={() => form.setData('weekdays', [...WEEKDAYS])} className="text-[12px] text-zinc-600 hover:underline">{t('rate_calendar.all_days')}</button>
+                                    <button type="button" onClick={() => form.setData('weekdays', [1, 2, 3, 4, 5])} className="text-[12px] text-zinc-600 hover:underline">{t('rate_calendar.weekdays_only')}</button>
+                                    <button type="button" onClick={() => form.setData('weekdays', [5, 6])} className="text-[12px] text-zinc-600 hover:underline">{t('rate_calendar.weekend')}</button>
                                 </div>
                             </div>
                         </div>
@@ -319,13 +319,13 @@ export default function RateCalendar({ businessDate, currencyCode, start, days, 
                     </div>
 
                     {errorList.length > 0 && (
-                        <ul role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-800 space-y-0.5">
+                        <ul role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] text-rose-800 space-y-0.5">
                             {errorList.map(([key, message]) => <li key={key}>{message}</li>)}
                         </ul>
                     )}
 
                     <div className="flex flex-wrap items-center gap-3 border-t border-line-soft pt-3">
-                        <span className="text-[11px] text-zinc-600">
+                        <span className="text-[12px] text-zinc-600">
                             {t('rate_calendar.summary').replace(':plans', data.rate_plan_ids.length).replace(':nights', nights)}
                         </span>
                         <button type="submit" disabled={!canSubmit} className={`ml-auto ${btnPrimary}`}>{t('rate_calendar.apply')}</button>

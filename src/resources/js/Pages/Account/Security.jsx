@@ -27,7 +27,7 @@ function RecoveryCodes({ codes, t }) {
     return (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
             <div className="text-xs font-semibold text-amber-900">{t('two_factor.recovery_title')}</div>
-            <p className="text-[11px] text-amber-800 mt-1 leading-relaxed">{t('two_factor.recovery_warning')}</p>
+            <p className="text-[12px] text-amber-800 mt-1 leading-relaxed">{t('two_factor.recovery_warning')}</p>
             <ul className="mt-3 grid grid-cols-2 gap-1.5 font-mono text-xs text-zinc-900">
                 {codes.map((code) => (
                     <li key={code} className="px-2 py-1 rounded bg-white border border-amber-200 text-center">{code}</li>
@@ -57,7 +57,7 @@ function SetupPanel({ setup, t }) {
                     // Server-generated SVG (bacon-qr-code) containing only the QR paths.
                     dangerouslySetInnerHTML={{ __html: setup.qr_svg }}
                 />
-                <p className="text-[11px] text-zinc-500 mt-3">{t('two_factor.manual_key')}</p>
+                <p className="text-[12px] text-zinc-500 mt-3">{t('two_factor.manual_key')}</p>
                 <code className="mt-1 block font-mono text-xs text-zinc-900 break-all select-all bg-zinc-50 border border-line rounded px-2 py-1.5">
                     {setup.secret.replace(/(.{4})/g, '$1 ').trim()}
                 </code>
@@ -113,7 +113,7 @@ function ManagePanel({ twoFactor, t }) {
                         {t('two_factor.regenerate')}
                     </button>
                     {twoFactor.required ? (
-                        <p className="text-[11px] text-zinc-500 self-center">{t('two_factor.admin_cannot_disable')}</p>
+                        <p className="text-[12px] text-zinc-500 self-center">{t('two_factor.admin_cannot_disable')}</p>
                     ) : (
                         <button type="button" className={`${secondaryBtn} text-rose-700`} onClick={() => setMode('disable')}>
                             {t('two_factor.disable')}
@@ -124,7 +124,7 @@ function ManagePanel({ twoFactor, t }) {
 
             {mode !== null && (
                 <form onSubmit={submit} className="space-y-3 max-w-xs">
-                    {mode === 'disable' && <p className="text-[11px] text-zinc-500">{t('two_factor.disable_hint')}</p>}
+                    {mode === 'disable' && <p className="text-[12px] text-zinc-500">{t('two_factor.disable_hint')}</p>}
                     <div>
                         <label htmlFor="current_password" className="block text-xs font-medium text-zinc-700 mb-1.5">{t('two_factor.password')}</label>
                         <input
@@ -185,7 +185,7 @@ export default function Security({ twoFactor, setup, recoveryCodes, homeUrl }) {
                 </div>
                 <div className="flex items-center gap-3 text-xs">
                     <LanguageSwitcher />
-                    <span className="font-mono text-[11px] text-zinc-400 hidden sm:inline">{auth?.user?.email}</span>
+                    <span className="font-mono text-[12px] text-zinc-400 hidden sm:inline">{auth?.user?.email}</span>
                     <button
                         type="button"
                         onClick={() => router.post('/logout')}
@@ -210,7 +210,7 @@ export default function Security({ twoFactor, setup, recoveryCodes, homeUrl }) {
                     <div className="flex items-center justify-between gap-3">
                         <h2 className="text-sm font-semibold">{t('two_factor.section_title')}</h2>
                         <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide ${
+                            className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide ${
                                 twoFactor.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-100 text-zinc-600'
                             }`}
                         >
@@ -219,7 +219,7 @@ export default function Security({ twoFactor, setup, recoveryCodes, homeUrl }) {
                     </div>
 
                     {twoFactor.required && !twoFactor.enabled && (
-                        <div className="px-3 py-2 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+                        <div className="px-3 py-2 rounded-md bg-amber-50 border border-amber-200 text-[12px] text-amber-900">
                             {t('two_factor.required_notice')}
                         </div>
                     )}

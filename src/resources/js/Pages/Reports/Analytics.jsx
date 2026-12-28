@@ -4,7 +4,7 @@ import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, useI18n } from '../../i18n';
 
 const card = 'rounded-lg border border-line bg-white px-4 py-3.5';
-const label = 'text-[11px] font-medium uppercase tracking-wider text-zinc-500';
+const label = 'text-[12px] font-medium uppercase tracking-wider text-zinc-500';
 const num = 'px-4 py-2.5 text-right font-mono tabular-nums';
 
 export default function Analytics({ report, business_date: businessDate }) {
@@ -83,10 +83,10 @@ export default function Analytics({ report, business_date: businessDate }) {
                 <div className="overflow-x-auto rounded-lg border border-line bg-white">
                     <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
                         <span className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('analytics.daily_breakdown')}</span>
-                        <span className="text-[11px] text-zinc-400 tabular-nums">{t('analytics.days').replace(':count', daily.length)}</span>
+                        <span className="text-[12px] text-zinc-400 tabular-nums">{t('analytics.days').replace(':count', daily.length)}</span>
                     </div>
                     <table className="w-full text-left text-xs">
-                        <thead className="border-b border-line-soft bg-surface-muted text-[11px] font-medium text-zinc-500">
+                        <thead className="border-b border-line-soft bg-surface-muted text-[12px] font-medium text-zinc-500">
                             <tr>
                                 <th className="px-4 py-2.5">{t('analytics.col_date')}</th>
                                 <th className="px-4 py-2.5 text-right">{t('analytics.col_rooms')}</th>
@@ -100,7 +100,7 @@ export default function Analytics({ report, business_date: businessDate }) {
                         <tbody className="divide-y divide-line-soft">
                             {daily.map((row) => (
                                 <tr key={row.date} className="hover:bg-surface-muted">
-                                    <td className="px-4 py-2.5 font-mono text-[11px] font-medium text-zinc-800 tabular-nums">{row.date}</td>
+                                    <td className="px-4 py-2.5 font-mono text-[12px] font-medium text-zinc-800 tabular-nums">{row.date}</td>
                                     <td className={`${num} text-zinc-600`}>{row.occupied_rooms} / {row.available_rooms}</td>
                                     <td className={`${num} text-zinc-800`}>{row.occupancy_pct}%</td>
                                     <td className={`${num} text-zinc-700`}>{money(row.room_revenue_minor)}</td>
@@ -112,7 +112,7 @@ export default function Analytics({ report, business_date: businessDate }) {
                         </tbody>
                     </table>
                 </div>
-                <p className="text-[11px] text-zinc-500">{t('analytics.notes')}</p>
+                <p className="text-[12px] text-zinc-500">{t('analytics.notes')}</p>
             </div>
         </AppLayout>
     );

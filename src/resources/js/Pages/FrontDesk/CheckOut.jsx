@@ -7,7 +7,7 @@ import PaymentMethodOptions, { needsReference, referencePlaceholder } from '../.
 const card = 'bg-white rounded-lg border border-line p-5';
 const title = 'text-xs font-semibold uppercase tracking-wider text-zinc-700 mb-3';
 const inputCls = 'w-full px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-xs focus:outline-none focus:border-zinc-900';
-const labelCls = 'block text-[11px] text-zinc-500 mb-1';
+const labelCls = 'block text-[12px] text-zinc-500 mb-1';
 
 function PaymentForm({ reservationId, folio, cashShiftOpen, currency, t }) {
     const form = useForm({ folio_id: folio.id, method: cashShiftOpen ? 'cash' : 'edc', amount_minor: folio.balance_minor, note: '' });
@@ -35,11 +35,11 @@ function PaymentForm({ reservationId, folio, cashShiftOpen, currency, t }) {
                     placeholder={referencePlaceholder(form.data.method, t)} required={needsReference(form.data.method)}
                     minLength={needsReference(form.data.method) ? 3 : undefined} />
             </div>
-            <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50">
+            <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[12px] font-medium disabled:opacity-50">
                 {t('check_out.take_payment')}
             </button>
             {(form.errors.payment || form.errors.amount_minor) && (
-                <p className="sm:col-span-4 text-[11px] text-rose-600" role="alert">{form.errors.payment || form.errors.amount_minor}</p>
+                <p className="sm:col-span-4 text-[12px] text-rose-600" role="alert">{form.errors.payment || form.errors.amount_minor}</p>
             )}
         </form>
     );
@@ -60,8 +60,8 @@ function HeldCard({ reservationId, hold, currency, t }) {
     if (hold.status === 'pending') {
         return (
             <li className="text-xs">
-                <span className="font-mono text-[11px] text-zinc-500">{hold.reference}</span>
-                <p className="mt-0.5 text-[11px] text-amber-700">{t('check_out.hold_pending').replace(':amount', money(hold.amount_minor))}</p>
+                <span className="font-mono text-[12px] text-zinc-500">{hold.reference}</span>
+                <p className="mt-0.5 text-[12px] text-amber-700">{t('check_out.hold_pending').replace(':amount', money(hold.amount_minor))}</p>
             </li>
         );
     }
@@ -69,8 +69,8 @@ function HeldCard({ reservationId, hold, currency, t }) {
     if (hold.expired) {
         return (
             <li className="text-xs">
-                <span className="font-mono text-[11px] text-zinc-500">{hold.reference}</span>
-                <p className="mt-0.5 text-[11px] text-zinc-500">{t('check_out.hold_expired')}</p>
+                <span className="font-mono text-[12px] text-zinc-500">{hold.reference}</span>
+                <p className="mt-0.5 text-[12px] text-zinc-500">{t('check_out.hold_expired')}</p>
             </li>
         );
     }
@@ -78,11 +78,11 @@ function HeldCard({ reservationId, hold, currency, t }) {
     return (
         <li className="text-xs">
             <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-800 text-[11px] font-medium">{t('check_out.hold_authorized')}</span>
+                <span className="px-2 py-0.5 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-800 text-[12px] font-medium">{t('check_out.hold_authorized')}</span>
                 <span className="font-mono text-zinc-900">{money(hold.authorized_amount_minor)}</span>
-                <span className="font-mono text-[11px] text-zinc-500">{hold.reference}</span>
+                <span className="font-mono text-[12px] text-zinc-500">{hold.reference}</span>
                 {hold.authorization_expires_at && (
-                    <span className="text-[11px] text-zinc-500">{t('check_out.hold_valid_until').replace(':date', hold.authorization_expires_at.slice(0, 10))}</span>
+                    <span className="text-[12px] text-zinc-500">{t('check_out.hold_valid_until').replace(':date', hold.authorization_expires_at.slice(0, 10))}</span>
                 )}
             </div>
             <div className="mt-2 flex flex-wrap items-end gap-2">
@@ -97,19 +97,19 @@ function HeldCard({ reservationId, hold, currency, t }) {
                                 onChange={(e) => capture.setData('amount_minor', e.target.value)} className={`${inputCls} font-mono`} required />
                         </div>
                         <button type="submit" disabled={capture.processing || release.processing}
-                            className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50">
+                            className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[12px] font-medium disabled:opacity-50">
                             {t('check_out.hold_capture')}
                         </button>
                     </form>
                 )}
                 <button type="button" onClick={doRelease} disabled={capture.processing || release.processing}
-                    className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px] font-medium disabled:opacity-50">
+                    className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[12px] font-medium disabled:opacity-50">
                     {t('check_out.hold_release')}
                 </button>
             </div>
-            <p className="mt-1 text-[11px] text-zinc-500">{hold.can_capture ? t('check_out.hold_capture_hint') : t('check_out.hold_nothing_owed')}</p>
+            <p className="mt-1 text-[12px] text-zinc-500">{hold.can_capture ? t('check_out.hold_capture_hint') : t('check_out.hold_nothing_owed')}</p>
             {(capture.errors.amount_minor || capture.errors.card_hold || release.errors.card_hold) && (
-                <p className="mt-1 text-[11px] text-rose-600" role="alert">{capture.errors.amount_minor || capture.errors.card_hold || release.errors.card_hold}</p>
+                <p className="mt-1 text-[12px] text-rose-600" role="alert">{capture.errors.amount_minor || capture.errors.card_hold || release.errors.card_hold}</p>
             )}
         </li>
     );
@@ -124,7 +124,7 @@ function ExtrasForm({ reservationId, folios, items, currency, t }) {
     const categories = [...new Set(items.map((i) => i.category))];
 
     if (items.length === 0 || openFolios.length === 0) {
-        return <p className="text-[11px] text-zinc-500">{t('check_out.extras_empty')}</p>;
+        return <p className="text-[12px] text-zinc-500">{t('check_out.extras_empty')}</p>;
     }
 
     const submit = (e) => {
@@ -166,11 +166,11 @@ function ExtrasForm({ reservationId, folios, items, currency, t }) {
             )}
             <span className="pb-1.5 font-mono text-xs text-zinc-900">{formatMoney(item ? item.price_minor * quantity : 0, currency)}</span>
             <button type="submit" disabled={form.processing || !item || quantity < 1}
-                className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-medium disabled:opacity-50">
+                className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[12px] font-medium disabled:opacity-50">
                 {t('check_out.extras_add')}
             </button>
-            <p className="w-full text-[11px] text-zinc-500">{item?.apply_taxes ? t('folios.item_plus_tax') : t('folios.item_no_tax')}</p>
-            {error && <p className="w-full text-[11px] text-rose-600" role="alert">{error}</p>}
+            <p className="w-full text-[12px] text-zinc-500">{item?.apply_taxes ? t('folios.item_plus_tax') : t('folios.item_no_tax')}</p>
+            {error && <p className="w-full text-[12px] text-rose-600" role="alert">{error}</p>}
         </form>
     );
 }
@@ -206,12 +206,12 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
                             {guest.full_name}
                             <span className="ml-2 font-mono text-xs text-zinc-500">{reservation.confirmation_code}</span>
                         </h1>
-                        <p className="text-[11px] text-zinc-500">
+                        <p className="text-[12px] text-zinc-500">
                             {reservation.check_in_date} &rarr; {reservation.check_out_date}
                             {reservation.group_name && ` · ${reservation.group_name}`}
                         </p>
                     </div>
-                    <span className="text-[11px] text-zinc-500">{t('front_desk.business_date')}: <span className="font-mono">{business_date}</span></span>
+                    <span className="text-[12px] text-zinc-500">{t('front_desk.business_date')}: <span className="font-mono">{business_date}</span></span>
                 </div>
 
                 {early_departure && (
@@ -246,7 +246,7 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div>
                                         <div className="font-mono text-xs text-zinc-900">{folio.folio_number}</div>
-                                        <div className="text-[11px] text-zinc-500">
+                                        <div className="text-[12px] text-zinc-500">
                                             {folio.room_number ? t('reservation_detail.room_folio').replace(':room', folio.room_number) : t('reservation_detail.master_folio')}
                                         </div>
                                     </div>
@@ -257,13 +257,13 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
                                             {formatMoney(folio.balance_minor, currency)}
                                         </span>
                                         <a href={`/reservations/${reservation.id}/folios/${folio.id}/receipt`} target="_blank" rel="noreferrer"
-                                            className="font-sans text-[11px] text-zinc-700 underline underline-offset-2">{t('check_out.receipt')}</a>
+                                            className="font-sans text-[12px] text-zinc-700 underline underline-offset-2">{t('check_out.receipt')}</a>
                                     </div>
                                 </div>
                                 {folio.balance_minor > 0 && (
                                     <PaymentForm key={`${folio.id}-${folio.balance_minor}`} reservationId={reservation.id} folio={folio} cashShiftOpen={cash_shift_open} currency={currency} t={t} />
                                 )}
-                                {folio.balance_minor < 0 && <p className="mt-1 text-[11px] text-amber-700">{t('check_out.credit_balance')}</p>}
+                                {folio.balance_minor < 0 && <p className="mt-1 text-[12px] text-amber-700">{t('check_out.credit_balance')}</p>}
                             </li>
                         ))}
                     </ul>
@@ -280,12 +280,12 @@ export default function CheckOut({ business_date, reservation, guest, early_depa
                             <input id="late_amount" type="number" min="1" value={lateFee.data.amount_minor}
                                 onChange={(e) => lateFee.setData('amount_minor', e.target.value)} className={`${inputCls} font-mono`} required />
                         </div>
-                        <button type="submit" disabled={lateFee.processing} className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[11px] font-medium">
+                        <button type="submit" disabled={lateFee.processing} className="px-3 py-1.5 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-[12px] font-medium">
                             {t('check_out.add_late_fee')}
                         </button>
-                        <p className="w-full text-[11px] text-zinc-500">{t('check_out.late_fee_hint')}</p>
+                        <p className="w-full text-[12px] text-zinc-500">{t('check_out.late_fee_hint')}</p>
                         {late_check_out && (
-                            <p className="w-full text-[11px] text-zinc-500">
+                            <p className="w-full text-[12px] text-zinc-500">
                                 {late_check_out.until
                                     ? t('check_out.late_rule').replace(':check_out', late_check_out.check_out_time).replace(':until', late_check_out.until)
                                     : t('check_out.late_rule_none').replace(':check_out', late_check_out.check_out_time)}
