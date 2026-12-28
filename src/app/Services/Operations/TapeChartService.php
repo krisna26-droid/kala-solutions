@@ -39,6 +39,7 @@ class TapeChartService
             ->join('room_types', 'room_types.id', '=', 'rooms.room_type_id')
             ->where('rooms.tenant_id', $property->tenant_id)
             ->where('rooms.property_id', $property->id)
+            ->where('rooms.is_active', true)
             ->orderBy('room_types.code')
             ->orderBy('rooms.room_number')
             ->select([
@@ -87,7 +88,6 @@ class TapeChartService
                     'r.estimated_total_minor',
                     'g.first_name',
                     'g.last_name',
-                    'g.email as guest_email',
                     DB::raw('(SELECT MIN(id) FROM folios WHERE folios.reservation_id = r.id) as folio_id'),
                 ])
                 ->get();
@@ -99,7 +99,6 @@ class TapeChartService
                     'confirmation_code' => $row->confirmation_code,
                     'status' => $row->status,
                     'guest_name' => trim(($row->first_name ?? '').' '.($row->last_name ?? '')) ?: 'Guest',
-                    'guest_email' => $row->guest_email,
                     'check_in_date' => substr((string) $row->check_in_date, 0, 10),
                     'check_out_date' => substr((string) $row->check_out_date, 0, 10),
                     'estimated_total_minor' => (int) ($row->estimated_total_minor ?? 0),
@@ -132,6 +131,49 @@ class TapeChartService
             ];
         }
 
+        // Rooms booked by type but not yet given a room, overlapping the window, so the desk can place them.
+        $unassigned = DB::table('reservation_rooms as rr')
+            ->join('reservations as r', 'r.id', '=', 'rr.reservation_id')
+            ->join('room_types as rt', 'rt.id', '=', 'rr.room_type_id')
+            ->leftJoin('guests as g', 'g.id', '=', 'r.primary_guest_id')
+            ->where('rr.tenant_id', $property->tenant_id)
+            ->where('rr.property_id', $property->id)
+            ->whereNull('rr.room_id')
+            ->where('rr.status', 'active')
+            ->whereIn('r.status', ['confirmed', 'checked_in'])
+            ->where('rr.check_in_date', '<', $endDate)
+            ->where('rr.check_out_date', '>', $startDate)
+            ->orderBy('rr.check_in_date')
+            ->orderBy('rr.id')
+            ->select([
+                'rr.id as reservation_room_id',
+                'r.id as reservation_id',
+                'r.confirmation_code',
+                'r.status',
+                'rr.room_type_id',
+                'rt.code as room_type_code',
+                'rt.name as room_type_name',
+                'rr.check_in_date',
+                'rr.check_out_date',
+                'g.first_name',
+                'g.last_name',
+            ])
+            ->get()
+            ->map(fn ($row): array => [
+                'reservation_room_id' => (int) $row->reservation_room_id,
+                'reservation_id' => (int) $row->reservation_id,
+                'confirmation_code' => $row->confirmation_code,
+                'status' => $row->status,
+                'guest_name' => trim(($row->first_name ?? '').' '.($row->last_name ?? '')) ?: 'Guest',
+                'room_type_id' => (int) $row->room_type_id,
+                'room_type_code' => $row->room_type_code,
+                'room_type_name' => $row->room_type_name,
+                'check_in_date' => substr((string) $row->check_in_date, 0, 10),
+                'check_out_date' => substr((string) $row->check_out_date, 0, 10),
+            ])
+            ->values()
+            ->all();
+
         return [
             'property_id' => $property->id,
             'start_date' => $startDate,
@@ -140,6 +182,7 @@ class TapeChartService
             'room_count' => count($rows),
             'rooms' => $rows,
             'reservations' => $reservationMap,
+            'unassigned' => $unassigned,
         ];
     }
 

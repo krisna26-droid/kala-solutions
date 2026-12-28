@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\ChannelConnection;
 use App\Models\Guest;
 use App\Models\MaintenanceTicket;
 use App\Models\PaymentTransaction;
 use App\Models\Property;
+use App\Models\Reservation;
+use App\Models\ReservationRoom;
 use App\Models\Room;
 use App\Services\Booking\ReservationBookingService;
+use App\Services\Booking\RoomMoveRules;
 use App\Services\Operations\TapeChartService;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -16,7 +20,6 @@ use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\App;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,26 +45,51 @@ class TapeChartController extends Controller
             ->where('status', 'open')
             ->latest('id')
             ->limit(20)
-            ->get();
+            ->get()
+            ->map(fn (MaintenanceTicket $ticket): array => [
+                'id' => $ticket->id,
+                'room_id' => $ticket->room_id,
+                'title' => $ticket->title,
+                'priority' => $ticket->priority,
+                'out_of_service' => (bool) $ticket->out_of_service,
+            ])
+            ->values();
 
-        $recentPayments = PaymentTransaction::query()
-            ->where('tenant_id', $property->tenant_id)
-            ->where('property_id', $property->id)
-            ->latest('id')
-            ->limit(15)
-            ->get();
+        // Payment links are finance data: the desk sees none, and finance never gets the checkout
+        // address, gateway ids or metadata through this page.
+        $user = $request->user();
+        $seesPayments = (bool) $user?->is_platform_admin || (bool) $user?->can('manage_finance');
+        $recentPayments = $seesPayments
+            ? PaymentTransaction::query()
+                ->where('tenant_id', $property->tenant_id)
+                ->where('property_id', $property->id)
+                ->latest('id')
+                ->limit(15)
+                ->get()
+                ->map(fn (PaymentTransaction $p): array => [
+                    'id' => $p->id,
+                    'provider' => $p->provider,
+                    'status' => $p->status,
+                    'purpose' => $p->purpose,
+                    'amount_minor' => (int) $p->amount_minor,
+                    'currency' => $p->currency,
+                    'created_at' => $p->created_at?->toIso8601String(),
+                ])
+                ->values()
+            : [];
 
         $channels = ChannelConnection::query()
             ->where('tenant_id', $property->tenant_id)
             ->where('property_id', $property->id)
             ->orderBy('channel_code')
-            ->get();
-
-        $locale = (string) $request->session()->get('locale', App::getLocale() ?: 'id');
-        $dictPath = base_path("lang/{$locale}.json");
-        $translations = file_exists($dictPath)
-            ? json_decode((string) file_get_contents($dictPath), true) ?? []
-            : [];
+            ->get()
+            ->map(fn (ChannelConnection $c): array => [
+                'id' => $c->id,
+                'channel_code' => $c->channel_code,
+                'name' => $c->name,
+                'is_active' => (bool) $c->is_active,
+            ])
+            ->values();
 
         return Inertia::render('Operations/TapeChart', [
             'property' => [
@@ -78,8 +106,8 @@ class TapeChartController extends Controller
             'openTickets' => $openTickets,
             'recentPayments' => $recentPayments,
             'channels' => $channels,
-            'locale' => $locale,
-            'translations' => $translations,
+            'outOfService' => MaintenanceTicket::outOfServiceRoomIds($property->id),
+            'canOpenFolios' => $seesPayments,
         ]);
     }
 
@@ -91,6 +119,32 @@ class TapeChartController extends Controller
         ]);
 
         $property = $this->resolveProperty($request);
+        $refuse = fn (string $message): RedirectResponse|JsonResponse => $request->wantsJson()
+            ? response()->json(['message' => $message], 422)
+            : back()->with('error', $message);
+
+        // The same rules as the reservation page: the stay must allow a move and the target room
+        // must not be out of service.
+        $line = ReservationRoom::query()
+            ->with(['reservation', 'room', 'roomType'])
+            ->where('property_id', $property->id)
+            ->find((int) $validated['reservation_room_id']);
+        if ($line === null || $line->reservation === null) {
+            return $refuse(__('errors.stay_room_not_found'));
+        }
+
+        $reservation = $line->reservation;
+        $businessDate = CarbonImmutable::parse($property->current_business_date ?? now()->toDateString())->startOfDay();
+        if (! RoomMoveRules::allows($reservation, $businessDate)) {
+            return $refuse(RoomMoveRules::refusal($reservation));
+        }
+
+        $target = Room::query()->with('roomType')->where('property_id', $property->id)->find((int) $validated['target_room_id']);
+        if ($target !== null && in_array((int) $target->id, MaintenanceTicket::outOfServiceRoomIds($property->id), true)) {
+            return $refuse(__('errors.target_out_of_service', ['room' => $target->room_number]));
+        }
+
+        $from = ['room_number' => $line->room?->room_number, 'room_type' => $line->roomType?->name];
 
         try {
             $result = $tapeChartService->moveReservationRoom(
@@ -99,11 +153,25 @@ class TapeChartController extends Controller
                 (int) $validated['target_room_id']
             );
         } catch (DomainException $e) {
-            if ($request->wantsJson()) {
-                return response()->json(['message' => $e->getMessage()], 422);
-            }
+            return $refuse($e->getMessage());
+        }
 
-            return back()->with('error', $e->getMessage());
+        if ($result['moved'] && $target !== null) {
+            $total = (int) $reservation->estimated_total_minor;
+            AuditLog::create([
+                'tenant_id' => $reservation->tenant_id,
+                'actor_id' => $request->user()->id,
+                'action' => 'reservation.room_moved',
+                'auditable_type' => Reservation::class,
+                'auditable_id' => $reservation->id,
+                'metadata' => [
+                    'from' => $from,
+                    'to' => ['room_number' => $target->room_number, 'room_type' => $target->roomType?->name],
+                    'rate_policy' => 'keep',
+                    'estimated_total_minor' => ['from' => $total, 'to' => $total],
+                    'via' => 'tape_chart',
+                ],
+            ]);
         }
 
         if ($request->wantsJson()) {
@@ -125,6 +193,11 @@ class TapeChartController extends Controller
         ]);
 
         $property = $this->resolveProperty($request);
+        $businessDate = CarbonImmutable::parse($property->current_business_date ?? now()->toDateString())->startOfDay();
+        if (CarbonImmutable::parse($data['check_in_date'])->startOfDay()->lt($businessDate)) {
+            return back()->withErrors(['check_in_date' => __('errors.check_in_before_business_date', ['date' => $businessDate->toDateString()])]);
+        }
+
         $room = Room::withoutGlobalScopes()
             ->where('tenant_id', $property->tenant_id)
             ->where('property_id', $property->id)
@@ -134,7 +207,7 @@ class TapeChartController extends Controller
             'tenant_id' => $property->tenant_id,
             'first_name' => trim($data['first_name']),
             'last_name' => trim($data['last_name']),
-            'email' => $data['email'] ?: null,
+            'email' => ($data['email'] ?? null) ?: null,
         ]);
 
         try {
