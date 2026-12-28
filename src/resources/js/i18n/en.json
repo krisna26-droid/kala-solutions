@@ -992,7 +992,10 @@
         "confirm_check_out": "Check out :guest from room :rooms now?",
         "found": ":count match",
         "not_ready_count": ":count not ready",
-        "overdue_count": ":count past departure"
+        "overdue_count": ":count past departure",
+        "prepaid": "Paid in advance",
+        "refund_first": "Refund the credit first",
+        "no_match": "No guest matches this search."
     },
     "check_in": {
         "title": "Check-In",

@@ -52,7 +52,7 @@ function Tag({ tone, children }) {
         info: 'border-sky-200 bg-sky-50 text-sky-800',
     };
 
-    return <span className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-medium ${tones[tone]}`}>{children}</span>;
+    return <span className={`inline-block px-1.5 py-0.5 rounded border font-sans text-[10px] font-medium ${tones[tone]}`}>{children}</span>;
 }
 
 function Row({ row, tab, businessDate, t, locale }) {
@@ -67,7 +67,11 @@ function Row({ row, tab, businessDate, t, locale }) {
 
     const departsToday = row.check_out_date <= businessDate;
     const canCheckOut = tab !== 'arrivals' && row.balance_minor === 0;
-    const balanceTone = row.balance_minor > 0 ? 'text-rose-700' : row.balance_minor < 0 ? 'text-amber-700' : 'text-emerald-700';
+    // A credit before the last night is money paid ahead for nights not posted yet; only at departure
+    // is it an overpayment that must be handed back before the guest leaves.
+    const credit = row.balance_minor < 0;
+    const overpaid = credit && departsToday && tab !== 'arrivals';
+    const balanceTone = row.balance_minor > 0 ? 'text-rose-700' : overpaid ? 'text-amber-700' : credit ? 'text-zinc-700' : 'text-emerald-700';
 
     return (
         <tr className="border-b border-line-soft last:border-0 align-top hover:bg-surface-muted/60">
@@ -103,7 +107,11 @@ function Row({ row, tab, businessDate, t, locale }) {
             </td>
             <td className={`py-2.5 pr-3 font-mono text-xs tabular-nums whitespace-nowrap ${balanceTone}`}>
                 {formatMoney(row.balance_minor, row.currency_code)}
-                {row.balance_minor < 0 && <div className="font-sans text-[10px] text-amber-700">{t('front_desk.credit')}</div>}
+                {credit && (
+                    <div className={`font-sans text-[10px] ${overpaid ? 'text-amber-700' : 'text-zinc-500'}`}>
+                        {t(overpaid ? 'front_desk.credit' : 'front_desk.prepaid')}
+                    </div>
+                )}
             </td>
             <td className="py-2.5 pr-4 text-right whitespace-nowrap">
                 {tab === 'arrivals' && (
@@ -131,7 +139,11 @@ function Row({ row, tab, businessDate, t, locale }) {
                                 {t('reservations.check_out')}
                             </button>
                         )}
-                        {departsToday && !canCheckOut && <span className="text-[11px] text-rose-700">{t('front_desk.settle_first')}</span>}
+                        {departsToday && !canCheckOut && (
+                            <span className={`text-[11px] ${overpaid ? 'text-amber-700' : 'text-rose-700'}`}>
+                                {t(overpaid ? 'front_desk.refund_first' : 'front_desk.settle_first')}
+                            </span>
+                        )}
                         <Link href={`/reservations/${row.id}/check-out`} className="text-[11px] text-zinc-700 underline underline-offset-2 hover:text-zinc-900">
                             {t('front_desk.open_wizard')}
                         </Link>
@@ -209,7 +221,7 @@ export default function FrontDeskIndex({ business_date, counts, arrivals, depart
                     </div>
                     <div className="overflow-x-auto">
                         {rows.length === 0 ? (
-                            <p className="py-8 text-center text-xs text-zinc-500">{q ? t('reservations_page.no_match') : t(`front_desk.empty.${tab}`)}</p>
+                            <p className="py-8 text-center text-xs text-zinc-500">{q ? t('front_desk.no_match') : t(`front_desk.empty.${tab}`)}</p>
                         ) : (
                             <table className="w-full text-xs">
                                 <thead>
