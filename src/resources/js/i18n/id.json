@@ -22,7 +22,7 @@
         "settings": "Pengaturan Properti",
         "admin": "Admin Platform",
         "logout": "Keluar",
-        "account_security": "Keamanan Akun",
+        "account_security": "Keamanan",
         "front_desk": "Front Desk",
         "maintenance": "Maintenance",
         "manager_report": "Laporan Manajer",
@@ -997,7 +997,9 @@
         "overdue_count": ":count lewat jadwal",
         "prepaid": "Dibayar di muka",
         "refund_first": "Kembalikan kelebihan dulu",
-        "no_match": "Tidak ada tamu yang cocok dengan pencarian ini."
+        "no_match": "Tidak ada tamu yang cocok dengan pencarian ini.",
+        "settled": "Lunas",
+        "owed": "belum dibayar"
     },
     "check_in": {
         "title": "Check-In",

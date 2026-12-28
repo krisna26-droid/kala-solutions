@@ -5,14 +5,30 @@ import CloseButton from '../../Components/CloseButton';
 import FormErrors from '../../Components/FormErrors';
 import ReservationStatus from '../../Components/ReservationStatus';
 import { useTapeChartRealtime } from '../../hooks/useTapeChartRealtime';
+import { formatDate, formatStay } from '../../lib/dates';
 import { formatMoney, statusLabel, useI18n } from '../../i18n';
 
+// Soft fills with a strong edge: readable dark text, and the colour still tells the status at a glance.
 const STATUS_COLORS = {
-    confirmed: 'bg-sky-600 hover:bg-sky-700 text-white border-sky-700/80',
-    checked_in: 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700/80',
-    checked_out: 'bg-zinc-400 hover:bg-zinc-500 text-white border-zinc-500/80',
-    cancelled: 'bg-rose-400 text-white border-rose-500',
+    confirmed: 'bg-sky-100 hover:bg-sky-200 text-sky-950',
+    checked_in: 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950',
+    checked_out: 'bg-zinc-100 hover:bg-zinc-200 text-zinc-600',
+    cancelled: 'bg-rose-50 text-rose-700',
 };
+
+const STATUS_EDGE = {
+    confirmed: 'shadow-[inset_3px_0_0_var(--color-sky-600)]',
+    checked_in: 'shadow-[inset_3px_0_0_var(--color-emerald-600)]',
+    checked_out: 'shadow-[inset_3px_0_0_var(--color-zinc-400)]',
+    cancelled: 'shadow-[inset_3px_0_0_var(--color-rose-500)]',
+};
+
+const LEGEND = [
+    ['confirmed', 'tape_page.confirmed', 'bg-sky-100 shadow-[inset_3px_0_0_var(--color-sky-600)]'],
+    ['checked_in', 'tape_page.in_house', 'bg-emerald-100 shadow-[inset_3px_0_0_var(--color-emerald-600)]'],
+    ['checked_out', 'tape_page.checked_out', 'bg-zinc-100 shadow-[inset_3px_0_0_var(--color-zinc-400)]'],
+    ['ooo', 'tape_page.ooo', 'bg-rose-100 shadow-[inset_3px_0_0_var(--color-rose-500)]'],
+];
 
 const HK_DOT = {
     inspected: 'bg-emerald-500',
@@ -193,10 +209,9 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 text-[12px] text-zinc-600">
-                        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-sky-600 inline-block" /> {t('tape_page.confirmed')}</span>
-                        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block" /> {t('tape_page.in_house')}</span>
-                        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-zinc-400 inline-block" /> {t('tape_page.checked_out')}</span>
-                        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-rose-600 inline-block" /> {t('tape_page.ooo')}</span>
+                        {LEGEND.map(([key, label, swatch]) => (
+                            <span key={key} className="flex items-center gap-1.5"><span aria-hidden="true" className={`w-4 h-3 rounded-[3px] inline-block ${swatch}`} /> {t(label)}</span>
+                        ))}
                         <button
                             type="button"
                             onClick={() => setShowOps((v) => !v)}
@@ -229,7 +244,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                 >
                                     <div className="text-[12px] font-medium text-zinc-900">{line.guest_name}</div>
                                     <div className="text-[11px] text-zinc-600">
-                                        <span className="font-mono">{line.room_type_code}</span> · <span className="font-mono">{line.check_in_date.slice(5)} &rarr; {line.check_out_date.slice(5)}</span>
+                                        <span>{line.room_type_code}</span> · <span className="tabular-nums">{formatStay(line.check_in_date, line.check_out_date, locale)}</span>
                                     </div>
                                 </button>
                             ))}
@@ -255,7 +270,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                             }`}
                                         >
                                             <div className={`text-[11px] uppercase tracking-wide ${isToday ? 'text-sky-800' : 'text-zinc-500'}`}>{l.weekday}</div>
-                                            <div className={`font-mono text-[12px] tabular-nums ${isToday ? 'text-zinc-900 font-semibold' : 'text-zinc-700'}`}>{l.day}</div>
+                                            <div className={`text-[12px] tabular-nums ${isToday ? 'text-zinc-950 font-semibold' : 'text-zinc-700 font-medium'}`}>{l.day}</div>
                                         </th>
                                     );
                                 })}
@@ -265,7 +280,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                     {t('tape_page.free_rooms')}
                                 </th>
                                 {matrix.dates.map((d) => (
-                                    <th key={d} className={`py-1 text-center font-mono text-[12px] font-normal tabular-nums border-r border-line-soft ${freeByDate[d] === 0 ? 'text-rose-700 bg-rose-50' : 'text-zinc-700'}`}>
+                                    <th key={d} className={`py-1 text-center text-[12px] font-medium tabular-nums border-r border-line-soft ${freeByDate[d] === 0 ? 'text-rose-700 bg-rose-50' : 'text-zinc-600'}`}>
                                         {freeByDate[d]}
                                     </th>
                                 ))}
@@ -292,6 +307,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                         }
                                         const res = matrix.reservations?.[cell.reservation_room_id];
                                         const colorClass = STATUS_COLORS[res?.status] || STATUS_COLORS.confirmed;
+                                        const edgeClass = STATUS_EDGE[res?.status] || STATUS_EDGE.confirmed;
                                         // Bars that run in from before the window or out past it say so.
                                         const startsBefore = res && res.check_in_date < date;
                                         const endsAfter = res && res.check_out_date > addDays(matrix.dates[i + span - 1], 1);
@@ -304,13 +320,13 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                                     onDragEnd={() => { setDraggedResRoomId(null); setDropTargetRoomId(null); }}
                                                     onClick={() => openDrawer(cell.reservation_room_id, room)}
                                                     title={`${res?.guest_name ?? ''} · ${res?.check_in_date ?? ''} → ${res?.check_out_date ?? ''}`}
-                                                    className={`cursor-grab active:cursor-grabbing border px-2 py-1 text-[12px] font-medium truncate transition ${colorClass} ${
-                                                        startsBefore ? 'rounded-l-none border-l-0' : 'rounded-l'
-                                                    } ${endsAfter ? 'rounded-r-none border-r-0' : 'rounded-r'}`}
+                                                    className={`cursor-grab active:cursor-grabbing px-2.5 py-1.5 text-[12px] font-semibold truncate transition-colors ${colorClass} ${
+                                                        startsBefore ? 'rounded-l-none' : `rounded-l-md ${edgeClass}`
+                                                    } ${endsAfter ? 'rounded-r-none' : 'rounded-r-md'}`}
                                                 >
                                                     <span>{res?.guest_name || `#${cell.reservation_room_id}`}</span>
                                                     {res?.confirmation_code && span > 1 && (
-                                                        <span className="ml-1.5 opacity-80 font-mono text-[11px]">{res.confirmation_code}</span>
+                                                        <span className="ml-1.5 font-normal opacity-60 text-[11px] tabular-nums">{res.confirmation_code}</span>
                                                     )}
                                                 </div>
                                             </td>
@@ -318,8 +334,8 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                         i += span;
                                     } else if (cell && cell.block_type === 'ooo') {
                                         renderedCells.push(
-                                            <td key={date} className="p-1 border-r border-line-soft bg-rose-50/70 text-center">
-                                                <span className="inline-block w-full rounded bg-rose-600 text-white text-[11px] font-medium py-1">
+                                            <td key={date} className="p-1 border-r border-line-soft text-center">
+                                                <span className="inline-block w-full rounded-md bg-rose-100 text-rose-800 text-[11px] font-semibold py-1.5 shadow-[inset_3px_0_0_var(--color-rose-500)]">
                                                     {t('tape_page.ooo')}
                                                 </span>
                                             </td>
@@ -365,8 +381,8 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                                     className={`w-2 h-2 rounded-full shrink-0 ${HK_DOT[room.housekeeping_status] || 'bg-zinc-400'}`}
                                                     title={t(`front_desk.hk.${room.housekeeping_status}`)}
                                                 />
-                                                <span className="font-mono font-semibold text-zinc-900">{room.room_number}</span>
-                                                <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-surface-muted border border-line text-zinc-600" title={room.room_type_name}>
+                                                <span className="font-semibold text-zinc-950 tabular-nums">{room.room_number}</span>
+                                                <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-surface-muted text-zinc-600" title={room.room_type_name}>
                                                     {room.room_type_code}
                                                 </span>
                                                 {roomOos && (
@@ -417,7 +433,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                     {recentPayments.length === 0 ? <li className="text-zinc-500">{t('tape_page.no_payments')}</li> : recentPayments.slice(0, 5).map((p) => (
                                         <li key={p.id} className="flex justify-between items-center gap-2 border-b border-line-soft pb-1.5">
                                             <span className="text-zinc-700">
-                                                <span className="uppercase">{p.provider}</span> · <span className="font-mono tabular-nums">{formatMoney(p.amount_minor, p.currency)}</span>
+                                                <span className="uppercase">{p.provider}</span> · <span className="tabular-nums">{formatMoney(p.amount_minor, p.currency)}</span>
                                             </span>
                                             <span className={`text-[12px] font-medium ${p.status === 'paid' ? 'text-emerald-700' : 'text-amber-700'}`}>
                                                 {statusLabel('payment', p.status, locale)}
@@ -454,7 +470,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                 <div>
                                     <ReservationStatus status={selectedRes.status} />
                                     <h2 className="text-base font-medium text-zinc-900 mt-1.5">{selectedRes.guest_name}</h2>
-                                    <Link href={`/reservations/${selectedRes.reservation_id}`} className="text-xs font-mono text-zinc-600 underline underline-offset-2 hover:text-zinc-900">
+                                    <Link href={`/reservations/${selectedRes.reservation_id}`} className="text-xs text-zinc-600 underline underline-offset-2 hover:text-zinc-900">
                                         {selectedRes.confirmation_code}
                                     </Link>
                                 </div>
@@ -466,25 +482,25 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                     <div className="text-[12px] text-zinc-500">{t('tape_page.room')}</div>
                                     <div className="font-medium text-zinc-900 mt-0.5">
                                         {selectedRes.room_number
-                                            ? <><span className="font-mono font-semibold">{selectedRes.room_number}</span> ({selectedRes.room_type_name})</>
+                                            ? <><span className="font-semibold">{selectedRes.room_number}</span> ({selectedRes.room_type_name})</>
                                             : <span className="text-amber-800">{t('reservation_detail.unassigned')} ({selectedRes.room_type_name})</span>}
                                     </div>
                                 </div>
                                 {selectedRes.estimated_total_minor !== undefined && (
                                     <div>
                                         <div className="text-[12px] text-zinc-500">{t('tape_page.est_total')}</div>
-                                        <div className="font-mono font-semibold text-zinc-900 mt-0.5 tabular-nums">
+                                        <div className="font-semibold text-zinc-900 mt-0.5 tabular-nums">
                                             {formatMoney(selectedRes.estimated_total_minor, property.currency_code)}
                                         </div>
                                     </div>
                                 )}
                                 <div>
                                     <div className="text-[12px] text-zinc-500">{t('tape_page.arrival')}</div>
-                                    <div className="font-mono text-zinc-800 mt-0.5 tabular-nums">{selectedRes.check_in_date}</div>
+                                    <div className="font-medium text-zinc-900 mt-0.5 tabular-nums">{formatDate(selectedRes.check_in_date, locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</div>
                                 </div>
                                 <div>
                                     <div className="text-[12px] text-zinc-500">{t('tape_page.departure')}</div>
-                                    <div className="font-mono text-zinc-800 mt-0.5 tabular-nums">{selectedRes.check_out_date}</div>
+                                    <div className="font-medium text-zinc-900 mt-0.5 tabular-nums">{formatDate(selectedRes.check_out_date, locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</div>
                                 </div>
                             </div>
 
@@ -574,10 +590,10 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                         <div className="flex justify-between items-start border-b border-line-soft pb-3">
                             <div>
                                 <h3 className="text-sm font-medium text-zinc-900">
-                                    {t('tape_page.quick_booking')} <span className="font-mono">{quickBookModal.room.room_number}</span>
+                                    {t('tape_page.quick_booking')} <span className="tabular-nums">{quickBookModal.room.room_number}</span>
                                 </h3>
-                                <p className="text-zinc-500 font-mono mt-0.5 tabular-nums">
-                                    {qbForm.data.check_in_date} &rarr; {qbForm.data.check_out_date}
+                                <p className="text-zinc-500 mt-0.5 tabular-nums">
+                                    {formatStay(qbForm.data.check_in_date, qbForm.data.check_out_date, locale)}
                                 </p>
                             </div>
                             <CloseButton onClick={() => setQuickBookModal(null)} />

@@ -6,12 +6,12 @@ export function GuestBadges({ guest, t }) {
     return (
         <>
             {guest.is_vip && (
-                <span className="inline-block px-1.5 py-0.5 rounded border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-semibold tracking-wide">
+                <span className="inline-flex items-center rounded-full px-2 py-0.5 bg-amber-50 text-amber-800 text-[12px] font-medium leading-5">
                     {t('guests.vip')}
                 </span>
             )}
             {guest.is_blacklisted && (
-                <span className="inline-block px-1.5 py-0.5 rounded border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-semibold tracking-wide">
+                <span className="inline-flex items-center rounded-full px-2 py-0.5 bg-rose-50 text-rose-700 text-[12px] font-medium leading-5">
                     {t('guests.blacklisted')}
                 </span>
             )}
