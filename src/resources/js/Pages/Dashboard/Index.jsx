@@ -1,229 +1,301 @@
-import React from 'react';
-import { Link } from '@inertiajs/react';
+import React, { useMemo } from 'react';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    ArrowRight, BedDouble, CalendarRange, CircleCheck, LogIn, LogOut, Plus, SprayCan, UserRoundX, Users, Wallet, Wrench,
+} from 'lucide-react';
 import AppLayout from '../../Layouts/AppLayout';
-import { useI18n } from '../../i18n';
+import Avatar from '../../Components/ui/Avatar';
+import EmptyState from '../../Components/ui/EmptyState';
 import ReservationStatus from '../../Components/ReservationStatus';
+import ColumnChart from '../../Components/charts/ColumnChart';
+import SegmentBar from '../../Components/charts/SegmentBar';
+import { formatDate } from '../../lib/dates';
+import { formatMoney, useI18n } from '../../i18n';
 
-function KpiTile({ label, value, meta, tone = 'default' }) {
-    const toneMap = {
-        default: 'text-zinc-900',
-        positive: 'text-emerald-700',
-        warning: 'text-amber-700',
-        danger: 'text-rose-700',
-    };
+function useCan() {
+    const { props } = usePage();
+    const perms = Array.isArray(props.auth?.user?.permissions) ? props.auth.user.permissions : [];
+    return (...wanted) => wanted.some((p) => perms.includes(p));
+}
 
+function Card({ title, action, children, className = '' }) {
     return (
-        <div className="bg-white rounded-lg border border-line px-4 py-3.5">
-            <div className="text-[12px] font-medium uppercase tracking-wider text-zinc-500">{label}</div>
-            <div className={`mt-1.5 text-2xl font-semibold tracking-tight tabular-nums ${toneMap[tone] || toneMap.default}`}>
-                {value}
-            </div>
-            {meta && <div className="mt-1 text-xs text-zinc-500 tabular-nums">{meta}</div>}
-        </div>
+        <section className={`bg-white rounded-card border border-line ${className}`}>
+            {(title || action) && (
+                <div className="px-5 pt-4 pb-2 flex items-center justify-between gap-3">
+                    {title && <h2 className="text-sm font-semibold text-zinc-900">{title}</h2>}
+                    {action}
+                </div>
+            )}
+            <div className="px-5 pb-5">{children}</div>
+        </section>
     );
 }
 
-export default function DashboardIndex({ businessDate, kpis, housekeeping, arrivals, departures }) {
-    const { t } = useI18n();
-    const totalHk =
-        Number(housekeeping.inspected || 0) +
-        Number(housekeeping.clean || 0) +
-        Number(housekeeping.dirty || 0) +
-        Number(housekeeping.out_of_order || 0);
+function CardLink({ href, children }) {
+    return (
+        <Link href={href} className="inline-flex items-center gap-1 text-[13px] font-medium text-zinc-600 hover:text-zinc-950">
+            {children} <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" />
+        </Link>
+    );
+}
 
-    const pct = (n) => (totalHk > 0 ? Math.round((Number(n || 0) / totalHk) * 100) : 0);
+function Stat({ icon: Icon, label, value, hint, href }) {
+    const body = (
+        <>
+            <div className="flex items-center justify-between">
+                <span className="text-[13px] font-medium text-zinc-600">{label}</span>
+                <Icon aria-hidden="true" className="w-4 h-4 text-zinc-400" strokeWidth={1.75} />
+            </div>
+            <div className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">{value}</div>
+            <div className="text-[12px] text-zinc-500 min-h-[1.25rem]">{hint}</div>
+        </>
+    );
+
+    return href ? (
+        <Link href={href} className="block bg-white rounded-card border border-line px-4 py-3.5 hover:border-line-strong transition-colors">{body}</Link>
+    ) : (
+        <div className="bg-white rounded-card border border-line px-4 py-3.5">{body}</div>
+    );
+}
+
+function MovementList({ items, empty, t }) {
+    if (items.length === 0) return <EmptyState icon={CircleCheck} title={empty} />;
+
+    return (
+        <ul className="-mx-5 divide-y divide-line-soft">
+            {items.map((item) => (
+                <li key={item.id}>
+                    <Link href={`/reservations/${item.id}`} className="px-5 py-2.5 flex items-center gap-3 hover:bg-surface-muted/60">
+                        <Avatar name={item.guest_name} size="sm" />
+                        <div className="min-w-0 flex-1">
+                            <div className="text-[13px] font-medium text-zinc-900 truncate">{item.guest_name}</div>
+                            <div className="text-[12px] text-zinc-500 tabular-nums">
+                                {item.room_number ? `${t('dashboard_page.room')} ${item.room_number}` : t('reservations.unassigned')} · {item.code}
+                            </div>
+                        </div>
+                        <ReservationStatus status={item.status} />
+                    </Link>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+export default function DashboardIndex({ businessDate, kpis, tonight, outlook = [], attention, performance, currency_code: currency = 'IDR', housekeeping, arrivals, departures }) {
+    const { t, locale } = useI18n();
+    const can = useCan();
+    const compact = useMemo(() => new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'id-ID', { notation: 'compact', maximumFractionDigits: 1 }), [locale]);
+    const weekday = (d) => formatDate(d, locale, { weekday: 'short' }).replace('.', '');
+    const dayMonth = (d) => formatDate(d, locale, { day: 'numeric', month: 'short' });
+
+    const nights = outlook.map((n, i) => ({
+        key: n.date,
+        label: i === 0 ? t('dashboard_v2.tonight_short') : weekday(n.date),
+        sublabel: n.date.slice(8, 10),
+        value: n.occupancy_pct,
+        highlight: i === 0,
+        detail: t('dashboard_v2.night_detail')
+            .replace(':date', formatDate(n.date, locale, { weekday: 'long', day: 'numeric', month: 'short' }))
+            .replace(':sold', n.sold_rooms).replace(':available', n.available_rooms)
+            .replace(':pct', Math.round(n.occupancy_pct))
+            .replace(':in', n.arrivals).replace(':out', n.departures),
+    }));
+    const avgOutlook = outlook.length ? Math.round(outlook.reduce((s, n) => s + n.occupancy_pct, 0) / outlook.length) : 0;
+
+    const issues = [
+        { key: 'unassigned', count: attention?.unassigned ?? 0, icon: BedDouble, href: '/tape-chart', perm: ['manage_operations'] },
+        { key: 'overdue_departures', count: attention?.overdue_departures ?? 0, icon: UserRoundX, href: '/front-desk?tab=departures', perm: ['manage_operations'] },
+        { key: 'dirty_rooms', count: attention?.dirty_rooms ?? 0, icon: SprayCan, href: '/housekeeping', perm: ['manage_housekeeping'] },
+        { key: 'open_tickets', count: attention?.open_tickets ?? 0, icon: Wrench, href: '/maintenance', perm: ['manage_housekeeping'] },
+    ].filter((i) => i.count > 0);
+
+    const hkSegments = [
+        { key: 'inspected', label: t('dashboard_page.inspected'), value: Number(housekeeping.inspected || 0), className: 'bg-emerald-500' },
+        { key: 'clean', label: t('dashboard_page.clean'), value: Number(housekeeping.clean || 0), className: 'bg-sky-400' },
+        { key: 'dirty', label: t('dashboard_page.dirty'), value: Number(housekeeping.dirty || 0), className: 'bg-amber-400' },
+        { key: 'out_of_order', label: t('dashboard_page.out_of_order'), value: Number(housekeeping.out_of_order || 0), className: 'bg-rose-500' },
+    ];
+
+    const trend = (performance?.trend ?? []).map((d, i, all) => {
+        const total = d.room_net_minor + d.addon_net_minor;
+        return {
+            key: d.date,
+            label: weekday(d.date),
+            sublabel: d.date.slice(8, 10),
+            value: Math.max(0, total),
+            highlight: i === all.length - 1,
+            detail: t('dashboard_v2.revenue_detail')
+                .replace(':date', formatDate(d.date, locale, { weekday: 'long', day: 'numeric', month: 'short' }))
+                .replace(':total', formatMoney(total, currency))
+                .replace(':rooms', formatMoney(d.room_net_minor, currency)),
+        };
+    });
+
+    const btn = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors';
 
     return (
         <AppLayout title={t('dashboard.title')}>
             <div className="space-y-5">
-                {/* Action strip */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <p className="text-xs text-zinc-500">
-                            {t('dashboard.snapshot')}{' '}
-                            <span className="font-mono font-medium text-zinc-800">{businessDate}</span>
-                        </p>
-                    </div>
+                    <p className="text-[13px] text-zinc-500">
+                        {t('dashboard_v2.subtitle').replace(':date', formatDate(businessDate, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}
+                    </p>
                     <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                            href="/tape-chart"
-                            className="px-3 py-1.5 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors"
-                        >
-                            {t('dashboard.open_tape_chart')}
-                        </Link>
-                        <Link
-                            href="/reservations?new=1"
-                            className="px-3 py-1.5 rounded-md bg-white border border-line-strong text-zinc-800 text-xs font-medium hover:bg-zinc-50 transition-colors"
-                        >
-                            {t('dashboard.new_reservation')}
-                        </Link>
-                        <Link
-                            href="/cash-audit"
-                            className="px-3 py-1.5 rounded-md bg-white border border-line-strong text-zinc-800 text-xs font-medium hover:bg-zinc-50 transition-colors"
-                        >
-                            {t('dashboard.cash_audit')}
-                        </Link>
+                        {can('manage_operations') && (
+                            <>
+                                <Link href="/reservations?new=1" className={`${btn} bg-zinc-900 text-white hover:bg-zinc-800`}>
+                                    <Plus aria-hidden="true" className="w-4 h-4" /> {t('dashboard.new_reservation')}
+                                </Link>
+                                <Link href="/tape-chart" className={`${btn} border border-line-strong bg-white text-zinc-800 hover:bg-surface-hover`}>
+                                    <CalendarRange aria-hidden="true" className="w-4 h-4" /> {t('dashboard.open_tape_chart')}
+                                </Link>
+                            </>
+                        )}
+                        {can('manage_operations', 'manage_finance') && (
+                            <Link href="/cash-audit" className={`${btn} border border-line-strong bg-white text-zinc-800 hover:bg-surface-hover`}>
+                                <Wallet aria-hidden="true" className="w-4 h-4" /> {t('dashboard.cash_audit')}
+                            </Link>
+                        )}
                     </div>
                 </div>
 
-                {/* KPI Strip */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                    <KpiTile
-                        label={t('dashboard.occupancy')}
-                        value={`${kpis.occupancy_rate}%`}
-                        meta={`${kpis.in_house} of ${kpis.total_rooms} ${t('dashboard.active_rooms')}`}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <Stat
+                        icon={BedDouble}
+                        label={t('dashboard_v2.occupancy_tonight')}
+                        value={`${Math.round(tonight?.occupancy_pct ?? kpis.occupancy_rate)}%`}
+                        hint={t('dashboard_v2.sold_of').replace(':sold', tonight?.sold_rooms ?? 0).replace(':available', tonight?.available_rooms ?? kpis.total_rooms).replace(':left', tonight?.left_to_sell ?? 0)}
                     />
-                    <KpiTile
-                        label={t('dashboard.in_house')}
-                        value={kpis.in_house}
-                        meta={t('dashboard.checked_in_guests')}
-                        tone="positive"
-                    />
-                    <KpiTile
+                    <Stat
+                        icon={LogIn}
                         label={t('dashboard.arrivals_today')}
                         value={kpis.arrivals_today}
-                        meta={businessDate}
+                        hint={t('dashboard_v2.arrivals_hint')}
+                        href={can('manage_operations') ? '/front-desk' : undefined}
                     />
-                    <KpiTile
+                    <Stat
+                        icon={LogOut}
                         label={t('dashboard.departures_today')}
                         value={kpis.departures_today}
-                        meta={t('dashboard.expected_checkouts')}
-                        tone={kpis.departures_today > 0 ? 'warning' : 'default'}
+                        hint={attention?.overdue_departures > 0 ? t('front_desk.overdue_count').replace(':count', attention.overdue_departures) : t('dashboard.expected_checkouts')}
+                        href={can('manage_operations') ? '/front-desk?tab=departures' : undefined}
                     />
-                    <KpiTile
-                        label={t('dashboard.out_of_order')}
-                        value={kpis.ooo_rooms}
-                        meta={t('dashboard.maintenance_hold')}
-                        tone={kpis.ooo_rooms > 0 ? 'danger' : 'default'}
+                    <Stat
+                        icon={Users}
+                        label={t('dashboard.in_house')}
+                        value={kpis.in_house}
+                        hint={t('dashboard.checked_in_guests')}
+                        href={can('manage_operations') ? '/front-desk?tab=in_house' : undefined}
                     />
                 </div>
 
-                {/* {t('dashboard.hk_readiness')} Bar */}
-                <div className="bg-white rounded-lg border border-line p-4">
-                    <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-2">
-                            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
-                                {t('dashboard.hk_readiness')}
-                            </h2>
-                            <span className="text-xs text-zinc-400 tabular-nums">({totalHk} {t('dashboard_page.rooms_close')})</span>
-                        </div>
-                        <Link href="/housekeeping" className="text-xs font-medium text-zinc-700 hover:text-zinc-950">
-                            {t('dashboard.open_board')} &rarr;
-                        </Link>
-                    </div>
+                <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+                    <Card
+                        className="xl:col-span-2"
+                        title={t('dashboard_v2.outlook_title')}
+                        action={<span className="text-[12px] text-zinc-500">{t('dashboard_v2.outlook_avg').replace(':pct', avgOutlook)}</span>}
+                    >
+                        {nights.length > 0 ? (
+                            <ColumnChart
+                                items={nights}
+                                max={100}
+                                formatAxis={(v) => `${Math.round(v)}%`}
+                                summary={t('dashboard_v2.outlook_summary').replace(':pct', avgOutlook)}
+                            />
+                        ) : (
+                            <EmptyState icon={CalendarRange} title={t('dashboard_v2.no_outlook')} />
+                        )}
+                    </Card>
 
-                    {totalHk > 0 && (
-                        <div className="h-2 w-full rounded-full bg-zinc-100 overflow-hidden flex mb-3.5">
-                            <div style={{ width: `${pct(housekeeping.inspected)}%` }} className="bg-emerald-600" />
-                            <div style={{ width: `${pct(housekeeping.clean)}%` }} className="bg-sky-500" />
-                            <div style={{ width: `${pct(housekeeping.dirty)}%` }} className="bg-amber-400" />
-                            <div style={{ width: `${pct(housekeeping.out_of_order)}%` }} className="bg-rose-500" />
-                        </div>
-                    )}
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                        <div className="flex items-center justify-between px-3 py-2 rounded-md bg-surface-muted border border-line-soft">
-                            <span className="flex items-center gap-2 text-zinc-600">
-                                <span className="w-2 h-2 rounded-full bg-emerald-600" /> {t('dashboard_page.inspected')}
-                            </span>
-                            <span className="font-mono font-semibold text-zinc-900 tabular-nums">{housekeeping.inspected}</span>
-                        </div>
-                        <div className="flex items-center justify-between px-3 py-2 rounded-md bg-surface-muted border border-line-soft">
-                            <span className="flex items-center gap-2 text-zinc-600">
-                                <span className="w-2 h-2 rounded-full bg-sky-500" /> {t('dashboard_page.clean')}
-                            </span>
-                            <span className="font-mono font-semibold text-zinc-900 tabular-nums">{housekeeping.clean}</span>
-                        </div>
-                        <div className="flex items-center justify-between px-3 py-2 rounded-md bg-surface-muted border border-line-soft">
-                            <span className="flex items-center gap-2 text-zinc-600">
-                                <span className="w-2 h-2 rounded-full bg-amber-400" /> {t('dashboard_page.dirty')}
-                            </span>
-                            <span className="font-mono font-semibold text-zinc-900 tabular-nums">{housekeeping.dirty}</span>
-                        </div>
-                        <div className="flex items-center justify-between px-3 py-2 rounded-md bg-surface-muted border border-line-soft">
-                            <span className="flex items-center gap-2 text-zinc-600">
-                                <span className="w-2 h-2 rounded-full bg-rose-500" /> {t('dashboard_page.out_of_order')}
-                            </span>
-                            <span className="font-mono font-semibold text-zinc-900 tabular-nums">{housekeeping.out_of_order}</span>
-                        </div>
-                    </div>
+                    <Card title={t('dashboard_v2.attention_title')}>
+                        {issues.length === 0 ? (
+                            <EmptyState icon={CircleCheck} title={t('dashboard_v2.all_clear')} hint={t('dashboard_v2.all_clear_hint')} />
+                        ) : (
+                            <ul className="-mx-2 space-y-1">
+                                {issues.map((issue) => {
+                                    const Icon = issue.icon;
+                                    const inner = (
+                                        <>
+                                            <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                                                <Icon aria-hidden="true" className="w-4 h-4" strokeWidth={1.75} />
+                                            </span>
+                                            <span className="flex-1 text-[13px] text-zinc-700">{t(`dashboard_v2.attention.${issue.key}`)}</span>
+                                            <span className="text-sm font-semibold text-zinc-950 tabular-nums">{issue.count}</span>
+                                        </>
+                                    );
+                                    return (
+                                        <li key={issue.key}>
+                                            {can(...issue.perm) ? (
+                                                <Link href={issue.href} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-hover">{inner}</Link>
+                                            ) : (
+                                                <div className="flex items-center gap-3 px-2 py-2">{inner}</div>
+                                            )}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </Card>
                 </div>
 
-                {/* Arrivals & Departures */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="bg-white rounded-lg border border-line overflow-hidden">
-                        <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
-                            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('dashboard.todays_arrivals')}</h2>
-                            <span className="font-mono text-[12px] text-zinc-500 tabular-nums">{arrivals.length} {t('dashboard_page.guests')}</span>
-                        </div>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
-                                    <tr>
-                                        <th className="px-4 py-2">{t('dashboard_page.code')}</th>
-                                        <th className="px-4 py-2">{t('dashboard_page.guest')}</th>
-                                        <th className="px-4 py-2">{t('dashboard_page.room')}</th>
-                                        <th className="px-4 py-2 text-right">{t('dashboard_page.status')}</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-line-soft">
-                                    {arrivals.length === 0 ? (
-                                        <tr>
-                                            <td colSpan="4" className="px-4 py-8 text-center text-zinc-400">
-                                                {t('dashboard.no_arrivals')} {businessDate}.
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        arrivals.map((item) => (
-                                            <tr key={item.id} className="hover:bg-surface-muted">
-                                                <td className="px-4 py-2.5 font-mono text-[12px] font-medium text-zinc-700">{item.code}</td>
-                                                <td className="px-4 py-2.5 font-medium text-zinc-900">{item.guest_name}</td>
-                                                <td className="px-4 py-2.5 font-mono text-zinc-600">{item.room_number ?? <span className="font-sans italic text-zinc-500">{t('reservations.unassigned')}</span>}</td>
-                                                <td className="px-4 py-2.5 text-right"><ReservationStatus status={item.status} /></td>
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                {performance && (
+                    <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+                        <Card
+                            title={t('dashboard_v2.performance_title')}
+                            action={can('manage_finance') && <CardLink href="/reports/manager">{t('dashboard_v2.full_report')}</CardLink>}
+                        >
+                            <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+                                {[
+                                    ['room_net_minor', t('dashboard_v2.room_revenue'), (v) => formatMoney(v, currency)],
+                                    ['occupancy_pct', t('dashboard.occupancy'), (v) => `${Math.round(v)}%`],
+                                    ['adr_minor', 'ADR', (v) => formatMoney(v, currency)],
+                                    ['revpar_minor', 'RevPAR', (v) => formatMoney(v, currency)],
+                                ].map(([key, label, fmt]) => (
+                                    <div key={key}>
+                                        <dt className="text-[12px] text-zinc-500">{label}</dt>
+                                        <dd className="mt-0.5 text-base font-semibold text-zinc-950 tabular-nums">{fmt(performance.last_day[key])}</dd>
+                                        <dd className="text-[12px] text-zinc-500 tabular-nums">{t('dashboard_v2.mtd')}: {fmt(performance.mtd[key])}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                            <p className="mt-4 text-[12px] text-zinc-500">{t('dashboard_v2.performance_note').replace(':date', formatDate(performance.date, locale))}</p>
+                        </Card>
+                        <Card className="xl:col-span-2" title={t('dashboard_v2.trend_title')}>
+                            {trend.some((d) => d.value > 0) ? (
+                                <ColumnChart
+                                    items={trend}
+                                    tone="terracotta"
+                                    formatAxis={(v) => compact.format(v)}
+                                    summary={t('dashboard_v2.trend_summary').replace(':total', formatMoney(trend.reduce((s, d) => s + d.value, 0), currency))}
+                                />
+                            ) : (
+                                <EmptyState icon={Wallet} title={t('dashboard_v2.no_revenue')} />
+                            )}
+                        </Card>
                     </div>
+                )}
 
-                    <div className="bg-white rounded-lg border border-line overflow-hidden">
-                        <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
-                            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">{t('dashboard.todays_departures')}</h2>
-                            <span className="font-mono text-[12px] text-zinc-500 tabular-nums">{departures.length} {t('dashboard_page.guests')}</span>
-                        </div>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-xs text-left">
-                                <thead className="bg-surface-muted border-b border-line-soft text-[12px] font-medium text-zinc-500">
-                                    <tr>
-                                        <th className="px-4 py-2">{t('dashboard_page.code')}</th>
-                                        <th className="px-4 py-2">{t('dashboard_page.guest')}</th>
-                                        <th className="px-4 py-2">{t('dashboard_page.room')}</th>
-                                        <th className="px-4 py-2 text-right">{t('dashboard_page.status')}</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-line-soft">
-                                    {departures.length === 0 ? (
-                                        <tr>
-                                            <td colSpan="4" className="px-4 py-8 text-center text-zinc-400">
-                                                {t('dashboard.no_departures')} {businessDate}.
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        departures.map((item) => (
-                                            <tr key={item.id} className="hover:bg-surface-muted">
-                                                <td className="px-4 py-2.5 font-mono text-[12px] font-medium text-zinc-700">{item.code}</td>
-                                                <td className="px-4 py-2.5 font-medium text-zinc-900">{item.guest_name}</td>
-                                                <td className="px-4 py-2.5 font-mono text-zinc-600">{item.room_number ?? <span className="font-sans italic text-zinc-500">{t('reservations.unassigned')}</span>}</td>
-                                                <td className="px-4 py-2.5 text-right"><ReservationStatus status={item.status} /></td>
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+                <Card
+                    title={t('dashboard.hk_readiness')}
+                    action={can('manage_housekeeping') && <CardLink href="/housekeeping">{t('dashboard.open_board')}</CardLink>}
+                >
+                    <SegmentBar segments={hkSegments} label={t('dashboard.hk_readiness')} />
+                </Card>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <Card
+                        title={<>{t('dashboard.todays_arrivals')} <span className="ml-1 font-normal text-zinc-400 tabular-nums">{kpis.arrivals_today}</span></>}
+                        action={can('manage_operations') && <CardLink href="/front-desk">{t('nav.front_desk')}</CardLink>}
+                    >
+                        <MovementList items={arrivals} empty={`${t('dashboard.no_arrivals')} ${dayMonth(businessDate)}.`} t={t} />
+                    </Card>
+                    <Card
+                        title={<>{t('dashboard.todays_departures')} <span className="ml-1 font-normal text-zinc-400 tabular-nums">{kpis.departures_today}</span></>}
+                        action={can('manage_operations') && <CardLink href="/front-desk?tab=departures">{t('nav.front_desk')}</CardLink>}
+                    >
+                        <MovementList items={departures} empty={`${t('dashboard.no_departures')} ${dayMonth(businessDate)}.`} t={t} />
+                    </Card>
                 </div>
             </div>
         </AppLayout>
