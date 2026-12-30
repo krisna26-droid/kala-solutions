@@ -15,7 +15,19 @@ services:
       - "traefik.http.routers.kala-pms.entrypoints=${TRAEFIK_ENTRYPOINT:-https}"
       - "traefik.http.routers.kala-pms.tls=true"
       - "traefik.http.routers.kala-pms.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.routers.kala-pms.service=kala-pms"
       - "traefik.http.services.kala-pms.loadbalancer.server.port=80"
+      # A second domain served by the same app, with its own certificate (e.g. pms.kala.surf next
+      # to kalasolution.io). Left unset it repeats APP_DOMAIN, which changes nothing. The main
+      # domain keeps working, so payment webhooks registered on it are never cut off.
+      - "traefik.http.routers.kala-pms-alias-http.rule=Host(`${APP_DOMAIN_ALIAS:-${APP_DOMAIN:-kalasolution.io}}`)"
+      - "traefik.http.routers.kala-pms-alias-http.entrypoints=http"
+      - "traefik.http.routers.kala-pms-alias-http.middlewares=kala-https-redirect"
+      - "traefik.http.routers.kala-pms-alias.rule=Host(`${APP_DOMAIN_ALIAS:-${APP_DOMAIN:-kalasolution.io}}`)"
+      - "traefik.http.routers.kala-pms-alias.entrypoints=${TRAEFIK_ENTRYPOINT:-https}"
+      - "traefik.http.routers.kala-pms-alias.tls=true"
+      - "traefik.http.routers.kala-pms-alias.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.routers.kala-pms-alias.service=kala-pms"
 
 networks:
   traefik_proxy:
