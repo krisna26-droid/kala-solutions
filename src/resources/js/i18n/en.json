@@ -1140,6 +1140,22 @@
         "late_rule": "Usual check-out :check_out, late check-out up to :until.",
         "late_rule_none": "Usual check-out :check_out. No late check-out set in Settings."
     },
+    "check_out_v2": {
+        "folios_title": "Folios & payments",
+        "folio_settled": "Settled",
+        "balance": "Balance",
+        "total_charges": "Total charges",
+        "total_paid": "Total paid",
+        "ready_title": "Ready to check out?",
+        "ready_settled": "Every folio is settled",
+        "ready_owed": "A balance of :amount is still open",
+        "ready_credit": "The :amount overpaid must be refunded first",
+        "ready_hold": "Card hold captured or released",
+        "ready_hold_todo": "Capture or release the card hold",
+        "ready_early": "Early check-out confirmed",
+        "ready_early_todo": "Tick the early check-out confirmation",
+        "ready_arrived_today": "The guest arrived today; change the dates on the reservation page"
+    },
     "maintenance": {
         "page_title": "Maintenance",
         "report": "Report a problem",

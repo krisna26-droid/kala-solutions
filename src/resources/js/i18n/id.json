@@ -1140,6 +1140,22 @@
         "late_rule": "Check-out biasa :check_out, late check-out sampai :until.",
         "late_rule_none": "Check-out biasa :check_out. Late check-out belum diatur di Pengaturan."
     },
+    "check_out_v2": {
+        "folios_title": "Folio & pembayaran",
+        "folio_settled": "Lunas",
+        "balance": "Saldo",
+        "total_charges": "Total tagihan",
+        "total_paid": "Total dibayar",
+        "ready_title": "Siap check-out?",
+        "ready_settled": "Semua folio sudah lunas",
+        "ready_owed": "Masih ada saldo :amount",
+        "ready_credit": "Kelebihan bayar :amount harus di-refund dulu",
+        "ready_hold": "Card hold sudah ditagih atau dilepas",
+        "ready_hold_todo": "Tagih atau lepas card hold",
+        "ready_early": "Early check-out sudah dikonfirmasi",
+        "ready_early_todo": "Centang konfirmasi early check-out",
+        "ready_arrived_today": "Tamu baru tiba hari ini, ubah tanggal dari halaman reservasi"
+    },
     "maintenance": {
         "page_title": "Maintenance",
         "report": "Laporkan masalah",
