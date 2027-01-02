@@ -1074,6 +1074,26 @@
         "hold_status_failed": "Failed",
         "opens_on": "Check-in opens on the arrival date (:date). Until then you can change the dates or the room."
     },
+    "check_in_v2": {
+        "summary": "Summary",
+        "code": "Code",
+        "stay": "Stay",
+        "group": "Group",
+        "room_tbd": "Not assigned",
+        "ready_title": "Ready to check in?",
+        "ready_date": "Arrival day has come",
+        "ready_date_wait": "Opens on :date",
+        "ready_rooms": "Every room is assigned",
+        "ready_rooms_todo": "Assign a room for every type",
+        "ready_clean": "Rooms are clean and ready",
+        "ready_clean_todo": "A room is not clean yet",
+        "ready_id": "Guest ID recorded",
+        "ready_id_todo": "Enter the guest's ID number",
+        "ready_id_optional": "Guest ID is optional",
+        "ready_paid": "Bill settled",
+        "ready_balance": "The :amount left can be settled before check-out",
+        "blocked_hint": "Finish the items marked in red first."
+    },
     "check_out": {
         "title": "Check-Out",
         "method": "Method",
