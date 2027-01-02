@@ -1746,7 +1746,9 @@
     },
     "resv_detail_v2": {
         "summary_label": "Ringkasan reservasi",
-        "nothing_open": "Tidak ada tagihan terbuka"
+        "nothing_open": "Tidak ada tagihan terbuka",
+        "deposit_met": "Deposit terpenuhi",
+        "deposit_due": "Deposit belum terpenuhi"
     },
     "activity_verbs": {
         "activated": "diaktifkan",

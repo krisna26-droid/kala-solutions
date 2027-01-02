@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, ArrowRightLeft, BadgeCheck, CalendarRange, History, LogIn, LogOut, Pencil, Plus, ReceiptText, TriangleAlert, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, BadgeCheck, CalendarRange, History, LogIn, LogOut, Mail, Pencil, Plus, ReceiptText, Send, ShieldCheck, ShieldX, TriangleAlert, UserPlus, X } from 'lucide-react';
 import AppLayout from '../../Layouts/AppLayout';
 import ReservationStatus from '../../Components/ReservationStatus';
 import Avatar from '../../Components/ui/Avatar';
@@ -13,7 +13,7 @@ const card = 'bg-white rounded-card border border-line p-5';
 const cardTitle = 'text-sm font-semibold text-zinc-900 mb-3';
 const label = 'text-[12px] text-zinc-500';
 const value = 'text-[13px] text-zinc-900';
-const ghostBtn = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-hover text-zinc-700 text-[13px] font-medium';
+const ghostBtn = 'inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-hover text-zinc-700 text-[13px] font-medium';
 const linkBtn = 'inline-flex items-center gap-1 text-[13px] font-medium text-zinc-700 hover:text-zinc-950';
 
 function Field({ name, children }) {
@@ -37,27 +37,43 @@ function penaltyText(type, percent, t) {
 
 function PolicySummary({ policy, deposit, currency, t }) {
     if (!policy) {
-        return <p className="text-[12px] text-zinc-500">{t('policy.no_terms')}</p>;
+        return <p className="text-[13px] text-zinc-500">{t('policy.no_terms')}</p>;
     }
+    const refundable = policy.free_cancellation_days !== null;
+    const paidPct = deposit && deposit.required_minor > 0 ? Math.min(100, Math.round((deposit.paid_minor / deposit.required_minor) * 100)) : 0;
 
     return (
-        <div className="space-y-1.5 text-[13px] text-zinc-900">
-            <div className="font-medium">{policy.name}</div>
-            {policy.description && <p className="text-[12px] text-zinc-600">{policy.description}</p>}
-            <div className="text-[12px] text-zinc-600">
-                {policy.free_cancellation_days === null
-                    ? t('policy.non_refundable')
-                    : t('policy.free_until').replace(':days', policy.free_cancellation_days)}
+        <div className="space-y-3 text-[13px] text-zinc-900">
+            <div>
+                <div className="font-semibold">{policy.name}</div>
+                {policy.description && <p className="mt-0.5 text-[12px] text-zinc-600">{policy.description}</p>}
             </div>
-            <div className="text-[12px] text-zinc-600">
-                {t('policy.cancellation_penalty')}: {penaltyText(policy.cancellation_penalty_type, policy.cancellation_penalty_percent, t)}
+            <div className={`flex items-start gap-2 rounded-lg px-3 py-2 text-[12px] ${refundable ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-800'}`}>
+                {refundable
+                    ? <ShieldCheck aria-hidden="true" className="w-4 h-4 shrink-0" />
+                    : <ShieldX aria-hidden="true" className="w-4 h-4 shrink-0" />}
+                <span>{refundable ? t('policy.free_until').replace(':days', policy.free_cancellation_days) : t('policy.non_refundable')}</span>
             </div>
-            <div className="text-[12px] text-zinc-600">
-                {t('policy.no_show_penalty')}: {penaltyText(policy.no_show_penalty_type, policy.no_show_penalty_percent, t)}
-            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[12px]">
+                <dt className="text-zinc-500">{t('policy.cancellation_penalty')}</dt>
+                <dd className="text-zinc-800">{penaltyText(policy.cancellation_penalty_type, policy.cancellation_penalty_percent, t)}</dd>
+                <dt className="text-zinc-500">{t('policy.no_show_penalty')}</dt>
+                <dd className="text-zinc-800">{penaltyText(policy.no_show_penalty_type, policy.no_show_penalty_percent, t)}</dd>
+            </dl>
             {deposit && (
-                <div className={`mt-2 text-[12px] px-2.5 py-1.5 rounded-lg border ${deposit.is_met ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
-                    {t('policy.deposit')}: {formatMoney(deposit.required_minor, currency)} · {t('policy.deposit_paid')}: {formatMoney(deposit.paid_minor, currency)}
+                <div className="space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-2 text-[12px]">
+                        <span className="text-zinc-500">{t('policy.deposit')}</span>
+                        <span className="tabular-nums text-zinc-800">
+                            {formatMoney(deposit.paid_minor, currency)} / {formatMoney(deposit.required_minor, currency)}
+                        </span>
+                    </div>
+                    <div aria-hidden="true" className="h-1.5 w-full rounded-full bg-zinc-100 overflow-hidden">
+                        <div className={`h-full rounded-full ${deposit.is_met ? 'bg-emerald-500' : 'bg-amber-400'}`} style={{ width: `${paidPct}%` }} />
+                    </div>
+                    <Pill tone={deposit.is_met ? 'success' : 'warning'}>
+                        {deposit.is_met ? t('resv_detail_v2.deposit_met') : t('resv_detail_v2.deposit_due')}
+                    </Pill>
                 </div>
             )}
         </div>
@@ -84,22 +100,22 @@ function PolicyAction({ url, labelText, confirmText, feeMinor, feeLabel, canWaiv
 
     return (
         <form className="w-full space-y-2" onSubmit={submit}>
-            <p className="text-[12px] text-zinc-600">{confirmText}</p>
-            <div className={`text-[12px] px-2.5 py-1.5 rounded-lg border ${feeMinor > 0 ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
+            <p className="text-[13px] text-zinc-700">{confirmText}</p>
+            <div className={`text-[12px] font-medium px-3 py-2 rounded-lg ${feeMinor > 0 ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-900'}`}>
                 {feeMinor > 0 ? `${feeLabel}: ${formatMoney(feeMinor, currency)}` : t('policy.no_fee')}
             </div>
             <input
                 value={form.data.reason}
                 onChange={(e) => form.setData('reason', e.target.value)}
                 placeholder={t('reservation_detail.reason_placeholder')}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-line-strong bg-white text-[13px] focus:outline-none focus:border-zinc-900"
+                className={inputBase}
                 maxLength={250}
                 required
             />
             {feeMinor > 0 && canWaive && (
                 <div className="space-y-1.5">
-                    <label className="flex items-center gap-2 text-[12px] text-zinc-700">
-                        <input type="checkbox" checked={form.data.waive_fee} onChange={(e) => form.setData('waive_fee', e.target.checked)} />
+                    <label className="flex items-center gap-2 text-[13px] text-zinc-700">
+                        <input type="checkbox" className="w-4 h-4 accent-zinc-900" checked={form.data.waive_fee} onChange={(e) => form.setData('waive_fee', e.target.checked)} />
                         {t('policy.waive_fee')}
                     </label>
                     {form.data.waive_fee && (
@@ -107,7 +123,7 @@ function PolicyAction({ url, labelText, confirmText, feeMinor, feeLabel, canWaiv
                             value={form.data.waive_reason}
                             onChange={(e) => form.setData('waive_reason', e.target.value)}
                             placeholder={t('policy.waive_reason')}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-line-strong bg-white text-[13px] focus:outline-none focus:border-zinc-900"
+                            className={inputBase}
                             maxLength={250}
                             required
                         />
@@ -119,11 +135,7 @@ function PolicyAction({ url, labelText, confirmText, feeMinor, feeLabel, canWaiv
             ))}
             <div className="flex gap-2">
                 <button type="submit" disabled={form.processing} className={className}>{labelText}</button>
-                <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    className="px-2.5 py-1.5 rounded-lg border border-line-strong bg-white text-zinc-700 text-[12px] font-medium"
-                >
+                <button type="button" onClick={() => setOpen(false)} className={secondaryBtn}>
                     {t('common.cancel')}
                 </button>
             </div>
@@ -136,11 +148,7 @@ const inputBase =
 const primaryBtn = 'px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-[13px] font-medium disabled:opacity-50';
 const secondaryBtn = 'px-3.5 py-2 rounded-lg border border-line-strong bg-white hover:bg-surface-hover text-zinc-700 text-[13px] font-medium';
 
-const EMAIL_STATUS_CLS = {
-    sent: 'bg-emerald-50 text-emerald-800',
-    failed: 'bg-rose-50 text-rose-800',
-    log_only: 'bg-amber-50 text-amber-800',
-};
+const EMAIL_STATUS_TONE = { sent: 'success', failed: 'danger', log_only: 'warning' };
 
 /** C9.1: what was emailed to the guest and whether it went out; the desk can send the confirmation again. */
 function GuestEmails({ reservationId, emails, canSend }) {
@@ -158,27 +166,24 @@ function GuestEmails({ reservationId, emails, canSend }) {
 
     return (
         <section className={card}>
-            <div className="flex items-center justify-between gap-3 mb-3">
-                <h2 className="text-[13px] font-semibold uppercase tracking-wider text-zinc-800">{t('guest_emails.title')}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-900"><Mail aria-hidden="true" className="w-4 h-4 text-zinc-500" /> {t('guest_emails.title')}</h2>
                 {canSend && (
-                    <button type="button" onClick={send} disabled={sending}
-                        className="px-3 py-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-hover text-[12px] font-medium disabled:opacity-50">
-                        {t('guest_emails.send_confirmation')}
+                    <button type="button" onClick={send} disabled={sending} className={`${ghostBtn} disabled:opacity-50`}>
+                        <Send aria-hidden="true" className="w-3.5 h-3.5" /> {t('guest_emails.send_confirmation')}
                     </button>
                 )}
             </div>
             {errors.email && <p className="mb-2 text-[12px] text-rose-600" role="alert">{errors.email}</p>}
             {emails.length === 0 ? (
-                <p className="text-[12px] text-zinc-500">{t('guest_emails.none')}</p>
+                <p className="text-[13px] text-zinc-500">{t('guest_emails.none')}</p>
             ) : (
                 <ul className="divide-y divide-line-soft">
                     {emails.map((e) => (
-                        <li key={e.id} className="py-2 text-[13px]">
+                        <li key={e.id} className="py-2.5 text-[13px]">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="font-medium text-zinc-900">{t(`guest_emails.kinds.${e.kind}`)}</span>
-                                <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${EMAIL_STATUS_CLS[e.status] ?? 'bg-zinc-100 text-zinc-700'}`}>
-                                    {t(`guest_emails.statuses.${e.status}`)}
-                                </span>
+                                <Pill tone={EMAIL_STATUS_TONE[e.status] ?? 'neutral'}>{t(`guest_emails.statuses.${e.status}`)}</Pill>
                             </div>
                             <div className="text-[12px] text-zinc-500 break-all">{e.recipient}</div>
                             <div className="text-[12px] text-zinc-400 tabular-nums">
@@ -395,7 +400,7 @@ function MoveRoomForm({ reservationId, room, t, onDone }) {
     const form = useForm({ target_room_id: room.move_candidates[0]?.id ?? '', rate_policy: 'keep' });
     const target = room.move_candidates.find((c) => String(c.id) === String(form.data.target_room_id));
     const selectCls =
-        'w-full px-2.5 py-1.5 rounded-lg border border-line-strong bg-white text-[13px] focus:outline-none focus:border-zinc-900';
+        'w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-[13px] focus:outline-none focus:border-zinc-900';
 
     if (room.move_candidates.length === 0) {
         return (
@@ -455,7 +460,7 @@ function MoveRoomForm({ reservationId, room, t, onDone }) {
 function ChangeDatesForm({ reservation, actions, businessDate, t, onDone }) {
     const form = useForm({ check_in_date: reservation.check_in_date, check_out_date: reservation.check_out_date });
     const inputCls =
-        'w-full px-2.5 py-1.5 rounded-lg border border-line-strong bg-white text-[13px] focus:outline-none focus:border-zinc-900 disabled:bg-zinc-50 disabled:text-zinc-500';
+        'w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-[13px] focus:outline-none focus:border-zinc-900 disabled:bg-zinc-50 disabled:text-zinc-500';
 
     const submit = (e) => {
         e.preventDefault();
@@ -594,9 +599,9 @@ export default function ReservationShow({ reservation, guest, additional_guests,
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
                 <div className="xl:col-span-8 space-y-5">
                     <section className={card}>
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-x-3">
                             <h2 className={cardTitle}>{t('reservation_detail.stay')}</h2>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                             {actions.can_edit_details && !editingDetails && (
                                 <button type="button" onClick={() => setEditingDetails(true)} className={`mb-3 ${ghostBtn}`}>
                                     <Pencil aria-hidden="true" className="w-3.5 h-3.5" /> {t('reservation_detail.edit_details')}
@@ -654,7 +659,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                         )}
 
                         <div className="mt-4 overflow-x-auto">
-                            <table className="w-full text-[13px]">
+                            <table className="w-full min-w-[34rem] text-[13px]">
                                 <thead>
                                     <tr className="text-left text-[12px] text-zinc-500 border-b border-line-soft">
                                         <th className="py-2 pr-3 font-medium">{t('reservation_detail.room_type')}</th>
@@ -800,7 +805,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
                             <p className="text-[13px] text-zinc-500">{t('reservation_detail.no_payments')}</p>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full text-[13px]">
+                                <table className="w-full min-w-[34rem] text-[13px]">
                                     <thead>
                                         <tr className="text-left text-[12px] text-zinc-500 border-b border-line-soft">
                                             <th className="py-2 pr-3 font-medium">{t('reservation_detail.reference')}</th>
@@ -832,7 +837,7 @@ export default function ReservationShow({ reservation, guest, additional_guests,
 
                 <div className="xl:col-span-4 space-y-5">
                     <section className={card}>
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-x-3">
                             <h2 className={cardTitle}>{t('reservation_detail.guest')}</h2>
                             {guest && actions.can_edit_guests && !editingGuest && (
                                 <button type="button" onClick={() => setEditingGuest(true)} className={`mb-3 ${linkBtn}`}>

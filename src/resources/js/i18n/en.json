@@ -1746,7 +1746,9 @@
     },
     "resv_detail_v2": {
         "summary_label": "Reservation summary",
-        "nothing_open": "Nothing open"
+        "nothing_open": "Nothing open",
+        "deposit_met": "Deposit met",
+        "deposit_due": "Deposit still due"
     },
     "activity_verbs": {
         "activated": "switched on",
