@@ -316,6 +316,20 @@
         "identity_scan": "Identity scan (JPG / PNG / PDF)",
         "encrypt_store": "Encrypt & store"
     },
+    "guests_v2": {
+        "tab_directory": "Guest directory",
+        "tab_apoa": "APOA reports",
+        "add_guest": "Add guest",
+        "intro": "Guests across your properties. Stays are counted for this property.",
+        "col_stays": "Stays",
+        "col_documents": "ID documents",
+        "in_house": "In house",
+        "arrives": "Arrives :date",
+        "stayed": ":count stays · last :date",
+        "never_stayed": "No stays here yet",
+        "anonymized": "Anonymized",
+        "kept_until": "kept until :date"
+    },
     "rates": {
         "title": "Rates & Inventory",
         "tab_inventory": "Room Types & Units",

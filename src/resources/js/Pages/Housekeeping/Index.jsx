@@ -188,7 +188,7 @@ function RoomCard({ room, canAssign, selected, onToggle, t }) {
                     )}
                     <span className="min-w-0">
                         <span className="block text-lg font-semibold leading-6 text-zinc-950 tabular-nums">{room.room_number}</span>
-                        <span className="block text-[13px] text-zinc-500 truncate">{room.room_type}</span>
+                        <span className="block text-[13px] leading-5 text-zinc-500">{room.room_type}</span>
                     </span>
                 </label>
                 <span className="flex flex-col items-end gap-1 shrink-0">

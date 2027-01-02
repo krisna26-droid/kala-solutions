@@ -316,6 +316,20 @@
         "identity_scan": "Pindaian identitas (JPG / PNG / PDF)",
         "encrypt_store": "Enkripsi & simpan"
     },
+    "guests_v2": {
+        "tab_directory": "Direktori tamu",
+        "tab_apoa": "Laporan APOA",
+        "add_guest": "Tambah tamu",
+        "intro": "Tamu di seluruh properti Anda. Riwayat menginap dihitung untuk properti ini.",
+        "col_stays": "Menginap",
+        "col_documents": "Dokumen identitas",
+        "in_house": "Sedang menginap",
+        "arrives": "Datang :date",
+        "stayed": ":count kali menginap · terakhir :date",
+        "never_stayed": "Belum pernah menginap di sini",
+        "anonymized": "Dianonimkan",
+        "kept_until": "disimpan s.d. :date"
+    },
     "rates": {
         "title": "Tarif & Inventori",
         "tab_inventory": "Tipe Kamar & Unit",
