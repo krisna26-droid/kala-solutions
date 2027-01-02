@@ -1730,6 +1730,9 @@
         "move_rules": "Tamu in-house hanya bisa pindah kamar di hari kedatangan. Untuk mengubah harga, pindahkan dari halaman reservasi.",
         "open_reservation": "Buka reservasi"
     },
+    "tape_v2": {
+        "availability": "Ketersediaan per tipe"
+    },
     "channels_page": {
         "push_horizon": "Rentang kirim ARI",
         "days_7": "7 hari",
