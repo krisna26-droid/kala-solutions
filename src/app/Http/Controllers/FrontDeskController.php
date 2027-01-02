@@ -93,33 +93,24 @@ class FrontDeskController extends Controller
     }
 
     /**
-     * Open balance per reservation across all of its folios, in two queries.
-     *
-     * @param  Collection<int, Reservation>  $reservations
-     * @return array<int, int>
-     */
-    /**
      * Money the guest has paid on the stay's folios, net of refunds and of payments or refunds
      * that were reversed.
      */
     private function moneyReceived(int $reservationId): int
     {
-        $folioIds = Folio::query()->where('reservation_id', $reservationId)->pluck('id');
-        if ($folioIds->isEmpty()) {
-            return 0;
-        }
+        $entries = FolioEntry::query()
+            ->whereIn('folio_id', Folio::query()->where('reservation_id', $reservationId)->select('id'))
+            ->get(['id', 'entry_type', 'amount_minor', 'reversed_entry_id']);
 
-        $money = FolioEntry::query()->whereIn('folio_id', $folioIds)->whereIn('entry_type', FolioEntry::PAYMENT_TYPES);
-        $direct = (int) (clone $money)->sum('amount_minor');
-        $reversed = (int) FolioEntry::query()
-            ->whereIn('folio_id', $folioIds)
-            ->where('entry_type', 'reversal')
-            ->whereIn('reversed_entry_id', (clone $money)->select('id'))
-            ->sum('amount_minor');
-
-        return -($direct + $reversed);
+        return FolioEntry::totals($entries)['payments'];
     }
 
+    /**
+     * Open balance per reservation across all of its folios, in two queries.
+     *
+     * @param  Collection<int, Reservation>  $reservations
+     * @return array<int, int>
+     */
     private function balances(Collection $reservations): array
     {
         $ids = $reservations->pluck('id')->unique()->values();
