@@ -117,6 +117,75 @@ class CashShiftAccessTest extends TestCase
         $this->submit($frontDesk, '/night-audit/run', ['business_date' => '2026-12-10'])->assertForbidden();
     }
 
+    public function test_the_shift_history_names_the_cashier_and_the_count_and_who_may_close_it(): void
+    {
+        $frontDesk = $this->staff('front_desk');
+        $colleague = $this->staff('front_desk');
+        $finance = $this->staff('finance');
+        $open = $this->shiftOf($colleague);
+        $closed = $this->shiftOf($frontDesk);
+        CashShift::withoutGlobalScopes()->whereKey($closed->id)->update([
+            'status' => 'closed',
+            'expected_cash_minor' => 750_000,
+            'actual_cash_minor' => 740_000,
+            'variance_minor' => -10_000,
+            'closed_at' => now(),
+        ]);
+
+        $this->actingAs($finance)
+            ->withSession(['active_property_id' => $this->main->id])
+            ->get('/cash-audit')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('recentShifts', 2)
+                ->where('recentShifts.0.id', $closed->id)
+                ->where('recentShifts.0.cashier_name', $frontDesk->name)
+                ->where('recentShifts.0.business_date', '2026-12-10')
+                ->where('recentShifts.0.opening_cash_minor', 500_000)
+                ->where('recentShifts.0.actual_cash_minor', 740_000)
+                ->where('recentShifts.0.variance_minor', -10_000)
+                ->where('recentShifts.0.can_close', false)
+                ->where('recentShifts.1.id', $open->id)
+                ->where('recentShifts.1.cashier_name', $colleague->name)
+                ->where('recentShifts.1.status', 'open')
+                // A colleague's drawer left open is finance's to close.
+                ->where('recentShifts.1.can_close', true)
+                ->where('recentShifts.1.expected_cash_minor', 500_000));
+
+        $this->actingAs($colleague)
+            ->withSession(['active_property_id' => $this->main->id])
+            ->get('/cash-audit')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('recentShifts', 1)
+                ->where('recentShifts.0.can_close', true));
+    }
+
+    public function test_the_audit_history_says_who_ran_each_day_and_how(): void
+    {
+        $finance = $this->staff('finance');
+        \App\Models\NightAuditRun::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id,
+            'property_id' => $this->main->id,
+            'business_date' => '2026-12-09',
+            'run_by_user_id' => $finance->id,
+            'mode' => 'manual',
+            'room_nights_posted' => 4,
+            'no_shows_marked' => 1,
+            'completed_at' => now(),
+        ]);
+
+        $this->actingAs($finance)
+            ->withSession(['active_property_id' => $this->main->id])
+            ->get('/cash-audit')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('auditRuns', 1)
+                ->where('auditRuns.0.business_date', '2026-12-09')
+                ->where('auditRuns.0.run_by_name', $finance->name)
+                ->where('auditRuns.0.mode', 'manual')
+                ->where('auditRuns.0.room_nights_posted', 4)
+                ->where('auditRuns.0.no_shows_marked', 1));
+    }
+
     public function test_front_desk_cannot_close_a_colleagues_shift_but_finance_can(): void
     {
         $frontDesk = $this->staff('front_desk');

@@ -8,6 +8,7 @@ use App\Models\CashShift;
 use App\Models\NightAuditRun;
 use App\Models\Property;
 use App\Models\Reservation;
+use App\Models\User;
 use App\Services\Finance\BusinessDateMismatchException;
 use App\Services\Finance\CashShiftService;
 use App\Services\Finance\ManualNightAuditService;
@@ -44,6 +45,11 @@ class CashAndAuditController extends Controller
             ? NightAuditRun::query()->where('property_id', $property->id)->latest('id')->limit(10)->get()
             : collect();
 
+        $names = User::query()
+            ->whereIn('id', $recentShifts->pluck('user_id')->merge($auditRuns->pluck('run_by_user_id'))->filter()->unique())
+            ->pluck('name', 'id');
+        $userId = (int) $request->user()->id;
+
         return Inertia::render('Operations/CashAndAudit', [
             // While a shift is open its expected cash is worked out live, so the cashier sees the
             // cash taken so far instead of only the opening float.
@@ -68,8 +74,31 @@ class CashAndAuditController extends Controller
                 'cash_collected_minor' => $cash->cashCollectedMinor($openShift),
                 'expected_cash_minor' => $cash->expectedCashMinor($openShift),
             ]),
-            'recentShifts' => $recentShifts,
-            'auditRuns' => $auditRuns,
+            'recentShifts' => $recentShifts->map(fn (CashShift $shift): array => [
+                'id' => $shift->id,
+                'business_date' => $shift->business_date->toDateString(),
+                'status' => $shift->status,
+                'cashier_name' => $names[$shift->user_id] ?? null,
+                'opening_cash_minor' => (int) $shift->opening_cash_minor,
+                // An open drawer has no stored expectation yet: it is worked out from the cash taken so far.
+                'expected_cash_minor' => $shift->status === 'open' ? $cash->expectedCashMinor($shift) : $shift->expected_cash_minor,
+                'actual_cash_minor' => $shift->actual_cash_minor,
+                'variance_minor' => $shift->variance_minor,
+                'opened_at' => $shift->opened_at?->toIso8601String(),
+                'closed_at' => $shift->closed_at?->toIso8601String(),
+                'notes' => $shift->notes,
+                // Mirrors closeShift(): the cashier's own drawer, or any drawer for finance.
+                'can_close' => $shift->status === 'open' && ((int) $shift->user_id === $userId || $canSeeAll),
+            ])->values(),
+            'auditRuns' => $auditRuns->map(fn (NightAuditRun $run): array => [
+                'id' => $run->id,
+                'business_date' => $run->business_date->toDateString(),
+                'mode' => $run->mode,
+                'run_by_name' => $names[$run->run_by_user_id] ?? null,
+                'room_nights_posted' => $run->room_nights_posted,
+                'no_shows_marked' => $run->no_shows_marked,
+                'completed_at' => $run->completed_at?->toIso8601String(),
+            ])->values(),
             'canRunAudit' => $canRunAudit,
             'businessDate' => $property->current_business_date->toDateString(),
         ]);
