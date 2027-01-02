@@ -1080,6 +1080,8 @@
         "stay": "Menginap",
         "group": "Grup",
         "room_tbd": "Belum dipilih",
+        "paid": "Sudah dibayar",
+        "to_pay": "Sisa yang harus dibayar",
         "ready_title": "Siap check-in?",
         "ready_date": "Tanggal kedatangan sudah tiba",
         "ready_date_wait": "Baru bisa mulai :date",
