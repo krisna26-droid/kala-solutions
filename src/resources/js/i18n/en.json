@@ -1768,13 +1768,29 @@
         "secret_ph": "A strong shared secret…",
         "update_secret": "Update secret"
     },
-    "calendar_page": {
-        "matrix_a": "Room occupancy over",
-        "matrix_b": "days and",
-        "matrix_c": "units.",
-        "in_house": "In house",
-        "confirmed": "Confirmed",
-        "out_of_order": "Out of order"
+    "room_calendar_v2": {
+        "subtitle": "Rooms still for sale per type and night, after out-of-order rooms, bookings and allotment holds. The rate calendar and the booking engine sell from the same numbers.",
+        "open_tape": "Open tape chart",
+        "prev": "Previous period",
+        "next": "Next period",
+        "today": "Today",
+        "start_date": "Start date",
+        "span": "Period length",
+        "days": ":n days",
+        "room_type": "Room type",
+        "rooms_count": ":n rooms",
+        "inactive": "Inactive",
+        "of": "of :n",
+        "full": "Full",
+        "total_free": "Total free",
+        "occupancy": "Occupancy",
+        "legend_open": "Plenty left",
+        "legend_low": "Few left",
+        "legend_full": "Sold out",
+        "legend_unknown": "No inventory yet",
+        "breakdown": "Total :total · OOO :ooo · Booked :booked · Allotment :held · Free :free",
+        "incomplete": "Some room types have no inventory for this night yet, so the figure is incomplete.",
+        "no_types": "No room types yet."
     },
     "layout": {
         "super_admin": "Platform super admin:",
