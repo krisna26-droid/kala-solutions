@@ -1768,13 +1768,29 @@
         "secret_ph": "Secret bersama yang kuat…",
         "update_secret": "Perbarui secret"
     },
-    "calendar_page": {
-        "matrix_a": "Okupansi kamar selama",
-        "matrix_b": "hari dan",
-        "matrix_c": "unit.",
-        "in_house": "Menginap",
-        "confirmed": "Terkonfirmasi",
-        "out_of_order": "Out of order"
+    "room_calendar_v2": {
+        "subtitle": "Sisa kamar yang masih bisa dijual per tipe dan per malam, sudah dikurangi kamar out of order, yang terpesan, dan yang ditahan allotment. Angkanya sama dengan yang dipakai Kalender Tarif dan booking engine.",
+        "open_tape": "Buka Tape Chart",
+        "prev": "Periode sebelumnya",
+        "next": "Periode berikutnya",
+        "today": "Hari ini",
+        "start_date": "Tanggal mulai",
+        "span": "Lama periode",
+        "days": ":n hari",
+        "room_type": "Tipe kamar",
+        "rooms_count": ":n kamar",
+        "inactive": "Nonaktif",
+        "of": "dari :n",
+        "full": "Penuh",
+        "total_free": "Total kosong",
+        "occupancy": "Okupansi",
+        "legend_open": "Masih longgar",
+        "legend_low": "Tinggal sedikit",
+        "legend_full": "Penuh",
+        "legend_unknown": "Inventaris belum dibuat",
+        "breakdown": "Total :total · OOO :ooo · Terpesan :booked · Allotment :held · Kosong :free",
+        "incomplete": "Sebagian tipe kamar belum punya inventaris untuk malam ini, jadi angkanya belum lengkap.",
+        "no_types": "Belum ada tipe kamar."
     },
     "layout": {
         "super_admin": "Super admin platform:",
