@@ -73,9 +73,26 @@ class MaintenanceController extends Controller
             'resolution_note' => $t->resolution_note,
         ])->values();
 
+        // One pass over the property's tickets for the tab counts and what needs attention now.
+        $all = MaintenanceTicket::query()
+            ->where('property_id', $property->id)
+            ->get(['id', 'room_id', 'status', 'priority', 'blocks_room', 'out_of_service']);
+        $open = $all->whereIn('status', MaintenanceTicket::OPEN_STATUSES);
+
         return Inertia::render('Maintenance/Index', [
             'business_date' => CarbonImmutable::parse($property->current_business_date)->toDateString(),
             'filters' => ['status' => $status],
+            'status_counts' => [
+                'open' => $open->count(),
+                'resolved' => $all->where('status', 'resolved')->count(),
+                'all' => $all->count(),
+            ],
+            'summary' => [
+                'urgent' => $open->where('priority', 'urgent')->count(),
+                'high' => $open->where('priority', 'high')->count(),
+                'rooms_out_of_order' => $open->where('blocks_room', true)->pluck('room_id')->unique()->count(),
+                'rooms_out_of_service' => $open->where('out_of_service', true)->pluck('room_id')->unique()->count(),
+            ],
             'tickets' => $tickets,
             'pagination' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
             'rooms' => Room::query()->where('property_id', $property->id)->where('is_active', true)->orderBy('room_number')->get(['id', 'room_number']),
