@@ -1158,6 +1158,20 @@
         "out_of_service": "Out of service (OOS): tetap dijual, tapi tidak diberikan ke tamu",
         "out_of_service_hint": "Untuk masalah yang cepat diperbaiki. Kamar tidak ditawarkan saat check-in atau pindah kamar sampai tiket selesai; inventaris tidak berubah."
     },
+    "maint_v2": {
+        "room_impact": "Dampak ke kamar",
+        "ooo_range": "OOO :from – :to",
+        "oos": "OOS",
+        "stat_open": "Tiket terbuka",
+        "stat_pressing": "Mendesak & tinggi",
+        "stat_pressing_hint": ":urgent mendesak · :high tinggi",
+        "stat_ooo": "Kamar ditutup (OOO)",
+        "stat_ooo_hint": "Tidak dijual sampai selesai",
+        "stat_oos": "Kamar OOS",
+        "stat_oos_hint": "Dijual, tapi tidak diberikan",
+        "list_label": "Daftar tiket",
+        "empty_open": "Tidak ada tiket terbuka. Semua kamar aman."
+    },
     "manager_report": {
         "title": "Laporan manajer",
         "subtitle": "Tanggal bisnis :date, dibandingkan dengan :last_week (minggu lalu) dan sejak :from (bulan berjalan).",

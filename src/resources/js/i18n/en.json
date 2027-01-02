@@ -1158,6 +1158,20 @@
         "out_of_service": "Out of service (OOS): stays on sale, but not given to a guest",
         "out_of_service_hint": "For quick fixes. The room is not offered at check-in or as a move target until the ticket is resolved; inventory is unchanged."
     },
+    "maint_v2": {
+        "room_impact": "Effect on the room",
+        "ooo_range": "OOO :from – :to",
+        "oos": "OOS",
+        "stat_open": "Open tickets",
+        "stat_pressing": "Urgent & high",
+        "stat_pressing_hint": ":urgent urgent · :high high",
+        "stat_ooo": "Rooms closed (OOO)",
+        "stat_ooo_hint": "Off sale until fixed",
+        "stat_oos": "Rooms OOS",
+        "stat_oos_hint": "On sale, not given out",
+        "list_label": "Tickets",
+        "empty_open": "No open tickets. Every room is fine."
+    },
     "manager_report": {
         "title": "Manager's report",
         "subtitle": "Business date :date, compared with :last_week (last week) and since :from (month to date).",
