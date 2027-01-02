@@ -1682,6 +1682,17 @@
     "reservations_page": {
         "no_match": "Tidak ada reservasi yang cocok dengan filter ini."
     },
+    "reservations_v2": {
+        "intro": "Semua pemesanan di properti ini. Klik nama tamu untuk membuka detailnya.",
+        "list_label": "Daftar reservasi",
+        "col_guest": "Tamu",
+        "col_rooms": "Kamar",
+        "no_room": "Belum ada kamar",
+        "nights": ":count malam",
+        "showing": "Menampilkan :from–:to dari :total reservasi",
+        "empty": "Belum ada reservasi",
+        "empty_hint": "Reservasi baru dan pemesanan dari channel akan muncul di sini."
+    },
     "activity_verbs": {
         "activated": "diaktifkan",
         "apoa_download": "laporan APOA diunduh",
@@ -1961,7 +1972,6 @@
     },
     "dashboard_v2": {
         "subtitle": "Tanggal bisnis :date",
-        "tonight_short": "Malam ini",
         "night_detail": ":date · :sold dari :available kamar terjual (:pct%) · :in datang, :out pergi",
         "occupancy_tonight": "Okupansi malam ini",
         "sold_of": ":sold dari :available kamar terjual · :left tersisa",
@@ -1987,6 +1997,7 @@
         "trend_title": "Pendapatan bersih 14 hari terakhir",
         "trend_summary": "Pendapatan bersih 14 hari terakhir, total :total.",
         "revenue_detail": ":date · :total (kamar :rooms)",
-        "no_revenue": "Belum ada pendapatan di 14 hari terakhir."
+        "no_revenue": "Belum ada pendapatan di 14 hari terakhir.",
+        "tonight_legend": "Malam ini"
     }
 }
