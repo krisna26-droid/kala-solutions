@@ -1074,6 +1074,26 @@
         "hold_status_failed": "Gagal",
         "opens_on": "Check-in baru bisa dilakukan pada tanggal kedatangan (:date). Sebelum itu tanggal atau kamarnya masih bisa diubah."
     },
+    "check_in_v2": {
+        "summary": "Ringkasan",
+        "code": "Kode",
+        "stay": "Menginap",
+        "group": "Grup",
+        "room_tbd": "Belum dipilih",
+        "ready_title": "Siap check-in?",
+        "ready_date": "Tanggal kedatangan sudah tiba",
+        "ready_date_wait": "Baru bisa mulai :date",
+        "ready_rooms": "Semua kamar sudah dipilih",
+        "ready_rooms_todo": "Pilih kamar untuk setiap tipe",
+        "ready_clean": "Kamar bersih dan siap",
+        "ready_clean_todo": "Ada kamar yang belum bersih",
+        "ready_id": "Identitas tamu lengkap",
+        "ready_id_todo": "Isi nomor identitas tamu",
+        "ready_id_optional": "Identitas tamu tidak wajib",
+        "ready_paid": "Tagihan sudah lunas",
+        "ready_balance": "Sisa :amount bisa dilunasi sebelum check-out",
+        "blocked_hint": "Selesaikan yang bertanda merah dulu."
+    },
     "check_out": {
         "title": "Check-Out",
         "method": "Metode",
