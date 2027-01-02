@@ -91,7 +91,9 @@ export default function DashboardIndex({ businessDate, kpis, tonight, outlook = 
 
     const nights = outlook.map((n, i) => ({
         key: n.date,
-        label: i === 0 ? t('dashboard_v2.tonight_short') : weekday(n.date),
+        // Every column carries its weekday; tonight is told apart by its dark bar and the legend,
+        // since a longer word does not fit a fortnight of narrow columns.
+        label: weekday(n.date),
         sublabel: n.date.slice(8, 10),
         value: n.occupancy_pct,
         highlight: i === 0,
@@ -194,7 +196,15 @@ export default function DashboardIndex({ businessDate, kpis, tonight, outlook = 
                     <Card
                         className="xl:col-span-2"
                         title={t('dashboard_v2.outlook_title')}
-                        action={<span className="text-[12px] text-zinc-500">{t('dashboard_v2.outlook_avg').replace(':pct', avgOutlook)}</span>}
+                        action={(
+                            <span className="flex items-center gap-3 text-[12px] text-zinc-500">
+                                <span className="inline-flex items-center gap-1.5">
+                                    <span aria-hidden="true" className="w-2.5 h-2.5 rounded-sm bg-zinc-800" />
+                                    {t('dashboard_v2.tonight_legend')}
+                                </span>
+                                <span>{t('dashboard_v2.outlook_avg').replace(':pct', avgOutlook)}</span>
+                            </span>
+                        )}
                     >
                         {nights.length > 0 ? (
                             <ColumnChart

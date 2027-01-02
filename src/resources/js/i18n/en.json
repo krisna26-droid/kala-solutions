@@ -1682,6 +1682,17 @@
     "reservations_page": {
         "no_match": "No reservations match this filter."
     },
+    "reservations_v2": {
+        "intro": "Every booking at this property. Click a guest's name to open it.",
+        "list_label": "Reservations list",
+        "col_guest": "Guest",
+        "col_rooms": "Rooms",
+        "no_room": "No room yet",
+        "nights": ":count nights",
+        "showing": "Showing :from–:to of :total reservations",
+        "empty": "No reservations yet",
+        "empty_hint": "New bookings and channel reservations will show up here."
+    },
     "activity_verbs": {
         "activated": "switched on",
         "apoa_download": "APOA report downloaded",
@@ -1961,7 +1972,6 @@
     },
     "dashboard_v2": {
         "subtitle": "Business date :date",
-        "tonight_short": "Tonight",
         "night_detail": ":date · :sold of :available rooms sold (:pct%) · :in arriving, :out leaving",
         "occupancy_tonight": "Occupancy tonight",
         "sold_of": ":sold of :available rooms sold · :left left",
@@ -1987,6 +1997,7 @@
         "trend_title": "Net revenue, last 14 days",
         "trend_summary": "Net revenue over the last 14 days, :total in total.",
         "revenue_detail": ":date · :total (rooms :rooms)",
-        "no_revenue": "No revenue in the last 14 days yet."
+        "no_revenue": "No revenue in the last 14 days yet.",
+        "tonight_legend": "Tonight"
     }
 }

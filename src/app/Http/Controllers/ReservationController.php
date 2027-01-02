@@ -872,10 +872,9 @@ class ReservationController extends Controller
         $from = $dateType === null ? null : $dateOf('from');
         $to = $dateType === null ? null : $dateOf('to');
 
-        $page = Reservation::query()
-            ->with(['primaryGuest', 'reservationRooms.room', 'reservationRooms.roomType'])
+        // Every filter but the status tab; the tabs count against this, the list narrows it further.
+        $filtered = Reservation::query()
             ->where('property_id', $property->id)
-            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
             ->when($source !== null, fn ($q) => $q->where('source', $source))
             ->when($roomTypeId !== null, fn ($q) => $q->whereHas('reservationRooms', fn ($r) => $r->where('room_type_id', $roomTypeId)))
             ->when($dateType === 'arrival' || $dateType === 'departure', function ($q) use ($dateType, $from, $to): void {
@@ -898,7 +897,20 @@ class ReservationController extends Controller
                             ->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [$like]))
                         ->orWhereHas('reservationRooms.room', fn ($r) => $r->where('room_number', 'like', $like));
                 });
-            })
+            });
+
+        $counts = (clone $filtered)->toBase()
+            ->selectRaw('status, COUNT(*) AS aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+        $statusCounts = ['all' => (int) $counts->sum()];
+        foreach (self::LIST_STATUSES as $listed) {
+            $statusCounts[$listed] = (int) $counts->get($listed, 0);
+        }
+
+        $page = (clone $filtered)
+            ->with(['primaryGuest', 'reservationRooms.room', 'reservationRooms.roomType'])
+            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
             ->latest('id')
             ->paginate(self::LIST_PAGE_SIZE)
             ->withQueryString();
@@ -923,13 +935,19 @@ class ReservationController extends Controller
         $reservations = collect($page->items())->map(function (Reservation $r) use ($balances, $masterFolios, $businessDate): array {
             $rr = $r->reservationRooms->first();
             $folioId = $masterFolios->get($r->id);
+            $activeRooms = $r->reservationRooms->where('status', 'active')->sortBy('id')->values();
 
             return [
                 'id' => $r->id,
                 'confirmation_code' => $r->confirmation_code,
                 'group_name' => $r->group_name,
-                'rooms_count' => $r->reservationRooms->where('status', 'active')->count(),
+                'rooms_count' => $activeRooms->count(),
+                // Room number per active line, null while a line still waits for a room.
+                'rooms' => $activeRooms->map(fn ($line) => $line->room?->room_number)->all(),
+                'nights' => (int) $r->check_in_date->copy()->startOfDay()->diffInDays($r->check_out_date->copy()->startOfDay()),
                 'guest_name' => trim($r->primaryGuest->first_name . ' ' . $r->primaryGuest->last_name),
+                'is_vip' => (bool) $r->primaryGuest->is_vip,
+                'is_blacklisted' => (bool) $r->primaryGuest->is_blacklisted,
                 'status' => $r->status,
                 'source' => $r->source,
                 'check_in_date' => $r->check_in_date->toDateString(),
@@ -967,6 +985,7 @@ class ReservationController extends Controller
                 'per_page' => $page->perPage(),
                 'total' => $page->total(),
             ],
+            'statusCounts' => $statusCounts,
             'filters' => [
                 'status' => $status, 'q' => $search, 'source' => $source, 'room_type_id' => $roomTypeId,
                 'date_type' => $dateType, 'from' => $from, 'to' => $to,

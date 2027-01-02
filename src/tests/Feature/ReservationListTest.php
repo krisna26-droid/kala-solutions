@@ -207,4 +207,61 @@ class ReservationListTest extends TestCase
             ->has('reservations', 3)
             ->where('filters.status', 'all'));
     }
+
+    public function test_tabs_count_each_status_under_the_other_filters(): void
+    {
+        $this->reservation('Wirawan', 'checked_in', '205');
+        $this->reservation('Suardana', 'confirmed', '301');
+        $this->reservation('Sudana', 'confirmed');
+        $this->reservation('Mahendra', 'cancelled');
+
+        // The open tab does not narrow the counts, so every tab shows what it would list.
+        $this->list(['status' => 'confirmed'])->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('reservations', 2)
+            ->where('statusCounts.all', 4)
+            ->where('statusCounts.confirmed', 2)
+            ->where('statusCounts.checked_in', 1)
+            ->where('statusCounts.cancelled', 1)
+            ->where('statusCounts.checked_out', 0)
+            ->where('statusCounts.no_show', 0));
+
+        // Search and the other filters do narrow them.
+        $this->list(['q' => 'suda', 'status' => 'cancelled'])->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('reservations', 0)
+            ->where('statusCounts.all', 1)
+            ->where('statusCounts.confirmed', 1)
+            ->where('statusCounts.cancelled', 0));
+    }
+
+    public function test_rows_carry_every_room_the_nights_and_guest_flags(): void
+    {
+        $reservation = $this->reservation('Dewi', 'confirmed', '101');
+        $second = Room::create([
+            'tenant_id' => $this->tenant->id,
+            'property_id' => $this->property->id,
+            'room_type_id' => $this->deluxe->id,
+            'room_number' => '102',
+        ]);
+        foreach ([[$second->id, 'active'], [null, 'active'], [null, 'cancelled']] as [$roomId, $status]) {
+            ReservationRoom::create([
+                'tenant_id' => $this->tenant->id,
+                'property_id' => $this->property->id,
+                'reservation_id' => $reservation->id,
+                'room_type_id' => $this->deluxe->id,
+                'room_id' => $roomId,
+                'check_in_date' => '2026-12-10',
+                'check_out_date' => '2026-12-12',
+                'status' => $status,
+            ]);
+        }
+        Guest::withoutGlobalScopes()->whereKey($reservation->primary_guest_id)->update(['is_vip' => true]);
+
+        // Active lines only; a line still waiting for a room shows as null.
+        $this->list()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('reservations.0.rooms', ['101', '102', null])
+            ->where('reservations.0.rooms_count', 3)
+            ->where('reservations.0.nights', 2)
+            ->where('reservations.0.is_vip', true)
+            ->where('reservations.0.is_blacklisted', false));
+    }
 }

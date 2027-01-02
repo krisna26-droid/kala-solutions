@@ -1,5 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { BadgeCheck, CalendarX2, ChevronLeft, ChevronRight, LogIn, LogOut, Plus, ReceiptText, Search, TriangleAlert, X } from 'lucide-react';
+import Avatar from '../../Components/ui/Avatar';
+import EmptyState from '../../Components/ui/EmptyState';
+import Pill from '../../Components/ui/Pill';
+import { formatStay } from '../../lib/dates';
 import FormErrors from '../../Components/FormErrors';
 import { GuestAlert, GuestBadges } from '../../Components/GuestFlags';
 import ReservationStatus from '../../Components/ReservationStatus';
@@ -8,10 +13,57 @@ import AppLayout from '../../Layouts/AppLayout';
 import { formatMoney, sourceLabel, useI18n } from '../../i18n';
 
 const inputCls =
-    'w-full px-2.5 py-1.5 rounded-md border border-line-strong bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    'w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-[13px] text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
 const labelCls = 'block text-[12px] text-zinc-500 mb-1';
 // Filter controls take their own width.
-const filterCls = inputCls.replace('w-full ', '');
+const filterCls = inputCls.replace('w-full ', '').replace('py-2', 'py-1.5');
+
+const STATUS_TABS = [
+    ['all', 'reservations.all'],
+    ['confirmed', 'reservations.confirmed'],
+    ['checked_in', 'reservations.in_house'],
+    ['checked_out', 'reservations.checked_out'],
+    ['cancelled', 'reservations.cancelled'],
+    ['no_show', 'reservations.no_show'],
+];
+
+/** Room numbers of the booking as small tags; a line still waiting for a room says so. */
+function RoomCell({ row, t }) {
+    const rooms = Array.isArray(row.rooms) ? row.rooms : [row.room_number ?? null];
+    const shown = rooms.slice(0, 3);
+    return (
+        <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-1">
+                {shown.map((number, i) => (number
+                    ? <span key={`${number}-${i}`} className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[12px] font-semibold text-zinc-800 tabular-nums">{number}</span>
+                    : <Pill key={`u-${i}`} tone="warning">{t('reservations_v2.no_room')}</Pill>))}
+                {rooms.length > shown.length && <span className="text-[12px] text-zinc-500">+{rooms.length - shown.length}</span>}
+            </div>
+            <div className="text-[12px] text-zinc-500 truncate max-w-[12rem]">{row.room_type}</div>
+        </div>
+    );
+}
+
+/** What the guest owes (red), has paid beyond the bill (blue), or nothing open. */
+function BalanceCell({ amount, t }) {
+    if (amount > 0) {
+        return (
+            <>
+                <div className="font-semibold text-rose-700 tabular-nums">{formatMoney(amount)}</div>
+                <div className="text-[12px] text-rose-700/80">{t('front_desk.owed')}</div>
+            </>
+        );
+    }
+    if (amount < 0) {
+        return (
+            <>
+                <div className="font-semibold text-sky-800 tabular-nums">{formatMoney(-amount)}</div>
+                <div className="text-[12px] text-sky-800/80">{t('front_desk.credit')}</div>
+            </>
+        );
+    }
+    return <div className="text-zinc-400 tabular-nums">{formatMoney(0)}</div>;
+}
 
 /**
  * C5.3a: finds a returning guest so the booking goes on their existing profile (and their VIP or
@@ -159,6 +211,7 @@ export default function ReservationsIndex({
     canSetRoomRate = false,
     canOpenFolios = false,
     pagination = { current_page: 1, last_page: 1, total: 0 },
+    statusCounts = {},
     filters = { status: 'all', q: '' },
 }) {
     const { t, locale } = useI18n();
@@ -279,18 +332,13 @@ export default function ReservationsIndex({
         <AppLayout title={t('reservations.title')}>
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-xs text-zinc-500">
-                        {t('reservations.page_of')
-                            .replace(':page', pagination.current_page)
-                            .replace(':pages', pagination.last_page)
-                            .replace(':total', pagination.total)}
-                    </p>
+                    <p className="text-[13px] text-zinc-500">{t('reservations_v2.intro')}</p>
                     <button
                         type="button"
                         onClick={() => setCreating(true)}
-                        className="px-3.5 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-zinc-800"
                     >
-                        + {t('reservations.new_booking')}
+                        <Plus aria-hidden="true" className="w-4 h-4" /> {t('reservations.new_booking')}
                     </button>
                 </div>
 
@@ -433,164 +481,171 @@ export default function ReservationsIndex({
                         <button
                             type="submit"
                             disabled={processing || roomCount === 0}
-                            className="w-full py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition-colors disabled:opacity-50"
+                            className="w-full py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-[13px] font-medium transition-colors disabled:opacity-50"
                         >
                             {t('reservations.create')}
                         </button>
                     </form>
                 </Drawer>
 
-                <div className="bg-white rounded-lg border border-line overflow-hidden">
-                    <div className="px-4 py-3 border-b border-line-soft flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            {[
-                                ['all', t('reservations.all')],
-                                ['checked_in', t('reservations.in_house')],
-                                ['confirmed', t('reservations.confirmed')],
-                                ['checked_out', t('reservations.checked_out')],
-                                ['cancelled', t('reservations.cancelled')],
-                                ['no_show', t('reservations.no_show')],
-                            ].map(([val, lbl]) => (
-                                <button
-                                    key={val}
-                                    type="button"
-                                    onClick={() => setStatusFilter(val)}
-                                    className={`px-2.5 py-1 rounded-md text-[12px] font-medium transition-colors ${
-                                        statusFilter === val
-                                            ? 'bg-zinc-900 text-white'
-                                            : 'text-zinc-600 hover:bg-zinc-100'
-                                    }`}
-                                >
-                                    {lbl}
-                                </button>
-                            ))}
+                <section className="bg-white rounded-card border border-line" aria-label={t('reservations_v2.list_label')}>
+                    <div className="px-4 sm:px-5 pt-3 pb-3 border-b border-line-soft space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div role="tablist" aria-label={t('reservations.col_status')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
+                                {STATUS_TABS.map(([value, key]) => {
+                                    const active = statusFilter === value;
+                                    return (
+                                        <button
+                                            key={value}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={active}
+                                            onClick={() => setStatusFilter(value)}
+                                            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                                                active ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-surface-hover hover:text-zinc-900'
+                                            }`}
+                                        >
+                                            {t(key)}
+                                            <span className={`tabular-nums text-[12px] ${active ? 'text-zinc-300' : 'text-zinc-400'}`}>{statusCounts[value] ?? 0}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <label className="relative w-full sm:w-72">
+                                <span className="sr-only">{t('reservations.search')}</span>
+                                <Search aria-hidden="true" className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                    type="search"
+                                    value={query}
+                                    onChange={(e) => setQuery(e.target.value)}
+                                    placeholder={t('reservations.search')}
+                                    className="w-full rounded-lg border border-line-strong bg-white pl-9 pr-3 py-2 text-[13px] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
+                                />
+                            </label>
                         </div>
-                        <input
-                            type="search"
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder={t('reservations.search')}
-                            aria-label={t('reservations.search')}
-                            className="w-64 px-2.5 py-1 rounded-md border border-line-strong text-xs placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
-                        />
-                    </div>
-                    <div className="px-4 py-2.5 border-b border-line-soft bg-surface-muted flex flex-wrap items-end gap-2.5 text-xs">
-                        <label className="flex flex-col gap-1">
-                            <span className="text-[12px] text-zinc-500">{t('reservations.filter_source')}</span>
-                            <select value={filters.source ?? ''} onChange={(e) => applyFilter({ source: e.target.value || undefined })} className={`${filterCls} w-36`}>
-                                <option value="">{t('reservations.filter_any')}</option>
-                                {[...filterSources]
-                                    .sort((a, b) => sourceLabel(a, locale).localeCompare(sourceLabel(b, locale)))
-                                    .map((source) => <option key={source} value={source}>{sourceLabel(source, locale)}</option>)}
-                            </select>
-                        </label>
-                        <label className="flex flex-col gap-1">
-                            <span className="text-[12px] text-zinc-500">{t('reservations.filter_room_type')}</span>
-                            <select value={filters.room_type_id ?? ''} onChange={(e) => applyFilter({ room_type_id: e.target.value || undefined })} className={`${filterCls} w-44`}>
-                                <option value="">{t('reservations.filter_any')}</option>
-                                {roomTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
-                            </select>
-                        </label>
-                        <label className="flex flex-col gap-1">
-                            <span className="text-[12px] text-zinc-500">{t('reservations.filter_dates')}</span>
-                            <select value={filters.date_type ?? ''} onChange={(e) => applyFilter({ date_type: e.target.value || undefined })} className={`${filterCls} w-36`}>
-                                <option value="">{t('reservations.filter_any')}</option>
-                                <option value="arrival">{t('reservations.date_arrival')}</option>
-                                <option value="departure">{t('reservations.date_departure')}</option>
-                                <option value="stay">{t('reservations.date_stay')}</option>
-                            </select>
-                        </label>
-                        {filters.date_type && (
-                            <>
-                                <label className="flex flex-col gap-1">
-                                    <span className="text-[12px] text-zinc-500">{t('reservations.date_from')}</span>
-                                    <input type="date" value={filters.from ?? ''} max={filters.to || undefined}
-                                        onChange={(e) => applyFilter({ from: e.target.value || undefined })} className={`${filterCls} w-36 font-mono`} />
-                                </label>
-                                <label className="flex flex-col gap-1">
-                                    <span className="text-[12px] text-zinc-500">{t('reservations.date_to')}</span>
-                                    <input type="date" value={filters.to ?? ''} min={filters.from || undefined}
-                                        onChange={(e) => applyFilter({ to: e.target.value || undefined })} className={`${filterCls} w-36 font-mono`} />
-                                </label>
-                            </>
-                        )}
-                        {hasFilters && (
-                            <button type="button" onClick={resetFilters} className="mb-1 text-[12px] text-zinc-600 underline underline-offset-2 hover:text-zinc-900">
-                                {t('reservations.filter_reset')}
-                            </button>
-                        )}
+                        <div className="flex flex-wrap items-end gap-2.5">
+                            <label className="flex flex-col gap-1">
+                                <span className="text-[12px] text-zinc-500">{t('reservations.filter_source')}</span>
+                                <select value={filters.source ?? ''} onChange={(e) => applyFilter({ source: e.target.value || undefined })} className={`${filterCls} w-40`}>
+                                    <option value="">{t('reservations.filter_any')}</option>
+                                    {[...filterSources]
+                                        .sort((a, b) => sourceLabel(a, locale).localeCompare(sourceLabel(b, locale)))
+                                        .map((source) => <option key={source} value={source}>{sourceLabel(source, locale)}</option>)}
+                                </select>
+                            </label>
+                            <label className="flex flex-col gap-1">
+                                <span className="text-[12px] text-zinc-500">{t('reservations.filter_room_type')}</span>
+                                <select value={filters.room_type_id ?? ''} onChange={(e) => applyFilter({ room_type_id: e.target.value || undefined })} className={`${filterCls} w-44`}>
+                                    <option value="">{t('reservations.filter_any')}</option>
+                                    {roomTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+                                </select>
+                            </label>
+                            <label className="flex flex-col gap-1">
+                                <span className="text-[12px] text-zinc-500">{t('reservations.filter_dates')}</span>
+                                <select value={filters.date_type ?? ''} onChange={(e) => applyFilter({ date_type: e.target.value || undefined })} className={`${filterCls} w-36`}>
+                                    <option value="">{t('reservations.filter_any')}</option>
+                                    <option value="arrival">{t('reservations.date_arrival')}</option>
+                                    <option value="departure">{t('reservations.date_departure')}</option>
+                                    <option value="stay">{t('reservations.date_stay')}</option>
+                                </select>
+                            </label>
+                            {filters.date_type && (
+                                <>
+                                    <label className="flex flex-col gap-1">
+                                        <span className="text-[12px] text-zinc-500">{t('reservations.date_from')}</span>
+                                        <input type="date" value={filters.from ?? ''} max={filters.to || undefined}
+                                            onChange={(e) => applyFilter({ from: e.target.value || undefined })} className={`${filterCls} w-40 tabular-nums`} />
+                                    </label>
+                                    <label className="flex flex-col gap-1">
+                                        <span className="text-[12px] text-zinc-500">{t('reservations.date_to')}</span>
+                                        <input type="date" value={filters.to ?? ''} min={filters.from || undefined}
+                                            onChange={(e) => applyFilter({ to: e.target.value || undefined })} className={`${filterCls} w-40 tabular-nums`} />
+                                    </label>
+                                </>
+                            )}
+                            {hasFilters && (
+                                <button type="button" onClick={resetFilters}
+                                    className="mb-0.5 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] text-zinc-600 hover:bg-surface-hover hover:text-zinc-900">
+                                    <X aria-hidden="true" className="w-3.5 h-3.5" /> {t('reservations.filter_reset')}
+                                </button>
+                            )}
+                        </div>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-xs">
-                            <thead>
-                                <tr className="bg-surface-muted border-b border-line-soft text-left text-[12px] font-medium text-zinc-500">
-                                    <th className="px-4 py-2.5">{t('reservations.col_code')}</th>
-                                    <th className="px-4 py-2.5">{t('reservations.col_guest')}</th>
-                                    <th className="px-4 py-2.5">{t('reservations.col_dates')}</th>
-                                    <th className="px-4 py-2.5">{t('reservations.filter_source')}</th>
-                                    <th className="px-4 py-2.5">{t('reservations.col_status')}</th>
-                                    <th className="px-4 py-2.5 text-right">{t('reservations.col_balance')}</th>
-                                    <th className="px-4 py-2.5 text-right">{t('reservations.col_actions')}</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-line-soft">
-                                {filtered.length === 0 ? (
-                                    <tr>
-                                        <td colSpan="7" className="px-4 py-8 text-center text-zinc-500">
-                                            {t('reservations_page.no_match')}
-                                        </td>
+                    {filtered.length === 0 ? (
+                        <EmptyState
+                            icon={hasFilters ? Search : CalendarX2}
+                            title={hasFilters ? t('reservations_page.no_match') : t('reservations_v2.empty')}
+                            hint={hasFilters ? undefined : t('reservations_v2.empty_hint')}
+                        >
+                            {hasFilters && (
+                                <button type="button" onClick={resetFilters}
+                                    className="rounded-lg border border-line-strong bg-white px-3 py-1.5 text-[13px] font-medium text-zinc-800 hover:bg-surface-hover">
+                                    {t('reservations.filter_reset')}
+                                </button>
+                            )}
+                        </EmptyState>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-[13px]">
+                                <thead>
+                                    <tr className="border-b border-line-soft text-left text-[12px] font-medium text-zinc-500">
+                                        <th scope="col" className="px-4 sm:px-5 py-2.5 font-medium">{t('reservations_v2.col_guest')}</th>
+                                        <th scope="col" className="px-4 py-2.5 font-medium">{t('reservations.col_dates')}</th>
+                                        <th scope="col" className="px-4 py-2.5 font-medium">{t('reservations_v2.col_rooms')}</th>
+                                        <th scope="col" className="px-4 py-2.5 font-medium">{t('reservations.filter_source')}</th>
+                                        <th scope="col" className="px-4 py-2.5 font-medium">{t('reservations.col_status')}</th>
+                                        <th scope="col" className="px-4 py-2.5 font-medium text-right">{t('reservations.col_balance')}</th>
+                                        <th scope="col" className="px-4 sm:px-5 py-2.5 font-medium text-right"><span className="sr-only">{t('reservations.col_actions')}</span></th>
                                     </tr>
-                                ) : (
-                                    filtered.map((r) => (
-                                        <tr key={r.id} className="hover:bg-surface-muted transition-colors">
-                                            <td className="px-4 py-2.5 font-mono text-[12px] font-medium whitespace-nowrap">
-                                                <Link href={`/reservations/${r.id}`} className="text-zinc-800 underline-offset-2 hover:underline">
-                                                    {r.confirmation_code}
-                                                </Link>
-                                            </td>
-                                            <td className="px-4 py-2.5">
-                                                <div className="font-medium text-zinc-900">
-                                                    {r.guest_name}
-                                                    {r.group_name && (
-                                                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100 text-[11px] font-medium">
-                                                            {r.group_name}
-                                                        </span>
-                                                    )}
+                                </thead>
+                                <tbody className="divide-y divide-line-soft">
+                                    {filtered.map((r) => (
+                                        <tr key={r.id} className="align-top hover:bg-surface-muted/60 transition-colors">
+                                            <td className="px-4 sm:px-5 py-3">
+                                                <div className="flex items-start gap-3 min-w-[15rem]">
+                                                    <Avatar name={r.guest_name} size="sm" />
+                                                    <div className="min-w-0">
+                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                            <Link href={`/reservations/${r.id}`} className="font-semibold text-zinc-950 underline-offset-2 hover:underline">
+                                                                {r.guest_name}
+                                                            </Link>
+                                                            {r.is_vip && <Pill tone="warning" icon={BadgeCheck}>{t('guests.vip')}</Pill>}
+                                                            {r.is_blacklisted && <Pill tone="danger" icon={TriangleAlert}>{t('guests.blacklisted')}</Pill>}
+                                                        </div>
+                                                        <div className="mt-0.5 text-[12px] text-zinc-500">
+                                                            <span className="tabular-nums">{r.confirmation_code}</span>
+                                                            {r.group_name && <>{' · '}<span className="text-sky-800">{r.group_name}</span></>}
+                                                        </div>
+                                                    </div>
                                                 </div>
+                                            </td>
+                                            <td className="px-4 py-3 whitespace-nowrap">
+                                                <div className="text-zinc-800 tabular-nums">{formatStay(r.check_in_date, r.check_out_date, locale)}</div>
                                                 <div className="text-[12px] text-zinc-500">
-                                                    {r.room_number
-                                                        ? <>{t('reservations.room_short')} <span className="font-mono text-zinc-700">{r.room_number}</span></>
-                                                        : <span className="italic">{t('reservations.unassigned')}</span>} &middot; {r.room_type}
-                                                    {r.rooms_count > 1 && <span className="ml-1 text-zinc-600">+{r.rooms_count - 1}</span>}
+                                                    {t('reservations_v2.nights').replace(':count', r.nights ?? '')}
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-2.5 font-mono text-[12px] text-zinc-600 whitespace-nowrap tabular-nums">
-                                                {r.check_in_date} &rarr; {r.check_out_date}
-                                            </td>
-                                            <td className="px-4 py-2.5 whitespace-nowrap text-zinc-600">{sourceLabel(r.source, locale)}</td>
-                                            <td className="px-4 py-2.5 whitespace-nowrap">
-                                                <ReservationStatus status={r.status} />
-                                            </td>
-                                            <td className={`px-4 py-2.5 text-right font-mono font-medium whitespace-nowrap tabular-nums ${r.balance_minor > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
-                                                {formatMoney(r.balance_minor)}
-                                            </td>
-                                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                                            <td className="px-4 py-3"><RoomCell row={r} t={t} /></td>
+                                            <td className="px-4 py-3 whitespace-nowrap text-zinc-600">{sourceLabel(r.source, locale)}</td>
+                                            <td className="px-4 py-3 whitespace-nowrap"><ReservationStatus status={r.status} /></td>
+                                            <td className="px-4 py-3 text-right whitespace-nowrap"><BalanceCell amount={r.balance_minor} t={t} /></td>
+                                            <td className="px-4 sm:px-5 py-3 text-right whitespace-nowrap">
                                                 <div className="inline-flex items-center gap-1.5">
                                                     {r.can_check_in && (
                                                         <Link
                                                             href={`/reservations/${r.id}/check-in`}
-                                                            className="px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[12px] font-medium"
+                                                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-[13px] font-medium text-white hover:bg-emerald-800"
                                                         >
-                                                            {t('reservations.check_in')}
+                                                            <LogIn aria-hidden="true" className="w-4 h-4" /> {t('reservations.check_in')}
                                                         </Link>
                                                     )}
                                                     {r.status === 'checked_in' && (
                                                         <Link
                                                             href={`/reservations/${r.id}/check-out`}
-                                                            className="px-2 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[12px] font-medium"
+                                                            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-[13px] font-medium text-white hover:bg-zinc-800"
                                                         >
-                                                            {t('reservations.check_out')}
+                                                            <LogOut aria-hidden="true" className="w-4 h-4" /> {t('reservations.check_out')}
                                                         </Link>
                                                     )}
                                                     {/* No folio yet (nothing charged or paid): the detail page is where one starts.
@@ -598,48 +653,54 @@ export default function ReservationsIndex({
                                                     {canOpenFolios && (
                                                         <Link
                                                             href={r.folio_id ? `/folios/${r.folio_id}` : `/reservations/${r.id}`}
-                                                            className="px-2 py-1 rounded-md border border-line-strong bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium"
+                                                            title={t('reservations.folio')}
+                                                            aria-label={`${t('reservations.folio')} ${r.confirmation_code}`}
+                                                            className="inline-flex items-center justify-center rounded-lg border border-line-strong bg-white w-8 h-8 text-zinc-700 hover:bg-surface-hover"
                                                         >
-                                                            {t('reservations.folio')}
+                                                            <ReceiptText aria-hidden="true" className="w-4 h-4" />
                                                         </Link>
                                                     )}
                                                 </div>
                                             </td>
                                         </tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                    {pagination.last_page > 1 && (
-                        <div className="flex items-center justify-between gap-3 border-t border-line-soft px-4 py-2.5 text-[12px] text-zinc-500">
-                            <span>
-                                {t('reservations.page_of')
-                                    .replace(':page', pagination.current_page)
-                                    .replace(':pages', pagination.last_page)
-                                    .replace(':total', pagination.total)}
-                            </span>
-                            <span className="inline-flex gap-1.5">
-                                <button
-                                    type="button"
-                                    disabled={pagination.current_page <= 1}
-                                    onClick={() => goToPage(pagination.current_page - 1)}
-                                    className="px-2.5 py-1 rounded-md border border-line-strong text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
-                                >
-                                    {t('reservations.prev_page')}
-                                </button>
-                                <button
-                                    type="button"
-                                    disabled={pagination.current_page >= pagination.last_page}
-                                    onClick={() => goToPage(pagination.current_page + 1)}
-                                    className="px-2.5 py-1 rounded-md border border-line-strong text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
-                                >
-                                    {t('reservations.next_page')}
-                                </button>
-                            </span>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
                     )}
-                </div>
+
+                    {pagination.total > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft px-4 sm:px-5 py-3 text-[13px] text-zinc-500">
+                            <span className="tabular-nums">
+                                {t('reservations_v2.showing')
+                                    .replace(':from', (pagination.current_page - 1) * (pagination.per_page ?? 50) + 1)
+                                    .replace(':to', (pagination.current_page - 1) * (pagination.per_page ?? 50) + filtered.length)
+                                    .replace(':total', pagination.total)}
+                            </span>
+                            {pagination.last_page > 1 && (
+                                <span className="inline-flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        disabled={pagination.current_page <= 1}
+                                        onClick={() => goToPage(pagination.current_page - 1)}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-white px-2.5 py-1.5 text-zinc-700 hover:bg-surface-hover disabled:opacity-40"
+                                    >
+                                        <ChevronLeft aria-hidden="true" className="w-4 h-4" /> {t('reservations.prev_page')}
+                                    </button>
+                                    <span className="px-1 tabular-nums">{pagination.current_page} / {pagination.last_page}</span>
+                                    <button
+                                        type="button"
+                                        disabled={pagination.current_page >= pagination.last_page}
+                                        onClick={() => goToPage(pagination.current_page + 1)}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-white px-2.5 py-1.5 text-zinc-700 hover:bg-surface-hover disabled:opacity-40"
+                                    >
+                                        {t('reservations.next_page')} <ChevronRight aria-hidden="true" className="w-4 h-4" />
+                                    </button>
+                                </span>
+                            )}
+                        </div>
+                    )}
+                </section>
             </div>
         </AppLayout>
     );
