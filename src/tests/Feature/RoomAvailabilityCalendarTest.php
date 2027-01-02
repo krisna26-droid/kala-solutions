@@ -179,6 +179,46 @@ class RoomAvailabilityCalendarTest extends TestCase
             ->has('days', 30));
     }
 
+    public function test_the_tape_chart_counts_free_rooms_the_same_way_as_the_calendar(): void
+    {
+        $this->inventory($this->standard, '2026-12-12', 2, 0, 0);
+        $this->asTenant(fn () => Allotment::create([
+            'tenant_id' => $this->tenant->id,
+            'property_id' => $this->property->id,
+            'code' => 'WTB',
+            'name' => 'Bali Wholesale',
+            'room_type_id' => $this->standard->id,
+            'start_date' => '2026-12-12',
+            'end_date' => '2026-12-12',
+            'rooms' => 1,
+            'release_days' => 1,
+            'is_active' => true,
+        ]));
+
+        $this->actingAs($this->manager)
+            ->withSession(['active_property_id' => $this->property->id])
+            ->get('/tape-chart?start_date=2026-12-10&days=14')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Operations/TapeChart')
+                ->has('availability', 14)
+                ->where('availability.0', ['date' => '2026-12-10', 'sellable' => 4, 'booked' => 1, 'free' => 3, 'occupancy' => 25, 'complete' => true])
+                ->where('availability.1.free', 0)
+                // The wholesaler's room is not free to sell on the tape chart either.
+                ->where('availability.2.free', 1));
+    }
+
+    public function test_a_broken_tape_chart_date_falls_back_to_the_business_date(): void
+    {
+        $this->actingAs($this->manager)
+            ->withSession(['active_property_id' => $this->property->id])
+            ->get('/tape-chart?start_date=not-a-date')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('matrix.start_date', '2026-12-10')
+                ->where('availability.0.date', '2026-12-10'));
+    }
+
     public function test_another_propertys_room_types_are_not_listed(): void
     {
         $branch = Property::create([

@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
+import { CalendarDays, ChevronLeft, ChevronRight, Inbox, LogIn, LogOut, Wrench } from 'lucide-react';
 import AppLayout from '../../Layouts/AppLayout';
 import CloseButton from '../../Components/CloseButton';
 import FormErrors from '../../Components/FormErrors';
+import Pill from '../../Components/ui/Pill';
 import ReservationStatus from '../../Components/ReservationStatus';
 import { useTapeChartRealtime } from '../../hooks/useTapeChartRealtime';
 import { formatDate, formatStay } from '../../lib/dates';
@@ -61,7 +63,7 @@ function useDateLabels(locale) {
     }, [locale]);
 }
 
-export default function TapeChart({ property, matrix, openTickets, recentPayments, channels, outOfService = [], canOpenFolios = false }) {
+export default function TapeChart({ property, matrix, availability = null, openTickets, recentPayments, channels, outOfService = [], canOpenFolios = false }) {
     const { t, locale } = useI18n();
     const label = useDateLabels(locale);
     const businessDate = property.current_business_date;
@@ -90,16 +92,22 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
 
     const qbForm = useForm({ first_name: '', last_name: '', email: '', room_id: '', check_in_date: '', check_out_date: '' });
 
-    // Rooms free each night: active rooms without a booking or block, less rooms booked by type only.
+    // Free rooms per night as the server counts them for the room calendar: daily inventory less
+    // out-of-order rooms, bookings (assigned or not) and allotment holds. null where no inventory
+    // exists yet. The local count is only a fallback for an older server.
     const freeByDate = useMemo(() => {
         const out = {};
+        if (availability) {
+            availability.forEach((day) => { out[day.date] = day.sellable === 0 && !day.complete ? null : day.free; });
+            return out;
+        }
         matrix.dates.forEach((d) => {
             const taken = matrix.rooms.filter((room) => room.cells?.[d]).length;
             const open = unassigned.filter((u) => u.check_in_date <= d && u.check_out_date > d).length;
             out[d] = Math.max(0, matrix.rooms.length - taken - open);
         });
         return out;
-    }, [matrix, unassigned]);
+    }, [availability, matrix, unassigned]);
 
     const navigateDates = (newStart, newDays = matrix.days) => {
         router.get('/tape-chart', { start_date: newStart, days: newDays }, { preserveScroll: true });
@@ -156,14 +164,10 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
         setDrawerMoveRoomId(sameType ? String(sameType.room_id) : '');
     };
 
-    const frontDeskAction = (action, question) => {
-        if (!window.confirm(question)) return;
-        router.post(`/reservations/${selectedRes.reservation_id}/${action}`, {}, { onSuccess: () => setSelectedRes(null) });
-    };
-
     const inputCls =
-        'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
-    const navBtn = 'px-2.5 py-1.5 rounded-md border border-line-strong bg-white hover:bg-surface-hover font-medium text-zinc-700';
+        'w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-[13px] text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900';
+    const navBtn = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-hover font-medium text-zinc-700 disabled:opacity-50';
+    const lastDate = matrix.dates[matrix.dates.length - 1];
 
     // Rooms for the move list: the booked type first, rooms out of service left out.
     const moveOptions = selectedRes
@@ -175,58 +179,61 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
     return (
         <AppLayout title={t('tape_page.title')}>
             <div className="space-y-4 select-none" onMouseUp={handleMouseUp}>
-                <div className="bg-white rounded-lg border border-line px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                        <button type="button" onClick={() => navigateDates(addDays(matrix.start_date, -7))} className={navBtn}>
-                            &larr; {t('tape_page.prev_week')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => navigateDates(businessDate || matrix.start_date)}
-                            className="px-3 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800"
-                        >
-                            {t('tape_page.today')}
-                        </button>
-                        <button type="button" onClick={() => navigateDates(addDays(matrix.start_date, 7))} className={navBtn}>
-                            {t('tape_page.next_week')} &rarr;
-                        </button>
-                        <input
-                            type="date"
-                            value={matrix.start_date}
-                            onChange={(e) => e.target.value && navigateDates(e.target.value)}
-                            aria-label={t('tape_page.jump_to')}
-                            className="rounded-md border border-line-strong px-2 py-1 bg-white text-zinc-700"
-                        />
-                        <select
-                            value={matrix.days}
-                            onChange={(e) => navigateDates(matrix.start_date, Number(e.target.value))}
-                            aria-label={t('tape_page.range')}
-                            className="rounded-md border border-line-strong px-2.5 py-1.5 bg-white font-medium text-zinc-700"
-                        >
-                            <option value={14}>{t('tape_page.days_14')}</option>
-                            <option value={30}>{t('tape_page.days_30')}</option>
-                        </select>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3 text-[12px] text-zinc-600">
-                        {LEGEND.map(([key, label, swatch]) => (
-                            <span key={key} className="flex items-center gap-1.5"><span aria-hidden="true" className={`w-4 h-3 rounded-[3px] inline-block ${swatch}`} /> {t(label)}</span>
+                <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                    <button type="button" onClick={() => navigateDates(addDays(matrix.start_date, -7))} className={navBtn} aria-label={t('tape_page.prev_week')} title={t('tape_page.prev_week')}>
+                        <ChevronLeft aria-hidden="true" className="w-4 h-4" />
+                    </button>
+                    <button type="button" onClick={() => navigateDates(businessDate || matrix.start_date)} disabled={matrix.start_date === businessDate} className={navBtn}>
+                        {t('tape_page.today')}
+                    </button>
+                    <button type="button" onClick={() => navigateDates(addDays(matrix.start_date, 7))} className={navBtn} aria-label={t('tape_page.next_week')} title={t('tape_page.next_week')}>
+                        <ChevronRight aria-hidden="true" className="w-4 h-4" />
+                    </button>
+                    <input
+                        type="date"
+                        value={matrix.start_date}
+                        onChange={(e) => e.target.value && navigateDates(e.target.value)}
+                        aria-label={t('tape_page.jump_to')}
+                        className="rounded-lg border border-line-strong px-3 py-1.5 bg-white text-zinc-900 tabular-nums focus:outline-none focus:border-zinc-900"
+                    />
+                    <span className="text-zinc-600">
+                        {formatDate(matrix.start_date, locale, { day: 'numeric', month: 'short' })} – {formatDate(lastDate, locale)}
+                    </span>
+                    <div className="inline-flex rounded-lg border border-line-strong bg-white p-0.5" role="group" aria-label={t('tape_page.range')}>
+                        {[[14, 'tape_page.days_14'], [30, 'tape_page.days_30']].map(([n, key]) => (
+                            <button key={n} type="button" onClick={() => navigateDates(matrix.start_date, n)} aria-pressed={matrix.days === n}
+                                className={`px-3 py-1 rounded-md font-medium ${matrix.days === n ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'}`}>
+                                {t(key)}
+                            </button>
                         ))}
-                        <button
-                            type="button"
-                            onClick={() => setShowOps((v) => !v)}
-                            aria-expanded={showOps}
-                            className="px-2.5 py-1.5 rounded-md border border-line-strong bg-surface-muted text-zinc-800 font-medium hover:bg-surface-hover"
-                        >
+                    </div>
+                    <div className="ml-auto flex flex-wrap items-center gap-2">
+                        <Link href={`/calendar?start=${matrix.start_date}`} className={navBtn}>
+                            <CalendarDays aria-hidden="true" className="w-4 h-4" /> {t('tape_v2.availability')}
+                        </Link>
+                        <button type="button" onClick={() => setShowOps((v) => !v)} aria-expanded={showOps} className={navBtn}>
+                            <Wrench aria-hidden="true" className="w-4 h-4" />
                             {showOps ? t('tape_page.hide_ops') : t('tape_page.show_ops').replace(':count', openTickets.length)}
                         </button>
                     </div>
                 </div>
 
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-zinc-600">
+                    {LEGEND.map(([key, label, swatch]) => (
+                        <span key={key} className="flex items-center gap-1.5"><span aria-hidden="true" className={`w-4 h-3 rounded-[3px] inline-block ${swatch}`} /> {t(label)}</span>
+                    ))}
+                    <span className="flex items-center gap-3">
+                        {['inspected', 'clean', 'dirty'].map((s) => (
+                            <span key={s} className="flex items-center gap-1"><span className={`w-2 h-2 rounded-full ${HK_DOT[s]}`} /> {t(`front_desk.hk.${s}`)}</span>
+                        ))}
+                    </span>
+                </div>
+
                 {unassigned.length > 0 && (
-                    <div className="bg-white rounded-lg border border-amber-200 px-4 py-3">
+                    <div className="bg-amber-50/60 rounded-card border border-amber-200 px-4 py-3">
                         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-                            <h2 className="text-xs font-medium text-zinc-900">
+                            <h2 className="inline-flex items-center gap-2 text-[13px] font-semibold text-amber-900">
+                                <Inbox aria-hidden="true" className="w-4 h-4" />
                                 {t('tape_page.unassigned').replace(':count', unassigned.length)}
                             </h2>
                             <p className="text-[12px] text-zinc-500">{t('tape_page.unassigned_hint')}</p>
@@ -240,10 +247,10 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                     onDragStart={() => setDraggedResRoomId(line.reservation_room_id)}
                                     onDragEnd={() => { setDraggedResRoomId(null); setDropTargetRoomId(null); }}
                                     onClick={() => openUnassigned(line)}
-                                    className="text-left rounded-md border border-amber-200 bg-amber-50 hover:bg-amber-100 px-2.5 py-1.5 cursor-grab active:cursor-grabbing"
+                                    className="text-left rounded-lg border border-amber-200 bg-white hover:bg-amber-50 px-3 py-2 cursor-grab active:cursor-grabbing"
                                 >
-                                    <div className="text-[12px] font-medium text-zinc-900">{line.guest_name}</div>
-                                    <div className="text-[11px] text-zinc-600">
+                                    <div className="text-[13px] font-medium text-zinc-900">{line.guest_name}</div>
+                                    <div className="text-[12px] text-zinc-600">
                                         <span>{line.room_type_code}</span> · <span className="tabular-nums">{formatStay(line.check_in_date, line.check_out_date, locale)}</span>
                                     </div>
                                 </button>
@@ -252,11 +259,11 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                     </div>
                 )}
 
-                <div className="bg-white rounded-lg border border-line overflow-x-auto">
-                    <table className="w-full border-collapse text-xs">
+                <div className="bg-white rounded-card border border-line overflow-x-auto">
+                    <table className="w-full border-collapse text-[13px]">
                         <thead>
-                            <tr className="bg-surface-muted border-b border-line-soft">
-                                <th className="sticky left-0 z-20 bg-surface-muted px-3 py-2 text-left text-[12px] font-medium text-zinc-600 border-r border-line-soft min-w-[150px]">
+                            <tr className="border-b border-line-soft">
+                                <th className="sticky left-0 z-20 bg-white px-3 py-2 text-left text-[12px] font-medium text-zinc-500 border-r border-line-soft min-w-[150px]">
                                     {t('tape_page.room_count')} ({matrix.room_count})
                                 </th>
                                 {matrix.dates.map((d) => {
@@ -265,23 +272,22 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                     return (
                                         <th
                                             key={d}
-                                            className={`px-1 py-1.5 text-center border-r border-line-soft min-w-[72px] font-normal ${
-                                                isToday ? 'bg-sky-50 shadow-[inset_0_-2px_0_0_var(--color-terracotta-400)]' : l.weekend ? 'bg-beige/40' : ''
-                                            }`}
+                                            className={`px-1 py-1.5 text-center border-r border-line-soft min-w-[72px] font-normal ${l.weekend ? 'bg-surface-muted/70' : ''}`}
                                         >
-                                            <div className={`text-[11px] uppercase tracking-wide ${isToday ? 'text-sky-800' : 'text-zinc-500'}`}>{l.weekday}</div>
-                                            <div className={`text-[12px] tabular-nums ${isToday ? 'text-zinc-950 font-semibold' : 'text-zinc-700 font-medium'}`}>{l.day}</div>
+                                            <div className={`text-[11px] ${l.weekend ? 'text-zinc-700' : 'text-zinc-500'}`}>{l.weekday}</div>
+                                            <div className={`mx-auto mt-0.5 min-w-[2.75rem] w-fit px-1.5 py-0.5 rounded-full text-[12px] tabular-nums ${isToday ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-800 font-medium'}`}>{l.day}</div>
                                         </th>
                                     );
                                 })}
                             </tr>
                             <tr className="border-b border-line">
-                                <th className="sticky left-0 z-20 bg-white px-3 py-1 text-left text-[11px] font-normal text-zinc-500 border-r border-line-soft">
+                                <th className="sticky left-0 z-20 bg-white px-3 py-1 text-left text-[12px] font-normal text-zinc-500 border-r border-line-soft">
                                     {t('tape_page.free_rooms')}
                                 </th>
                                 {matrix.dates.map((d) => (
-                                    <th key={d} className={`py-1 text-center text-[12px] font-medium tabular-nums border-r border-line-soft ${freeByDate[d] === 0 ? 'text-rose-700 bg-rose-50' : 'text-zinc-600'}`}>
-                                        {freeByDate[d]}
+                                    <th key={d} className={`py-1 text-center text-[12px] font-semibold tabular-nums border-r border-line-soft ${freeByDate[d] === 0 ? 'text-rose-700 bg-rose-50' : freeByDate[d] === null || freeByDate[d] === undefined ? 'text-zinc-400' : 'text-zinc-700'}`}
+                                        title={freeByDate[d] === null ? t('room_calendar_v2.legend_unknown') : undefined}>
+                                        {freeByDate[d] ?? '–'}
                                     </th>
                                 ))}
                             </tr>
@@ -326,7 +332,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                                 >
                                                     <span>{res?.guest_name || `#${cell.reservation_room_id}`}</span>
                                                     {res?.confirmation_code && span > 1 && (
-                                                        <span className="ml-1.5 font-normal opacity-60 text-[11px] tabular-nums">{res.confirmation_code}</span>
+                                                        <span className="ml-1.5 font-normal opacity-60 text-[12px] tabular-nums">{res.confirmation_code}</span>
                                                     )}
                                                 </div>
                                             </td>
@@ -335,7 +341,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                     } else if (cell && cell.block_type === 'ooo') {
                                         renderedCells.push(
                                             <td key={date} className="p-1 border-r border-line-soft text-center">
-                                                <span className="inline-block w-full rounded-md bg-rose-100 text-rose-800 text-[11px] font-semibold py-1.5 shadow-[inset_3px_0_0_var(--color-rose-500)]">
+                                                <span className="inline-block w-full rounded-lg bg-rose-100 text-rose-800 text-[12px] font-semibold py-1.5 shadow-[inset_3px_0_0_var(--color-rose-500)]">
                                                     {t('tape_page.ooo')}
                                                 </span>
                                             </td>
@@ -359,7 +365,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                                     }
                                                 }}
                                                 className={`border-r border-line-soft h-9 cursor-crosshair transition ${
-                                                    selected ? 'bg-sky-200/70' : weekend ? 'bg-beige/20 hover:bg-surface-hover' : 'hover:bg-surface-hover'
+                                                    selected ? 'bg-sky-200/70' : weekend ? 'bg-surface-muted/40 hover:bg-surface-hover' : 'hover:bg-surface-hover'
                                                 }`}
                                             />
                                         );
@@ -382,14 +388,10 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                                     title={t(`front_desk.hk.${room.housekeeping_status}`)}
                                                 />
                                                 <span className="font-semibold text-zinc-950 tabular-nums">{room.room_number}</span>
-                                                <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-surface-muted text-zinc-600" title={room.room_type_name}>
+                                                <span className="text-[12px] px-1.5 py-0.5 rounded-full bg-surface-muted text-zinc-600" title={room.room_type_name}>
                                                     {room.room_type_code}
                                                 </span>
-                                                {roomOos && (
-                                                    <span className="text-[11px] px-1.5 py-0.5 rounded border border-amber-200 bg-amber-50 text-amber-800" title={t('tape_page.oos_hint')}>
-                                                        {t('tape_page.oos')}
-                                                    </span>
-                                                )}
+                                                {roomOos && <Pill tone="warning" title={t('tape_page.oos_hint')}>{t('tape_page.oos')}</Pill>}
                                             </div>
                                         </td>
                                         {renderedCells}
@@ -400,60 +402,53 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                     </table>
                 </div>
 
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-zinc-500">
-                    <span>{t('tape_page.hint')}</span>
-                    <span className="flex items-center gap-3">
-                        {['inspected', 'clean', 'dirty'].map((s) => (
-                            <span key={s} className="flex items-center gap-1"><span className={`w-2 h-2 rounded-full ${HK_DOT[s]}`} /> {t(`front_desk.hk.${s}`)}</span>
-                        ))}
-                    </span>
-                </div>
+                <p className="text-[12px] text-zinc-500">{t('tape_page.hint')}</p>
 
                 {showOps && (
-                    <div className={`grid grid-cols-1 ${canOpenFolios ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-3.5 text-xs`}>
-                        <div className="bg-white rounded-lg border border-line p-4">
-                            <h3 className="text-[12px] font-medium uppercase tracking-wider text-zinc-600 mb-2.5">
+                    <div className={`grid grid-cols-1 ${canOpenFolios ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-3.5 text-[13px]`}>
+                        <div className="bg-white rounded-card border border-line p-4">
+                            <h3 className="text-sm font-semibold text-zinc-900 mb-2.5">
                                 {t('tape_page.open_tickets')} ({openTickets.length})
                             </h3>
                             <ul className="space-y-1.5">
                                 {openTickets.length === 0 ? <li className="text-zinc-500">{t('tape_page.no_tickets')}</li> : openTickets.map((ticket) => (
                                     <li key={ticket.id} className="flex justify-between items-center gap-2 border-b border-line-soft pb-1.5">
                                         <span className="text-zinc-800">{ticket.title}</span>
-                                        <span className="text-[11px] uppercase font-medium text-rose-700 shrink-0">{t(`maintenance.priority_${ticket.priority}`)}</span>
+                                        <Pill tone={ticket.priority === 'urgent' ? 'danger' : ticket.priority === 'high' ? 'warning' : 'neutral'}>{t(`maintenance.priority_${ticket.priority}`)}</Pill>
                                     </li>
                                 ))}
                             </ul>
                         </div>
                         {canOpenFolios && (
-                            <div className="bg-white rounded-lg border border-line p-4">
-                                <h3 className="text-[12px] font-medium uppercase tracking-wider text-zinc-600 mb-2.5">
+                            <div className="bg-white rounded-card border border-line p-4">
+                                <h3 className="text-sm font-semibold text-zinc-900 mb-2.5">
                                     {t('tape_page.recent_links')} ({recentPayments.length})
                                 </h3>
                                 <ul className="space-y-1.5">
                                     {recentPayments.length === 0 ? <li className="text-zinc-500">{t('tape_page.no_payments')}</li> : recentPayments.slice(0, 5).map((p) => (
                                         <li key={p.id} className="flex justify-between items-center gap-2 border-b border-line-soft pb-1.5">
                                             <span className="text-zinc-700">
-                                                <span className="uppercase">{p.provider}</span> · <span className="tabular-nums">{formatMoney(p.amount_minor, p.currency)}</span>
+                                                <span className="capitalize">{p.provider}</span> · <span className="tabular-nums">{formatMoney(p.amount_minor, p.currency)}</span>
                                             </span>
-                                            <span className={`text-[12px] font-medium ${p.status === 'paid' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                                            <Pill tone={p.status === 'paid' || p.status === 'captured' ? 'success' : p.status === 'pending' ? 'warning' : 'neutral'}>
                                                 {statusLabel('payment', p.status, locale)}
-                                            </span>
+                                            </Pill>
                                         </li>
                                     ))}
                                 </ul>
                             </div>
                         )}
-                        <div className="bg-white rounded-lg border border-line p-4">
-                            <h3 className="text-[12px] font-medium uppercase tracking-wider text-zinc-600 mb-2.5">
+                        <div className="bg-white rounded-card border border-line p-4">
+                            <h3 className="text-sm font-semibold text-zinc-900 mb-2.5">
                                 {t('tape_page.channels')} ({channels.length})
                             </h3>
                             <ul className="space-y-1.5">
                                 {channels.length === 0 ? <li className="text-zinc-500">{t('tape_page.no_channels')}</li> : channels.map((c) => (
                                     <li key={c.id} className="flex justify-between items-center gap-2 border-b border-line-soft pb-1.5">
                                         <span className="text-zinc-800">{c.name}</span>
-                                        <span className={`font-medium ${c.is_active ? 'text-emerald-700' : 'text-zinc-500'}`}>
+                                        <Pill tone={c.is_active ? 'success' : 'neutral'}>
                                             {t(c.is_active ? 'tape_page.channel_active' : 'tape_page.channel_paused')}
-                                        </span>
+                                        </Pill>
                                     </li>
                                 ))}
                             </ul>
@@ -469,15 +464,15 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                             <div className="flex items-start justify-between border-b border-line-soft pb-4">
                                 <div>
                                     <ReservationStatus status={selectedRes.status} />
-                                    <h2 className="text-base font-medium text-zinc-900 mt-1.5">{selectedRes.guest_name}</h2>
-                                    <Link href={`/reservations/${selectedRes.reservation_id}`} className="text-xs text-zinc-600 underline underline-offset-2 hover:text-zinc-900">
+                                    <h2 className="text-base font-semibold text-zinc-950 mt-1.5">{selectedRes.guest_name}</h2>
+                                    <Link href={`/reservations/${selectedRes.reservation_id}`} className="text-[13px] text-zinc-600 underline underline-offset-2 hover:text-zinc-900">
                                         {selectedRes.confirmation_code}
                                     </Link>
                                 </div>
                                 <CloseButton onClick={() => setSelectedRes(null)} />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3 text-xs bg-surface-muted p-3.5 rounded-lg border border-line-soft">
+                            <div className="grid grid-cols-2 gap-3 text-[13px] bg-surface-muted p-3.5 rounded-lg border border-line-soft">
                                 <div>
                                     <div className="text-[12px] text-zinc-500">{t('tape_page.room')}</div>
                                     <div className="font-medium text-zinc-900 mt-0.5">
@@ -504,8 +499,8 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                 </div>
                             </div>
 
-                            <div className="space-y-2 text-xs">
-                                <label htmlFor="tape-move-room" className="block text-[12px] font-medium uppercase tracking-wider text-zinc-600">
+                            <div className="space-y-2 text-[13px]">
+                                <label htmlFor="tape-move-room" className="block text-sm font-semibold text-zinc-900">
                                     {selectedRes.unassigned ? t('tape_page.assign_room') : t('tape_page.move_room')}
                                 </label>
                                 <div className="flex gap-2">
@@ -521,7 +516,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                         type="button"
                                         disabled={busy || !drawerMoveRoomId || Number(drawerMoveRoomId) === selectedRes.room_id}
                                         onClick={() => moveTo(selectedRes.reservation_room_id, Number(drawerMoveRoomId), () => setSelectedRes(null))}
-                                        className="px-3.5 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 shrink-0 disabled:opacity-50"
+                                        className="px-3.5 py-1.5 rounded-lg bg-zinc-900 text-white font-medium hover:bg-zinc-800 shrink-0 disabled:opacity-50"
                                     >
                                         {selectedRes.unassigned ? t('tape_page.assign') : t('tape_page.move')}
                                     </button>
@@ -529,36 +524,36 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                                 <p className="text-[12px] text-zinc-500">{t('tape_page.move_rules')}</p>
                             </div>
 
-                            <div className="space-y-2 pt-3 border-t border-line-soft text-xs">
-                                <div className="text-[12px] font-medium uppercase tracking-wider text-zinc-600">{t('tape_page.fd_actions')}</div>
+                            <div className="space-y-2 pt-3 border-t border-line-soft text-[13px]">
+                                <div className="text-sm font-semibold text-zinc-900">{t('tape_page.fd_actions')}</div>
                                 <div className="grid grid-cols-2 gap-2">
-                                    {selectedRes.status === 'confirmed' && selectedRes.room_number && selectedRes.check_in_date <= businessDate && (
-                                        <button
-                                            type="button"
-                                            onClick={() => frontDeskAction('check-in', t('front_desk.confirm_check_in').replace(':guest', selectedRes.guest_name).replace(':rooms', selectedRes.room_number))}
-                                            className="px-3 py-2 rounded-md bg-emerald-700 text-white font-medium hover:bg-emerald-800"
+                                    {/* Check-in goes through its page: rooms, ID and what is still owed are checked there. */}
+                                    {selectedRes.status === 'confirmed' && selectedRes.check_in_date <= businessDate && (
+                                        <Link
+                                            href={`/reservations/${selectedRes.reservation_id}/check-in`}
+                                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 text-white font-medium hover:bg-emerald-800"
                                         >
-                                            {t('tape_page.check_in')}
-                                        </button>
+                                            <LogIn aria-hidden="true" className="w-4 h-4" /> {t('tape_page.check_in')}
+                                        </Link>
                                     )}
                                     {selectedRes.status === 'checked_in' && (
                                         <Link
                                             href={`/reservations/${selectedRes.reservation_id}/check-out`}
-                                            className="px-3 py-2 rounded-md bg-zinc-900 text-white text-center font-medium hover:bg-zinc-800"
+                                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600 text-white font-medium hover:bg-amber-700"
                                         >
-                                            {t('tape_page.check_out')}
+                                            <LogOut aria-hidden="true" className="w-4 h-4" /> {t('tape_page.check_out')}
                                         </Link>
                                     )}
                                     <Link
                                         href={`/reservations/${selectedRes.reservation_id}`}
-                                        className="px-3 py-2 rounded-md border border-line-strong bg-white text-center font-medium text-zinc-800 hover:bg-surface-hover"
+                                        className="px-3 py-2 rounded-lg border border-line-strong bg-white text-center font-medium text-zinc-800 hover:bg-surface-hover"
                                     >
                                         {t('tape_page.open_reservation')}
                                     </Link>
                                     {canOpenFolios && selectedRes.folio_id && (
                                         <Link
                                             href={`/folios/${selectedRes.folio_id}`}
-                                            className="px-3 py-2 rounded-md border border-line-strong bg-white text-center font-medium text-zinc-800 hover:bg-surface-hover"
+                                            className="px-3 py-2 rounded-lg border border-line-strong bg-white text-center font-medium text-zinc-800 hover:bg-surface-hover"
                                         >
                                             {t('tape_page.open_folio')}
                                         </Link>
@@ -570,7 +565,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                         <button
                             type="button"
                             onClick={() => setSelectedRes(null)}
-                            className="w-full py-2 rounded-md border border-line-strong bg-surface-muted text-zinc-700 text-xs font-medium hover:bg-surface-hover"
+                            className="w-full py-2 rounded-lg border border-line-strong bg-surface-muted text-zinc-700 text-[13px] font-medium hover:bg-surface-hover"
                         >
                             {t('tape_page.close_drawer')}
                         </button>
@@ -585,7 +580,7 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                             e.preventDefault();
                             qbForm.post('/tape-chart/quick-book', { preserveScroll: true, onSuccess: () => setQuickBookModal(null) });
                         }}
-                        className="w-full max-w-md bg-white rounded-lg border border-line shadow-xl p-6 space-y-4 text-xs"
+                        className="w-full max-w-md bg-white rounded-card border border-line shadow-xl p-6 space-y-4 text-[13px]"
                     >
                         <div className="flex justify-between items-start border-b border-line-soft pb-3">
                             <div>
@@ -617,10 +612,10 @@ export default function TapeChart({ property, matrix, openTickets, recentPayment
                         </div>
 
                         <div className="flex justify-end gap-2 pt-2">
-                            <button type="button" onClick={() => setQuickBookModal(null)} className="px-3.5 py-1.5 rounded-md border border-line-strong bg-white text-zinc-700 font-medium hover:bg-surface-hover">
+                            <button type="button" onClick={() => setQuickBookModal(null)} className="px-3.5 py-1.5 rounded-lg border border-line-strong bg-white text-zinc-700 font-medium hover:bg-surface-hover">
                                 {t('tape_page.cancel')}
                             </button>
-                            <button type="submit" disabled={qbForm.processing} className="px-4 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
+                            <button type="submit" disabled={qbForm.processing} className="px-4 py-1.5 rounded-lg bg-zinc-900 text-white font-medium hover:bg-zinc-800 disabled:opacity-50">
                                 {t('tape_page.confirm_booking')}
                             </button>
                         </div>

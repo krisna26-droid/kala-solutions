@@ -1730,6 +1730,9 @@
         "move_rules": "A guest in house can only change rooms on the arrival day. To reprice, move from the reservation page.",
         "open_reservation": "Open reservation"
     },
+    "tape_v2": {
+        "availability": "Availability by type"
+    },
     "channels_page": {
         "push_horizon": "ARI push horizon",
         "days_7": "7 days",

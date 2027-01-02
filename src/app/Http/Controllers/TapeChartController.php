@@ -12,6 +12,7 @@ use App\Models\Reservation;
 use App\Models\ReservationRoom;
 use App\Models\Room;
 use App\Services\Booking\ReservationBookingService;
+use App\Services\Booking\RoomAvailability;
 use App\Services\Booking\RoomMoveRules;
 use App\Services\Operations\TapeChartService;
 use App\Tenancy\TenantContext;
@@ -25,19 +26,19 @@ use Inertia\Response;
 
 class TapeChartController extends Controller
 {
-    public function index(Request $request, TapeChartService $tapeChartService): Response
+    public function index(Request $request, TapeChartService $tapeChartService, RoomAvailability $availability): Response
     {
         $property = $this->resolveProperty($request);
 
-        $startDate = (string) $request->query(
-            'start_date',
-            $property->current_business_date
-                ? (is_string($property->current_business_date) ? $property->current_business_date : $property->current_business_date->toDateString())
-                : now()->toDateString()
-        );
+        $businessDate = $property->current_business_date
+            ? CarbonImmutable::parse($property->current_business_date)->toDateString()
+            : now()->toDateString();
+        // A date typed into the address bar that is not a real day falls back to today.
+        $startDate = RoomAvailability::dateOr($request->query('start_date'), $businessDate);
         $days = max(7, min((int) $request->query('days', 14), 90));
 
         $matrix = $tapeChartService->getMatrix($property, $startDate, $days);
+        $availability = $availability->grid($property, $matrix['dates'])['totals'];
 
         $openTickets = MaintenanceTicket::query()
             ->where('tenant_id', $property->tenant_id)
@@ -103,6 +104,8 @@ class TapeChartController extends Controller
                     : $property->current_business_date->toDateString(),
             ],
             'matrix' => $matrix,
+            // Free rooms per night, counted as on the room calendar (allotment holds included).
+            'availability' => $availability,
             'openTickets' => $openTickets,
             'recentPayments' => $recentPayments,
             'channels' => $channels,
