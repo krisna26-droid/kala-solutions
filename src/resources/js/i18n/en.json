@@ -168,6 +168,28 @@
         "col_completed": "Completed",
         "no_report_rows": "No cleaning tasks on this day."
     },
+    "hk_v2": {
+        "intro": "Housekeeping board for :date.",
+        "occupied": "Occupied",
+        "departing": "Checks out today",
+        "arriving": "Guest arrives today",
+        "vacant": "Vacant",
+        "priority": "Priority",
+        "set_status": "Room :room status",
+        "filter_arriving": "Arriving today",
+        "sort_label": "Sort",
+        "sort_room": "Room number",
+        "sort_priority": "Priority",
+        "summary_label": "Room status",
+        "rooms_total": ":count rooms",
+        "today_label": "Guests today",
+        "stat_departing": "Rooms checking out",
+        "stat_arriving": "Rooms with arrivals",
+        "stat_occupied": "Rooms occupied",
+        "recent_tasks": "Recent tasks",
+        "empty_filter": "No rooms match this filter.",
+        "no_rooms": "This property has no rooms yet."
+    },
     "cash_audit": {
         "title": "Cash Shift & Night Audit",
         "active_shift": "Active Cash Shift",

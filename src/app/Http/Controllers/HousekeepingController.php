@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\HousekeepingTask;
 use App\Models\MaintenanceTicket;
 use App\Models\Property;
+use App\Models\ReservationRoom;
 use App\Models\Room;
 use App\Models\User;
 use App\Services\Operations\DailyHousekeepingPlanner;
@@ -45,12 +46,13 @@ class HousekeepingController extends Controller
             ->map(fn (Collection $tasks) => $tasks->whereIn('status', HousekeepingTask::OPEN_STATUSES)->last() ?? $tasks->last());
 
         $outOfService = MaintenanceTicket::outOfServiceRoomIds($property->id);
+        $stays = $this->staysOn($property, $businessDate);
         $rooms = Room::query()
             ->with('roomType')
             ->where('property_id', $property->id)
             ->orderBy('room_number')
             ->get()
-            ->map(function (Room $r) use ($current, $outOfService): array {
+            ->map(function (Room $r) use ($current, $outOfService, $stays): array {
                 $task = $current->get($r->id);
 
                 return [
@@ -61,6 +63,7 @@ class HousekeepingController extends Controller
                     'is_active' => (bool) $r->is_active,
                     'out_of_service' => in_array((int) $r->id, $outOfService, true),
                     'housekeeping_status' => $r->housekeeping_status,
+                    'stay' => $stays[$r->id] ?? ['occupancy' => 'vacant', 'arriving' => false],
                     'task' => $task === null ? null : [
                         'id' => $task->id,
                         'status' => $task->status,
@@ -116,6 +119,39 @@ class HousekeepingController extends Controller
             'rooms' => $rooms,
             'tasks' => $tasks,
         ]);
+    }
+
+    /**
+     * What each room's stays ask of housekeeping on the business date. A guest in house is
+     * "occupied", or "departing" once their last night is behind them; a confirmed guest whose stay
+     * covers the date is "arriving" (also when due earlier and not here yet). Keyed by room id.
+     *
+     * @return array<int, array{occupancy: string, arriving: bool}>
+     */
+    private function staysOn(Property $property, string $businessDate): array
+    {
+        $lines = ReservationRoom::query()
+            ->with('reservation:id,status')
+            ->where('property_id', $property->id)
+            ->where('status', 'active')
+            ->whereNotNull('room_id')
+            ->whereDate('check_in_date', '<=', $businessDate)
+            ->whereHas('reservation', fn ($q) => $q->whereIn('status', ['checked_in', 'confirmed']))
+            ->get(['id', 'reservation_id', 'room_id', 'check_in_date', 'check_out_date']);
+
+        $stays = [];
+        foreach ($lines as $line) {
+            $out = $line->check_out_date->toDateString();
+            $entry = $stays[$line->room_id] ?? ['occupancy' => 'vacant', 'arriving' => false];
+            if ($line->reservation->status === 'checked_in') {
+                $entry['occupancy'] = $out <= $businessDate ? 'departing' : ($entry['occupancy'] === 'departing' ? 'departing' : 'occupied');
+            } elseif ($out > $businessDate) {
+                $entry['arriving'] = true;
+            }
+            $stays[$line->room_id] = $entry;
+        }
+
+        return $stays;
     }
 
     public function updateStatus(int $room, Request $request, HousekeepingService $service): RedirectResponse
