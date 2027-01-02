@@ -168,6 +168,28 @@
         "col_completed": "Selesai pukul",
         "no_report_rows": "Tidak ada tugas kebersihan pada hari ini."
     },
+    "hk_v2": {
+        "intro": "Papan kebersihan untuk :date.",
+        "occupied": "Terisi",
+        "departing": "Check-out hari ini",
+        "arriving": "Tamu datang hari ini",
+        "vacant": "Kosong",
+        "priority": "Prioritas",
+        "set_status": "Status kamar :room",
+        "filter_arriving": "Datang hari ini",
+        "sort_label": "Urutkan",
+        "sort_room": "Nomor kamar",
+        "sort_priority": "Prioritas",
+        "summary_label": "Status kamar",
+        "rooms_total": ":count kamar",
+        "today_label": "Tamu hari ini",
+        "stat_departing": "Kamar check-out",
+        "stat_arriving": "Kamar tamu datang",
+        "stat_occupied": "Kamar terisi",
+        "recent_tasks": "Tugas terakhir",
+        "empty_filter": "Tidak ada kamar untuk filter ini.",
+        "no_rooms": "Belum ada kamar di properti ini."
+    },
     "cash_audit": {
         "title": "Shift Kasir & Night Audit",
         "active_shift": "Shift Kasir Aktif",
