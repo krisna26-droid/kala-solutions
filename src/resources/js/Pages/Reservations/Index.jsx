@@ -50,7 +50,7 @@ function BalanceCell({ amount, t }) {
         return (
             <>
                 <div className="font-semibold text-rose-700 tabular-nums">{formatMoney(amount)}</div>
-                <div className="text-[12px] text-rose-700/80">{t('front_desk.owed')}</div>
+                <div className="text-[12px] text-rose-700/80">{t('reservations_v2.owed')}</div>
             </>
         );
     }
@@ -591,11 +591,10 @@ export default function ReservationsIndex({
                                 <thead>
                                     <tr className="border-b border-line-soft text-left text-[12px] font-medium text-zinc-500">
                                         <th scope="col" className="px-4 sm:px-5 py-2.5 font-medium">{t('reservations_v2.col_guest')}</th>
-                                        <th scope="col" className="px-4 py-2.5 font-medium">{t('reservations.col_dates')}</th>
-                                        <th scope="col" className="px-4 py-2.5 font-medium">{t('reservations_v2.col_rooms')}</th>
-                                        <th scope="col" className="px-4 py-2.5 font-medium">{t('reservations.filter_source')}</th>
-                                        <th scope="col" className="px-4 py-2.5 font-medium">{t('reservations.col_status')}</th>
-                                        <th scope="col" className="px-4 py-2.5 font-medium text-right">{t('reservations.col_balance')}</th>
+                                        <th scope="col" className="px-3 py-2.5 font-medium">{t('reservations.col_dates')}</th>
+                                        <th scope="col" className="px-3 py-2.5 font-medium">{t('reservations_v2.col_rooms')}</th>
+                                        <th scope="col" className="px-3 py-2.5 font-medium">{t('reservations.col_status')}</th>
+                                        <th scope="col" className="px-3 py-2.5 font-medium text-right">{t('reservations.col_balance')}</th>
                                         <th scope="col" className="px-4 sm:px-5 py-2.5 font-medium text-right"><span className="sr-only">{t('reservations.col_actions')}</span></th>
                                     </tr>
                                 </thead>
@@ -603,7 +602,7 @@ export default function ReservationsIndex({
                                     {filtered.map((r) => (
                                         <tr key={r.id} className="align-top hover:bg-surface-muted/60 transition-colors">
                                             <td className="px-4 sm:px-5 py-3">
-                                                <div className="flex items-start gap-3 min-w-[15rem]">
+                                                <div className="flex items-start gap-3 min-w-[12rem]">
                                                     <Avatar name={r.guest_name} size="sm" />
                                                     <div className="min-w-0">
                                                         <div className="flex flex-wrap items-center gap-1.5">
@@ -615,21 +614,21 @@ export default function ReservationsIndex({
                                                         </div>
                                                         <div className="mt-0.5 text-[12px] text-zinc-500">
                                                             <span className="tabular-nums">{r.confirmation_code}</span>
+                                                            {' · '}{sourceLabel(r.source, locale)}
                                                             {r.group_name && <>{' · '}<span className="text-sky-800">{r.group_name}</span></>}
                                                         </div>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-3 whitespace-nowrap">
+                                            <td className="px-3 py-3 whitespace-nowrap">
                                                 <div className="text-zinc-800 tabular-nums">{formatStay(r.check_in_date, r.check_out_date, locale)}</div>
                                                 <div className="text-[12px] text-zinc-500">
                                                     {t('reservations_v2.nights').replace(':count', r.nights ?? '')}
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-3"><RoomCell row={r} t={t} /></td>
-                                            <td className="px-4 py-3 whitespace-nowrap text-zinc-600">{sourceLabel(r.source, locale)}</td>
-                                            <td className="px-4 py-3 whitespace-nowrap"><ReservationStatus status={r.status} /></td>
-                                            <td className="px-4 py-3 text-right whitespace-nowrap"><BalanceCell amount={r.balance_minor} t={t} /></td>
+                                            <td className="px-3 py-3"><RoomCell row={r} t={t} /></td>
+                                            <td className="px-3 py-3 whitespace-nowrap"><ReservationStatus status={r.status} /></td>
+                                            <td className="px-3 py-3 text-right whitespace-nowrap"><BalanceCell amount={r.balance_minor} t={t} /></td>
                                             <td className="px-4 sm:px-5 py-3 text-right whitespace-nowrap">
                                                 <div className="inline-flex items-center gap-1.5">
                                                     {r.can_check_in && (

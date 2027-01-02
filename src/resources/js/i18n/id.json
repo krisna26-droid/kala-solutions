@@ -1691,7 +1691,8 @@
         "nights": ":count malam",
         "showing": "Menampilkan :from–:to dari :total reservasi",
         "empty": "Belum ada reservasi",
-        "empty_hint": "Reservasi baru dan pemesanan dari channel akan muncul di sini."
+        "empty_hint": "Reservasi baru dan pemesanan dari channel akan muncul di sini.",
+        "owed": "Belum dibayar"
     },
     "activity_verbs": {
         "activated": "diaktifkan",

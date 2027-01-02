@@ -1691,7 +1691,8 @@
         "nights": ":count nights",
         "showing": "Showing :from–:to of :total reservations",
         "empty": "No reservations yet",
-        "empty_hint": "New bookings and channel reservations will show up here."
+        "empty_hint": "New bookings and channel reservations will show up here.",
+        "owed": "Still owed"
     },
     "activity_verbs": {
         "activated": "switched on",
