@@ -100,7 +100,8 @@ class GuestComplianceController extends Controller
             ])->values();
 
         return Inertia::render('Guests/Index', [
-            'businessDate' => (string) $property->current_business_date,
+            // Plain YYYY-MM-DD: the APOA form puts it in a date field.
+            'businessDate' => \Carbon\CarbonImmutable::parse($property->current_business_date)->toDateString(),
             'filters' => ['search' => $search],
             'guests' => $guestRows,
             'pagination' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],

@@ -126,4 +126,11 @@ class GuestDirectoryStaysTest extends TestCase
         $this->directory('Dewa')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('guests.0.stays', ['completed' => 0, 'last_departure' => null, 'in_house' => false, 'next_arrival' => null]));
     }
+
+    public function test_the_apoa_form_starts_on_the_business_date(): void
+    {
+        // A date field only takes YYYY-MM-DD; a date-time left the report date empty.
+        $this->directory('')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('businessDate', '2026-12-10'));
+    }
 }
