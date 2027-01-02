@@ -10,11 +10,13 @@ use App\Models\Guest;
 use App\Models\GuestDocument;
 use App\Models\Property;
 use App\Models\Reservation;
+use App\Models\ReservationGuest;
 use App\Models\Tenant;
 use App\Services\Compliance\GuestComplianceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,6 +25,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class GuestComplianceController extends Controller
 {
     private const PAGE_SIZE = 25;
+
+    private const NO_STAYS = ['completed' => 0, 'last_departure' => null, 'in_house' => false, 'next_arrival' => null];
 
     public function __construct(
         private readonly GuestComplianceService $complianceService
@@ -49,7 +53,9 @@ class GuestComplianceController extends Controller
             ->get()
             ->groupBy('guest_id');
 
-        $guestRows = $guests->map(function (Guest $guest) use ($documentsByGuest, $property): array {
+        $stays = $this->staysAt($property, $guests->pluck('id'));
+
+        $guestRows = $guests->map(function (Guest $guest) use ($documentsByGuest, $property, $stays): array {
             $docs = ($documentsByGuest->get($guest->id) ?? collect())->map(fn (GuestDocument $d) => [
                 'id' => $d->id,
                 'document_type' => $d->document_type,
@@ -74,6 +80,7 @@ class GuestComplianceController extends Controller
                 'is_anonymized' => $isAnonymized,
                 'is_vip' => (bool) $guest->is_vip,
                 'is_blacklisted' => (bool) $guest->is_blacklisted,
+                'stays' => $stays[$guest->id] ?? self::NO_STAYS,
                 'documents' => $docs,
             ];
         })->values();
@@ -99,6 +106,57 @@ class GuestComplianceController extends Controller
             'pagination' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
             'apoaReports' => $apoaReports,
         ]);
+    }
+
+    /**
+     * Stays at this property of the guests on the page, as booker or accompanying guest, counted
+     * like the guest profile: completed stays and the last departure, whether one is in house, and
+     * the next confirmed arrival (also one due earlier and not here yet). Cancelled and no-show
+     * stays do not count. Two queries for the whole page.
+     *
+     * @param  Collection<int, int>  $guestIds
+     * @return array<int, array{completed: int, last_departure: ?string, in_house: bool, next_arrival: ?string}>
+     */
+    private function staysAt(Property $property, Collection $guestIds): array
+    {
+        if ($guestIds->isEmpty()) {
+            return [];
+        }
+
+        $companions = ReservationGuest::query()->whereIn('guest_id', $guestIds)->get(['reservation_id', 'guest_id']);
+        $companionsOf = $companions->groupBy('reservation_id');
+        $businessDate = \Carbon\CarbonImmutable::parse($property->current_business_date)->toDateString();
+
+        $reservations = Reservation::query()
+            ->where('property_id', $property->id)
+            ->whereIn('status', ['confirmed', 'checked_in', 'checked_out'])
+            ->where(fn ($q) => $q->whereIn('primary_guest_id', $guestIds)->orWhereIn('id', $companions->pluck('reservation_id')))
+            ->get(['id', 'primary_guest_id', 'status', 'check_in_date', 'check_out_date']);
+
+        $stays = [];
+        foreach ($reservations as $r) {
+            $people = collect([(int) $r->primary_guest_id])
+                ->merge(($companionsOf->get($r->id) ?? collect())->pluck('guest_id')->map(fn ($id): int => (int) $id))
+                ->unique()
+                ->filter(fn (int $id): bool => $guestIds->contains($id));
+
+            foreach ($people as $guestId) {
+                $entry = $stays[$guestId] ?? self::NO_STAYS;
+                $in = $r->check_in_date->toDateString();
+                $out = $r->check_out_date->toDateString();
+                if ($r->status === 'checked_out') {
+                    $entry['completed']++;
+                    $entry['last_departure'] = max($entry['last_departure'] ?? $out, $out);
+                } elseif ($r->status === 'checked_in') {
+                    $entry['in_house'] = true;
+                } elseif ($out > $businessDate) {
+                    $entry['next_arrival'] = min($entry['next_arrival'] ?? $in, $in);
+                }
+                $stays[$guestId] = $entry;
+            }
+        }
+
+        return $stays;
     }
 
     public function store(Request $request): RedirectResponse
