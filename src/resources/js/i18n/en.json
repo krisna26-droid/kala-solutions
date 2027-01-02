@@ -1744,6 +1744,10 @@
         "empty_hint": "New bookings and channel reservations will show up here.",
         "owed": "Still owed"
     },
+    "resv_detail_v2": {
+        "summary_label": "Reservation summary",
+        "nothing_open": "Nothing open"
+    },
     "activity_verbs": {
         "activated": "switched on",
         "apoa_download": "APOA report downloaded",

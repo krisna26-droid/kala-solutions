@@ -1744,6 +1744,10 @@
         "empty_hint": "Reservasi baru dan pemesanan dari channel akan muncul di sini.",
         "owed": "Belum dibayar"
     },
+    "resv_detail_v2": {
+        "summary_label": "Ringkasan reservasi",
+        "nothing_open": "Tidak ada tagihan terbuka"
+    },
     "activity_verbs": {
         "activated": "diaktifkan",
         "apoa_download": "laporan APOA diunduh",
