@@ -1080,6 +1080,8 @@
         "stay": "Stay",
         "group": "Group",
         "room_tbd": "Not assigned",
+        "paid": "Paid so far",
+        "to_pay": "Still to pay",
         "ready_title": "Ready to check in?",
         "ready_date": "Arrival day has come",
         "ready_date_wait": "Opens on :date",

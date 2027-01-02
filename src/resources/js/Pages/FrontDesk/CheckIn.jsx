@@ -160,9 +160,9 @@ export default function CheckIn({ business_date, opens_on = null, reservation, g
     const canSubmit = opens_on === null && roomsDone && roomsClean && (!id_required || idDone);
     const currency = reservation.currency_code || 'IDR';
     const fmt = (minor) => formatMoney(minor, currency);
-    const depositShort = payment.deposit_required_minor !== null
-        && payment.balance_minor > 0
-        && payment.estimated_total_minor - payment.balance_minor < payment.deposit_required_minor;
+    const paid = payment.paid_minor ?? 0;
+    const toPay = payment.to_pay_minor ?? Math.max(0, payment.balance_minor);
+    const depositShort = payment.deposit_required_minor !== null && paid < payment.deposit_required_minor;
 
     // The room each line will get: the one already on it, or the one picked in step 1.
     const chosenRoom = (room) => {
@@ -182,10 +182,7 @@ export default function CheckIn({ business_date, opens_on = null, reservation, g
         form.post(`/reservations/${reservation.id}/check-in`);
     };
 
-    const balanceTone = payment.balance_minor > 0 ? 'text-rose-700' : payment.balance_minor < 0 ? 'text-sky-800' : 'text-zinc-950';
-    const balanceNote = payment.balance_minor > 0
-        ? t('reservations_v2.owed')
-        : payment.balance_minor < 0 ? t('front_desk.credit') : t('resv_detail_v2.nothing_open');
+    const toPayTone = toPay > 0 ? 'text-rose-700' : 'text-emerald-700';
 
     return (
         <AppLayout title={`${t('check_in.title')} · ${reservation.confirmation_code}`}>
@@ -285,24 +282,27 @@ export default function CheckIn({ business_date, opens_on = null, reservation, g
                         </section>
 
                         <section className={card}>
-                            <StepTitle n={3} done={payment.balance_minor <= 0}>{t('check_in.step_payment')}</StepTitle>
+                            <StepTitle n={3} done={toPay <= 0}>{t('check_in.step_payment')}</StepTitle>
                             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                 <div className="rounded-lg bg-surface-muted px-3 py-2.5">
                                     <dt className="text-[12px] text-zinc-500">{t('check_in.stay_total')}</dt>
                                     <dd className="mt-0.5 text-[15px] font-semibold tabular-nums text-zinc-900">{fmt(payment.estimated_total_minor)}</dd>
                                 </div>
                                 <div className="rounded-lg bg-surface-muted px-3 py-2.5">
-                                    <dt className="text-[12px] text-zinc-500">{t('reservations.col_balance')}</dt>
-                                    <dd className={`mt-0.5 text-[15px] font-semibold tabular-nums ${balanceTone}`}>{fmt(Math.abs(payment.balance_minor))}</dd>
-                                    <dd className={`text-[12px] ${payment.balance_minor === 0 ? 'text-zinc-500' : balanceTone}`}>{balanceNote}</dd>
+                                    <dt className="text-[12px] text-zinc-500">{t('check_in_v2.paid')}</dt>
+                                    <dd className="mt-0.5 text-[15px] font-semibold tabular-nums text-zinc-900">{fmt(paid)}</dd>
                                 </div>
-                                {payment.deposit_required_minor !== null && (
-                                    <div className="rounded-lg bg-surface-muted px-3 py-2.5">
-                                        <dt className="text-[12px] text-zinc-500">{t('policy.deposit')}</dt>
-                                        <dd className="mt-0.5 text-[15px] font-semibold tabular-nums text-zinc-900">{fmt(payment.deposit_required_minor)}</dd>
-                                    </div>
-                                )}
+                                <div className="rounded-lg bg-surface-muted px-3 py-2.5">
+                                    <dt className="text-[12px] text-zinc-500">{t('check_in_v2.to_pay')}</dt>
+                                    <dd className={`mt-0.5 text-[15px] font-semibold tabular-nums ${toPayTone}`}>{fmt(toPay)}</dd>
+                                </div>
                             </dl>
+                            {payment.deposit_required_minor !== null && (
+                                <p className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-zinc-600">
+                                    {t('policy.deposit')}: <span className="tabular-nums font-medium text-zinc-900">{fmt(payment.deposit_required_minor)}</span>
+                                    <Pill tone={depositShort ? 'warning' : 'success'}>{depositShort ? t('resv_detail_v2.deposit_due') : t('resv_detail_v2.deposit_met')}</Pill>
+                                </p>
+                            )}
                             {depositShort && <p className="mt-3 text-[12px] text-amber-700">{t('check_in.deposit_short')}</p>}
                             <p className="mt-3 text-[12px] text-zinc-500 leading-relaxed">{t('check_in.payment_hint')}</p>
                             {payment.can_open_folios && payment.folio_ids.length > 0 && (
@@ -358,8 +358,8 @@ export default function CheckIn({ business_date, opens_on = null, reservation, g
                                     </dd>
                                 </div>
                                 <div className="flex justify-between gap-3 border-t border-line-soft pt-2">
-                                    <dt className="text-zinc-500">{t('reservations.col_balance')}</dt>
-                                    <dd className={`tabular-nums font-semibold ${balanceTone}`}>{fmt(Math.abs(payment.balance_minor))}</dd>
+                                    <dt className="text-zinc-500">{t('check_in_v2.to_pay')}</dt>
+                                    <dd className={`tabular-nums font-semibold ${toPayTone}`}>{fmt(toPay)}</dd>
                                 </div>
                             </dl>
                         </div>
@@ -379,8 +379,8 @@ export default function CheckIn({ business_date, opens_on = null, reservation, g
                                 <ReadyItem state={idDone ? 'done' : id_required ? 'todo' : 'note'}>
                                     {idDone ? t('check_in_v2.ready_id') : id_required ? t('check_in_v2.ready_id_todo') : t('check_in_v2.ready_id_optional')}
                                 </ReadyItem>
-                                <ReadyItem state={payment.balance_minor <= 0 ? 'done' : 'note'}>
-                                    {payment.balance_minor <= 0 ? t('check_in_v2.ready_paid') : t('check_in_v2.ready_balance').replace(':amount', fmt(payment.balance_minor))}
+                                <ReadyItem state={toPay <= 0 ? 'done' : 'note'}>
+                                    {toPay <= 0 ? t('check_in_v2.ready_paid') : t('check_in_v2.ready_balance').replace(':amount', fmt(toPay))}
                                 </ReadyItem>
                             </ul>
 

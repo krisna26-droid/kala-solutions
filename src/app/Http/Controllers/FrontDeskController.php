@@ -98,6 +98,28 @@ class FrontDeskController extends Controller
      * @param  Collection<int, Reservation>  $reservations
      * @return array<int, int>
      */
+    /**
+     * Money the guest has paid on the stay's folios, net of refunds and of payments or refunds
+     * that were reversed.
+     */
+    private function moneyReceived(int $reservationId): int
+    {
+        $folioIds = Folio::query()->where('reservation_id', $reservationId)->pluck('id');
+        if ($folioIds->isEmpty()) {
+            return 0;
+        }
+
+        $money = FolioEntry::query()->whereIn('folio_id', $folioIds)->whereIn('entry_type', FolioEntry::PAYMENT_TYPES);
+        $direct = (int) (clone $money)->sum('amount_minor');
+        $reversed = (int) FolioEntry::query()
+            ->whereIn('folio_id', $folioIds)
+            ->where('entry_type', 'reversal')
+            ->whereIn('reversed_entry_id', (clone $money)->select('id'))
+            ->sum('amount_minor');
+
+        return -($direct + $reversed);
+    }
+
     private function balances(Collection $reservations): array
     {
         $ids = $reservations->pluck('id')->unique()->values();
@@ -187,6 +209,10 @@ class FrontDeskController extends Controller
             'payment' => [
                 'estimated_total_minor' => (int) $model->estimated_total_minor,
                 'balance_minor' => $balances[$model->id] ?? 0,
+                'paid_minor' => $paid = $this->moneyReceived($model->id),
+                // Nights are posted one at a time, so the folio balance alone reads a deposit as a credit.
+                // What is left to pay is measured against the larger of the booked total and what is posted.
+                'to_pay_minor' => max(0, max((int) $model->estimated_total_minor, ($balances[$model->id] ?? 0) + $paid) - $paid),
                 'deposit_required_minor' => is_array($model->policy_snapshot) ? $policies->depositDueFor($model) : null,
                 'folio_ids' => Folio::query()->where('reservation_id', $model->id)->orderBy('id')->pluck('id'),
                 'can_open_folios' => (bool) request()->user()?->is_platform_admin || (bool) request()->user()?->can('manage_finance'),

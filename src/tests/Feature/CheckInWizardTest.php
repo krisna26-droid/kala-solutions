@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\Folio;
+use App\Models\FolioEntry;
 use App\Models\Guest;
 use App\Models\Property;
 use App\Models\Reservation;
@@ -170,6 +172,81 @@ class CheckInWizardTest extends TestCase
                 ->where('payment.balance_minor', 0)
                 ->where('payment.estimated_total_minor', 2_000_000)
                 ->missing('guest.id_number'));
+    }
+
+    public function test_money_paid_ahead_is_not_mistaken_for_a_settled_stay(): void
+    {
+        $this->withoutVite();
+        $reservation = $this->arrival();
+        $folio = $this->asTenant(fn (): Folio => Folio::query()->where('reservation_id', $reservation->id)->first() ?? Folio::create([
+            'tenant_id' => $this->tenant->id,
+            'property_id' => $this->property->id,
+            'reservation_id' => $reservation->id,
+            'folio_number' => 'FOL-' . $reservation->confirmation_code,
+            'currency_code' => 'IDR',
+            'status' => 'open',
+        ]));
+        $post = fn (string $type, int $amount, ?int $reverses = null): FolioEntry => $this->asTenant(fn (): FolioEntry => FolioEntry::create([
+            'tenant_id' => $this->tenant->id,
+            'property_id' => $this->property->id,
+            'folio_id' => $folio->id,
+            'business_date' => '2026-12-09',
+            'entry_type' => $type,
+            'description' => $type,
+            'amount_minor' => $amount,
+            'currency_code' => 'IDR',
+            'reversed_entry_id' => $reverses,
+        ]));
+
+        // A deposit, a second payment that was reversed, and part of the deposit handed back.
+        $post('payment_transfer', -800_000);
+        $wrong = $post('payment_cash', -300_000);
+        $post('reversal', 300_000, $wrong->id);
+        $post('refund_transfer', 200_000);
+
+        $this->actingAs($this->frontDesk)
+            ->withSession(['active_property_id' => $this->property->id])
+            ->get("/reservations/{$reservation->id}/check-in")
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('payment.estimated_total_minor', 2_000_000)
+                ->where('payment.balance_minor', -600_000)
+                ->where('payment.paid_minor', 600_000)
+                ->where('payment.to_pay_minor', 1_400_000));
+    }
+
+    public function test_charges_posted_beyond_the_estimate_are_still_to_pay(): void
+    {
+        $this->withoutVite();
+        $reservation = $this->arrival();
+        $folio = $this->asTenant(fn (): Folio => Folio::query()->where('reservation_id', $reservation->id)->first() ?? Folio::create([
+            'tenant_id' => $this->tenant->id,
+            'property_id' => $this->property->id,
+            'reservation_id' => $reservation->id,
+            'folio_number' => 'FOL-' . $reservation->confirmation_code,
+            'currency_code' => 'IDR',
+            'status' => 'open',
+        ]));
+        foreach ([['room_charge', 2_000_000], ['addon', 500_000], ['payment_edc', -1_000_000]] as [$type, $amount]) {
+            $this->asTenant(fn (): FolioEntry => FolioEntry::create([
+                'tenant_id' => $this->tenant->id,
+                'property_id' => $this->property->id,
+                'folio_id' => $folio->id,
+                'business_date' => '2026-12-10',
+                'entry_type' => $type,
+                'description' => $type,
+                'amount_minor' => $amount,
+                'currency_code' => 'IDR',
+            ]));
+        }
+
+        $this->actingAs($this->frontDesk)
+            ->withSession(['active_property_id' => $this->property->id])
+            ->get("/reservations/{$reservation->id}/check-in")
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('payment.paid_minor', 1_000_000)
+                ->where('payment.to_pay_minor', 1_500_000));
     }
 
     public function test_assigning_a_room_and_recording_the_id_checks_the_guest_in(): void
