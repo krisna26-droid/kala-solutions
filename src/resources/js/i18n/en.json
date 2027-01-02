@@ -1645,6 +1645,26 @@
         "departures_pending": "Check these guests out before closing the day (they were due to leave):",
         "departures_check_out": "Check out"
     },
+    "cash_v2": {
+        "no_shift_hint": "Open a shift before taking cash. Enter the amount that is in the drawer now.",
+        "opened_at": "Opened :date at :time",
+        "cash_taken": "Cash taken",
+        "notes": "Notes",
+        "variance_none": "Exact",
+        "cashier": "Cashier",
+        "counted": "Counted",
+        "actions": "Actions",
+        "close_for": "Close shift",
+        "close_for_hint": "Count :name's drawer, then close the shift.",
+        "no_shifts": "No cashier shifts yet.",
+        "others_open": "Other cashiers still have :count open shift(s). Close them from the history below once they are done.",
+        "run_by": "Run by",
+        "mode": "How",
+        "mode_manual": "Manual",
+        "mode_auto": "Automatic",
+        "system": "System",
+        "done_at": "Done :time"
+    },
     "dashboard_page": {
         "rooms_close": "rooms",
         "inspected": "Inspected",

@@ -1645,6 +1645,26 @@
         "departures_pending": "Check-out-kan dulu tamu berikut sebelum menutup hari (seharusnya sudah pulang):",
         "departures_check_out": "Check-out"
     },
+    "cash_v2": {
+        "no_shift_hint": "Buka shift sebelum menerima pembayaran tunai. Isi jumlah uang yang ada di laci sekarang.",
+        "opened_at": "Dibuka :date pukul :time",
+        "cash_taken": "Tunai diterima",
+        "notes": "Catatan",
+        "variance_none": "Pas",
+        "cashier": "Kasir",
+        "counted": "Dihitung",
+        "actions": "Aksi",
+        "close_for": "Tutup shift",
+        "close_for_hint": "Hitung uang di laci :name lalu tutup shift-nya.",
+        "no_shifts": "Belum ada shift kasir.",
+        "others_open": ":count shift kasir lain masih terbuka. Tutup dulu dari riwayat di bawah kalau kasirnya sudah selesai.",
+        "run_by": "Dijalankan oleh",
+        "mode": "Cara",
+        "mode_manual": "Manual",
+        "mode_auto": "Otomatis",
+        "system": "Sistem",
+        "done_at": "Selesai :time"
+    },
     "dashboard_page": {
         "rooms_close": "kamar",
         "inspected": "Diperiksa",
