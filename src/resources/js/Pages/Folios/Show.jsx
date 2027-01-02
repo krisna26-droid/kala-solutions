@@ -584,12 +584,12 @@ export default function Show({ folio, siblingFolios = [], houseAccountFolios = [
                     <form onSubmit={submitPayment} className="rounded-card border border-line bg-white p-4 flex flex-col justify-between gap-2.5">
                         <div className="text-sm font-semibold text-zinc-900">{t('folios.offline_payment')}</div>
                         <div className="space-y-2">
-                            <div className="flex gap-2">
+                            <div className="grid grid-cols-1 gap-2">
                                 <select
                                     aria-label={t('payments.method')}
                                     value={payForm.data.method}
                                     onChange={(e) => payForm.setData('method', e.target.value)}
-                                    className="rounded-lg border border-line-strong bg-white px-3 py-2 text-[13px] text-zinc-800"
+                                    className={inputCls}
                                 >
                                     <PaymentMethodOptions cashOpen={hasOpenShift} t={t} />
                                 </select>
